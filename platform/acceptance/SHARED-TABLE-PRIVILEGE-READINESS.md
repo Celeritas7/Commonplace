@@ -27,7 +27,8 @@ their broader sender-authority review. postgres/service_role retain all eight
 table privileges and their existing owner/bypass powers.
 
 Evidence is in [catalog-2026-11-29.json](shared-table-privileges/catalog-2026-11-29.json)
-and the repeatable read-only [ACL collector](shared-table-privileges/collect-acl.sql).
+and the repeatable read-only [ACL collector](shared-table-privileges/collect-acl.sql)
+and [shape collector](shared-table-privileges/collect-shape.sql).
 The snapshot records direct grants and grant options, no column ACLs, incoming
 authenticator/postgres memberships and no parent role for anon/authenticated.
 The preceding [catalog collector and source inventory](shared-writers/AUTHORITY-AND-CUTOVER.md)
@@ -68,10 +69,10 @@ error and review the exact operation. This phase supplies no activation approval
 
 ## Verification and limits
 
-- Focused Node/PGlite: **27/27 passed**. Both guard variants, exact repeatability,
+- Focused Node/PGlite: **28/28 passed**. Both guard variants, exact repeatability,
   data/clock/catalog preservation, effective privileges, actual TRUNCATE/TRIGGER/
   REFERENCES denial with baseline positive controls, A/B DML/RPCs, Calendar
-  trigger behavior, anonymous denial, defaults and 21 drift/rollback cases.
+  trigger behavior, anonymous denial, defaults and 22 drift/rollback cases.
 - The guarded disposable PostgreSQL/Auth suite adds six groups: real owner A/B
   sessions and headers, operation-level permission checks, unchanged data and
   other authority, committed policy/SET-only role drift while waiting, and

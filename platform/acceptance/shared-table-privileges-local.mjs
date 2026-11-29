@@ -44,6 +44,8 @@ export async function sharedTablePrivilegesAcceptance({a,b,sql,check,client,data
  });
  await check('Real owner A/B sessions retain legacy document writes and place add/edit/retire RPCs',async()=>{
   for(const [actor,other] of [[a,b],[b,a]]) {
+   const created=data(await actor.client.from('akatsuki_state').insert({doc:'privilege-created',path:'own',owner_app:'rm',updated_by:'rm',value:{created:true}}).select('user_id'),'Legacy owner insert');
+   assert.deepEqual(created,[{user_id:actor.id}]);
    const rows=data(await actor.client.from('akatsuki_state').update({value:{changed:actor===a?'A':'B'}}).eq('doc','privilege-retained').select('user_id,seq'),'Legacy owner update');
    assert.equal(rows.length,1);assert.equal(rows[0].user_id,actor.id);assert.ok(rows[0].seq>0);
    assert.deepEqual(data(await actor.client.from('akatsuki_state').update({value:null}).eq('user_id',other.id).select('user_id'),'Foreign update'),[]);
@@ -55,6 +57,7 @@ export async function sharedTablePrivilegesAcceptance({a,b,sql,check,client,data
    assert.equal(kept.length,1);assert.equal(kept[0].user_id,actor.id);assert.ok(kept[0].retired_at);assert.ok(kept[0].aliases.includes('Privilege legacy cafe'));
    denied(await actor.client.from('akatsuki_places').insert({id:'privilege-direct',label:'Direct',class:'cafe',added_by:'rm'}),'Direct place insert remains RLS denied');
    assert.deepEqual(data(await actor.client.from('akatsuki_places').delete().eq('id',place.id).select('id'),'Direct place delete remains filtered'),[]);
+   assert.deepEqual(data(await actor.client.from('akatsuki_state').delete().eq('doc','privilege-created').select('user_id'),'Legacy owner delete'),[{user_id:actor.id}]);
   }
   denied(await client().rpc('akatsuki_place_add',{p_label:'Anonymous',p_class:'cafe',p_app:'rm'}),'Anonymous legacy place RPC');
  });
@@ -69,6 +72,8 @@ export async function sharedTablePrivilegesAcceptance({a,b,sql,check,client,data
    assert.ok(data(await actor.client.from('akatsuki_violations').select('actor').eq('actor','unknown'),'Unknown writer warnings').length>0);
    assert.deepEqual(data(await cal.from('calendar_app_sukkiri').update({payload:{bad:true}}).eq('user_id',other.id).select('user_id'),'Foreign Calendar update'),[]);
    denied(await cal.from('calendar_app_sukkiri').upsert({user_id:other.id,payload:{bad:true}}),'Foreign Calendar upsert');
+   assert.deepEqual(data(await cal.from('calendar_app_sukkiri').delete().eq('user_id',actor.id).select('user_id'),'Calendar owner delete'),[{user_id:actor.id}]);
+   data(await cal.from('calendar_app_sukkiri').insert({user_id:actor.id,payload:{away:['2026-11-30']}}),'Calendar owner insert');
   }
   denied(await client().from('calendar_app_sukkiri').insert({user_id:a.id}),'Anonymous Calendar insert');
   assert.deepEqual(data(await client().from('calendar_app_sukkiri').select('user_id'),'Anonymous Calendar read'),[]);

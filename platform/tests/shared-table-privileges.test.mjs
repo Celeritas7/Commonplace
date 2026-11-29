@@ -94,6 +94,7 @@ const driftCases=[
  ['missing service privilege','revoke maintain on akatsuki_state from service_role'],
  ['browser bypass','alter role anon bypassrls'],
  ['browser login','alter role authenticated login'],
+ ['service authority','alter role service_role nobypassrls'],
  ['changed owner','alter table calendar_app_sukkiri owner to service_role'],
  ['disabled RLS','alter table calendar_app_sukkiri disable row level security'],
  ['broader policy','create policy unexpected on calendar_app_sukkiri using(true)'],

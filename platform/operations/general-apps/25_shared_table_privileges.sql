@@ -24,6 +24,10 @@ begin
  -- A partially applied or otherwise changed grant set requires fresh review.
  contained:=not has_table_privilege('authenticated','public.akatsuki_places','TRUNCATE');
  for pass in 1..2 loop
+  if not exists(select from pg_roles where rolname='service_role' and rolbypassrls
+    and not rolsuper and not rolcreaterole and not rolcreatedb and not rolreplication and not rolcanlogin) then
+   raise exception 'review shared table privileges: privileged role authority changed';
+  end if;
   if (select count(*) from pg_roles where rolname in ('anon','authenticated') and not rolsuper
     and not rolbypassrls and not rolcreaterole and not rolcreatedb and not rolreplication and not rolcanlogin)<>2
    or exists(select from pg_auth_members m join pg_roles r on r.oid=m.member where r.rolname in ('anon','authenticated')) then
