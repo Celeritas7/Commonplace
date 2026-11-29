@@ -58,7 +58,7 @@
       ? (result.passed?'Submitted — all requirements met.':'Submitted — review the criteria below.')
       : state==='history-full'
         ? 'No new assessment recorded — session history is full.'
-        : 'Not submitted for the current worksheet. Apply formula previews the calculation; submit to record a score.';
+        : 'No current assessment displayed. Apply formula previews the calculation; submit to record a score.';
   }
   function clearAssessment(){$('result').replaceChildren();assessmentState();}
   function invalidate(){$('output').textContent='—';clearAssessment();feedback('Apply the formula to calculate the current values.');updateCoach();}

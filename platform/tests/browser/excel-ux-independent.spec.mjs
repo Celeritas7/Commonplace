@@ -66,6 +66,7 @@ test("UX-4B preview is not graded; explicit submissions retain rubric, history a
   await expect(history(page)).toHaveCount(1);
   await formula(page).press("Enter");
   await expect(state(page)).toHaveAttribute("data-state","pending");
+  await expect(state(page)).toContainText("No current assessment displayed.");
   await expect(result(page)).toBeEmpty();
   await expect(history(page)).toHaveCount(1);
 
@@ -160,7 +161,7 @@ test("UX-4B full session refuses an additional record without reporting a new as
 });
 
 for(const [width,height] of [[320,568],[390,844],[820,1180],[1024,768],[1280,900]]){
-  test("UX-4B independent task fits "+width+"x"+height, including focus",async ({page})=>{
+  test("UX-4B independent task fits "+width+"x"+height+", including focus",async ({page})=>{
     await page.setViewportSize({width,height});
     await page.goto(lesson+"#practice");
     await button(page,"Start independent task").click();
