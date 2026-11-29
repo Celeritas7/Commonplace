@@ -76,7 +76,16 @@
       ack.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
   }
   function clearAssessment(){$('result').replaceChildren();assessmentState();submissionAck();}
-  function invalidate(){$('output').textContent='—';clearAssessment();feedback('Apply the formula to calculate the current values.');updateCoach();}
+  function invalidate(){
+    // UX-6B: editing an already-pending worksheet must not repeatedly rewrite
+    // identical live output/status text. Explicit calculation and submission
+    // still announce their results through the existing regions.
+    const output=$('output'),pending='Apply the formula to calculate the current values.';
+    if(output.textContent!=='—')output.textContent='—';
+    clearAssessment();
+    if($('feedback').textContent!==pending)feedback(pending);
+    updateCoach();
+  }
   function reset(){inputs.forEach((x,i)=>x.value=ex.values[i]);$('formula').value='';$('coach-hint').open=false;invalidate();}
   // UX-5B: derive presentation from the same in-memory records and passed
   // set. Do not create attempts or infer completion from calculations.
