@@ -577,6 +577,170 @@
     const model=buildSummaryModel(id,version,kind);
     return {filename:model.filename,mime:MIME,bytes:zip(parts(model,true,true))};
   }
+  // F5D-2: native, refreshable PivotTables with one independent cache per task.
+  // Starter files contain the same source ranges but no completed pivot or cache.
+  const PIVOT_TASKS=Object.freeze([
+    {id:'pivot-group-total',name:'01 Group totals',goal:{rows:'group',columns:'none',values:'sum-amount',filter:'all'}},
+    {id:'pivot-status-count',name:'02 Status counts',goal:{rows:'group',columns:'status',values:'count-records',filter:'all'}},
+    {id:'pivot-filtered-total',name:'03 Ready totals',goal:{rows:'group',columns:'none',values:'sum-amount',filter:'Ready'}}
+  ]);
+  function pivotExercises(id,version){
+    const engine=global.CommonplaceExcelPivotFoundations;
+    if(!engine)throw Error('The Section 6 PivotTable lesson library is unavailable.');
+    return PIVOT_TASKS.map(task=>{
+      const ex=engine.exercise(task.id,id,version,'guided');
+      if(ex.lesson.id!==task.id||ex.lesson.version!==1||
+          ex.lesson.runtime.id!=='personal-pivots'||ex.lesson.runtime.version!==1||
+          ex.lesson.rubric.id!=='pivot-foundations'||ex.lesson.rubric.version!==1||
+          ex.lesson.worksheet.range!=='A1:D7'||ex.dataset.id!=='f5b-'+task.id+'-'+id+'-guided'||
+          ex.dataset.version!==1||ex.mode!=='guided'||ex.scenario.id!==id||ex.scenario.version!==version||
+          Object.keys(task.goal).some(k=>ex.lesson.goal[k]!==task.goal[k]))
+        throw Error('Unsupported PivotTable workbook material version.');
+      return ex;
+    });
+  }
+  function pivotWorkbookContext(id,version){
+    const s=scenarioFor(id,version),exercises=pivotExercises(id,version);
+    return {title:s.title,units:exercises.map((ex,i)=>i===1?'records':ex.unit),sheetCount:4};
+  }
+  function buildPivotModel(id,version,kind){
+    if(!['practice','solution'].includes(kind))throw Error('Unknown workbook type.');
+    const scenario=scenarioFor(id,version),done=kind==='solution',engine=global.CommonplaceExcelPivotFoundations,
+      exercises=pivotExercises(id,version);
+    const tasks=exercises.map((ex,i)=>{
+      const field=ex.groupHeading;
+      return 'Select A1:D7, then Insert → PivotTable → Existing Worksheet: F4. Put '+field+' in Rows, '+
+        (i===1?'Status in Columns and Record in Values (Value Field Settings → Count). Include every status.':
+        'Amount in Values (Value Field Settings → Sum). Leave Columns empty. '+
+        (i===2?'Put Status in Filters and select Ready only.':'Include all statuses.'));
+    });
+    const guide=[
+      [cell('COMMONPLACE · EXCEL STUDY',1),cell(done?'F5D-2 · SOLUTIONS':'F5D-2 · PRACTICE',1)],
+      [cell('Professional context',7),cell(scenario.title,6)],
+      [cell('How to use',7),cell(done?'Each exercise contains a native PivotTable linked to its own six-row source. Select a PivotTable cell to change fields. Edit a source amount, then use PivotTable Analyze → Refresh.':'Save a copy. Each exercise has an editable six-row source and an empty F4 destination. Use Insert → PivotTable to create your own report. Do not overwrite source rows.',6)],
+      ...exercises.map((ex,i)=>[cell(PIVOT_TASKS[i].name,7),cell(tasks[i],6)]),
+      [cell('Count versus sum',7),cell('Count of Record counts nonblank labels, even where Amount is zero. Empty cross-tab intersections are blank. Sum of Amount adds numeric values in the displayed source unit.',6)],
+      [cell('Refresh / filter',7),cell('A native report filter changes the summary, not the source. Refresh after changing A2:D7. In the filtered task select Ready; all six original records remain in the source and cache.',6)],
+      [cell('Material version',7),cell(id+' · scenario '+version+' · F5D-2 workbook 1 · F5B guided datasets 1',6)],
+      [cell('Save / review',7),cell('Fictional material. Excel edits stay on your device; Commonplace does not import or grade them. The solution is a separate self-study file.',6)]
+    ];
+    const sheets=exercises.map((ex,i)=>{
+      const task=PIVOT_TASKS[i],cross=i===1,filtered=i===2,
+        config=engine.layout(task.goal),snapshot=engine.capture(ex.values),view=engine.view(config,snapshot),
+        headers=['Record','Status',ex.groupHeading,'Amount'],source=[];
+      for(let row=2;row<=7;row++){
+        const record=['A','B','C'].map(col=>ex.values[col+row]);
+        const amount=global.CommonplaceExcelFormulaSyntax.numericCell(ex.values['D'+row]);
+        if(record.some(x=>typeof x!=='string'||!x)||!Number.isFinite(amount))throw Error('Invalid guided PivotTable source.');
+        source.push([...record,amount]);
+      }
+      if(new Set(headers).size!==4||view.rows.length!==2||(cross&&view.columns.length!==3))
+        throw Error('Unexpected guided PivotTable shape.');
+      const rows=[headers.map(v=>cell(v,1)),...source.map(record=>record.map((v,j)=>cell(v,j===3?(ex.unit==='PHP'?10:2):0)))];
+      const put=(row,col,value,style=0)=>{
+        while(rows.length<row)rows.push([]);
+        while(rows[row-1].length<col)rows[row-1].push(cell(null));
+        rows[row-1][col-1]=cell(value,style);
+      };
+      const caption=cross?'Count of Record':'Sum of Amount',valueStyle=cross?2:ex.unit==='PHP'?10:2,
+        totalStyle=cross?4:ex.unit==='PHP'?11:4;
+      let reportRef=null;
+      if(done){
+        if(filtered){put(2,6,'Status',1);put(2,7,'Ready',7);}
+        if(cross){
+          put(4,6,caption,1);put(4,7,'Status',1);
+          put(5,6,ex.groupHeading,1);
+          view.columns.forEach((label,j)=>put(5,7+j,label,1));put(5,10,'Grand Total',1);
+          view.rows.forEach((row,j)=>{
+            put(6+j,6,row.label);
+            row.cells.forEach((value,k)=>put(6+j,7+k,value,valueStyle));put(6+j,10,row.total,totalStyle);
+          });
+          put(8,6,'Grand Total',7);view.columnTotals.forEach((v,j)=>put(8,7+j,v,totalStyle));put(8,10,view.grandTotal,totalStyle);
+          reportRef='F4:J8';
+        }else{
+          put(4,6,ex.groupHeading,1);put(4,7,caption,1);
+          view.rows.forEach((row,j)=>{put(5+j,6,row.label);put(5+j,7,row.cells[0],valueStyle);});
+          put(7,6,'Grand Total',7);put(7,7,view.grandTotal,totalStyle);
+          reportRef='F4:G7';
+        }
+      }
+      const notes=[
+        ['Task',tasks[i]],['Source and units',ex.context+' Amount: '+ex.unit+'. Report: '+(cross?'records':ex.unit)+'. All records are fictional.'],
+        ['Material version',ex.dataset.id+' · dataset '+ex.dataset.version+' · lesson '+ex.lesson.version],
+        ['Next step',done?'Edit A2:D7, then refresh the PivotTable. Do not type over report cells.':'The target F4 is intentionally empty. Create the PivotTable yourself.']
+      ];
+      notes.forEach(([label,value],j)=>{put(10+j,1,label,7);put(10+j,2,value,6);});
+      return {name:task.name,rows,widths:[35,17,23,21,4,26,22,18,18,18],
+        heights:[34,26,26,26,26,26,26,26,14,68,54,36,46],
+        merges:['B10:D10','B11:D11','B12:D12','B13:D13'],
+        pivot:done?{index:i+1,headers,source,config,view,reportRef,caption,numFmt:cross?1:ex.unit==='PHP'?4:3}:null};
+    });
+    return {scenario,kind,filename:'Commonplace-Excel-'+id+'-v'+version+'-F5D2-'+kind+'.xlsx',
+      sheets:[{name:'Read me',rows:guide,widths:[32,88],heights:[32,30,74,66,66,66,55,60,36,52]},...sheets]};
+  }
+  function nativePivotParts(model){
+    const entries=parts(model,true),pivots=model.sheets.filter(s=>s.pivot);
+    if(!pivots.length)return entries;
+    const rel=(id,type,target)=>'<Relationship Id="'+id+'" Type="'+REL+'/'+type+'" Target="'+target+'"/>';
+    const relationships=body=>XML+'<Relationships xmlns="'+PKG+'">'+body+'</Relationships>';
+    const content=(path,type)=>'<Override PartName="/'+path+'" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.'+type+'+xml"/>';
+    const append=(path,end,value)=>{
+      const entry=entries.find(e=>e[0]===path);
+      if(!entry||!entry[1].endsWith(end))throw Error('Missing PivotTable package parent.');
+      entry[1]=entry[1].slice(0,-end.length)+value+end;
+    };
+    const cacheRefs=[],bookRels=[],overrides=[];
+    for(const sheet of pivots){
+      const p=sheet.pivot,n=p.index,cacheId=n,cross=p.config.columns==='status',filtered=p.config.filter==='Ready';
+      const pivotPath='xl/pivotTables/pivotTable'+n+'.xml',
+        cachePath='xl/pivotCache/pivotCacheDefinition'+n+'.xml',
+        recordsPath='xl/pivotCache/pivotCacheRecords'+n+'.xml';
+      const shared=[0,1,2].map(j=>[...new Set(p.source.map(record=>record[j]))].sort());
+      const index=(j,v)=>{const k=shared[j].indexOf(v);if(k<0)throw Error('Missing PivotTable cache member.');return k;};
+      const numbers=p.source.map(record=>record[3]),integers=numbers.every(Number.isInteger);
+      const cacheFields=p.headers.map((header,j)=>'<cacheField name="'+esc(header)+'" numFmtId="'+(j===3?p.numFmt===1?3:p.numFmt:0)+'">'+
+        (j===3?'<sharedItems containsSemiMixedTypes="0" containsString="0" containsNonDate="1" containsNumber="1" containsInteger="'+(integers?'1':'0')+'" minValue="'+Math.min(...numbers)+'" maxValue="'+Math.max(...numbers)+'"/>':
+          '<sharedItems count="'+shared[j].length+'">'+shared[j].map(v=>'<s v="'+esc(v)+'"/>').join('')+'</sharedItems>')+'</cacheField>').join('');
+      const cache=XML+'<pivotCacheDefinition xmlns="'+NS+'" xmlns:r="'+REL+'" r:id="rIdRecords" saveData="1" refreshOnLoad="0" enableRefresh="1" createdVersion="6" refreshedVersion="6" minRefreshableVersion="3" recordCount="6">'+
+        '<cacheSource type="worksheet"><worksheetSource ref="A1:D7" sheet="'+esc(sheet.name)+'"/></cacheSource><cacheFields count="4">'+cacheFields+'</cacheFields></pivotCacheDefinition>';
+      const records=XML+'<pivotCacheRecords xmlns="'+NS+'" count="6">'+p.source.map(record=>'<r>'+
+        record.slice(0,3).map((v,j)=>'<x v="'+index(j,v)+'"/>').join('')+'<n v="'+record[3]+'"/></r>').join('')+'</pivotCacheRecords>';
+      const rowLabels=p.view.rows.map(row=>row.label),colLabels=cross?p.view.columns:[];
+      // Items are indexed within their field; rowItems/colItems index those items, not worksheet cells.
+      const fieldItems=(j,labels,grand)=>'<items count="'+(labels.length+(grand?1:0))+'">'+labels.map(v=>'<item x="'+index(j,v)+'"/>').join('')+(grand?'<item t="default"/>':'')+'</items>';
+      const fields='<pivotField'+(cross?' dataField="1"':'')+' showAll="0"/>'+
+        (cross?'<pivotField axis="axisCol" showAll="0">'+fieldItems(1,colLabels,true)+'</pivotField>':
+         filtered?'<pivotField axis="axisPage" showAll="0">'+fieldItems(1,shared[1],false)+'</pivotField>':'<pivotField showAll="0"/>')+
+        '<pivotField axis="axisRow" showAll="0">'+fieldItems(2,rowLabels,true)+'</pivotField>'+
+        '<pivotField'+(!cross?' dataField="1"':'')+' showAll="0"/>';
+      const axisItems=labels=>labels.map((_,j)=>'<i><x v="'+j+'"/></i>').join('')+'<i t="grand"><x/></i>';
+      const table=XML+'<pivotTableDefinition xmlns="'+NS+'" xmlns:r="'+REL+'" r:id="rIdCache" name="CommonplacePivot'+n+'" cacheId="'+cacheId+'" dataCaption="Values" grandTotalCaption="Grand Total" createdVersion="6" updatedVersion="6" minRefreshableVersion="3" rowGrandTotals="1" colGrandTotals="1" compact="1" compactData="1" rowHeaderCaption="'+esc(p.headers[2])+'"'+(cross?' colHeaderCaption="Status"':'')+'>'+
+        '<location ref="'+p.reportRef+'" firstHeaderRow="1" firstDataRow="'+(cross?2:1)+'" firstDataCol="1"'+(filtered?' rowPageCount="1" colPageCount="1"':'')+'/>'+
+        '<pivotFields count="4">'+fields+'</pivotFields><rowFields count="1"><field x="2"/></rowFields>'+
+        '<rowItems count="'+(rowLabels.length+1)+'">'+axisItems(rowLabels)+'</rowItems>'+
+        (cross?'<colFields count="1"><field x="1"/></colFields><colItems count="'+(colLabels.length+1)+'">'+axisItems(colLabels)+'</colItems>':'<colItems count="1"><i><x/></i></colItems>')+
+        (filtered?'<pageFields count="1"><pageField fld="1" item="'+index(1,'Ready')+'" hier="-1"/></pageFields>':'')+
+        '<dataFields count="1"><dataField name="'+p.caption+'" fld="'+(cross?0:3)+'" subtotal="'+(cross?'count':'sum')+'" baseField="0" baseItem="0" numFmtId="'+p.numFmt+'"/></dataFields>'+
+        '<pivotTableStyleInfo name="PivotStyleMedium9" showRowHeaders="1" showColHeaders="1" showRowStripes="0" showColStripes="0" showLastColumn="1"/></pivotTableDefinition>';
+      entries.push([pivotPath,table],[cachePath,cache],[recordsPath,records],
+        ['xl/worksheets/_rels/sheet'+(n+1)+'.xml.rels',relationships(rel('rIdPivot','pivotTable','../pivotTables/pivotTable'+n+'.xml'))],
+        ['xl/pivotTables/_rels/pivotTable'+n+'.xml.rels',relationships(rel('rIdCache','pivotCacheDefinition','../pivotCache/pivotCacheDefinition'+n+'.xml'))],
+        ['xl/pivotCache/_rels/pivotCacheDefinition'+n+'.xml.rels',relationships(rel('rIdRecords','pivotCacheRecords','pivotCacheRecords'+n+'.xml'))]);
+      cacheRefs.push('<pivotCache cacheId="'+cacheId+'" r:id="rIdPivotCache'+n+'"/>');
+      bookRels.push(rel('rIdPivotCache'+n,'pivotCacheDefinition','pivotCache/pivotCacheDefinition'+n+'.xml'));
+      overrides.push(content(pivotPath,'pivotTable'),content(cachePath,'pivotCacheDefinition'),content(recordsPath,'pivotCacheRecords'));
+    }
+    // The worksheet-to-pivot relationship is the native sheet association.
+    // Pivot caches are registered after calcPr in the workbook element order.
+    append('[Content_Types].xml','</Types>',overrides.join(''));
+    append('xl/workbook.xml','</workbook>','<pivotCaches>'+cacheRefs.join('')+'</pivotCaches>');
+    append('xl/_rels/workbook.xml.rels','</Relationships>',bookRels.join(''));
+    return entries;
+  }
+  function createPivotWorkbook(id,version,kind){
+    const model=buildPivotModel(id,version,kind);
+    return {filename:model.filename,mime:MIME,bytes:zip(nativePivotParts(model))};
+  }
   function download(file){
     const url=URL.createObjectURL(new Blob([file.bytes],{type:file.mime}));
     const a=document.createElement('a');a.href=url;a.download=file.filename;
@@ -597,5 +761,5 @@
     practice.addEventListener('click',()=>handle('practice'));solution.addEventListener('click',()=>handle('solution'));
     refresh();return {refresh};
   }
-  global.CommonplaceExcelTutorials={buildModel,createWorkbook,buildFormulaModel,createFormulaWorkbook,buildReferenceModel,createReferenceWorkbook,buildTableModel,createTableWorkbook,buildF4Model,createF4Workbook,f4WorkbookContext,buildSummaryModel,createSummaryWorkbook,summaryWorkbookContext,mount};
+  global.CommonplaceExcelTutorials={buildModel,createWorkbook,buildFormulaModel,createFormulaWorkbook,buildReferenceModel,createReferenceWorkbook,buildTableModel,createTableWorkbook,buildF4Model,createF4Workbook,f4WorkbookContext,buildSummaryModel,createSummaryWorkbook,summaryWorkbookContext,buildPivotModel,createPivotWorkbook,pivotWorkbookContext,mount};
 })(window);
