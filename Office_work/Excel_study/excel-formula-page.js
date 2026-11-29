@@ -121,6 +121,22 @@
   $('guided').addEventListener('click',()=>start('guided'));$('independent').addEventListener('click',()=>start('independent'));
   $('reset').addEventListener('click',reset);
   inputs.forEach(x=>x.addEventListener('input',invalidate));$('formula').addEventListener('input',invalidate);
+  // UX-R2A: an unfinished native number edit may expose value="" while
+  // displaying invalid text. Do not normalize that state into a valid blank.
+  function rejectBadNumber(){
+    const index=inputs.findIndex(input=>input.validity.badInput);
+    if(index===-1)return false;
+    $('output').textContent='—';
+    clearAssessment();
+    feedback('Complete the number in B'+(index+2)+' or clear the cell, then try again. No assessment recorded.');
+    updateCoach('invalid');
+    return true;
+  }
+  // Native validation may prevent the Apply submit event entirely.
+  // Keep its other validation rules intact (including min/max).
+  inputs.forEach(input=>input.addEventListener('invalid',()=>{
+    if(input.validity.badInput)rejectBadNumber();
+  }));
   function apply(){
     try{
       const r=E.evaluate($('formula').value,values());
@@ -130,8 +146,9 @@
       updateCoach(r.error?'invalid':r.fn===ex.lesson.fn?'matched':'different');
     }catch(e){$('output').textContent='—';feedback(e.message);updateCoach('invalid');}
   }
-  $('form').addEventListener('submit',e=>{e.preventDefault();clearAssessment();apply();});
+  $('form').addEventListener('submit',e=>{e.preventDefault();if(rejectBadNumber())return;clearAssessment();apply();});
   $('submit').addEventListener('click',()=>{
+    if(rejectBadNumber())return;
     if(records.length>=100){feedback('Session history is full. Earlier submissions are kept; reload only when you are finished reviewing.');assessmentState('history-full');return;}
     apply();const r=E.grade(ex,$('formula').value,values());
     records.push({scenario:ex.scenario.title,lesson:ex.lesson.title,mode:ex.mode,score:r.score,maxScore:r.maxScore});
