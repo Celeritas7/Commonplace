@@ -429,3 +429,13 @@ Preserve prior downloads, lesson/runtime/rubric versions, independent history,
 assigned publication and offline packs. Native PivotTables (F5D-2), native
 charts/reports (F5D-3) and integration/native Excel acceptance (F5D-4) remain
 separate. No hosted changes or enrollment; G0 remains pending.
+
+### F5D-2 — native PivotTable practice files
+
+After F5D-1 (#156), add separate practice and solution workbooks using exact
+F5B guided v1 material. The starters contain source records and a blank report
+area. Solutions have real PivotTable parts, caches, group sums, status counts
+and a Ready-only report filter. See [workbook details](WORKBOOKS.md#f5d-2-native-pivottable-workbooks).
+Preserve the 60 earlier downloads, simulator behavior and lesson/version contracts.
+F5D-3 native chart/report files and F5D-4 integration/native acceptance remain
+separate. No production sync, hosted database, auth or enrollment changes.
