@@ -7,6 +7,7 @@ import {calendarCollectionReadsAcceptance} from './calendar-collection-reads-loc
 import {calendarRejectionEvidenceAcceptance} from './calendar-rejection-evidence-local.mjs';
 import {calendarCombinedReview} from './review-1r-local.mjs';
 import {calendarReplacementProtectionAcceptance} from './calendar-replacement-protection-local.mjs';
+import {calendarConsumerValidationAcceptance} from './calendar-consumer-validation-local.mjs';
 import {sharedTablePrivilegesAcceptance,sharedTablePrivilegesReapplyAcceptance} from './shared-table-privileges-local.mjs';
 import {roadmapCompletionAcceptance} from "./roadmap-completion-replies-local.mjs";
 import {roadmapStudyAcceptance} from "./roadmap-study-reports-local.mjs";
@@ -367,6 +368,7 @@ export async function sharedAccessAcceptance({
   // Keep the exact candidate-29 caller review and defect witness historical.
   await calendarCombinedReview({actors:reviewActors,local:reviewLocal,sql,check,data});
   await calendarReplacementProtectionAcceptance({actors:reviewActors,sql,check,data,denied,client,withBlockedWriter});
+  await calendarConsumerValidationAcceptance({actors:reviewActors,sql,check,data,denied});
   await check(
     "real Auth binds CP-only identity without legacy roles and preserves legacy viewer signup",
     async () => {
