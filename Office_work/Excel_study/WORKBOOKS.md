@@ -129,3 +129,23 @@ The Section 5 pages expose the active context and all four sheet units and offer
 separate practice and solution downloads. Native Microsoft Excel open/save and
 physical iPad download acceptance remain pending. No external workbook edits are
 collected or automatically assessed.
+
+## F5D-1 conditional-summary workbooks
+
+Ten new editable XLSX downloads use the exact version-1 guided F5A datasets
+for all five contexts: `Commonplace-Excel-<scenario>-v1-F5D1-<practice|solution>.xlsx`.
+Each contains Read me, 01 SUMIF, 02 SUMIFS and 03 COUNTIF. A2:D7 retains the
+six original records (typed numeric amounts in D); F2/F3 retain the criteria.
+Practice G2 is blank; solutions contain native SUMIF, SUMIFS or COUNTIF formulas
+with numeric caches, and request automatic/full calculation on opening. The
+COUNTIF result uses records rather than the amount unit; zero-amount matches
+are counted. Each sheet shows its dataset identity and version. Native Excel
+supports additional criteria; the tasks use exact text conditions as in F5A.
+
+Downloads follow the selected professional example, never an edited draft,
+independent task or learner record. Earlier 50 workbooks retain their published
+bytes; the new writer has a separate exact formula/address allowlist and adds
+no dependency, network, sync, uploads, macros or external links. F5D-2 native
+PivotTables, F5D-3 native charts/reports, and F5D-4 integration/native Excel
+acceptance remain separate. Native Microsoft Excel and physical iPad download
+acceptance are pending.
