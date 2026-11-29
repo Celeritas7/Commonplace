@@ -40,7 +40,28 @@
     status.dataset.state=state;
     if(status.textContent!==message)status.textContent=message;
   }
-  function invalidate(){$('output').textContent='—';$('result').replaceChildren();feedback('Apply the formula to calculate the current values.');updateCoach();}
+  // UX-4B: presentation only. A preview never indicates rubric correctness.
+  // Only the existing explicit submission path supplies an assessment result.
+  function assessmentState(state='pending',result){
+    const independent=ex.mode==='independent',status=$('assessment-state');
+    $('assessment-panel').classList.toggle('f1-independent-assessment',independent);
+    $('assessment-title').hidden=!independent;
+    $('preview-label').hidden=!independent;
+    status.hidden=!independent;
+    if(!independent){
+      status.textContent='';
+      delete status.dataset.state;
+      return;
+    }
+    status.dataset.state=state;
+    status.textContent=state==='submitted'
+      ? (result.passed?'Submitted — all requirements met.':'Submitted — review the criteria below.')
+      : state==='history-full'
+        ? 'No new assessment recorded — session history is full.'
+        : 'Not submitted for the current worksheet. Apply formula previews the calculation; submit to record a score.';
+  }
+  function clearAssessment(){$('result').replaceChildren();assessmentState();}
+  function invalidate(){$('output').textContent='—';clearAssessment();feedback('Apply the formula to calculate the current values.');updateCoach();}
   function reset(){inputs.forEach((x,i)=>x.value=ex.values[i]);$('formula').value='';$('coach-hint').open=false;invalidate();}
   function updateProgress(){
     const key=ex.scenario.id+'@'+ex.scenario.version+':';
@@ -79,6 +100,11 @@
     // Presentation only: use the original guided scenario, never the active
     // independent inputs or the learner's edited worksheet.
     renderStudyExample(s,ex.formula);
+    const independent=mode==='independent';
+    $('task-brief').classList.toggle('f1-independent-brief',independent);
+    $('independent-context').hidden=!independent;
+    $('independent-business').textContent=independent?s.context:'';
+    $('independent-instructions').hidden=!independent;
     $('task').textContent=ex.instruction;
     $('heading').textContent=s.heading;$('quantity').textContent=s.quantity;
     s.labels.forEach((label,i)=>{$('label-'+i).textContent=label;inputs[i].setAttribute('aria-label','B'+(i+2)+', '+label);});
@@ -104,16 +130,16 @@
       updateCoach(r.error?'invalid':r.fn===ex.lesson.fn?'matched':'different');
     }catch(e){$('output').textContent='—';feedback(e.message);updateCoach('invalid');}
   }
-  $('form').addEventListener('submit',e=>{e.preventDefault();$('result').replaceChildren();apply();});
+  $('form').addEventListener('submit',e=>{e.preventDefault();clearAssessment();apply();});
   $('submit').addEventListener('click',()=>{
-    if(records.length>=100){feedback('Session history is full. Earlier submissions are kept; reload only when you are finished reviewing.');return;}
+    if(records.length>=100){feedback('Session history is full. Earlier submissions are kept; reload only when you are finished reviewing.');assessmentState('history-full');return;}
     apply();const r=E.grade(ex,$('formula').value,values());
     records.push({scenario:ex.scenario.title,lesson:ex.lesson.title,mode:ex.mode,score:r.score,maxScore:r.maxScore});
     if(ex.mode==='independent'&&r.passed)passed.add(ex.scenario.id+'@'+ex.scenario.version+':'+ex.lesson.id);
     const title=document.createElement('strong'),list=document.createElement('ul');
     title.textContent='Task score: '+r.score+' / '+r.maxScore;list.className='result-list';
     for(const c of r.criteria){const li=document.createElement('li');li.className=c.passed?'correct':'review';li.textContent=(c.passed?'Correct: ':'Review: ')+c.label;list.append(li);}
-    $('result').replaceChildren(title,list);updateProgress();
+    $('result').replaceChildren(title,list);assessmentState('submitted',r);updateProgress();
   });
   $('quiz').addEventListener('change',()=>{$('quiz-feedback').textContent='';});
   $('quiz').addEventListener('submit',e=>{
