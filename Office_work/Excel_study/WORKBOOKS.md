@@ -206,3 +206,15 @@ all 70 earlier files are preserved. No dependencies, macros, external links,
 account access or upload are added. Native Microsoft Excel open, chart edit,
 formula recalculation, save/reopen and physical iPad downloads remain pending.
 F5D-4 is the separate integration and acceptance checkpoint.
+
+## F5D-4 integration and acceptance
+
+The three Section 6 sets are integrated. The complete version-1 release is
+80 files (2,270,330 bytes) and is pinned by filename, size and SHA-256 in the
+[release inventory](../../platform/tests/fixtures/excel-workbook-release-v1.json).
+All 70 previous release hashes were checked against merged main before pinning
+the ten F5D-3 files. New integrated Node and browser checks preserve all earlier
+family regressions. See [the acceptance record](F5D-ACCEPTANCE.md) for CI evidence,
+actual Microsoft Excel open/edit/recalculate/refresh/save/reopen checks and
+physical iPad downloads. Native/device acceptance remains NOT TESTED; no
+production synchronization or hosted changes are included.

@@ -1,5 +1,17 @@
 # Excel curriculum — Phase F
 
+## F5D integrated release checkpoint — 2026-11-29 (Japan)
+
+Main reviewed at `a6350cd299cb07c79e04dd6ca21078b0db08ac4c`. F5D-1 #156,
+F5D-2 #158 and F5D-3 #159 are merged. All three Section 6 workbook sets are
+available alongside the original five sets (80 files across five contexts).
+The final feature [foundation run](https://github.com/Celeritas7/Commonplace/actions/runs/46219184987)
+passed. The [F5D-4 integration and acceptance record](F5D-ACCEPTANCE.md)
+pins the complete release inventory and separates candidate CI, native Excel
+and physical iPad acceptance. Native/device checks remain NOT TESTED; the
+earlier historical checkpoints below retain their original scope.
+F6 Power Query remains separate; R4 is still planning only and G0 is uncleared.
+
 ## Current development checkpoint — 2026-11-28 (Japan)
 
 Reviewed integrated main: `cb451135ecaea1d78cde20fb735040ccc418332a` ([Correction 1 merge](https://github.com/Celeritas7/Commonplace/pull/153)).
@@ -52,7 +64,7 @@ The standalone personal-study path is expanded in small reviewable modules. F1 i
 | F2 | Relative, absolute and mixed references; line totals, quotations, unit cost and fictional JPY/PHP conversion | Merged in combined PR #128; see F2 below |
 | F3 | Number formats, tables, sorting, filtering, validation | #132 merged into F2, then combined #128 merged to main; R5 below corrects table naming |
 | F4 | IF, conditional formatting, lookup functions | F4A #137, F4B #139, F4C #140 and F4D #141 merged |
-| F5 | SUMIF/SUMIFS, COUNTIF, PivotTables, charts and business reports | F5A merged in #143; F5B merged in #144; F5C merged in #152; F5D native workbooks remain separate |
+| F5 | SUMIF/SUMIFS, COUNTIF, PivotTables, charts and business reports | F5A merged in #143; F5B merged in #144; F5C merged in #152; F5D-1/2/3 merged in #156/#158/#159; F5D-4 integration and native/device acceptance separate |
 | F6 | Power Query and repeatable data preparation; link to existing VBA section | Planned |
 | G/H | Review and extend central published capability contracts, personalized assignment and performance reporting | Separate |
 
