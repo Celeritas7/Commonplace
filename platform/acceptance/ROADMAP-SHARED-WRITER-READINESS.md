@@ -137,3 +137,25 @@ nested, numeric/escaping and depth boundaries, original receipt replay and
 unchanged rejection evidence are covered by synthetic PostgreSQL/PGlite and
 disposable Auth acceptance. Final-head CI is the runtime evidence. No hosted
 installation is authorized; G0, enrollment and restoration status is unchanged.
+
+
+### C3 acceptance transport correction (29 November 2026)
+
+The main and Excel #166 isolated jobs failed at the same multibyte boundary
+preservation assertion. Their original diagnostics truncated the long JSONB
+row, showing equal prefixes and a two-character difference in omitted length
+in opposite directions. The SQL rejection occurs before mutation/sequence
+allocation. A deterministic Node reproduction splits one Japanese character
+between Buffer chunks: independent conversion corrupts only `row.value`,
+inflates its character count by two, and introduces three replacement
+characters. Continuous UTF-8 decoding restores exact output. Historical logs
+do not expose the differing tail; this reproduction establishes the transport
+defect and matches the symptom, rather than claiming a recovered historic row.
+
+The guarded disposable psql runner now decodes stdout/stderr continuously.
+The C3 test retains exact full-snapshot equality (row, receipt count and
+sequence clock) and the same authorization/input/receipt checks. A failed
+comparison identifies the case and differing field with lengths and hashes
+instead of printing the large synthetic payload. No SQL, input policy,
+migrations, Excel functionality or hosted data are changed. Final-head
+disposable and normal CI remain required for acceptance.
