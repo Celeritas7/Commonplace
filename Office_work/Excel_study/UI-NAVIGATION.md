@@ -149,3 +149,14 @@ engine, grading, source snapshot, workbook outputs and account/record paths
 are unchanged. Add a touch-enabled 390px browser regression for missing
 fields, valid layout, conflict, recovery and clear. Real-device retest remains
 required before closing the reported issue.
+
+## F5D workbook navigation — integrated 2026-11-29
+
+F5D-1 #156, F5D-2 #158 and F5D-3 #159 are merged. The Workbooks tab has eight
+cards, including the three Section 6 sets. The existing Learn/Practice/Roadmap
+navigation and approved illustrated launcher are retained. Each new workbook
+panel follows the selected professional example and returns to Workbooks.
+The integration regression checks all 30 Section 6 downloads from loaded pages
+at phone width with network disabled. This does not establish iPad cold reopen
+or native Excel compatibility. See [F5D acceptance](F5D-ACCEPTANCE.md). Prior
+UI-V3 user-reported acceptance remains narrow and does not apply to new files.
