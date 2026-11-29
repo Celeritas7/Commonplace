@@ -156,5 +156,8 @@ test("F5D-3 rejects unknown scenarios, versions, kinds and changed lesson/datase
     w.CommonplaceExcelChartFoundations={...before,exercise:(...args)=>{const ex=before.exercise(...args);return {...ex,dataset:{...ex.dataset,version:2}};}};
     new Function("window",read("excel-chart-workbooks.js"))(w);
     assert.throws(()=>w.CommonplaceExcelChartWorkbooks.createWorkbook("jp-ph-trade",1,"solution"),/material version/);
+    w.CommonplaceExcelChartFoundations={...before,exercise:(...args)=>{const ex=before.exercise(...args);return {...ex,lesson:{...ex.lesson,goal:{...ex.lesson.goal,filter:"Pending"}}};}};
+    new Function("window",read("excel-chart-workbooks.js"))(w);
+    assert.throws(()=>w.CommonplaceExcelChartWorkbooks.createWorkbook("jp-ph-trade",1,"solution"),/material version/);
   }finally{w.CommonplaceExcelChartFoundations=before;w.CommonplaceExcelChartWorkbooks=exporter;}
 });
