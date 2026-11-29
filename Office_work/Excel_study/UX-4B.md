@@ -51,8 +51,8 @@ are recorded in [Review 2](UX-REVIEW-2.md).
 | UX-4A — Guided practice and contextual feedback | Merged, #177 |
 | UX-4B — Independent practice | Merged, #178 |
 | Review 2 — Complete learning experience | Review completed; two bounded corrections required |
-| UX-R2A — Numeric-input validation before assessment | Correction candidate; see [UX-R2A](UX-R2A.md) |
-| UX-R2B — Visible submission acknowledgement | After UX-R2A; show confirmation within the learner's viewport |
+| UX-R2A — Numeric-input validation before assessment | Merged, #181; see [UX-R2A](UX-R2A.md) |
+| UX-R2B — Visible submission acknowledgement | Correction candidate; see [UX-R2B](UX-R2B.md) |
 | Review 2 recheck | Required after both corrections, before UX-5A |
 | UX-5A — Workbook library | Pending corrections and Review 2 recheck |
 | UX-5B — Progress visualization | Pending; existing session-only records |
