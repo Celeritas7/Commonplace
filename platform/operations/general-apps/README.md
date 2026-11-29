@@ -373,3 +373,6 @@ guard version and is repeatable. Read-only evidence and disposable owner A/B
 tests accompany it. Installation requires a separately reviewed administrator
 window; merging does not execute it. Next: copied Roadmap place-settings and
 manual-tag callers. G0/activation/enrollment remain on hold; restoration is deferred.
+
+
+Candidate 26 prepares [coupled suggestion publication (N4A)](../../acceptance/ROADMAP-PUBLICATION-READINESS.md). The exact private suggestion and shared banner version, checked task identity and immutable request receipt protect atomic publication/clear. The public generic writer rejects the coupled banner path; other candidate 23 writes remain intact. The new gate is empty. N4B copied caller/recovery and C4 contract reconciliation precede activation. No hosted changes or enrollment are authorized.

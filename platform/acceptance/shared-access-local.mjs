@@ -1,6 +1,7 @@
 import {roadmapHubProtocolAcceptance} from './roadmap-hub-protocol-local.mjs';
 import {roadmapConsumersAcceptance} from './roadmap-consumers-local.mjs';
 import {roadmapSharedWritersAcceptance} from './roadmap-shared-writers-local.mjs';
+import {roadmapPublicationAcceptance} from './roadmap-publication-local.mjs';
 import {sharedTablePrivilegesAcceptance,sharedTablePrivilegesReapplyAcceptance} from './shared-table-privileges-local.mjs';
 import {roadmapCompletionAcceptance} from "./roadmap-completion-replies-local.mjs";
 import {roadmapStudyAcceptance} from "./roadmap-study-reports-local.mjs";
@@ -353,6 +354,7 @@ export async function sharedAccessAcceptance({
   await sharedTablePrivilegesAcceptance({a,b,sql,check,client,data,denied,withBlockedWriter,pause});
   await roadmapSharedWritersAcceptance({a,b,sql,check,data,denied,withBlockedWriter,pause});
   await sharedTablePrivilegesReapplyAcceptance({sql,check});
+  await roadmapPublicationAcceptance({a,b,sql,check,data,denied,pause});
   await check(
     "real Auth binds CP-only identity without legacy roles and preserves legacy viewer signup",
     async () => {
