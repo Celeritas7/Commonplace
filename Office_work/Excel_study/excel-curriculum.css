@@ -849,9 +849,12 @@ body.excel-ux-pilot {
   .excel-ux-pilot #quiz .options label { padding: 12px; gap: 12px; }
 }
 @media (max-width: 420px) {
-  /* Keep a single horizontal tablist, with extra room for its longest name. */
+  /* Allocate by actual label width, including fallback font metrics, rather
+     than a fixed ratio. Each tab retains its 44px minimum target. */
   .excel-ux-pilot .excel-workspace-modes {
-    grid-template-columns: repeat(3,minmax(0,1fr)) minmax(0,1.4fr);
+    grid-template-columns: repeat(4,minmax(44px,auto));
+    gap: 3px;
+    padding-inline: 3px;
   }
   .excel-ux-pilot #f1-form .f1-worksheet table { min-width: 240px; }
   .excel-ux-pilot #f1-form .f1-row-column { width: 32px; }

@@ -38,3 +38,9 @@ No other section rollout, workbook bytes, generated models, offline
 packs, production database, permission, or deployment configuration
 changes. Review 3 follows verified merge of UX-6B; broader adaptation
 requires approval and bounded section-specific phases.
+
+Initial PR head `6796d2cebb4321511c97358516bb0e116bf0ba7a`: 720/720 Node tests and 212/213 browser
+tests passed. The one failure was the new 320px one-line Workbooks label
+assertion on the CI font metrics; no previous browser case failed. Replace
+the fixed column ratio with intrinsic label sizing, retaining a 44px
+minimum per tab and the unchanged regression. Full CI must pass again.
