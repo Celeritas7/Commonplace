@@ -149,3 +149,29 @@ no dependency, network, sync, uploads, macros or external links. F5D-2 native
 PivotTables, F5D-3 native charts/reports, and F5D-4 integration/native Excel
 acceptance remain separate. Native Microsoft Excel and physical iPad download
 acceptance are pending.
+
+## F5D-2 native PivotTable workbooks
+
+Ten additional files use the exact F5B guided version-1 datasets across all five
+contexts: `Commonplace-Excel-<scenario>-v1-F5D2-<practice|solution>.xlsx`.
+Read me is followed by 01 Group totals, 02 Status counts and 03 Ready totals.
+Each exercise keeps all six typed source records in A2:D7 with headers in row 1.
+The practice file leaves the F4 report destination empty and asks the learner
+to insert a PivotTable from A1:D7. The solution contains one actual native
+PivotTable per task, with an independent worksheet source, cache definition,
+cache records, pivot fields, field items, and the matching displayed report.
+
+Group totals sum Amount; Status counts count nonblank Record labels with
+Status in Columns, preserving blank intersections and grand totals. Ready
+totals use Status as a single-item report filter (Ready), retaining all six
+source and cache records. All reports are linked through workbook, worksheet,
+PivotTable and cache relationships; no macros or external sources. Refresh
+reads the original source range, not a static summary. The source amounts keep
+the scenario unit; count results use records. Native Excel may display a
+slightly different layout after field edits or refresh.
+
+Downloads follow the selected example and never export the learner's current
+draft or history. Preserve all 60 existing files including F5D-1. Native Excel
+open, field change, refresh, save and reopen and physical iPad downloads require
+separate acceptance; OOXML/package checks alone do not establish these results.
+F5D-3 native charts/reports and F5D-4 integration/acceptance remain separate.

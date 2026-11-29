@@ -89,7 +89,7 @@ test("F5B launcher and responsive PivotTable navigation",async({page})=>{
   await page.getByRole("tab",{name:"Roadmap",exact:true}).click();
   await expect(page.locator("#roadmap .note")).toContainText("conditional summary formulas and PivotTables");
   await page.getByRole("tab",{name:"Workbooks",exact:true}).click();
-  await expect(page.locator("#workbooks .note")).toContainText("native PivotTable and chart workbooks remain planned");
+  await expect(page.locator("#workbooks .note")).toContainText("native chart and report workbooks remain planned");
   await page.getByRole("tab",{name:"Practice",exact:true}).click();
   await expect(page).toHaveURL(/#practice$/);
   await expect(page.getByRole("link",{name:"Open summary practice"})).toBeVisible();
