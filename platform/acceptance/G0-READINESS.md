@@ -240,3 +240,13 @@ drafts after merged Commonplace #151 / Roadmap #33. Legacy implicit writers and
 automatic suggestion/tag generation remain gated in staging. Sender policy,
 live writer inventory/cutover and the other G0 requirements remain open. No
 hosted installation, learner sharing or restoration is authorized by this work.
+
+**Shared writer inventory and authority — 2026-11-29:**
+[The seven-repository inventory and account-owner policy](shared-writers/AUTHORITY-AND-CUTOVER.md)
+follow merged Commonplace #155 / Roadmap #34. A read-only catalog snapshot records
+effective grants, routine fingerprints and trigger bindings without application
+rows. It confirms excess whole-table privileges and distinguishes source callers,
+copied SDKs, indirect triggers and privileged recovery paths. The next bounded
+preparation is shared-table privilege containment; explicit Roadmap UI callers
+and the coordinated legacy cutovers follow. G0/activation/enrollment remain on
+hold; no hosted permissions, runtime callers or restoration changed here.

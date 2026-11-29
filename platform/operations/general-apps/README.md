@@ -354,3 +354,12 @@ coordinates and old names; retire/restore are explicit. The copied Roadmap clien
 retains conflicts and saved history. Legacy global writers are not cut over or
 revoked. Review all live writers and sender policy next; hosted activation,
 enrollment and restoration remain held.
+
+`24_shared_writer_catalog.sql` is a **read-only collector**, not an installation
+candidate. It reads catalog metadata for the shared document/place tables,
+effective table/column/function privileges, referenced routines, trigger bindings
+and views. It reads no application rows and authorizes no changes. Its dated
+result, seven-repository source pins, account-owner policy and ordered follow-up
+are in [the shared writer inventory](../../acceptance/shared-writers/AUTHORITY-AND-CUTOVER.md).
+The next preparation addresses unnecessary whole-table privileges while preserving
+needed legacy operations; actual caller cutovers and final G0 acceptance follow.
