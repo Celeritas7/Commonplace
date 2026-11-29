@@ -139,7 +139,7 @@ test('N6A clear is live-only, retains tombstone and opaque historical data; lega
 }));
 test('N6A any non-null Cost reply status or invalid reply/delivery is closed; historical exact replay still works',()=>fixture(async(db,a)=>{
  for(const [i,reply] of [{status:'pending'},{status:'approved'},{status:'rejected'},{status:'logged'},{status:''},'bad',[],{status:0}].entries()){
-  await db.exec('reset role');await db.query('update akatsuki_requests set reply=$1 where seq=9001',[reply]);
+  await db.exec('reset role');await db.query('update akatsuki_requests set reply=($1::text)::jsonb where seq=9001',[JSON.stringify(reply)]);
   const s=await a.read(target);assert.equal(s.availability,'closed');
   await refusal(db,a,target,s.revision,put(),id(1650+i),'purchase_closed');
  }
@@ -149,8 +149,8 @@ test('N6A any non-null Cost reply status or invalid reply/delivery is closed; hi
 test('N6A unexpected DML and outcome failures roll back rows and ledger; no false definitive rejection',()=>fixture(async(db,a)=>{
  const base=await a.read(target);
  for(const [table,event,body] of [
-  ['akatsuki_state','after insert',"update akatsuki_requests set reply='{\"status\":\"logged\"}' where seq=9001;return new;"],
-  ['ga_private.wf_purchase_plan_outcomes','after insert',"update cost_management_shops set name='Changed' where user_id=new.auth_user_id and name='Paper Shop';return new;"],
+  ['akatsuki_state','after insert',"update public.akatsuki_requests set reply='{\"status\":\"logged\"}' where seq=9001;return new;"],
+  ['ga_private.wf_purchase_plan_outcomes','after insert',"update public.cost_management_shops set name='Changed' where user_id=new.auth_user_id and name='Paper Shop';return new;"],
   ['ga_private.wf_purchase_plan_outcomes','before insert',"raise exception 'unexpected mutation error' using errcode='22023';"],
   ['ga_private.wf_purchase_plan_outcomes','before insert',"new.change:='{}';return new;"]
  ]){
