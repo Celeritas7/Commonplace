@@ -104,3 +104,10 @@ Next bounded phase: inventory remaining live shared writers and define the
 sender-capability or explicit owner-authorized policy before coordinated caller
 cutovers. Then complete physical-device, provider/recovery and final G0 evidence.
 These preparations do not authorize G1 or restricted learner sharing.
+
+**29 November follow-up:** [The writer inventory and authority policy](shared-writers/AUTHORITY-AND-CUTOVER.md)
+now pin seven repository snapshots and a read-only catalog observation. The
+selected interactive policy is explicit account-owner authorization, without
+independent app attestation. Excess whole-table privileges require the next
+bounded containment preparation before activation. Actual UI/cross-app caller
+cutovers, privileged recovery and final G0 evidence remain outstanding.
