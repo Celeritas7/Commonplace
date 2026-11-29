@@ -379,3 +379,5 @@ Candidate 26 prepares [coupled suggestion publication (N4A)](../../acceptance/RO
 
 
 Candidate 27 prepares [Calendar and Sukkiri shared server contracts (N5A)](../../acceptance/CALENDAR-SHARED-WRITER-READINESS.md) with separate empty owner/path capabilities, exact revisions, immutable receipts and explicit historical scalar reconciliation. N5B/N5C caller work, C4-R and all later cutover/acceptance remain separate. No hosted installation is authorized.
+
+Candidate 28 prepares [explicit Calendar/Sukkiri collection reads (N5R-B)](../../acceptance/CALENDAR-COLLECTION-READ-READINESS.md). A separate empty owner/consumer/path read registry, exact snapshots and explicit absent/deleted/scalar/items/mixed/unreviewed states preserve tombstone and legacy evidence without changing candidate 27 writes or existing views. N5R-C/D1 caller cache preparation and remaining Review 1 corrections precede integration/activation. Hosted installation/enrollment remain on hold; restoration deferred.
