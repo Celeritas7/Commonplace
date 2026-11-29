@@ -60,7 +60,19 @@
         ? 'No new assessment recorded — session history is full.'
         : 'No current assessment displayed. Apply formula previews the calculation; submit to record a score.';
   }
-  function clearAssessment(){$('result').replaceChildren();assessmentState();}
+  // UX-R2B: visual summary of the existing live feedback/result, not a
+  // second live region or assessment. Preserve the active keyboard control.
+  function submissionAck(state='',text=''){
+    const ack=$('submission-ack');
+    ack.textContent=text;
+    ack.hidden=!state;
+    if(!state){delete ack.dataset.state;return;}
+    ack.dataset.state=state;
+    const rect=ack.getBoundingClientRect();
+    if(rect.top<0||rect.bottom>window.innerHeight)
+      ack.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
+  }
+  function clearAssessment(){$('result').replaceChildren();assessmentState();submissionAck();}
   function invalidate(){$('output').textContent='—';clearAssessment();feedback('Apply the formula to calculate the current values.');updateCoach();}
   function reset(){inputs.forEach((x,i)=>x.value=ex.values[i]);$('formula').value='';$('coach-hint').open=false;invalidate();}
   function updateProgress(){
@@ -148,8 +160,17 @@
   }
   $('form').addEventListener('submit',e=>{e.preventDefault();if(rejectBadNumber())return;clearAssessment();apply();});
   $('submit').addEventListener('click',()=>{
-    if(rejectBadNumber())return;
-    if(records.length>=100){feedback('Session history is full. Earlier submissions are kept; reload only when you are finished reviewing.');assessmentState('history-full');return;}
+    if(rejectBadNumber()){
+      submissionAck('refused','Not recorded — correct the incomplete number.');
+      return;
+    }
+    if(records.length>=100){
+      clearAssessment();
+      feedback('Session history is full. Earlier submissions are kept; reload only when you are finished reviewing.');
+      assessmentState('history-full');
+      submissionAck('refused','Not recorded — session history is full.');
+      return;
+    }
     apply();const r=E.grade(ex,$('formula').value,values());
     records.push({scenario:ex.scenario.title,lesson:ex.lesson.title,mode:ex.mode,score:r.score,maxScore:r.maxScore});
     if(ex.mode==='independent'&&r.passed)passed.add(ex.scenario.id+'@'+ex.scenario.version+':'+ex.lesson.id);
@@ -157,6 +178,7 @@
     title.textContent='Task score: '+r.score+' / '+r.maxScore;list.className='result-list';
     for(const c of r.criteria){const li=document.createElement('li');li.className=c.passed?'correct':'review';li.textContent=(c.passed?'Correct: ':'Review: ')+c.label;list.append(li);}
     $('result').replaceChildren(title,list);assessmentState('submitted',r);updateProgress();
+    submissionAck(r.passed?'passed':'review','Recorded: '+r.score+' / '+r.maxScore+(r.passed?' — all requirements met.':' — review the criteria.'));
   });
   $('quiz').addEventListener('change',()=>{$('quiz-feedback').textContent='';});
   $('quiz').addEventListener('submit',e=>{
