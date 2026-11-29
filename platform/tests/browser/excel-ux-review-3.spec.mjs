@@ -17,6 +17,37 @@ async function fits(page){
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 }
 
+async function visibleGeometry(locator){
+  const measured=await geometry(locator);
+  expect(measured,{message:"actual viewport bounds, without scrolling in the test"}).toMatchObject({fullyVisible:true,intersects:true});
+  expect(measured.height).toBeGreaterThan(0);
+  expect(measured.width).toBeGreaterThan(0);
+  return measured;
+}
+
+async function previewAt(page,anchor,message){
+  const preview=page.locator("#f1-preview-ack");
+  await expect(preview).toHaveText("Calculation preview — "+message);
+  await expect(preview).toHaveAttribute("data-state","calculated");
+  await expect(preview).toHaveAttribute("aria-hidden","true");
+  await expect(page.locator("#f1-feedback")).toHaveText(message);
+  await expect(anchor).toBeFocused();
+  const action=await visibleGeometry(anchor);
+  const acknowledgement=await visibleGeometry(preview);
+  await expect(page.locator("#f1-submission-ack")).toBeHidden();
+  await expect(page.locator("#f1-result")).toBeEmpty();
+  return {action,acknowledgement};
+}
+
+async function exactNumber(locator,value){
+  await expect(locator).toHaveText(value,{useInnerText:true});
+  await expect(locator).toBeVisible();
+  const measured=await textGeometry(locator);
+  expect(measured).toMatchObject({lines:1,contained:true,selected:value,whiteSpace:"nowrap"});
+  expect(measured.fontSize).toBeGreaterThanOrEqual(14);
+  return measured;
+}
+
 test("Review 3 complete learner journey from launcher through Study, Practice, Quiz and offline workbook",async ({page,context})=>{
   await page.setViewportSize({width:390,height:844});
   await page.goto(home);
@@ -29,6 +60,8 @@ test("Review 3 complete learner journey from launcher through Study, Practice, Q
   await page.locator("#f1-scenario").selectOption("ph-customer-quote");
   await page.locator("#f1-lesson").selectOption("average");
   await expect(page.locator("#f1-example-result")).toHaveText("1983.33333333333");
+  await exactNumber(page.locator("#f1-example-result"),"1983.33333333333");
+  await expect(page.locator("#f1-example-unit")).toHaveText("PHP");
   await fits(page);
   await page.getByRole("link",{name:"Open practice →",exact:true}).click();
   await expect(tab(page,"Practice")).toBeFocused();
@@ -37,9 +70,14 @@ test("Review 3 complete learner journey from launcher through Study, Practice, Q
   await formula(page).fill("=AVERAGE(B2:B4)");
   await formula(page).press("Enter");
   await expect(page.locator("#f1-output")).toHaveText("1983.33333333333");
+  await exactNumber(page.locator("#f1-output"),"1983.33333333333");
+  await previewAt(page,formula(page),"AVERAGE returned 1983.33333333333 PHP.");
   await expect(history(page)).toHaveCount(0);
   await button(page,"Submit task").click();
   await expect(page.locator("#f1-result")).toContainText("Task score: 2 / 2");
+  await expect(page.locator("#f1-preview-ack")).toBeHidden();
+  await visibleGeometry(page.locator("#f1-submission-ack"));
+  await expect(history(page)).toHaveCount(1);
   await button(page,"Start independent task").click();
   await expect(page.locator("#f1-guided-coach")).toBeHidden();
   await expect(page.locator("#f1-coach-example")).toBeEmpty();
@@ -49,6 +87,7 @@ test("Review 3 complete learner journey from launcher through Study, Practice, Q
   await formula(page).fill("=AVERAGE(B2:B4)");
   await button(page,"Apply formula").click();
   await expect(page.locator("#f1-output")).toHaveText("1375");
+  await previewAt(page,button(page,"Apply formula"),"AVERAGE returned 1375 PHP.");
   await expect(page.locator("#f1-result")).toBeEmpty();
   await expect(history(page)).toHaveCount(1);
   await context.setOffline(true);
@@ -58,6 +97,8 @@ test("Review 3 complete learner journey from launcher through Study, Practice, Q
     await button(page,"Submit task").press("Enter");
     await expect(page.locator("#f1-submission-ack")).toHaveText("Recorded: 3 / 3 — all requirements met.");
     await expect(page.locator("#f1-result")).toContainText("Task score: 3 / 3");
+    await expect(page.locator("#f1-preview-ack")).toBeHidden();
+    await visibleGeometry(page.locator("#f1-submission-ack"));
     await page.setViewportSize({width:320,height:568});
     await fits(page);
     await tab(page,"Quiz").click();
@@ -69,6 +110,7 @@ test("Review 3 complete learner journey from launcher through Study, Practice, Q
     await tab(page,"Study").click();
     await page.locator("#f1-concept summary").click();
     await expect(page.locator("#f1-example-result")).toHaveText("1983.33333333333");
+    await exactNumber(page.locator("#f1-example-result"),"1983.33333333333");
     await tab(page,"Workbooks").click();
     await page.locator("#f1-workbook-scenario").selectOption("monthly-expenses");
     const pin=pins.find(p=>p.family==="F1"&&p.scenario==="monthly-expenses"&&p.kind==="practice");
@@ -105,17 +147,21 @@ test("Review 3 complete learner journey from launcher through Study, Practice, Q
   await expect(formula(page)).toHaveValue("");
   await expect(history(page)).toHaveCount(0);
   await expect(page.locator("#f1-workbook-scenario")).toHaveValue("current");
+  await expect(page.locator("#f1-preview-ack")).toBeHidden();
+  await expect(page.locator("#f1-submission-ack")).toBeHidden();
 });
 
-// Review observations deliberately report geometry, not an acceptance
-// assertion that would freeze a defect as expected behavior. Future bounded
-// corrections must add positive geometry regressions for confirmed gaps.
+// Review 3 recheck: retain the original diagnostic reproductions and
+// measurements, but now require their corrected behavior. The focused
+// UX-R3A/R3B/R3C regression suites remain independent and unchanged.
 async function geometry(locator){
   return locator.evaluate(n=>{
     const r=n.getBoundingClientRect(),round=x=>Math.round(x*10)/10;
-    return {top:round(r.top),bottom:round(r.bottom),height:round(r.height),width:round(r.width),
-      viewport:innerHeight,scrollY:round(scrollY),fullyVisible:r.top>=0&&r.bottom<=innerHeight,
-      intersects:r.bottom>0&&r.top<innerHeight};
+    return {top:round(r.top),bottom:round(r.bottom),left:round(r.left),right:round(r.right),
+      height:round(r.height),width:round(r.width),
+      viewport:innerHeight,viewportWidth:innerWidth,scrollY:round(scrollY),
+      fullyVisible:r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth,
+      intersects:r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth};
   });
 }
 test("Review 3 diagnostic: launcher keyboard focus after a document scroll",async ({page})=>{
@@ -130,7 +176,16 @@ test("Review 3 diagnostic: launcher keyboard focus after a document scroll",asyn
     await page.keyboard.press("ArrowLeft");
     await expect(tab(page,"Practice")).toBeFocused();
     await expect(tab(page,"Practice")).toHaveAttribute("aria-selected","true");
-    const after=await geometry(tab(page,"Practice"));
+    const after=await visibleGeometry(tab(page,"Practice"));
+    expect(position).toBe(width===844?"static":"sticky");
+    if(position==="static")expect(before.bottom).toBeLessThan(0);
+    else expect(before.fullyVisible).toBe(true);
+    expect(after.top).toBeGreaterThanOrEqual(5);
+    expect(after.bottom).toBeLessThanOrEqual(height-5);
+    expect(after.left).toBeGreaterThanOrEqual(5);
+    expect(after.right).toBeLessThanOrEqual(width-5);
+    await expect(tab(page,"Practice")).toHaveCSS("outline-style","solid");
+    await expect(page).toHaveURL(/#practice$/);
     await fits(page);
     console.log("REVIEW3_FOCUS "+JSON.stringify({width,height,position,before,after}));
   }
@@ -140,9 +195,15 @@ async function textGeometry(locator){
   return locator.evaluate(n=>{
     const range=document.createRange();range.selectNodeContents(n);
     const rects=[...range.getClientRects()].filter(r=>r.width>0&&r.height>0);
-    return {text:n.textContent,width:Math.round(n.getBoundingClientRect().width),
+    const outer=n.getBoundingClientRect(),style=getComputedStyle(n);
+    const selectedRange=window.getSelection();
+    selectedRange.removeAllRanges();selectedRange.addRange(range);
+    const selected=selectedRange.toString();selectedRange.removeAllRanges();
+    return {text:n.textContent,width:Math.round(outer.width),
       lines:new Set(rects.map(r=>Math.round(r.top))).size,
-      fragments:rects.map(r=>({top:Math.round(r.top),width:Math.round(r.width)}))};
+      fragments:rects.map(r=>({top:Math.round(r.top),width:Math.round(r.width)})),
+      contained:rects.every(r=>r.left>=outer.left-1&&r.right<=outer.right+1&&r.top>=outer.top-1&&r.bottom<=outer.bottom+1),
+      selected,whiteSpace:style.whiteSpace,fontSize:parseFloat(style.fontSize)};
   });
 }
 test("Review 3 diagnostic: exact repeating-decimal readability in Study and B5",async ({page})=>{
@@ -153,12 +214,16 @@ test("Review 3 diagnostic: exact repeating-decimal readability in Study and B5",
     await page.locator("#f1-lesson").selectOption("average");
     await expect(page.locator("#f1-example-result")).toHaveText("1983.33333333333");
     await expect(page.locator("#f1-example-result")).toBeVisible();
-    const study=await textGeometry(page.locator("#f1-example-result"));
+    const study=await exactNumber(page.locator("#f1-example-result"),"1983.33333333333");
+    await expect(page.locator("#f1-example-unit")).toHaveText("PHP");
     await tab(page,"Practice").click();
     await formula(page).fill("=AVERAGE(B2:B4)");
     await formula(page).press("Enter");
     await expect(page.locator("#f1-output")).toHaveText("1983.33333333333");
-    const worksheet=await textGeometry(page.locator("#f1-output"));
+    const worksheet=await exactNumber(page.locator("#f1-output"),"1983.33333333333");
+    await expect(page.locator("#f1-result-cell")).toHaveAttribute("colspan","2");
+    await expect(page.locator("#f1-expanded-result-label")).toBeVisible();
+    expect(await page.locator(".f1-worksheet").evaluate(n=>n.scrollWidth<=n.clientWidth+1)).toBe(true);
     await fits(page);
     expect(await history(page).count()).toBe(0);
     console.log("REVIEW3_NUMBER "+JSON.stringify({width,height,study,worksheet}));
@@ -178,8 +243,10 @@ test("Review 3 diagnostic: calculation preview placement after explicit Apply an
       await expect(page.locator("#f1-feedback")).toHaveText("SUM returned 27 items.");
       await expect(page.locator("#f1-result")).toBeEmpty();
       await expect(history(page)).toHaveCount(0);
-      console.log("REVIEW3_PREVIEW "+JSON.stringify({width,height,method,
-        action:await geometry(method==="pointer"?button(page,"Apply formula"):formula(page)),
+      // B5 and the original live region need not both be on screen:
+      // UX-R3A supplies a single visual-only mirror beside the action.
+      const measured=await previewAt(page,method==="pointer"?button(page,"Apply formula"):formula(page),"SUM returned 27 items.");
+      console.log("REVIEW3_PREVIEW "+JSON.stringify({width,height,method,...measured,
         result:await geometry(page.locator("#f1-output")),
         feedback:await geometry(page.locator("#f1-feedback"))}));
       await fits(page);
