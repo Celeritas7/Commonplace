@@ -97,8 +97,8 @@ for(const [width,height] of [[844,390],[390,700]]){
     await frames(page);
     await selected(page,"Practice");
     await expect(page.locator("#workbooks")).toBeHidden();
-    // Forward now hides the previously selected tab's panel. Focus should
-    // return to the new active tab even after native scroll restoration.
+    // Forward deactivates the previously selected tab. Recovery must
+    // survive native fragment restoration clearing the focused element.
     await page.goForward();
     await frames(page);
     await selected(page,"Workbooks");
@@ -112,34 +112,57 @@ for(const [width,height] of [[844,390],[390,700]]){
   });
 }
 
-test("UX-R3B history without focus recovery retains ordinary scroll restoration",async ({page})=>{
+test("UX-R3B history without focus recovery leaves native focus and scroll restoration alone",async ({page})=>{
   await page.setViewportSize({width:844,height:390});
-  await page.goto(home+"#workbooks");
+  await page.goto(home);
+  await tab(page,"Workbooks").click();
   const footer=page.locator(".foot a");
   await footer.focus();
   await page.evaluate(()=>window.scrollTo(0,600));
+  await frames(page);
   const first=await page.evaluate(()=>scrollY);
   expect(first).toBeGreaterThan(500);
   await expect(footer).toBeFocused();
-  // Invoke the ordinary enhanced link handler without changing focus,
-  // so the saved scroll positions represent an outside-pane user.
+  // Use two enhanced history entries and an outside-pane focus target.
   await page.locator("#mode-practice").evaluate(n=>n.click());
   await expect(tab(page,"Practice")).toHaveAttribute("aria-selected","true");
   await page.evaluate(()=>window.scrollTo(0,450));
+  await frames(page);
   const second=await page.evaluate(()=>scrollY);
   expect(second).toBeGreaterThan(400);
   await expect(footer).toBeFocused();
+  // Native Chromium fragment traversal may itself clear footer focus or
+  // align the fragment instead of the saved scroll position. Assert the
+  // app does not intervene, rather than requiring a browser-specific
+  // focus/scroll outcome. Observe actual calls without replacing behavior.
+  await page.evaluate(()=>{
+    window.r3bHistoryCalls=[];
+    for(const [owner,name] of [[HTMLElement.prototype,"focus"],[Element.prototype,"scrollIntoView"],[window,"scrollTo"],[window,"scrollBy"],[window,"scroll"]]){
+      const original=owner[name];
+      owner[name]=function(...args){
+        window.r3bHistoryCalls.push({name,target:this.id||this.tagName||"window"});
+        return original.apply(this,args);
+      };
+    }
+  });
+  const length=await page.evaluate(()=>history.length);
   await page.goBack();
   await frames(page);
   await expect(tab(page,"Workbooks")).toHaveAttribute("aria-selected","true");
-  await expect(footer).toBeFocused();
-  await expect.poll(()=>page.evaluate(()=>scrollY)).toBeCloseTo(first,0);
+  await expect(page.getByRole("tabpanel")).toHaveCount(1);
+  expect(await page.evaluate(()=>document.activeElement===document.body||document.activeElement===document.querySelector(".foot a"))).toBe(true);
+  expect(await page.evaluate(()=>window.r3bHistoryCalls)).toEqual([]);
+  const back=await page.evaluate(()=>({scroll:scrollY,pane:document.getElementById("workbooks").getBoundingClientRect().top}));
+  expect(Math.abs(back.scroll-first)<=1||Math.abs(back.pane)<=1).toBe(true);
   await page.goForward();
   await frames(page);
   await expect(tab(page,"Practice")).toHaveAttribute("aria-selected","true");
-  await expect(footer).toBeFocused();
+  await expect(page.getByRole("tabpanel")).toHaveCount(1);
+  expect(await page.evaluate(()=>document.activeElement===document.body||document.activeElement===document.querySelector(".foot a"))).toBe(true);
+  expect(await page.evaluate(()=>window.r3bHistoryCalls)).toEqual([]);
   await expect.poll(()=>page.evaluate(()=>scrollY)).toBeCloseTo(second,0);
   expect(await page.evaluate(()=>history.scrollRestoration)).toBe("auto");
+  expect(await page.evaluate(()=>history.length)).toBe(length);
 });
 
 test.describe("Native launcher fallback",()=>{

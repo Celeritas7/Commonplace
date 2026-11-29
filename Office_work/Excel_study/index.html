@@ -231,12 +231,18 @@
     tab.focus({preventScroll: true});
     revealTab(tab);
     if (recoveringHistory) {
-      // History traversal may restore a saved scroll position after popstate.
-      // Recheck only a focus recovery that is still current, never an
-      // ordinary history restoration with focus outside the hidden pane.
+      // Native fragment/history restoration can both scroll and clear
+      // the focus recovered during popstate. Retain this explicit recovery
+      // only for the same selected destination, and never steal a new
+      // focus from another control. Ordinary history without recovery
+      // does not schedule this callback.
+      const destination = location.hash;
       requestAnimationFrame(() => {
-        if (document.activeElement === tab && tab.getAttribute("aria-selected") === "true")
-          revealTab(tab);
+        if (location.hash !== destination || tab.getAttribute("aria-selected") !== "true") return;
+        const active = document.activeElement;
+        if (active === document.body || active === document.documentElement)
+          tab.focus({preventScroll: true});
+        if (document.activeElement === tab) revealTab(tab);
       });
     }
   }

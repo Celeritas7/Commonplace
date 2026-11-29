@@ -17,9 +17,10 @@ scrolling when the tab is already inside the viewport, preserving the
 existing pinned-tab pane reveal. Native unmodified Enter still uses
 the link click path; Space/Arrow/Home/End keep the same mode and
 history behavior. Recover focus from a hidden pane or stale selected
-tab after history traversal; check again on the next frame only if
-that recovered tab is still the selected active element, because
-native scroll restoration can follow popstate. Do not alter history
+tab after history traversal; check again on the next frame only for
+that same selected destination. If native fragment restoration has
+cleared a recovered tab to body/documentElement, restore that tab;
+never steal a new focus from another control. Do not alter history
 scrollRestoration, URL fragments, pane structure, the no-script fallback,
 pointer navigation, or scroll when focus recovery is not needed.
 No layout redesign and no changes to other lesson pages or state.
@@ -37,3 +38,25 @@ hosted visual acceptance.
 No changes to calculations, grading, workbook bytes or generators,
 storage, accounts, database, permissions, deployments or offline packs.
 UX-R3C is next only after the verified manual merge; then Review 3 recheck.
+
+## First CI failure and bounded correction
+
+Initial head `65aafcf565477bdf20af31f6c39b6991923a53af` passed 721 Node tests and 232/235
+browser cases, including all 228 existing cases and the three new
+keyboard geometry cases. Two new history recovery cases found a real
+focus issue: native fragment restoration after popstate can clear
+focus that the handler just recovered. The outside-pane test also
+incorrectly assumed native traversal must retain the footer's focus.
+A local Chromium synthetic history fixture reproduced the event order:
+popstate recovery, native blur to body, hashchange, animation frame.
+It also reproduced native footer blur and fragment alignment without
+application recovery. Refocus only a previously recovered tab for the
+same still-selected hash if native restoration left focus on body;
+if another control acquired focus, do not touch it. The two hidden-pane
+focus/geometry assertions remain intact. For ordinary history, instrument
+focus and scroll methods to require zero app-driven calls; retain pane,
+history, forward saved-scroll and native fragment/saved-position checks.
+This fixes a browser-specific test assumption, not a relaxed recovery
+gate. Fresh full CI is required. Concurrent #193 merged on main
+`9d6ab081ae4de01eaefba787f4fbda196d94afcb` with disjoint files; the correction branch includes
+that main as a parent without modifying its content or merging this PR.
