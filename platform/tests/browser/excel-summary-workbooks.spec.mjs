@@ -1,0 +1,43 @@
+import {test,expect} from "@playwright/test";
+import {readFile} from "node:fs/promises";
+import {unzipSync,strFromU8} from "fflate";
+const root="/Office_work/Excel_study/";
+async function download(page,id){
+  const pending=page.waitForEvent("download");await page.locator("#"+id).click();
+  const f=await pending,parts=unzipSync(new Uint8Array(await readFile(await f.path())));
+  return {name:f.suggestedFilename(),xml:Object.fromEntries(Object.entries(parts).map(([p,v])=>[p,strFromU8(v)]))};
+}
+test("F5D-1 workbook launcher and separate native summary downloads preserve the current draft",async({page})=>{
+  const errors=[];page.on("pageerror",e=>errors.push(e.message));
+  await page.setViewportSize({width:390,height:850});
+  await page.route("**/*",r=>r.request().url().startsWith("http://127.0.0.1:4173/")?r.continue():r.abort());
+  await page.goto(root+"index.html#workbooks");
+  await page.getByRole("link",{name:"Open Section 6 summary files"}).click();
+  await expect(page).toHaveURL(/Section_6_Study\.html#f5d1-workbook-title$/);
+  await expect(page.locator("#f5d1-workbook-context")).toHaveText("Japan–Philippines second-hand trading");
+  await page.getByRole("link",{name:"Change example",exact:true}).click();
+  await page.locator("#f5a-scenario").selectOption("ph-customer-quote");
+  await expect(page.locator("#f5d1-workbook-units")).toHaveText("SUMIF: PHP · SUMIFS: PHP · COUNTIF: records");
+  await page.locator("#f5a-independent").click();
+  await page.locator("#f5a-D2").fill("999999");
+  await page.locator("#f5a-G2").fill("=COUNTIF(B2:B7,F2)");
+  const p=await download(page,"f5d1-download");
+  expect(p.name).toBe("Commonplace-Excel-ph-customer-quote-v1-F5D1-practice.xlsx");
+  expect(Object.values(p.xml).join("")).not.toContain("<f>");
+  expect(p.xml["xl/worksheets/sheet2.xml"]).not.toContain("999999");
+  expect(p.xml["xl/worksheets/sheet2.xml"]).toContain("f5a-sumif-status-ph-customer-quote-guided");
+  await page.getByText("After practice: review the solutions",{exact:true}).click();
+  const s=await download(page,"f5d1-solution");
+  expect(s.name).toBe("Commonplace-Excel-ph-customer-quote-v1-F5D1-solution.xlsx");
+  expect(s.xml["xl/worksheets/sheet2.xml"]).toContain("<f>SUMIF(B2:B7,F2,D2:D7)</f><v>7000</v>");
+  expect(s.xml["xl/worksheets/sheet3.xml"]).toContain("<f>SUMIFS(D2:D7,B2:B7,F2,C2:C7,F3)</f><v>1801</v>");
+  expect(s.xml["xl/worksheets/sheet4.xml"]).toContain("<f>COUNTIF(B2:B7,F2)</f><v>3</v>");
+  await expect(page.locator("#f5a-D2")).toHaveValue("999999");
+  await expect(page.locator("#f5a-G2")).toHaveValue("=COUNTIF(B2:B7,F2)");
+  await expect(page.locator("#f5a-independent")).toHaveAttribute("aria-pressed","true");
+  await expect(page.locator("#f5a-history > li")).toHaveCount(0);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.getByRole("link",{name:"Back to Excel workbooks"}).click();
+  await expect(page).toHaveURL(/index\.html#workbooks$/);
+  expect(errors).toEqual([]);
+});

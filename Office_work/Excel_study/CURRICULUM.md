@@ -418,3 +418,14 @@ F5A #143 merged at `20f0e77`. The second Section 6 page introduces three bounded
 ## F5C — charts and business reporting
 
 F5B #144 and its mobile feedback follow-up #149 are merged. Three exact version-1 personal tasks use the same pinned six-row register: column chart of group amounts, horizontal bar chart of record counts by status, and a Ready-only grouped amount report. Five contexts and separate guided/independent modes retain 30 distinct dataset identities. Build / refresh reads current source and applies settings atomically; invalid input retains the last valid chart. A dirty source or changed settings is visible. The chart uses a zero baseline with signed values and a separate category-number-keyed table of exact labels and values. The report states the measure, units, scope, number of included records and total. Learners choose the highest category, a tie or no matching records. Independent grading checks applied settings, full chart data, current source, report conclusion and unchanged starting records. Session-only history and concept checks are separate. This is not the native Excel chart editor; F5D native workbooks remain separate.
+
+
+### F5D-1 — conditional-summary native practice files
+
+After Correction 2 (#154), add the separate versioned SUMIF, SUMIFS and COUNTIF
+practice/solution exports for all five guided contexts. See
+[workbook details](WORKBOOKS.md#f5d-1-conditional-summary-workbooks).
+Preserve prior downloads, lesson/runtime/rubric versions, independent history,
+assigned publication and offline packs. Native PivotTables (F5D-2), native
+charts/reports (F5D-3) and integration/native Excel acceptance (F5D-4) remain
+separate. No hosted changes or enrollment; G0 remains pending.
