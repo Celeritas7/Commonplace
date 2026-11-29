@@ -439,3 +439,14 @@ and a Ready-only report filter. See [workbook details](WORKBOOKS.md#f5d-2-native
 Preserve the 60 earlier downloads, simulator behavior and lesson/version contracts.
 F5D-3 native chart/report files and F5D-4 integration/native acceptance remain
 separate. No production sync, hosted database, auth or enrollment changes.
+
+### F5D-3 — native charts and business-report practice files
+
+After F5D-2 (#158), add the versioned chart/report practice and solution files
+using the exact guided F5C v1 sources. Solutions link native column/horizontal
+bar charts to bounded summary formulas, with explicit scope, units, total,
+included count and conclusion. Starters omit formulas and charts. See
+[workbook details](WORKBOOKS.md#f5d-3-native-charts-and-business-report-workbooks).
+Preserve all 70 earlier workbook outputs, existing lessons, learner records,
+assigned publication and offline packs. F5D-4 integration/native acceptance
+remains separate; G0 remains pending.
