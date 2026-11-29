@@ -1,0 +1,47 @@
+import {test,expect} from "@playwright/test";
+import {readFile} from "node:fs/promises";
+import {unzipSync,strFromU8} from "fflate";
+const root="/Office_work/Excel_study/";
+async function download(page,id){
+  const pending=page.waitForEvent("download");await page.locator("#"+id).click();
+  const f=await pending,parts=unzipSync(new Uint8Array(await readFile(await f.path())));
+  return {name:f.suggestedFilename(),xml:Object.fromEntries(Object.entries(parts).map(([p,v])=>[p,strFromU8(v)]))};
+}
+test("F5D-2 native PivotTable files download from the launcher without changing the current worksheet",async({page})=>{
+  const errors=[];page.on("pageerror",e=>errors.push(e.message));
+  await page.setViewportSize({width:390,height:850});
+  await page.route("**/*",r=>r.request().url().startsWith("http://127.0.0.1:4173/")?r.continue():r.abort());
+  await page.goto(root+"index.html#workbooks");
+  await page.getByRole("link",{name:"Open Section 6 PivotTable files"}).click();
+  await expect(page).toHaveURL(/Section_6_PivotTables\.html#f5d2-workbook-title$/);
+  await expect(page.locator("#f5d2-workbook-context")).toHaveText("Japan–Philippines second-hand trading");
+  await page.getByRole("link",{name:"Change example",exact:true}).click();
+  await page.locator("#f5b-scenario").selectOption("ph-customer-quote");
+  await expect(page.locator("#f5d2-workbook-units")).toHaveText("Group totals: PHP · Status counts: records · Ready totals: PHP");
+  await page.locator("#f5b-independent").click();
+  await page.locator("#f5b-D2").fill("999999");
+  await page.locator("#f5b-rows").selectOption("group");
+  await page.locator("#f5b-values").selectOption("sum-amount");
+  await page.locator("#f5b-apply").click();
+  const before=await page.locator("#f5b-grand-total").textContent();
+  const p=await download(page,"f5d2-download");
+  expect(p.name).toBe("Commonplace-Excel-ph-customer-quote-v1-F5D2-practice.xlsx");
+  expect(Object.keys(p.xml).some(k=>k.includes("pivotCache")||k.includes("pivotTable"))).toBe(false);
+  expect(p.xml["xl/worksheets/sheet2.xml"]).not.toContain("999999");
+  expect(p.xml["xl/worksheets/sheet2.xml"]).toContain("f5b-pivot-group-total-ph-customer-quote-guided");
+  await page.getByText("After practice: review the solutions",{exact:true}).click();
+  const s=await download(page,"f5d2-solution");
+  expect(s.name).toBe("Commonplace-Excel-ph-customer-quote-v1-F5D2-solution.xlsx");
+  expect(s.xml["xl/pivotTables/pivotTable1.xml"]).toContain('subtotal="sum"');
+  expect(s.xml["xl/pivotTables/pivotTable2.xml"]).toContain('subtotal="count"');
+  expect(s.xml["xl/pivotTables/pivotTable3.xml"]).toContain('<pageField fld="1"');
+  expect(s.xml["xl/pivotCache/pivotCacheRecords3.xml"]).toContain('count="6"');
+  await expect(page.locator("#f5b-D2")).toHaveValue("999999");
+  await expect(page.locator("#f5b-grand-total")).toHaveText(before);
+  await expect(page.locator("#f5b-independent")).toHaveAttribute("aria-pressed","true");
+  await expect(page.locator("#f5b-history > li")).toHaveCount(0);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.getByRole("link",{name:"Back to Excel workbooks"}).click();
+  await expect(page).toHaveURL(/index\.html#workbooks$/);
+  expect(errors).toEqual([]);
+});
