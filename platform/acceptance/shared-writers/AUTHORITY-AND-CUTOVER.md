@@ -175,3 +175,7 @@ regression checks. Record their actual results on the final PR head.
 References: PostgreSQL 17 [row security](https://www.postgresql.org/docs/17/ddl-rowsecurity.html)
 and [effective privilege functions](https://www.postgresql.org/docs/17/functions-info.html),
 and Supabase [RLS guidance](https://supabase.com/docs/guides/database/postgres/row-level-security).
+
+### N6A preparation
+
+[Candidate 32](../WF-PURCHASE-PLAN-READINESS.md) prepares the separate owner-gated exact Weekly Focus purchase-plan contract. N6B actual caller adoption, Cost shop catalog verification, legacy writer closure and later hosted qualification remain pending.
