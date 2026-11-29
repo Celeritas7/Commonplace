@@ -52,9 +52,9 @@ are recorded in [Review 2](UX-REVIEW-2.md).
 | UX-4B — Independent practice | Merged, #178 |
 | Review 2 — Complete learning experience | Review completed; two bounded corrections required |
 | UX-R2A — Numeric-input validation before assessment | Merged, #181; see [UX-R2A](UX-R2A.md) |
-| UX-R2B — Visible submission acknowledgement | Correction candidate; see [UX-R2B](UX-R2B.md) |
-| Review 2 recheck | Required after both corrections, before UX-5A |
-| UX-5A — Workbook library | Pending corrections and Review 2 recheck |
+| UX-R2B — Visible submission acknowledgement | Merged, #182; see [UX-R2B](UX-R2B.md) |
+| Review 2 recheck | Both corrections pass; see [recheck evidence](UX-REVIEW-2-RECHECK.md) |
+| UX-5A — Workbook library | Next after recheck record merges and current-main CI is confirmed |
 | UX-5B — Progress visualization | Pending; existing session-only records |
 | UX-6A — Desktop and iPad | Pending; substantial rollout requires separate phases |
 | UX-6B — Mobile and accessibility | Pending |
