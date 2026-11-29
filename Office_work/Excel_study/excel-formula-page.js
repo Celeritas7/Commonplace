@@ -78,12 +78,42 @@
   function clearAssessment(){$('result').replaceChildren();assessmentState();submissionAck();}
   function invalidate(){$('output').textContent='—';clearAssessment();feedback('Apply the formula to calculate the current values.');updateCoach();}
   function reset(){inputs.forEach((x,i)=>x.value=ex.values[i]);$('formula').value='';$('coach-hint').open=false;invalidate();}
+  // UX-5B: derive presentation from the same in-memory records and passed
+  // set. Do not create attempts or infer completion from calculations.
   function updateProgress(){
-    const key=ex.scenario.id+'@'+ex.scenario.version+':';
-    const completed=E.list().filter(l=>passed.has(key+l.id)).length;
-    $('progress').textContent=completed+' / 5 independent formula skills passed for '+ex.scenario.title+' · '+records.length+' submitted tasks this session.';
+    const key=ex.scenario.id+'@'+ex.scenario.version+':',lessons=E.list();
+    const completed=lessons.filter(l=>passed.has(key+l.id)).length;
+    $('progress').textContent=completed+' / '+lessons.length+' independent formula skills passed for '+ex.scenario.title+' · '+records.length+' submitted tasks this session.';
+    $('skill-progress').max=lessons.length;$('skill-progress').value=completed;
+    const skills=lessons.map(l=>{
+      const li=document.createElement('li'),name=document.createElement('strong'),status=document.createElement('span');
+      const done=passed.has(key+l.id);
+      li.dataset.skill=l.id;li.dataset.state=done?'passed':'pending';
+      name.textContent=l.fn;status.textContent=done?'Passed':'Not yet passed';li.append(name,status);
+      return li;
+    });
+    $('progress-skills').replaceChildren(...skills);
+    const guided=records.filter(r=>r.mode==='guided').length,independent=records.filter(r=>r.mode==='independent').length;
+    $('guided-count').textContent=guided;$('independent-count').textContent=independent;$('total-count').textContent=records.length;
+    const latest=records.slice(-10).reverse();
+    $('history-summary').textContent='Showing '+latest.length+' of '+records.length+' submissions · newest first.';
+    $('history-empty').hidden=records.length!==0;
+    $('history').start=records.length;
     $('history').replaceChildren();
-    for(const r of records.slice(-10).reverse()){const li=document.createElement('li');li.textContent=r.scenario+' · '+r.lesson+' · '+r.mode+' · '+r.score+'/'+r.maxScore;$('history').append(li);}
+    for(const r of latest){
+      const li=document.createElement('li'),context=document.createElement('span'),mode=document.createElement('span'),score=document.createElement('strong');
+      context.className='f1-history-context';context.textContent=r.scenario+' · '+r.lesson;
+      mode.className='f1-history-mode';mode.textContent=r.mode==='guided'?'Guided':'Independent';
+      score.className='f1-history-score';score.textContent=r.score+'/'+r.maxScore;
+      li.append(context,document.createTextNode(' · '),mode,document.createTextNode(' · '),score);
+      $('history').append(li);
+    }
+  }
+  // Current quiz feedback only; no quiz records or accumulated completion.
+  function conceptProgress(state='pending'){
+    const status=$('concept-progress');
+    status.dataset.state=state;
+    status.textContent=state==='correct'?'Correct':state==='review'?'Review needed':'Not checked';
   }
   function renderStudyExample(s,formula){
     $('example-formula').textContent=formula;
@@ -129,7 +159,7 @@
       const label=document.createElement('label'),input=document.createElement('input'),span=document.createElement('span');
       input.type='radio';input.name='f1-question';input.value=String(i);input.required=true;span.textContent=choice;label.append(input,span);$('options').append(label);
     });
-    $('quiz-feedback').textContent='';reset();updateProgress();
+    $('quiz-feedback').textContent='';conceptProgress();reset();updateProgress();
   }
   function selectedMode(){return ex?.mode??'guided';}
   $('scenario').addEventListener('change',()=>start(selectedMode()));$('lesson').addEventListener('change',()=>start(selectedMode()));
@@ -183,11 +213,13 @@
     $('result').replaceChildren(title,list);assessmentState('submitted',r);updateProgress();
     submissionAck(r.passed?'passed':'review','Recorded: '+r.score+' / '+r.maxScore+(r.passed?' — all requirements met.':' — review the criteria.'));
   });
-  $('quiz').addEventListener('change',()=>{$('quiz-feedback').textContent='';});
+  $('quiz').addEventListener('change',()=>{$('quiz-feedback').textContent='';conceptProgress();});
   $('quiz').addEventListener('submit',e=>{
     e.preventDefault();const selected=$('options').querySelector('input:checked');
     if(!selected)return;
-    $('quiz-feedback').textContent=(Number(selected.value)===ex.lesson.answer?'Correct. ':'Review. ')+ex.lesson.explanation;
+    const correct=Number(selected.value)===ex.lesson.answer;
+    $('quiz-feedback').textContent=(correct?'Correct. ':'Review. ')+ex.lesson.explanation;
+    conceptProgress(correct?'correct':'review');
   });
   // UX-5A: browsing workbook examples is presentation state only.
   // The current-example option follows the applied lesson; explicit choices
