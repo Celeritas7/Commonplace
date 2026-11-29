@@ -21,6 +21,10 @@ async function counts(page,guided,independent){
 }
 
 test("UX-5B derives context-specific independent completion and separate session totals",async ({page})=>{
+  // Keep the existing formula selector distinct from the new progress bar.
+  await expect(page.getByLabel("Formula skill")).toHaveCount(1);
+  await expect(page.getByLabel("Formula skill")).toHaveAttribute("id","f1-lesson");
+  await expect(page.getByRole("progressbar",{name:"Independent skills passed for the current example",exact:true})).toHaveAttribute("id","f1-skill-progress");
   await counts(page,0,0);
   await expect(bar(page)).toHaveAttribute("value","0");
   await expect(page.locator("#f1-progress-skills li")).toHaveCount(5);
