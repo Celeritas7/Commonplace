@@ -9,6 +9,7 @@ test("R2 personal formula lessons reject token splits and give independent parti
   await page.evaluate((saved) => localStorage.setItem("commonplace_excel_preview_v1", saved), reading);
   await page.getByLabel("Professional example").selectOption("jp-ph-trade");
   await page.getByLabel("Formula skill").selectOption("count");
+  await page.getByRole("tab", { name: "Practice", exact: true }).click();
   await page.getByRole("button", { name: "Start independent task", exact: true }).click();
   const formula = page.getByLabel("Formula for B5", { exact: true });
   const submit = page.getByRole("button", { name: "Submit task", exact: true });
