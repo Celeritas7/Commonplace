@@ -65,3 +65,7 @@ Exact-head CI and defect-witness evidence belong in the PR.
 ### R1R-A server preparation
 
 Candidate 30 is documented in [CALENDAR-REPLACEMENT-PROTECTION-READINESS.md](CALENDAR-REPLACEMENT-PROTECTION-READINESS.md). The historical candidate-29 witness remains a baseline; the subsequent candidate-30 real signed groups assert the corrected server invariant. R1R-A2, R1R-B and Review 1R-R remain separate. No hosted activation.
+
+### R1R-B1/B2 — Value contract alignment
+
+Split the existing R1R-B correction by ownership: candidate 31 in Commonplace first, Sukkiri new-review/prepare validation second. See [CALENDAR-CONSUMER-VALIDATION-READINESS.md](CALENDAR-CONSUMER-VALIDATION-READINESS.md). Candidate 31 keeps the historical candidate-29 witness and asserts the corrected server-to-pinned-reader value contract in new groups. Review 1R-R remains required; hosted activation and N6 stay on hold.
