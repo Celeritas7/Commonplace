@@ -1,6 +1,34 @@
 # Excel curriculum — Phase F
 
-## F5D integrated release checkpoint — 2026-11-29 (Japan)
+## Current F5D release reconciliation — 2026-11-29 (Japan)
+
+Reviewed main `40655f071987bbb8d9aaabf7bcb892c51438623c` after
+[F5D-R1 #163](https://github.com/Celeritas7/Commonplace/pull/163) merged.
+[F5D-4 #161](https://github.com/Celeritas7/Commonplace/pull/161) merged at
+`d72ec7381a48bb485420b7d8cb3a6f91c2b037d2`; its final PR and merged-main CI
+passed (676 Node/PGlite, 130 browser, 9 Deno, 98 local Supabase groups).
+R1's final candidate `365df08420e0feadead853f02debc6a9c4e81447` passed
+[foundation](https://github.com/Celeritas7/Commonplace/actions/runs/46227787280)
+(683 Node/PGlite, 131 browser, 9 Deno and standalone Excel checks) and
+[isolated Supabase](https://github.com/Celeritas7/Commonplace/actions/runs/46227787237)
+(101 groups); staging, SQL/BAT and Vercel passed. The R1 post-merge main
+foundation/stack runs were still running at this reconciliation inspection.
+See [the dated acceptance record](F5D-ACCEPTANCE.md) for exact runs and limits.
+
+All 80 release-1 workbooks remain pinned; ten separately pinned chart
+release-2 files correct the amount-category conclusion. The chart page
+recommends version 2 and retains the original release through its selector.
+The browser regression checks 40 Section 6 downloads (30 original plus 10
+corrected) after page load with network disabled; this is not evidence of
+native Excel open/edit/recalculate/save or physical iPad cold reopen.
+F5D-R2 is the bounded status/wording reconciliation, not an engine or
+workbook change. Separate A1–A4 practical acceptance remains NOT TESTED.
+F6 Power Query is the next separate curriculum feature after this correction
+checkpoint; confirm scope before implementing. R4 remains six planned units,
+G/H separate, G0 not cleared. Preserve all prior versions, histories, packs
+and account/hosted activation boundaries.
+
+## Historical F5D integrated release checkpoint — 2026-11-29 (Japan)
 
 Main reviewed at `a6350cd299cb07c79e04dd6ca21078b0db08ac4c`. F5D-1 #156,
 F5D-2 #158 and F5D-3 #159 are merged. All three Section 6 workbook sets are
@@ -64,7 +92,7 @@ The standalone personal-study path is expanded in small reviewable modules. F1 i
 | F2 | Relative, absolute and mixed references; line totals, quotations, unit cost and fictional JPY/PHP conversion | Merged in combined PR #128; see F2 below |
 | F3 | Number formats, tables, sorting, filtering, validation | #132 merged into F2, then combined #128 merged to main; R5 below corrects table naming |
 | F4 | IF, conditional formatting, lookup functions | F4A #137, F4B #139, F4C #140 and F4D #141 merged |
-| F5 | SUMIF/SUMIFS, COUNTIF, PivotTables, charts and business reports | F5A merged in #143; F5B merged in #144; F5C merged in #152; F5D-1/2/3 merged in #156/#158/#159; F5D-4 integration and native/device acceptance separate |
+| F5 | SUMIF/SUMIFS, COUNTIF, PivotTables, charts and business reports | F5A merged in #143; F5B merged in #144; F5C merged in #152; F5D-1/2/3/4 merged in #156/#158/#159/#161; F5D-R1 merged in #163; native/device acceptance separate |
 | F6 | Power Query and repeatable data preparation; link to existing VBA section | Planned |
 | G/H | Review and extend central published capability contracts, personalized assignment and performance reporting | Separate |
 

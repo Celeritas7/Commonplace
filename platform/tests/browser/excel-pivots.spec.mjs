@@ -31,9 +31,20 @@ test("F5B real controls keep cached results until valid Refresh and retain sourc
   await expect(c(page,"layout-feedback")).toContainText("Refresh failed");
   await expect(c(page,"grand-total")).toHaveText("4200");
   await expect(c(page,"D2")).toHaveValue("bad");
+  // R2: verify the clarified help matches the existing Refresh/Apply contract.
+  await expect(c(page,"refresh-help")).toContainText("already-applied fields and filter");
+  await expect(c(page,"refresh-help")).toContainText("does not apply pending selector changes");
+  await c(page,"filter").selectOption("all");
   await c(page,"D2").fill("1900");await c(page,"refresh").click();
   await expect(c(page,"grand-total")).toHaveText("4300");
   await expect(c(page,"source-status")).toContainText("snapshot is current");
+  await expect(c(page,"draft-status")).toContainText("Unapplied layout changes");
+  await expect(c(page,"filter")).toHaveValue("all");
+  await c(page,"apply").click();
+  await expect(c(page,"grand-total")).toHaveText("9300");
+  await expect(c(page,"draft-status")).toHaveText("No unapplied layout changes.");
+  await c(page,"filter").selectOption("Ready");await c(page,"apply").click();
+  await expect(c(page,"grand-total")).toHaveText("4300");
   await c(page,"columns").selectOption("status");await c(page,"apply").click();
   await expect(c(page,"layout-feedback")).toContainText("Layout not applied");
   await expect(c(page,"grand-total")).toHaveText("4300");

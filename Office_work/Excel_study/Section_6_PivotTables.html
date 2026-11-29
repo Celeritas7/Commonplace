@@ -35,7 +35,7 @@
     <h2 id="f5b-concept">Source data → field layout → summary</h2>
     <p>In Microsoft Excel, select your source range (including headers), then choose Insert → PivotTable. In the field list, place categories in Rows and Columns, amounts or record labels in Values, and a report filter in Filters.</p>
     <p>Choose Sum of Amount to add numeric values. Choose Count of Record to count nonblank record labels, including a record whose amount is zero. A blank intersection means no record matched that combination; zero is a valid amount for a matching record.</p>
-    <p>A PivotTable summarizes a source snapshot. After editing source values, use Refresh to read them again. Changing a field layout or report filter does not delete rows from the source.</p>
+    <p>A PivotTable summarizes a source snapshot. After editing source values, use Refresh to read them again. In this practice, Refresh from source updates the data for the applied layout; choose Apply layout to apply new fields or a filter. Neither action deletes source rows.</p>
   </section>
   <section class="panel" aria-labelledby="f5b-practice">
     <h2 id="f5b-practice">Choose your example and practise</h2>
@@ -67,7 +67,7 @@
     <div class="actions"><button type="button" id="f5b-apply">Apply layout</button><button type="button" id="f5b-refresh" class="secondary" disabled>Refresh from source</button><button type="button" id="f5b-clear" class="secondary" disabled>Clear PivotTable</button></div>
     <p id="f5b-layout-feedback" class="layout-feedback" role="status" aria-atomic="true"></p>
     <div class="pivot-state"><p id="f5b-active" role="status">No PivotTable created.</p><p id="f5b-draft-status" class="muted"></p><p id="f5b-source-status" role="status"></p></div>
-    <p class="muted">Apply Layout creates a snapshot the first time. Later layout changes reuse the cached source; Refresh updates the applied layout from the current worksheet. Invalid refreshes retain the previous result. Submit checks the applied layout, its snapshot, and the current source.</p>
+    <p id="f5b-refresh-help" class="muted">Apply layout creates a snapshot the first time. Later layout changes reuse that snapshot. Refresh from source reads valid current worksheet data for the already-applied fields and filter. It does not apply pending selector changes; use Apply layout for those changes. If refresh fails, the previous snapshot and result are retained. Submit checks the applied layout, its snapshot, and the current source.</p>
     <h3>3 · PivotTable result</h3>
     <p id="f5b-result-note" class="muted">Apply a layout to build the summary.</p>
     <div class="sheet pivot-result" id="f5b-result" role="region" aria-label="Scrollable PivotTable result" tabindex="0"></div>
