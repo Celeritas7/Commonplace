@@ -148,11 +148,11 @@ async function main() {
       signal: AbortSignal.timeout(20000),
     });
   };
-  const client = (token = anon) =>
+  const client = (token = anon, app) =>
     createClient(url, anon, {
       auth: authOptions,
       global: {
-        headers: { Authorization: "Bearer " + token },
+        headers: { Authorization: "Bearer " + token, ...(app ? {"x-akatsuki-app":app} : {}) },
         fetch: fetchLocal,
       },
     });

@@ -250,3 +250,12 @@ copied SDKs, indirect triggers and privileged recovery paths. The next bounded
 preparation is shared-table privilege containment; explicit Roadmap UI callers
 and the coordinated legacy cutovers follow. G0/activation/enrollment remain on
 hold; no hosted permissions, runtime callers or restoration changed here.
+
+**Shared table privilege preparation — 2026-11-29:**
+[Candidate 25 and its evidence](SHARED-TABLE-PRIVILEGE-READINESS.md) follow merged
+Commonplace #157 / Roadmap #35. The bounded candidate removes excess whole-table
+browser privileges on three shared tables while preserving legacy DML/RPCs,
+triggers and data. It rejects ACL/role/catalog drift and has synthetic plus
+disposable real-Auth acceptance. Hosted installation, G0/activation/enrollment
+remain on hold; restoration stays deferred. Next: copied Roadmap place-settings
+and manual-tag caller cutover, with automatic generation still separate.

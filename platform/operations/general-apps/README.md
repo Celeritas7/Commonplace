@@ -363,3 +363,13 @@ result, seven-repository source pins, account-owner policy and ordered follow-up
 are in [the shared writer inventory](../../acceptance/shared-writers/AUTHORITY-AND-CUTOVER.md).
 The next preparation addresses unnecessary whole-table privileges while preserving
 needed legacy operations; actual caller cutovers and final G0 acceptance follow.
+
+Candidate 25 prepares [shared-table privilege containment](../../acceptance/SHARED-TABLE-PRIVILEGE-READINESS.md)
+on `akatsuki_state`, `akatsuki_places` and `calendar_app_sukkiri`. It atomically
+removes only browser TRUNCATE/TRIGGER/REFERENCES/MAINTAIN after strict catalog,
+ACL and role checks. Existing DML, RPCs, triggers, rows, clocks, service/owner
+authority and global defaults are preserved. It accepts either reviewed state
+guard version and is repeatable. Read-only evidence and disposable owner A/B
+tests accompany it. Installation requires a separately reviewed administrator
+window; merging does not execute it. Next: copied Roadmap place-settings and
+manual-tag callers. G0/activation/enrollment remain on hold; restoration is deferred.
