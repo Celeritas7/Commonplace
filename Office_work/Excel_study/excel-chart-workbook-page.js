@@ -25,7 +25,7 @@
   }
   function download(kind){
     try{
-      const s=selected(),file=library.createWorkbook(s.id,s.version,kind);
+      const s=selected(),file=library.createWorkbook(s.id,s.version,kind,Number($('version').value));
       const url=URL.createObjectURL(new Blob([file.bytes],{type:file.mime}));
       const link=document.createElement('a');link.href=url;link.download=file.filename;document.body.append(link);
       try{link.click();}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
@@ -33,6 +33,7 @@
     }catch(error){$('download-status').textContent='Workbook could not be prepared. '+error.message;}
   }
   selector.addEventListener('change',refresh);
+  $('version').addEventListener('change',refresh);
   $('download').addEventListener('click',()=>download('practice'));
   $('solution').addEventListener('click',()=>download('solution'));
   refresh();
