@@ -41,8 +41,10 @@ test("UX-5A all ten F1 releases download exact pinned bytes from the loaded offl
         await expect(page.locator("#f1-download-status")).toContainText(pin.filename);
       }
     }
-    await expect(page.getByLabel("Professional example",{exact:true})).toHaveValue("general-office");
-    await expect(page.getByLabel("Formula skill",{exact:true})).toHaveValue("sum");
+    // The shared labels wrap populated selects, so their exact label text
+    // includes option text in Playwright. Assert the original controls by ID.
+    await expect(page.locator("#f1-scenario")).toHaveValue("general-office");
+    await expect(page.locator("#f1-lesson")).toHaveValue("sum");
   }finally{await context.setOffline(false);}
 });
 
