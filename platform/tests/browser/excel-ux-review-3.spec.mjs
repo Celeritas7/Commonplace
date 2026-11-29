@@ -61,7 +61,7 @@ test("Review 3 complete learner journey from launcher through Study, Practice, Q
     await page.setViewportSize({width:320,height:568});
     await fits(page);
     await tab(page,"Quiz").click();
-    await expect(button(page,"Focus mode")).toHaveAttribute("aria-pressed","false");
+    await expect(page.locator("#f1-focus-toggle")).toHaveAttribute("aria-pressed","false");
     await page.getByRole("radio").first().check();
     await button(page,"Check answer").click();
     const quiz=await page.locator("#f1-quiz-feedback").textContent();
