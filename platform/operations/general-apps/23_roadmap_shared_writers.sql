@@ -107,7 +107,7 @@ declare actor uuid:=auth.uid();before_value jsonb;after_value jsonb;prior ga_pri
 begin
  before_value:=ga_private.roadmap_shared_snapshot(p_target,true);
  if p_request_id is null or p_expected_revision is not null and p_expected_revision!~'^[0-9a-f]{32}$'
-  or jsonb_typeof(p_change) is distinct from 'object' or octet_length(p_change::text)>32768 then raise exception 'invalid shared change' using errcode='22023';end if;
+  or jsonb_typeof(p_change) is distinct from 'object' then raise exception 'invalid shared change' using errcode='22023';end if;
  select * into prior from ga_private.roadmap_shared_receipts where auth_user_id=actor and request_id=p_request_id;
  if found then
   if prior.target is distinct from p_target or prior.expected_revision is distinct from p_expected_revision or prior.change is distinct from p_change then
@@ -115,6 +115,24 @@ begin
   return jsonb_build_object('protocol','roadmap.shared.v1','owner',actor,'request_id',p_request_id,'target',p_target,
    'expected_revision',p_expected_revision,'change',p_change,'status','saved','replayed',true,'applied_revision',prior.applied_revision,'current',before_value);
  end if;
+ -- Receipt lookup precedes this deterministic rejection. An original committed
+ -- request always replays; only an uncommitted exact request can be rejected
+ -- for input bounds. This exact error is the paired client's correction proof.
+ -- Count UTF-8 PostgreSQL jsonb text, including separator spaces and expanded
+ -- decimal numbers. Root depth is zero; all children, including scalars, count.
+ if octet_length(p_change::text)>32768 then
+  raise exception 'shared input bounds rejected' using errcode='22023';end if;
+ if exists(
+  with recursive nodes(v,depth) as (
+   select p_change,0
+   union all
+   select child.v,n.depth+1 from nodes n cross join lateral (
+    select a.value v from jsonb_array_elements(case when jsonb_typeof(n.v)='array' then n.v else '[]'::jsonb end) a
+    union all
+    select o.value v from jsonb_each(case when jsonb_typeof(n.v)='object' then n.v else '{}'::jsonb end) o
+   ) child where n.depth<21
+  ) select 1 from nodes where depth>20
+ ) then raise exception 'shared input bounds rejected' using errcode='22023';end if;
  if before_value->>'revision' is distinct from p_expected_revision then
   return jsonb_build_object('protocol','roadmap.shared.v1','owner',actor,'request_id',p_request_id,'target',p_target,
    'expected_revision',p_expected_revision,'change',p_change,'status','conflict','replayed',false,'current',before_value);
