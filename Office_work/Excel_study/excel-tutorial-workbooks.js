@@ -260,11 +260,11 @@
     });
     return entries;
   }
-  function sheetXml(sheet,reference=false){
+  function sheetXml(sheet,reference=false,summary=false){
     const rows=sheet.rows.map((row,r)=>{
       const cells=row.map((c,i)=>{
         const address=String.fromCharCode(65+i)+(r+1),a=' r="'+address+'" s="'+c.style+'"';
-        if(c.formula){if(!(reference?REFERENCE_FORMULAS[sheet.referenceLesson]?.[address]===c.formula:FORMULAS.has(c.formula))||typeof c.value!=='number'||!Number.isFinite(c.value))throw Error('Unexpected formula.');return '<c'+a+'><f>'+c.formula+'</f><v>'+c.value+'</v></c>';}
+        if(c.formula){if(!(summary?(address==='G2'&&SUMMARY_FORMULAS[sheet.summaryLesson]===c.formula):reference?REFERENCE_FORMULAS[sheet.referenceLesson]?.[address]===c.formula:FORMULAS.has(c.formula))||typeof c.value!=='number'||!Number.isFinite(c.value))throw Error('Unexpected formula.');return '<c'+a+'><f>'+c.formula+'</f><v>'+c.value+'</v></c>';}
         if(c.value===null)return '<c'+a+'/>';
         if(typeof c.value==='number'){if(!Number.isFinite(c.value))throw Error('Invalid numeric value.');return '<c'+a+'><v>'+c.value+'</v></c>';}
         return '<c'+a+' t="inlineStr"><is><t xml:space="preserve">'+esc(c.value)+'</t></is></c>';
@@ -282,7 +282,7 @@
     const edge=e=>'<'+e+' style="thin"><color rgb="FF96B4A0"/></'+e+'>';
     return XML+'<styleSheet xmlns="'+NS+'"><fonts count="3">'+font('222222')+font('FFFFFF',true)+font('185C37',true)+'</fonts><fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'+fill('185C37')+fill('FFF2B3')+fill('E3F1E8')+'</fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border>'+['left','right','top','bottom'].map(edge).join('')+'<diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="'+(reference?13:10)+'">'+[xf(),xf(1,2,0,0,true),xf(0,0,0,reference?3:numeric),xf(0,3,1,numeric),xf(2,4,1,numeric),xf(2,3,1,0),xf(0,0,0,0,true),xf(2,4,0,0,true),xf(0,3,1,0),xf(2,4,1,0),...(reference?[xf(0,0,0,4),xf(2,4,1,4),xf(0,3,1,4)]:[])].join('')+'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
   }
-  function parts(model,reference=false){
+  function parts(model,reference=false,summary=false){
     const rel=(id,type,target)=>'<Relationship Id="'+id+'" Type="'+REL+'/'+type+'" Target="'+target+'"/>';
     const relationships=body=>XML+'<Relationships xmlns="'+PKG+'">'+body+'</Relationships>';
     const content=(path,type)=>'<Override PartName="/'+path+'" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.'+type+'+xml"/>';
@@ -293,7 +293,7 @@
       ['xl/_rels/workbook.xml.rels',relationships(model.sheets.map((_,i)=>rel('rId'+(i+1),'worksheet','worksheets/sheet'+(i+1)+'.xml')).join('')+rel('rId'+(model.sheets.length+1),'styles','styles.xml'))],
       ['xl/styles.xml',stylesXml(model.scenario.unit,reference)]
     ];
-    model.sheets.forEach((s,i)=>entries.push(['xl/worksheets/sheet'+(i+1)+'.xml',sheetXml(s,reference)]));
+    model.sheets.forEach((s,i)=>entries.push(['xl/worksheets/sheet'+(i+1)+'.xml',sheetXml(s,reference,summary)]));
     return entries;
   }
   const crcTable=Uint32Array.from({length:256},(_,i)=>{let n=i;for(let j=0;j<8;j++)n=(n&1)?(0xedb88320^(n>>>1)):(n>>>1);return n>>>0;});
@@ -504,6 +504,79 @@
     const model=buildF4Model(id,version,kind);
     return {filename:model.filename,mime:MIME,bytes:zip(f4Parts(model))};
   }
+  // F5D-1: exact guided Section 6 material, separate formula allowlist.
+  const SUMMARY_FORMULAS=Object.freeze({
+    'sumif-status':'SUMIF(B2:B7,F2,D2:D7)',
+    'sumifs-status-group':'SUMIFS(D2:D7,B2:B7,F2,C2:C7,F3)',
+    'countif-status':'COUNTIF(B2:B7,F2)'
+  });
+  function summaryExercises(id,version){
+    const engine=global.CommonplaceExcelSummaryFoundations;
+    if(!engine)throw Error('The Section 6 summary lesson library is unavailable.');
+    return Object.entries(SUMMARY_FORMULAS).map(([lesson,formula])=>{
+      const ex=engine.exercise(lesson,id,version,'guided');
+      if(ex.lesson.id!==lesson||ex.lesson.version!==1||
+          ex.lesson.runtime.id!=='personal-conditional-summaries'||ex.lesson.runtime.version!==1||
+          ex.lesson.rubric.id!=='conditional-summary-foundations'||ex.lesson.rubric.version!==1||
+          ex.lesson.worksheet.formula!=='='+formula||ex.dataset.id!=='f5a-'+lesson+'-'+id+'-guided'||
+          ex.dataset.version!==1||ex.mode!=='guided'||ex.scenario.id!==id||ex.scenario.version!==version)
+        throw Error('Unsupported Section 6 workbook material version.');
+      return ex;
+    });
+  }
+  function summaryWorkbookContext(id,version){
+    const s=scenarioFor(id,version),exercises=summaryExercises(id,version);
+    return {title:s.title,units:exercises.map(ex=>ex.lesson.fn==='COUNTIF'?'records':ex.unit),sheetCount:4};
+  }
+  function buildSummaryModel(id,version,kind){
+    if(!['practice','solution'].includes(kind))throw Error('Unknown workbook type.');
+    const scenario=scenarioFor(id,version),done=kind==='solution',
+      exercises=summaryExercises(id,version),engine=global.CommonplaceExcelSummaryFoundations;
+    const names=['01 SUMIF','02 SUMIFS','03 COUNTIF'];
+    const tasks=[
+      'In G2, add the amounts in D2:D7 for records whose status in B2:B7 matches F2. Use SUMIF; its sum range is the third argument.',
+      'In G2, add the amounts in D2:D7 only when the status in B2:B7 matches F2 AND the group in C2:C7 matches F3. Use SUMIFS; its sum range comes first.',
+      'In G2, count records whose status in B2:B7 matches F2 using COUNTIF. A matching record with zero amount still counts as one.'
+    ];
+    const guide=[
+      [cell('COMMONPLACE · EXCEL STUDY',1),cell(done?'F5D-1 · SOLUTIONS':'F5D-1 · PRACTICE',1)],
+      [cell('Professional context',7),cell(scenario.title,6)],
+      [cell('How to use',7),cell(done?'Compare with these editable formulas. Change F2, F3 (SUMIFS only) or an amount to explore recalculation.':'Save a copy. Read each task and enter your own formula into the yellow blank G2 cell.',6)],
+      ...exercises.map((ex,i)=>[cell(names[i],7),cell(tasks[i],6)]),
+      [cell('Zero versus count',7),cell('No matching records gives zero. A matching zero-amount record contributes zero to a sum but one to a count.',6)],
+      [cell('Fictional material',7),cell('Each tab uses its own guided dataset. There is no currency conversion. Native Excel supports more criteria than the bounded simulator; use the supplied exact text criteria for these tasks.',6)],
+      [cell('Material version',7),cell(id+' · scenario '+version+' · F5D-1 workbook 1 · F5A guided datasets 1',6)],
+      [cell('Save / review',7),cell('Keep your completed file on your device. Commonplace does not collect or grade external workbook edits. The solution is a separate self-study file.',6)]
+    ];
+    const sheets=exercises.map((ex,i)=>{
+      const count=ex.lesson.fn==='COUNTIF',formula=SUMMARY_FORMULAS[ex.lesson.id],
+        result=engine.evaluate('='+formula,ex.values);
+      if(result.error!==null||typeof result.result!=='number'||!Number.isFinite(result.result))
+        throw Error('Invalid reviewed summary result.');
+      const style=ex.unit==='PHP'?10:2,answerStyle=count?(done?9:8):ex.unit==='PHP'?(done?11:12):(done?4:3);
+      const rows=[[cell('Record',1),cell('Status',1),cell(ex.groupHeading,1),cell(ex.heading+' ('+ex.unit+')',1),
+        cell(null),cell('Criterion',1),cell('Result ('+(count?'records':ex.unit)+')',1)]];
+      for(let row=2;row<=7;row++){
+        const v=ex.values,amount=global.CommonplaceExcelFormulaSyntax.numericCell(v['D'+row]);
+        if(!Number.isFinite(amount))throw Error('Invalid guided amount.');
+        rows.push([cell(v['A'+row]),cell(v['B'+row]),cell(v['C'+row]),cell(amount,style),cell(null),
+          row===2?cell(v.F2,6):row===3?cell(v.F3,6):cell(null),
+          row===2?(done?{value:result.result,style:answerStyle,formula}:cell(null,answerStyle)):cell(null)]);
+      }
+      rows.push([], [cell('Task',7),cell(tasks[i],6)], [cell('Criteria',7),cell('F2 is the status. F3 is the group; used only by SUMIFS in these tasks.',6)],
+        [cell('Context and units',7),cell(ex.context+' Amount unit: '+ex.unit+'. Result unit: '+(count?'records':ex.unit)+'.',6)],
+        [cell('Material version',7),cell(ex.dataset.id+' · dataset '+ex.dataset.version+' · lesson '+ex.lesson.version,6)]);
+      return {name:names[i],summaryLesson:ex.lesson.id,rows,widths:[34,18,22,25,4,22,24],
+        heights:[42,25,25,25,25,25,25,12,42,34,42,30],
+        merges:['B9:G9','B10:G10','B11:G11','B12:G12']};
+    });
+    return {scenario,kind,filename:'Commonplace-Excel-'+id+'-v'+version+'-F5D1-'+kind+'.xlsx',
+      sheets:[{name:'Read me',rows:guide,widths:[31,88],heights:[32,30,62,60,60,60,48,62,36,60]},...sheets]};
+  }
+  function createSummaryWorkbook(id,version,kind){
+    const model=buildSummaryModel(id,version,kind);
+    return {filename:model.filename,mime:MIME,bytes:zip(parts(model,true,true))};
+  }
   function download(file){
     const url=URL.createObjectURL(new Blob([file.bytes],{type:file.mime}));
     const a=document.createElement('a');a.href=url;a.download=file.filename;
@@ -524,5 +597,5 @@
     practice.addEventListener('click',()=>handle('practice'));solution.addEventListener('click',()=>handle('solution'));
     refresh();return {refresh};
   }
-  global.CommonplaceExcelTutorials={buildModel,createWorkbook,buildFormulaModel,createFormulaWorkbook,buildReferenceModel,createReferenceWorkbook,buildTableModel,createTableWorkbook,buildF4Model,createF4Workbook,f4WorkbookContext,mount};
+  global.CommonplaceExcelTutorials={buildModel,createWorkbook,buildFormulaModel,createFormulaWorkbook,buildReferenceModel,createReferenceWorkbook,buildTableModel,createTableWorkbook,buildF4Model,createF4Workbook,f4WorkbookContext,buildSummaryModel,createSummaryWorkbook,summaryWorkbookContext,mount};
 })(window);
