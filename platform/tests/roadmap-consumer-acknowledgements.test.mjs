@@ -1,4 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
+import {verifyConsumerPrivilegeDrift} from '../acceptance/roadmap-consumer-privilege-probes.mjs';
 import {consumerFixture,enableConsumers,putConsumer,publishEffect,consumerApi,consumerSnapshot,id,users,readCandidate,suggestionPayload,studyPayload,address} from './roadmap-consumer-support.mjs';
 test('checked suggestion answers bind the original event, follow-up and terminal acknowledgement',async t=>{
  const db=await consumerFixture(),a=consumerApi(db);try{
@@ -91,3 +92,21 @@ test('candidate refuses implementation drift atomically and does not adopt older
  }finally{await db.close()}
 });
 const read22=await readCandidate('22_roadmap_consumer_acknowledgements.sql'),read90=await readCandidate('90_containment.sql');
+
+test('candidate 22 rejects all private receipt/source privilege drift without changing grants, rows or objects',async()=>{
+ const db=await consumerFixture(false),a=consumerApi(db);try{
+  // Include an existing application receipt, not just empty tables.
+  await putConsumer(db,420,{kind:'session.completed'});
+  await a.as(users.a,'select ga_roadmap_receive_study_report(420)');
+  await db.exec('reset role');
+  await verifyConsumerPrivilegeDrift({
+   exec:s=>db.exec(s),
+   scalar:async s=>Object.values((await db.query(s)).rows[0])[0],
+   install:()=>db.exec(read22),
+   rollback:()=>db.exec('rollback')
+  });
+  await db.exec(read22);
+  assert.equal((await db.query("select count(*)::integer n from ga_private.roadmap_study_report_receipts where seq=420")).rows[0].n,1);
+  assert.equal((await db.query("select count(*)::integer n from ga_private.roadmap_consumer_access")).rows[0].n,0);
+ }finally{await db.close()}
+});

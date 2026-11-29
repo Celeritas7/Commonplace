@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';import {randomUUID} from 'node:crypto';import {readFile} from 'node:fs/promises';
+import {verifyConsumerPrivilegeDrift} from './roadmap-consumer-privilege-probes.mjs';
 // Only called by the guarded disposable local Auth/Postgres acceptance runner.
 export async function roadmapConsumersAcceptance({a,b,sql,check,client,data,denied,withBlockedWriter,pause}){
  const task=randomUUID(),request=randomUUID(),seq=22000010,day='2026-11-28',sid='synthetic-consumer-answer';
@@ -8,8 +9,14 @@ export async function roadmapConsumersAcceptance({a,b,sql,check,client,data,deni
  const receive=n=>a.client.rpc('ga_roadmap_receive_study_event',{p_seq:n}),ack=n=>a.client.rpc('ga_roadmap_ack_consumer_event',{p_seq:n});
  const putStudy=(n,duration=15)=>sql(`insert into akatsuki_requests(seq,user_id,from_app,to_app,kind,src_addr,payload,idempotency_key)
   values(${n},'${a.id}','jlpt','rm','session.completed',${lit(JSON.stringify({task_id:task,day_key:day}))},${lit(JSON.stringify({task_id:task,day_key:day,duration,mode:'goi'}))},'jlpt:session:${randomUUID()}')`);
+ const candidate22=await readFile(new URL('../operations/general-apps/22_roadmap_consumer_acknowledgements.sql',import.meta.url),'utf8');
+ await check('Private consumer privilege drift is rejected atomically across all four receipt/source tables',async()=>{
+  // sql launches a fresh psql connection with ON_ERROR_STOP; an error closes
+  // that connection and rolls back the failed candidate transaction.
+  await verifyConsumerPrivilegeDrift({exec:sql,scalar:sql,install:()=>sql(candidate22),rollback:async()=>{}});
+ });
  await check('Consumer source gates deny by default; concurrent original answers apply one session and receipt',async()=>{
-  await sql(await readFile(new URL('../operations/general-apps/22_roadmap_consumer_acknowledgements.sql',import.meta.url),'utf8'));
+  await sql(candidate22);
   await sql(`insert into roadmap_tasks(id,user_id,title) values('${task}','${a.id}','Synthetic consumer study');
    insert into roadmap_suggestions(id,user_id,rm_task_id,task,title,say,until) values('${sid}','${a.id}','${task}','{"board_id":"rm"}','Synthetic','Study',now()+interval '1 day');
    insert into akatsuki_vocab(user_id,ns,id,schema) values

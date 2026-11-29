@@ -58,8 +58,20 @@ do $$ declare expected record;relation regclass;role_name text;begin
    or (select md5(string_agg(conname||':'||pg_get_constraintdef(oid)||':'||convalidated,E'\n' order by conname)) from pg_constraint where conrelid=relation) is distinct from expected.constraints_hash
    or exists(select from pg_trigger where tgrelid=relation and not tgisinternal)
    or exists(select from pg_policy where polrelid=relation) then raise exception 'review private consumer receipt: %',expected.tbl;end if;
+  -- Private receipt/source relations are owner-only. Inspect raw ACLs as well
+  -- as effective rights: PUBLIC, unrelated/parent roles and grant options
+  -- must not be hidden by role inheritance or by a table-only inquiry.
+  if exists(select from pg_class c cross join lateral
+     aclexplode(coalesce(c.relacl,acldefault('r',c.relowner))) x
+     where c.oid=relation and (x.grantee<>c.relowner or x.grantor<>c.relowner))
+   or exists(select from pg_attribute where attrelid=relation
+     and attacl is not null and cardinality(attacl)>0) then
+   raise exception 'review private consumer grant: %',expected.tbl;end if;
   foreach role_name in array array['anon','authenticated','service_role'] loop
-   if has_table_privilege(role_name,relation,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') then
+   -- PostgreSQL 17 includes MAINTAIN; column privileges are independent of
+   -- table-level grants. Grant options imply the corresponding privilege.
+   if has_table_privilege(role_name,relation,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER,MAINTAIN')
+    or has_any_column_privilege(role_name,relation,'SELECT,INSERT,UPDATE,REFERENCES') then
     raise exception 'review private consumer grant: %',expected.tbl;end if;
   end loop;
  end loop;
