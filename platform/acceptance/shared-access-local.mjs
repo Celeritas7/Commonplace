@@ -4,6 +4,7 @@ import {roadmapSharedWritersAcceptance} from './roadmap-shared-writers-local.mjs
 import {roadmapPublicationAcceptance} from './roadmap-publication-local.mjs';
 import {calendarSharedWritersAcceptance} from './calendar-shared-writers-local.mjs';
 import {calendarCollectionReadsAcceptance} from './calendar-collection-reads-local.mjs';
+import {calendarRejectionEvidenceAcceptance} from './calendar-rejection-evidence-local.mjs';
 import {sharedTablePrivilegesAcceptance,sharedTablePrivilegesReapplyAcceptance} from './shared-table-privileges-local.mjs';
 import {roadmapCompletionAcceptance} from "./roadmap-completion-replies-local.mjs";
 import {roadmapStudyAcceptance} from "./roadmap-study-reports-local.mjs";
@@ -359,6 +360,7 @@ export async function sharedAccessAcceptance({
   await roadmapPublicationAcceptance({a,b,sql,check,data,denied,pause});
   await calendarSharedWritersAcceptance({a:owner,b:unregistered,sql,check,data,denied,withBlockedWriter,pause});
   await calendarCollectionReadsAcceptance({a:owner,b:unregistered,sql,check,data,denied,withBlockedWriter,pause,client});
+  await calendarRejectionEvidenceAcceptance({a:owner,b:unregistered,sql,check,data,denied,withBlockedWriter,pause,client});
   await check(
     "real Auth binds CP-only identity without legacy roles and preserves legacy viewer signup",
     async () => {
@@ -590,7 +592,10 @@ export async function sharedAccessAcceptance({
         )) === "1",
         "Admission not bound once",
       );
+      const rejectionBefore=await sql("select coalesce(jsonb_agg(to_jsonb(r) order by auth_user_id,request_id),'[]') from ga_private.calendar_shared_rejections r");
       await sql(await candidate("90_containment.sql"));
+      assert.equal(await sql("select coalesce(jsonb_agg(to_jsonb(r) order by auth_user_id,request_id),'[]') from ga_private.calendar_shared_rejections r"),rejectionBefore);
+      assert.equal(await sql("select has_function_privilege('authenticated','public.ga_calendar_shared_write(jsonb,text,jsonb,uuid)','execute')"),"f");
       assert.equal(await sql("select has_function_privilege('authenticated','public.ga_calendar_collection_read(text,text)','execute')"),"f");
       assert.deepEqual(await rpc(owner, "cp_admin_signup_status"), { status: "paused" });
       denied(await a.client.rpc("roadmap_complete_session",{p_task_id:task,p_source:"roadmap"}),"Contained completion");
