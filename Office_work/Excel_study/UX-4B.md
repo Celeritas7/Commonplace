@@ -15,7 +15,7 @@ uses the existing pass flag and criteria, without showing the solution or adding
 a grading operation. The existing 100-record cap is retained and clearly
 identified when a new submission is refused.
 
-The task brief, preview and assessment remain visible in focus mode. Switching
+The task brief, preview and assessment remain available in focus mode. Switching
 workspace views or focus layout does not create a record or reset edits.
 No curriculum, grading engine, workbook, persistent records, offline pack,
 platform, account or database changes.
@@ -26,14 +26,18 @@ credit; explicit reset, passing submission, session cap, guided transition,
 offline loaded navigation, focus and five viewport sizes. Automated emulation
 does not establish native Excel, hosted visual or physical-device acceptance.
 
-Next after merge: Review 2, before UX-5A.
+Review 2 is now complete; see the [findings and correction plan](UX-REVIEW-2.md)
+before starting UX-5A.
 
 ## UI roadmap checkpoint — 29 November 2026 (Japan)
 
-Verified baseline main: `2acd900b0ad32363b2d9f27dba8f37e3407f2d5e`.
-Seven of twelve implementation phases are merged. UX-4B is the only active
-implementation phase, in PR #178; it remains unmerged pending final-head CI
-and user review. Check that PR for the exact verified head and current checks.
+Reviewed main after UX-4B: `a3b4c726b26423ee03217e252cc89590b5864611`.
+Eight of twelve implementation phases are merged. PR #178 merged the verified
+UX-4B final head `0b21e273e3e9dfd865ab215c0895c0fe0c73aa44`. Review 2 found
+two demonstrated defects; complete the bounded corrections and focused
+recheck below before starting UX-5A. Review documentation does not implement
+these corrections. Exact reproduction, verification and acceptance limits
+are recorded in [Review 2](UX-REVIEW-2.md).
 
 | Phase | Status |
 | --- | --- |
@@ -45,9 +49,12 @@ and user review. Check that PR for the exact verified head and current checks.
 | UX-3A — Excel-style ribbon and formula bar | Merged, #174 |
 | UX-3B — Worksheet and focus mode | Merged, #176 |
 | UX-4A — Guided practice and contextual feedback | Merged, #177 |
-| UX-4B — Independent practice | PR #178; not merged |
-| Review 2 — Complete learning experience | Required after UX-4B merges, before UX-5A |
-| UX-5A — Workbook library | Pending Review 2 |
+| UX-4B — Independent practice | Merged, #178 |
+| Review 2 — Complete learning experience | Review completed; two bounded corrections required |
+| UX-R2A — Numeric-input validation before assessment | Next; reject native invalid numeric edits without treating them as valid blanks |
+| UX-R2B — Visible submission acknowledgement | After UX-R2A; show confirmation within the learner's viewport |
+| Review 2 recheck | Required after both corrections, before UX-5A |
+| UX-5A — Workbook library | Pending corrections and Review 2 recheck |
 | UX-5B — Progress visualization | Pending; existing session-only records |
 | UX-6A — Desktop and iPad | Pending; substantial rollout requires separate phases |
 | UX-6B — Mobile and accessibility | Pending |
