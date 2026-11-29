@@ -82,8 +82,10 @@ test("UX-3A folding and offline workspace navigation retain edits, calculation a
   await context.setOffline(false);
 });
 
-test("UX-3A working controls and the formula bar fit the pilot viewport widths", async ({page}) => {
-  for(const [width,height] of [[320,568],[390,844],[820,1180],[1024,768],[1280,900]]){
+// Use a fresh Playwright page for each viewport. Navigating to the same
+// fragment can retain the previous document and its native details state.
+for(const [width,height] of [[320,568],[390,844],[820,1180],[1024,768],[1280,900]]){
+  test(`UX-3A working controls and formula bar fit ${width}x${height}`, async ({page}) => {
     await page.setViewportSize({width,height});
     await page.goto(lesson+"#practice");
     for(const open of [true,false]){
@@ -99,5 +101,5 @@ test("UX-3A working controls and the formula bar fit the pilot viewport widths",
       expect(await page.locator(".f1-ribbon").evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
       if(open) await guide(page).locator("summary").click();
     }
-  }
-});
+  });
+}
