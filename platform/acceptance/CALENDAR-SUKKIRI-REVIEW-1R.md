@@ -61,3 +61,7 @@ or require PC restoration for ordinary development.
 No server candidate, deployed app, production database, hosted installation,
 activation, enrollment or protected reference PR is changed by this review.
 Exact-head CI and defect-witness evidence belong in the PR.
+
+### R1R-A server preparation
+
+Candidate 30 is documented in [CALENDAR-REPLACEMENT-PROTECTION-READINESS.md](CALENDAR-REPLACEMENT-PROTECTION-READINESS.md). The historical candidate-29 witness remains a baseline; the subsequent candidate-30 real signed groups assert the corrected server invariant. R1R-A2, R1R-B and Review 1R-R remain separate. No hosted activation.
