@@ -169,7 +169,7 @@ async function main() {
     "Local platform is not empty; refusing to seed",
   );
   await check("real Auth users and signed sessions", async () => {
-    for (const name of ["owner", "a", "b", "unregistered"]) {
+    for (const name of ["owner", "a", "b", "unregistered", "reviewA", "reviewB"]) {
       const password = randomBytes(24).toString("base64url"),
         email = `${name}-${randomBytes(6).toString("hex")}@example.invalid`;
       secrets.push(password, email);
@@ -190,6 +190,7 @@ async function main() {
         id: user.id,
         email,
         token: session.access_token,
+        ...(name.startsWith('review')?{refresh:session.refresh_token}:{}),
         client: client(session.access_token),
       };
       requireThat(
@@ -723,6 +724,7 @@ async function main() {
   await sharedAccessAcceptance({
     edge,
     a, b, unregistered,
+    reviewActors:[accounts.reviewA,accounts.reviewB],reviewLocal:{url,anon},
     sql,
     check,
     client,

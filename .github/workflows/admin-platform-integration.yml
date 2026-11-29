@@ -24,6 +24,8 @@ jobs:
           version: 3.3.0
       - run: npm ci --ignore-scripts
         working-directory: platform
+      - run: npx playwright install --with-deps chromium
+        working-directory: platform
       # All credentials and synthetic fixtures belong to a fresh runner-local stack.
       # No GitHub secrets, Supabase access token, remote ref or deployment is used.
       - run: npm run test:stack
