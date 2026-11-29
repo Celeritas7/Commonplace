@@ -761,5 +761,10 @@
     practice.addEventListener('click',()=>handle('practice'));solution.addEventListener('click',()=>handle('solution'));
     refresh();return {refresh};
   }
+  // F5D-3 shares only the deterministic ZIP and XML package primitives.
+  // Keep the released workbook generators and their outputs unchanged.
+  global.CommonplaceExcelWorkbookPackaging=Object.freeze({
+    zip,parts,esc,cell,scenarioFor,sheetXml,stylesXml,XML,NS,REL,PKG,CT,MIME
+  });
   global.CommonplaceExcelTutorials={buildModel,createWorkbook,buildFormulaModel,createFormulaWorkbook,buildReferenceModel,createReferenceWorkbook,buildTableModel,createTableWorkbook,buildF4Model,createF4Workbook,f4WorkbookContext,buildSummaryModel,createSummaryWorkbook,summaryWorkbookContext,buildPivotModel,createPivotWorkbook,pivotWorkbookContext,mount};
 })(window);
