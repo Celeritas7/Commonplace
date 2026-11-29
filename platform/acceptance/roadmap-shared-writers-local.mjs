@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';import {randomUUID} from 'node:crypto';import {readFile} from 'node:fs/promises';
+import {assertSharedEvidenceUnchanged} from './acceptance-evidence.mjs';
 // Disposable local PostgreSQL/Auth only, through the existing guarded runner.
 export async function roadmapSharedWritersAcceptance({a,b,sql,check,data,denied,withBlockedWriter,pause}){
  const target={kind:'document',doc:'task_tags',path:'rm',key:'synthetic-shared-writer'},place={kind:'place',id:'synthetic-shared-cafe'};
@@ -26,6 +27,7 @@ export async function roadmapSharedWritersAcceptance({a,b,sql,check,data,denied,
   const accepted=[{op:'put',value:'x'.repeat(32742)},{op:'put',value:'日'.repeat(10914)},{op:'put',value:{next:'x'.repeat(32732)}},{op:'put',value:nested(19)}];
   const rejected=[{op:'put',value:'x'.repeat(32743)},{op:'put',value:'日'.repeat(10914)+'x'},{op:'put',value:{next:'x'.repeat(32733)}},{op:'put',value:nested(20)}];
   const evidence=()=>sql(`select jsonb_build_object('row',(select to_jsonb(r) from public.akatsuki_state r where user_id='${a.id}' and doc='task_tags' and path='rm' and item_key=${lit(t.key)}),'receipts',(select count(*) from ga_private.roadmap_shared_receipts where auth_user_id='${a.id}'),'clock',(select last_value from public.akatsuki_seq))`);
+  const cases=['ASCII bytes','multibyte UTF-8 bytes','nested JSON bytes','depth'];
   let rev=null;
   for(let i=0;i<accepted.length;i++){
    if(i<3){
@@ -34,11 +36,11 @@ export async function roadmapSharedWritersAcceptance({a,b,sql,check,data,denied,
    }
    const original=randomUUID(),before=await evidence();
    const bad=await write(t,rev,rejected[i],original);
-   assert.equal(bad.error?.code,'22023');assert.equal(bad.error?.message,'shared input bounds rejected');assert.equal(await evidence(),before);
+   assert.equal(bad.error?.code,'22023');assert.equal(bad.error?.message,'shared input bounds rejected');assertSharedEvidenceUnchanged(before,await evidence(),cases[i]+' original rejection');
    // Correction has its own UUID; the rejected original still cannot write.
    const saved=data(await write(t,rev,accepted[i]),'Corrected input');assert.equal(saved.status,'saved');assert.deepEqual(saved.current.record.value,accepted[i].value);rev=saved.current.revision;
    const after=await evidence(),again=await write(t,rev,rejected[i],original);
-   assert.equal(again.error?.message,'shared input bounds rejected');assert.equal(await evidence(),after);
+   assert.equal(again.error?.code,'22023');assert.equal(again.error?.message,'shared input bounds rejected');assertSharedEvidenceUnchanged(after,await evidence(),cases[i]+' repeated rejection');
   }
  });
  await check('Place versions retain coordinates and names through edit and retirement; stale restore cannot revive them',async()=>{
