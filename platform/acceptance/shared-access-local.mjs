@@ -35,7 +35,7 @@ import { healthlogArchiveAcceptance } from "./healthlog-archive-local.mjs";
 export async function sharedAccessAcceptance({
   edge,
   a, b, unregistered,
-  reviewActors,reviewLocal,
+  reviewActors,reviewCurrentActors,reviewLocal,
   sql,
   check,
   client,
@@ -369,6 +369,9 @@ export async function sharedAccessAcceptance({
   await calendarCombinedReview({actors:reviewActors,local:reviewLocal,sql,check,data});
   await calendarReplacementProtectionAcceptance({actors:reviewActors,sql,check,data,denied,client,withBlockedWriter});
   await calendarConsumerValidationAcceptance({actors:reviewActors,sql,check,data,denied});
+  // Candidate 31 is now installed in this disposable stack. Use fresh
+  // signed owners and the exact current callers, not reset legacy rows.
+  await calendarCombinedReview({actors:reviewCurrentActors,local:reviewLocal,sql,check,data,current:true});
   await check(
     "real Auth binds CP-only identity without legacy roles and preserves legacy viewer signup",
     async () => {
@@ -601,7 +604,21 @@ export async function sharedAccessAcceptance({
         "Admission not bound once",
       );
       const rejectionBefore=await sql("select coalesce(jsonb_agg(to_jsonb(r) order by auth_user_id,request_id),'[]') from ga_private.calendar_shared_rejections r");
+      // Containment must preserve all current-review rows and immutable
+      // receipts, including capacity-bound evidence, without consuming
+      // the shared state sequence. The old ledger assertion remains.
+      const ids=reviewCurrentActors.map(x=>{assert.match(x.id,/^[0-9a-f-]{36}$/);return "'"+x.id+"'";}).join(',');
+      const currentEvidence=()=>sql("select jsonb_build_object('rows',(select coalesce(jsonb_agg(to_jsonb(s) order by user_id,doc,path,item_key),'[]') from akatsuki_state s where user_id in ("+ids+")),'receipts',(select coalesce(jsonb_agg(to_jsonb(r) order by auth_user_id,request_id),'[]') from ga_private.calendar_shared_receipts r where auth_user_id in ("+ids+")),'clock',(select jsonb_build_object('last_value',last_value,'is_called',is_called) from akatsuki_seq))");
+      const preservedCurrent=await currentEvidence();
+      const sample=JSON.parse(await sql("select to_jsonb(r) from ga_private.calendar_shared_receipts r where auth_user_id="+ "'"+reviewCurrentActors[0].id+"'"+" and target->>'path'='garbage' order by request_id limit 1"));
       await sql(await candidate("90_containment.sql"));
+      assert.equal(await currentEvidence(),preservedCurrent,'Containment changed current Review 1R-R rows, receipts or clock');
+      const signed=reviewCurrentActors[0].client;
+      const retry=await signed.rpc('ga_calendar_shared_write',{p_target:sample.target,p_expected_revision:sample.expected_revision,p_change:sample.change,p_request_id:sample.request_id});
+      const read=await signed.rpc('ga_calendar_collection_read',{p_consumer:'cal',p_path:'garbage'});
+      assert.ok(retry.error&&retry.data===null,'Contained exact signed replay was not denied');
+      assert.ok(read.error&&read.data===null,'Contained signed collection read was not denied');
+      assert.equal(await currentEvidence(),preservedCurrent,'Contained current replay changed evidence');
       assert.equal(await sql("select coalesce(jsonb_agg(to_jsonb(r) order by auth_user_id,request_id),'[]') from ga_private.calendar_shared_rejections r"),rejectionBefore);
       assert.equal(await sql("select has_function_privilege('authenticated','public.ga_calendar_shared_write(jsonb,text,jsonb,uuid)','execute')"),"f");
       assert.equal(await sql("select has_function_privilege('authenticated','public.ga_calendar_collection_read(text,text)','execute')"),"f");
