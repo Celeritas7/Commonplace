@@ -9,7 +9,47 @@
 </nav>
 <section class="panel"><h2>Choose the lesson</h2><div class="controls"><label for="f1-scenario">Professional example<select id="f1-scenario"></select></label><label for="f1-lesson">Formula skill<select id="f1-lesson"></select></label></div><p id="f1-context" class="muted"></p><small>Changing the professional example or formula skill resets the worksheet. Submitted results remain for this page session.</small><p><a href="index.html#practice">← Back to Excel practice</a></p></section>
 <section id="study" class="excel-workspace-view">
-<section class="panel"><h2 id="f1-title"></h2><details id="f1-concept"><summary>Study the concept</summary><p id="f1-explain"></p><p>In Excel: select the answer cell B5, type the formula starting with = and press Enter. The formula bar also accepts formulas. Find these functions under Formulas → Function Library.</p><p id="f1-example"></p></details></section>
+<section class="panel excel-concept-panel">
+  <div class="kicker">Formula skill</div>
+  <h2 id="f1-title"></h2>
+  <details id="f1-concept" class="excel-concept">
+    <summary>Study the concept</summary>
+    <div class="excel-concept-reading">
+      <h3>What it does</h3>
+      <p id="f1-explain"></p>
+      <div class="excel-concept-formula">
+        <h3>Formula example</h3>
+        <p id="f1-example"><code id="f1-example-formula"></code></p>
+        <p>Apply the function to the range B2:B4 and place the result in B5.</p>
+      </div>
+      <h3>Worked example</h3>
+      <p id="f1-example-context" class="muted"></p>
+      <p class="excel-example-note">Read-only guided example. These starting values are separate from your current practice worksheet.</p>
+      <div class="excel-concept-example">
+        <table aria-label="Worked formula example">
+          <thead><tr><th scope="col">Cell</th><th scope="col" id="f1-example-heading">Item</th><th scope="col" id="f1-example-quantity">Value</th></tr></thead>
+          <tbody id="f1-example-rows"></tbody>
+        </table>
+        <div class="excel-concept-result">
+          <span>B5 · Result</span>
+          <strong id="f1-example-result"></strong>
+          <span id="f1-example-unit"></span>
+        </div>
+      </div>
+      <h3>Try it in Microsoft Excel</h3>
+      <ol class="excel-concept-steps">
+        <li>Select the answer cell B5.</li>
+        <li>Type the formula starting with =. The formula bar also accepts formulas.</li>
+        <li>Press Enter. In real Excel, values recalculate automatically. In the simulator, press Apply formula.</li>
+      </ol>
+      <p class="excel-concept-path"><strong>Ribbon:</strong> Formulas → Function Library</p>
+    </div>
+  </details>
+  <div class="excel-concept-next">
+    <a id="f1-open-practice" href="#practice">Open practice →</a>
+    <small>Switching views does not restart the current task.</small>
+  </div>
+</section>
 </section>
 <section id="practice" class="excel-workspace-view">
 <section class="panel"><div class="kicker" id="f1-mode"></div><h2>Practice worksheet</h2><div class="actions"><button id="f1-guided" type="button">Start guided practice</button><button id="f1-independent" type="button" class="secondary">Start independent task</button></div><small>Starting a task resets the current worksheet. Submitted results remain for this page session.</small><p id="f1-task"></p><form id="f1-form"><div class="sheet"><table aria-label="Formula practice worksheet"><thead><tr><th>Row</th><th>A</th><th>B</th></tr></thead><tbody><tr><th scope="row">1</th><td id="f1-heading"></td><td id="f1-quantity"></td></tr><tr><th scope="row">2</th><td id="f1-label-0"></td><td><input id="f1-value-0" type="number" step="any" min="-1000000000000" max="1000000000000" aria-label="B2"></td></tr><tr><th scope="row">3</th><td id="f1-label-1"></td><td><input id="f1-value-1" type="number" step="any" min="-1000000000000" max="1000000000000" aria-label="B3"></td></tr><tr><th scope="row">4</th><td id="f1-label-2"></td><td><input id="f1-value-2" type="number" step="any" min="-1000000000000" max="1000000000000" aria-label="B4"></td></tr><tr><th scope="row">5</th><td>Result</td><td class="answer"><output id="f1-output" aria-label="B5 result">—</output></td></tr></tbody></table></div>
@@ -95,6 +135,12 @@
       selectMode(next);
       tabs[next].focus({preventScroll: true});
     });
+  });
+  document.getElementById("f1-open-practice").addEventListener("click", event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    selectMode(1);
+    tabs[1].focus();
   });
   window.addEventListener("popstate", fromHash);
   window.addEventListener("hashchange", fromHash);

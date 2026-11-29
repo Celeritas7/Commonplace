@@ -18,6 +18,24 @@
     $('history').replaceChildren();
     for(const r of records.slice(-10).reverse()){const li=document.createElement('li');li.textContent=r.scenario+' · '+r.lesson+' · '+r.mode+' · '+r.score+'/'+r.maxScore;$('history').append(li);}
   }
+  function renderStudyExample(s,formula){
+    $('example-formula').textContent=formula;
+    $('example-context').textContent=s.title+' · '+s.context;
+    $('example-heading').textContent=s.heading;
+    $('example-quantity').textContent=s.quantity;
+    const rows=s.values.map((value,i)=>{
+      const tr=document.createElement('tr'),cell=document.createElement('th');
+      cell.scope='row';cell.textContent='B'+(i+2);tr.append(cell);
+      for(const text of [s.labels[i],String(value)]){
+        const td=document.createElement('td');td.textContent=text;tr.append(td);
+      }
+      return tr;
+    });
+    $('example-rows').replaceChildren(...rows);
+    const result=E.evaluate(formula,s.values.map(String));
+    $('example-result').textContent=result.error??String(result.result);
+    $('example-unit').textContent=result.fn==='COUNT'?'numeric cells':s.unit;
+  }
   function start(mode){
     const s=S.list().find(x=>x.id===$('scenario').value);
     ex=E.exercise($('lesson').value,s.id,s.version,mode);
@@ -27,7 +45,9 @@
     $('mode').textContent=mode==='guided'?'Guided practice':'Independent self-assessment';
     $('concept').open=mode==='guided';
     $('explain').textContent=ex.lesson.concept;
-    $('example').textContent='Example formula: '+ex.formula+'. In real Excel, values recalculate automatically. Here, press Apply formula.';
+    // Presentation only: use the original guided scenario, never the active
+    // independent inputs or the learner's edited worksheet.
+    renderStudyExample(s,ex.formula);
     $('task').textContent=ex.instruction;
     $('heading').textContent=s.heading;$('quantity').textContent=s.quantity;
     s.labels.forEach((label,i)=>{$('label-'+i).textContent=label;inputs[i].setAttribute('aria-label','B'+(i+2)+', '+label);});
