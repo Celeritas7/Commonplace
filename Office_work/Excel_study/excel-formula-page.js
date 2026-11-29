@@ -121,12 +121,22 @@
     applyOrigin=event.detail===0?currentEditor():applyButton;
   });
   function clearAssessment(){$('result').replaceChildren();assessmentState();submissionAck();clearPreview();}
+  // UX-R3C: layout derives only from the existing rendered result string.
+  // Never format, round, replace the output node or change worksheet data.
+  function renderWorksheetResult(text){
+    const wide=text.length>7,cell=$('result-cell');
+    cell.toggleAttribute('data-wide',wide);
+    cell.colSpan=wide?2:1;
+    $('result-label').hidden=wide;
+    $('expanded-result-label').hidden=!wide;
+    $('output').textContent=text;
+  }
   function invalidate(){
     // UX-6B: editing an already-pending worksheet must not repeatedly rewrite
     // identical live output/status text. Explicit calculation and submission
     // still announce their results through the existing regions.
     const output=$('output'),pending='Apply the formula to calculate the current values.';
-    if(output.textContent!=='—')output.textContent='—';
+    if(output.textContent!=='—')renderWorksheetResult('—');
     clearAssessment();
     if($('feedback').textContent!==pending)feedback(pending);
     updateCoach();
@@ -184,7 +194,9 @@
     });
     $('example-rows').replaceChildren(...rows);
     const result=E.evaluate(formula,s.values.map(String));
-    $('example-result').textContent=result.error??String(result.result);
+    const exampleText=result.error??String(result.result);
+    $('example-result').toggleAttribute('data-wide',exampleText.length>7);
+    $('example-result').textContent=exampleText;
     $('example-unit').textContent=result.fn==='COUNT'?'numeric cells':s.unit;
   }
   function start(mode){
@@ -225,7 +237,7 @@
   function rejectBadNumber(){
     const index=inputs.findIndex(input=>input.validity.badInput);
     if(index===-1)return false;
-    $('output').textContent='—';
+    renderWorksheetResult('—');
     clearAssessment();
     feedback('Complete the number in B'+(index+2)+' or clear the cell, then try again. No assessment recorded.');
     updateCoach('invalid');
@@ -252,12 +264,12 @@
   function apply(){
     try{
       const r=E.evaluate($('formula').value,values());
-      $('output').textContent=r.error??String(r.result);
+      renderWorksheetResult(r.error??String(r.result));
       const unit=r.fn==='COUNT'?'numeric cells':ex.scenario.unit;
       feedback(r.error?'AVERAGE requires at least one numeric cell.':r.fn+' returned '+r.result+' '+unit+'.');
       updateCoach(r.error?'invalid':r.fn===ex.lesson.fn?'matched':'different');
       return !r.error;
-    }catch(e){$('output').textContent='—';feedback(e.message);updateCoach('invalid');return false;}
+    }catch(e){renderWorksheetResult('—');feedback(e.message);updateCoach('invalid');return false;}
   }
   $('form').addEventListener('submit',e=>{
     e.preventDefault();
