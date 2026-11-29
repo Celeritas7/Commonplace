@@ -352,3 +352,131 @@ body.excel-ux-pilot {
   .excel-ux-pilot #f1-form .f1-ribbon-previews { grid-template-columns: 1fr; }
   .excel-ux-pilot #f1-form .f1-formula-bar .fx span { padding: 6px; }
 }
+
+/* UX-3B: the Section 2 worksheet remains a native table and native inputs.
+   Focus indicators reflect the focused editor, not a new cell selection API. */
+.excel-ux-pilot #practice .f1-practice-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.excel-ux-pilot #practice .f1-practice-heading h2 { margin-bottom: 0; }
+.excel-ux-pilot #f1-focus-toggle[aria-pressed="true"] {
+  color: #fff;
+  background: var(--excel-ui-primary);
+}
+.excel-ux-pilot #f1-focus-help,
+.excel-ux-pilot #f1-focus-context {
+  font-size: 13px;
+  color: var(--excel-ui-muted);
+  margin: 6px 0;
+}
+.excel-ux-pilot #f1-form .f1-worksheet {
+  border: 1px solid #b8c8bd;
+  border-bottom: 0;
+  max-width: 100%;
+  scrollbar-width: thin;
+}
+.excel-ux-pilot #f1-form .f1-worksheet table {
+  table-layout: fixed;
+  min-width: 290px;
+  width: 100%;
+  color: var(--excel-ui-ink);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.excel-ux-pilot #f1-form .f1-row-column { width: 44px; }
+.excel-ux-pilot #f1-form .f1-value-column { width: 40%; }
+.excel-ux-pilot #f1-form .f1-worksheet :is(th,td) {
+  border: 1px solid #cbd6ce;
+  padding: 8px 10px;
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+}
+.excel-ux-pilot #f1-form .f1-worksheet thead th,
+.excel-ux-pilot #f1-form .f1-worksheet tbody th {
+  background: #eef2ef;
+  color: #465a4d;
+  text-align: center;
+  font-weight: 600;
+  font-size: 13px;
+  padding: 6px 3px;
+}
+.excel-ux-pilot #f1-form .f1-worksheet tbody tr:first-child td {
+  font-weight: 650;
+  background: #f1f6f2;
+}
+.excel-ux-pilot #f1-form .f1-worksheet td:last-child { width: auto; text-align: right; }
+.excel-ux-pilot #f1-form .f1-worksheet td:has(input) { padding: 0; background: #fff; }
+.excel-ux-pilot #f1-form .f1-worksheet input {
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 0;
+  padding: 7px 8px;
+  font: 16px/1.4 "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.excel-ux-pilot #f1-form .f1-worksheet input:focus {
+  outline: 2px solid var(--excel-ui-accent);
+  outline-offset: -3px;
+  background: #f5faf6;
+}
+.excel-ux-pilot #f1-form .f1-worksheet tr:focus-within th {
+  background: #dcebe0;
+  color: var(--excel-ui-primary);
+}
+.excel-ux-pilot #f1-form .f1-worksheet .answer {
+  border: 2px solid var(--excel-ui-primary);
+  background: #e7f3e9;
+  font-size: 18px;
+  font-weight: 700;
+}
+.excel-ux-pilot #f1-form:has(#f1-formula:focus) .f1-worksheet .answer {
+  box-shadow: inset 0 0 0 2px var(--excel-ui-accent);
+  background: #d9ebdd;
+}
+.excel-ux-pilot #f1-form .f1-sheet-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 4px 8px 0;
+  background: #eef2ef;
+  border: 1px solid #b8c8bd;
+  border-top: 0;
+  color: var(--excel-ui-muted);
+  font-size: 12px;
+}
+.excel-ux-pilot #f1-form .f1-sheet-tab {
+  background: #fff;
+  color: var(--excel-ui-primary);
+  border-bottom: 2px solid var(--excel-ui-accent);
+  padding: 5px 14px;
+  font-weight: 650;
+}
+/* In-place focus mode: keep navigation, active task, feedback, and all
+   worksheet actions. The reference disclosure's own open state is untouched. */
+.excel-ux-pilot.f1-focus-mode .wrap {
+  max-width: 1440px;
+  padding-top: 8px;
+  padding-bottom: 24px;
+}
+.excel-ux-pilot.f1-focus-mode .wrap > :is(.crumb,.lesson-neighbors,.hero,.f1-lesson-picker,footer),
+.excel-ux-pilot.f1-focus-mode #practice :is(.f1-task-setup,.f1-session-progress,.f1-ribbon-guide) {
+  display: none;
+}
+.excel-ux-pilot.f1-focus-mode .excel-workspace-modes { margin-top: 0; }
+.excel-ux-pilot.f1-focus-mode #practice .f1-practice-panel { margin-top: 8px; }
+.excel-ux-pilot.f1-focus-mode #practice #f1-task { margin: 8px 0; }
+@media (max-width: 520px) {
+  .excel-ux-pilot #f1-form .f1-worksheet :is(th,td) { padding: 6px; }
+  .excel-ux-pilot #f1-form .f1-worksheet td:has(input) { padding: 0; }
+  .excel-ux-pilot #f1-form .f1-worksheet thead th,
+  .excel-ux-pilot #f1-form .f1-worksheet tbody th { padding: 4px 2px; }
+}
