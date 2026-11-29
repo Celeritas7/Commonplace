@@ -75,7 +75,52 @@
     if(rect.top<0||rect.bottom>window.innerHeight)
       ack.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
   }
-  function clearAssessment(){$('result').replaceChildren();assessmentState();submissionAck();}
+  // UX-R3A: one visual mirror of existing calculation feedback, never a
+  // separate live region or a score. Move only this noninteractive node.
+  const applyButton=$('apply'),editors=[$('formula'),...inputs];
+  let applyOrigin=null;
+  function clearPreview(){
+    const ack=$('preview-ack');
+    ack.hidden=true;ack.textContent='';delete ack.dataset.state;
+  }
+  function revealPreview(anchor){
+    const ack=$('preview-ack');
+    if(ack.hidden||!ack.getClientRects().length||!anchor.getClientRects().length)return;
+    const a=anchor.getBoundingClientRect(),b=ack.getBoundingClientRect();
+    const viewport=window.visualViewport;
+    const top=(viewport?.offsetTop??0)+4,bottom=(viewport?.offsetTop??0)+(viewport?.height??window.innerHeight)-4;
+    const start=Math.min(a.top,b.top),end=Math.max(a.bottom,b.bottom);
+    // Scroll only enough to include both the action and its acknowledgement.
+    // On an exceptionally short visual viewport, keep the editor/action
+    // visible and leave normal document scrolling available.
+    if(end-start<=bottom-top){
+      if(start<top)window.scrollBy({top:Math.floor(start-top),behavior:'instant'});
+      else if(end>bottom)window.scrollBy({top:Math.ceil(end-bottom),behavior:'instant'});
+    }else if(a.top<top||a.bottom>bottom){
+      anchor.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
+    }
+  }
+  function showPreview(state,anchor,reveal=true){
+    const ack=$('preview-ack');
+    if(anchor===$('formula'))anchor.closest('.f1-formula-bar').append(ack);
+    else if(inputs.includes(anchor))anchor.after(ack);
+    else{
+      anchor=applyButton;
+      applyButton.closest('.f1-ribbon-commands').after(ack);
+    }
+    const prefix=state==='calculated'?'Calculation preview — ':'Calculation not completed — ';
+    ack.textContent=prefix+$('feedback').textContent;
+    ack.dataset.state=state;ack.hidden=false;
+    if(reveal)revealPreview(anchor);
+  }
+  function currentEditor(){return editors.includes(document.activeElement)?document.activeElement:applyButton;}
+  // A native implicit Enter activates the submit button with detail 0.
+  // A pointer/touch click explicitly chooses the ribbon even in browsers
+  // that do not focus clicked buttons. Do not intercept native submission.
+  applyButton.addEventListener('click',event=>{
+    applyOrigin=event.detail===0?currentEditor():applyButton;
+  });
+  function clearAssessment(){$('result').replaceChildren();assessmentState();submissionAck();clearPreview();}
   function invalidate(){
     // UX-6B: editing an already-pending worksheet must not repeatedly rewrite
     // identical live output/status text. Explicit calculation and submission
@@ -189,7 +234,20 @@
   // Native validation may prevent the Apply submit event entirely.
   // Keep its other validation rules intact (including min/max).
   inputs.forEach(input=>input.addEventListener('invalid',()=>{
-    if(input.validity.badInput)rejectBadNumber();
+    applyOrigin=null;
+    if(input.validity.badInput){
+      rejectBadNumber();
+      const bad=inputs.find(cell=>cell.validity.badInput);
+      showPreview('refused',bad,false);
+      // Native validation still selects/focuses the first invalid control.
+      // Reveal the adjacent message after that default action, without
+      // stealing focus from a different invalid field or a later action.
+      requestAnimationFrame(()=>{
+        const ack=$('preview-ack');
+        if(document.activeElement===bad&&ack.dataset.state==='refused'&&ack.parentNode===bad.parentNode)
+          revealPreview(bad);
+      });
+    }else if(!inputs.some(cell=>cell.validity.badInput))clearPreview();
   }));
   function apply(){
     try{
@@ -198,10 +256,20 @@
       const unit=r.fn==='COUNT'?'numeric cells':ex.scenario.unit;
       feedback(r.error?'AVERAGE requires at least one numeric cell.':r.fn+' returned '+r.result+' '+unit+'.');
       updateCoach(r.error?'invalid':r.fn===ex.lesson.fn?'matched':'different');
-    }catch(e){$('output').textContent='—';feedback(e.message);updateCoach('invalid');}
+      return !r.error;
+    }catch(e){$('output').textContent='—';feedback(e.message);updateCoach('invalid');return false;}
   }
-  $('form').addEventListener('submit',e=>{e.preventDefault();if(rejectBadNumber())return;clearAssessment();apply();});
+  $('form').addEventListener('submit',e=>{
+    e.preventDefault();
+    const anchor=applyOrigin||currentEditor();applyOrigin=null;
+    if(rejectBadNumber()){
+      showPreview('refused',anchor);return;
+    }
+    clearAssessment();
+    showPreview(apply()?'calculated':'invalid',anchor);
+  });
   $('submit').addEventListener('click',()=>{
+    applyOrigin=null;clearPreview();
     if(rejectBadNumber()){
       submissionAck('refused','Not recorded — correct the incomplete number.');
       return;
