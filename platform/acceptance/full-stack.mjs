@@ -8,6 +8,7 @@ import { randomBytes } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { verifyLease } from "../offline/lease.mjs";
 import { sharedAccessAcceptance } from "./shared-access-local.mjs";
+import { captureUtf8 } from "./acceptance-evidence.mjs";
 import {
   assertLocalStatus,
   safeDiagnostic,
@@ -70,15 +71,12 @@ async function sql(query) {
       ],
       { stdio: ["pipe", "pipe", "pipe"] },
     );
-    let out = "",
-      err = "";
-    p.stdout.on("data", (b) => (out += b));
-    p.stderr.on("data", (b) => (err += b));
+    const stdout = captureUtf8(p.stdout), stderr = captureUtf8(p.stderr);
     p.on("error", reject);
     p.on("close", (code) =>
       code === 0
-        ? resolve(out.trim())
-        : reject(Error(safeDiagnostic(err, secrets))),
+        ? resolve(stdout().trim())
+        : reject(Error(safeDiagnostic(stderr(), secrets))),
     );
     p.stdin.end(query);
   });
