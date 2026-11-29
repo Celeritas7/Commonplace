@@ -155,3 +155,10 @@ and cold-start standalone offline acceptance remain separately unverified.
 No broader section rollout, new curriculum, persistence, assignments,
 administrative reporting or G0 activation authorized. Discuss the other
 section adapters only after Review 3 and any required correction gate.
+
+## Subsequent correction closure
+
+All three Review 3 corrections have merged (#191, #192, #195). See
+[Review 3 recheck](UX-REVIEW-3-RECHECK.md) for the current checkpoint,
+positive regression gate, verified evidence and remaining boundaries.
+This document retains the original findings and reproduction history.
