@@ -673,7 +673,7 @@
       return {name:task.name,rows,widths:[35,17,23,21,4,26,22,18,18,18],
         heights:[34,26,26,26,26,26,26,26,14,68,54,36,46],
         merges:['B10:D10','B11:D11','B12:D12','B13:D13'],
-        pivot:done?{index:i+1,headers,source,config,view,reportRef,caption,numFmt:cross?1:ex.unit==='PHP'?4:3}:null};
+        pivot:done?{index:i+1,headers,source,config,view,reportRef,caption,amountFmt:ex.unit==='PHP'?4:3,numFmt:cross?1:ex.unit==='PHP'?4:3}:null};
     });
     return {scenario,kind,filename:'Commonplace-Excel-'+id+'-v'+version+'-F5D2-'+kind+'.xlsx',
       sheets:[{name:'Read me',rows:guide,widths:[32,88],heights:[32,30,74,66,66,66,55,60,36,52]},...sheets]};
@@ -698,7 +698,7 @@
       const shared=[0,1,2].map(j=>[...new Set(p.source.map(record=>record[j]))].sort());
       const index=(j,v)=>{const k=shared[j].indexOf(v);if(k<0)throw Error('Missing PivotTable cache member.');return k;};
       const numbers=p.source.map(record=>record[3]),integers=numbers.every(Number.isInteger);
-      const cacheFields=p.headers.map((header,j)=>'<cacheField name="'+esc(header)+'" numFmtId="'+(j===3?p.numFmt===1?3:p.numFmt:0)+'">'+
+      const cacheFields=p.headers.map((header,j)=>'<cacheField name="'+esc(header)+'" numFmtId="'+(j===3?p.amountFmt:0)+'">'+
         (j===3?'<sharedItems containsSemiMixedTypes="0" containsString="0" containsNonDate="1" containsNumber="1" containsInteger="'+(integers?'1':'0')+'" minValue="'+Math.min(...numbers)+'" maxValue="'+Math.max(...numbers)+'"/>':
           '<sharedItems count="'+shared[j].length+'">'+shared[j].map(v=>'<s v="'+esc(v)+'"/>').join('')+'</sharedItems>')+'</cacheField>').join('');
       const cache=XML+'<pivotCacheDefinition xmlns="'+NS+'" xmlns:r="'+REL+'" r:id="rIdRecords" saveData="1" refreshOnLoad="0" enableRefresh="1" createdVersion="6" refreshedVersion="6" minRefreshableVersion="3" recordCount="6">'+
