@@ -187,3 +187,14 @@ test('N6A install drift and ACL checks fail atomically; no gates or existing sta
   assert.equal((await outcomes(db)).length,1);
  }finally{await db.close()}
 });
+
+test('N6A containment enumerates both public purchase RPCs in the actual revoke loop and optional-install list',async()=>{
+ const sql=await readCandidate('90_containment.sql');
+ const revoke=sql.match(/foreach signature in array array\[([\s\S]*?)\] loop/)?.[1];
+ const optional=sql.match(/if routine is null and signature in \(([\s\S]*?)\) then continue; end if;/)?.[1];
+ assert.ok(revoke&&optional,'Containment signature lists unavailable');
+ for(const signature of ['public.ga_wf_purchase_plan_read(jsonb)','public.ga_wf_purchase_plan_write(jsonb,text,jsonb,uuid)']){
+  assert.equal(revoke.split("'"+signature+"'").length,2,'Missing or repeated revocation: '+signature);
+  assert.equal(optional.split("'"+signature+"'").length,2,'Missing or repeated optional signature: '+signature);
+ }
+});

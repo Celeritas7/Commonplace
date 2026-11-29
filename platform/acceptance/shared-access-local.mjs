@@ -617,8 +617,8 @@ export async function sharedAccessAcceptance({
       const purchaseSample=JSON.parse(await sql("select to_jsonb(r) from ga_private.wf_purchase_plan_outcomes r where auth_user_id='"+reviewActors[0].id+"' order by request_id limit 1"));
       await sql(await candidate("90_containment.sql"));
       assert.equal(await sql("select coalesce(jsonb_agg(to_jsonb(r) order by auth_user_id,request_id),'[]') from ga_private.wf_purchase_plan_outcomes r"),purchaseBefore);
-      assert.equal(await sql("select has_function_privilege('authenticated','public.ga_wf_purchase_plan_write(jsonb,text,jsonb,uuid)','execute')"),"f");
-      assert.equal(await sql("select has_function_privilege('authenticated','public.ga_wf_purchase_plan_read(jsonb)','execute')"),"f");
+      assert.equal(await sql("select has_function_privilege('authenticated','public.ga_wf_purchase_plan_write(jsonb,text,jsonb,uuid)','execute')"),"f","N6A containment writer grant retained");
+      assert.equal(await sql("select has_function_privilege('authenticated','public.ga_wf_purchase_plan_read(jsonb)','execute')"),"f","N6A containment reader grant retained");
       const purchaseRetry=await reviewActors[0].client.rpc('ga_wf_purchase_plan_write',{p_target:purchaseSample.target,p_expected_revision:purchaseSample.expected_revision,p_change:purchaseSample.change,p_request_id:purchaseSample.request_id});
       assert.ok(purchaseRetry.error&&purchaseRetry.data===null,'Contained N6A replay was not denied');
       assert.equal(await sql("select coalesce(jsonb_agg(to_jsonb(r) order by auth_user_id,request_id),'[]') from ga_private.wf_purchase_plan_outcomes r"),purchaseBefore);
