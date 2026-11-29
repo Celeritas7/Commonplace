@@ -100,3 +100,21 @@ exact PR head are required. Candidate 90 includes the new optional RPCs in
 containment without removing receipts or records. No acknowledgement stream
 is used here; C4-R remains required before final G0 acceptance, not a SQL
 dependency of these document contracts.
+
+### N5A-R1 — Real Auth test snapshot correction
+
+PR #173's corrected head and merged main both passed the default-gate,
+concurrent exact-retry and account-isolation group, but the next N5A group
+stopped with a JavaScript TypeError (reading revision of undefined). The
+winning value was assigned from ga_calendar_shared_read, whose result is a
+snapshot with revision at the top level; only the write RPC has a current
+snapshot envelope. Use newer.revision for the stale removal test. Assert the
+read protocol/owner/target/revision, equality of both competing responses with
+the winning read, changed legacy value/revision, the exact stale conflict
+response and unchanged complete rows, legacy data, receipts and sequence.
+The existing tombstone, replay, authorization and later acceptance groups
+remain required. No candidate SQL, migration, caller or hosted state changes.
+N5B stays blocked until complete exact-head CI passes.
+
+Failure evidence: [PR #173 isolated acceptance](https://github.com/Celeritas7/Commonplace/actions/runs/46241485633/job/141279054158)
+and [merged-main acceptance](https://github.com/Celeritas7/Commonplace/actions/runs/46241924907/job/141280428038).

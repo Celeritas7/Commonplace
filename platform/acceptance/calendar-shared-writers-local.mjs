@@ -44,7 +44,14 @@ export async function calendarSharedWritersAcceptance({a,b,sql,check,data,denied
  });
  await check('N5A real Auth competing revisions, kind and target validation, legacy edits and explicit tombstones',async()=>{
   const replies=await Promise.all([write(digital,first.current.revision,put({...d,name:'Left'})),write(digital,first.current.revision,put({...d,name:'Right'}))]);
-  assert.deepEqual(replies.map(r=>data(r,'Competing cycle').status).sort(),['conflict','saved']);newer=data(await read(digital),'Winning cycle');
+  const outcomes=replies.map(r=>data(r,'Competing cycle'));
+  assert.deepEqual(outcomes.map(r=>r.status).sort(),['conflict','saved']);
+  newer=data(await read(digital),'Winning cycle');
+  // A read returns the snapshot directly; a write returns an envelope containing current.
+  assert.equal(newer.protocol,'calendar.shared.v1');assert.equal(newer.owner,a.id);assert.deepEqual(newer.target,digital);
+  assert.match(newer.revision,/^[0-9a-f]{32}$/);assert.equal(Object.hasOwn(newer,'current'),false);
+  assert.deepEqual(outcomes.find(r=>r.status==='saved').current,newer);
+  assert.deepEqual(outcomes.find(r=>r.status==='conflict').current,newer);
   house=data(await write(home,null,put(h)),'Home cycle');assert.equal(house.current.record.owner_app,'sukkiri');
   const before=await evidence();
   denied(await write({...home,app:'cal'},house.current.revision,remove),'Other writer collision');
@@ -54,7 +61,14 @@ export async function calendarSharedWritersAcceptance({a,b,sql,check,data,denied
   const replay=data(await write(digital,null,put(d),request),'Exact lost reply');assert.equal(replay.replayed,true);assert.deepEqual(replay.current,newer);
   assertSharedEvidenceUnchanged(before,await evidence(),'N5A invalid input and replay');
   await sql("update akatsuki_state set value=value||'{\"name\":\"Legacy edit\"}',updated_by='cal' where user_id="+lit(a.id)+" and doc='calapp_sukkiri' and path='cycles' and item_key="+lit(digital.key));
-  const current=data(await read(digital),'Legacy edit version');assert.equal(data(await write(digital,newer.current.revision,remove),'Stale removal').status,'conflict');
+  const current=data(await read(digital),'Legacy edit version');
+  assert.match(current.revision,/^[0-9a-f]{32}$/);assert.notEqual(current.revision,newer.revision);
+  assert.equal(current.record.value.name,'Legacy edit');
+  const legacyEvidence=await evidence(),staleId=randomUUID();
+  const stale=data(await write(digital,newer.revision,remove,staleId),'Stale removal');
+  assert.equal(stale.status,'conflict');assert.equal(stale.replayed,false);assert.equal(stale.request_id,staleId);
+  assert.equal(stale.expected_revision,newer.revision);assert.deepEqual(stale.current,current);
+  assertSharedEvidenceUnchanged(legacyEvidence,await evidence(),'N5A stale removal after legacy edit');
   const removed=data(await write(digital,current.revision,remove),'Explicit deletion');assert.ok(removed.current.record.deleted_at);assert.deepEqual(removed.current.record.value,current.record.value);
   assert.equal(data(await write(digital,null,put(d)),'Stale creation').status,'conflict');
   assert.ok(data(await list('cal','cycles'),'Reviewed inventory').records.find(r=>r.target.key===digital.key).record.deleted_at);
