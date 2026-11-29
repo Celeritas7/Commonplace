@@ -376,3 +376,6 @@ manual-tag callers. G0/activation/enrollment remain on hold; restoration is defe
 
 
 Candidate 26 prepares [coupled suggestion publication (N4A)](../../acceptance/ROADMAP-PUBLICATION-READINESS.md). The exact private suggestion and shared banner version, checked task identity and immutable request receipt protect atomic publication/clear. The public generic writer rejects the coupled banner path; other candidate 23 writes remain intact. The new gate is empty. N4B copied caller/recovery and C4 contract reconciliation precede activation. No hosted changes or enrollment are authorized.
+
+
+Candidate 27 prepares [Calendar and Sukkiri shared server contracts (N5A)](../../acceptance/CALENDAR-SHARED-WRITER-READINESS.md) with separate empty owner/path capabilities, exact revisions, immutable receipts and explicit historical scalar reconciliation. N5B/N5C caller work, C4-R and all later cutover/acceptance remain separate. No hosted installation is authorized.
