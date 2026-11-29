@@ -67,6 +67,7 @@
   #learn .mini{width:68px;height:68px}
   #learn .mini svg{width:64px;height:64px}
 }
+#excel-modes[role="tablist"] .mode { scroll-margin: 6px; }
 /* Only the enhanced tablist stays available when scrolling. Native fragment
    navigation without JS retains its original non-sticky flow. */
 @media(min-height:480px){
@@ -196,6 +197,9 @@
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       selectMode(i);
+      // Native Enter on the focused link dispatches an unmodified click.
+      // Reveal it without moving focus on a pointer or programmatic click.
+      if (event.detail === 0 && document.activeElement === tab) revealTab(tab);
     });
     tab.addEventListener("keydown", event => {
       let next;
@@ -207,9 +211,35 @@
       else return;
       event.preventDefault();
       selectMode(next);
-      tabs[next].focus({preventScroll: true});
+      focusTab(next);
     });
   });
+  // UX-R3B: focus and visual focus must stay together in short windows.
+  // Do not scroll a visible sticky tab: its pane reveal has already run.
+  function revealTab(tab) {
+    const rect = tab.getBoundingClientRect();
+    const viewport = window.visualViewport;
+    const top = viewport?.offsetTop ?? 0, left = viewport?.offsetLeft ?? 0;
+    const bottom = top + (viewport?.height ?? window.innerHeight);
+    const right = left + (viewport?.width ?? window.innerWidth);
+    if (rect.top >= top + 6 && rect.bottom <= bottom - 6 &&
+        rect.left >= left + 6 && rect.right <= right - 6) return;
+    tab.scrollIntoView({block: "nearest", inline: "nearest", behavior: "instant"});
+  }
+  function focusTab(index, recoveringHistory = false) {
+    const tab = tabs[index];
+    tab.focus({preventScroll: true});
+    revealTab(tab);
+    if (recoveringHistory) {
+      // History traversal may restore a saved scroll position after popstate.
+      // Recheck only a focus recovery that is still current, never an
+      // ordinary history restoration with focus outside the hidden pane.
+      requestAnimationFrame(() => {
+        if (document.activeElement === tab && tab.getAttribute("aria-selected") === "true")
+          revealTab(tab);
+      });
+    }
+  }
   function activate(index) {
     tabs.forEach((tab, i) => {
       tab.setAttribute("aria-selected", String(i === index));
@@ -220,7 +250,7 @@
   function selectMode(index) {
     // When switching from a scrolled, pinned tablist, reveal the new pane's
     // beginning instead of leaving the learner midway down its contents.
-    // Reload and Back/Forward still use fromHash without forced scrolling.
+    // Reload and Back/Forward use fromHash; reveal only recovered focus.
     const style = getComputedStyle(nav);
     const pinned = style.position === "sticky" &&
       nav.getBoundingClientRect().top <= parseFloat(style.top) + 1;
@@ -244,7 +274,7 @@
     const needsFocus = tabs.some((tab, i) => i !== index && tab === focused) ||
       panes.some((pane, i) => i !== index && pane.contains(focused));
     activate(index);
-    if (needsFocus) tabs[index].focus({preventScroll: true});
+    if (needsFocus) focusTab(index, true);
   }
   window.addEventListener("popstate", fromHash);
   window.addEventListener("hashchange", fromHash);
