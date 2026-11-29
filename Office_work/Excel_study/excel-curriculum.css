@@ -480,3 +480,78 @@ body.excel-ux-pilot {
   .excel-ux-pilot #f1-form .f1-worksheet thead th,
   .excel-ux-pilot #f1-form .f1-worksheet tbody th { padding: 4px 2px; }
 }
+
+/* UX-4A: keep guided instructions close to the existing worksheet.
+   No additional guidance is shown in independent mode. */
+.excel-ux-pilot #f1-form .f1-practice-workbench {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  align-items: start;
+}
+.excel-ux-pilot #f1-form .f1-worksheet-area { min-width: 0; }
+.excel-ux-pilot #f1-form .f1-guided-coach {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--excel-ui-border);
+  border-radius: 8px;
+  background: #f5f8f5;
+  color: var(--excel-ui-ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.excel-ux-pilot #f1-form .f1-guided-coach h3 {
+  color: var(--excel-ui-primary);
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+.excel-ux-pilot #f1-form .f1-coach-steps {
+  margin: 0 0 8px;
+  padding-left: 24px;
+}
+.excel-ux-pilot #f1-form .f1-coach-steps li {
+  padding: 4px 6px;
+  border-left: 3px solid transparent;
+  margin: 2px 0;
+}
+.excel-ux-pilot #f1-form .f1-coach-steps li[aria-current="step"] {
+  border-left-color: var(--excel-ui-accent);
+  background: var(--excel-ui-selection);
+  font-weight: 650;
+}
+.excel-ux-pilot #f1-form #f1-coach-hint {
+  border-top: 1px solid var(--excel-ui-border);
+  border-bottom: 1px solid var(--excel-ui-border);
+}
+.excel-ux-pilot #f1-form #f1-coach-hint summary {
+  min-height: 44px;
+  padding: 10px 0;
+  color: var(--excel-ui-primary);
+  font-size: 14px;
+}
+.excel-ux-pilot #f1-form #f1-coach-hint p { margin: 0 0 10px; }
+.excel-ux-pilot #f1-form #f1-coach-example {
+  font-weight: 650;
+  color: var(--excel-ui-primary);
+  overflow-wrap: anywhere;
+}
+.excel-ux-pilot #f1-form .f1-coach-status {
+  padding: 8px 10px;
+  margin: 8px 0;
+  background: #fff;
+  border-left: 3px solid var(--excel-ui-border);
+  border-radius: 4px;
+}
+.excel-ux-pilot #f1-form .f1-coach-status[data-state="matched"] {
+  border-left-color: var(--excel-ui-accent);
+  background: var(--excel-ui-selection);
+}
+.excel-ux-pilot #f1-form .f1-coach-status:is([data-state="invalid"],[data-state="different"]) {
+  border-left-color: #a16a21;
+  background: #fff8ed;
+}
+@media (min-width: 900px) {
+  .excel-ux-pilot #f1-form .f1-practice-workbench:has(#f1-guided-coach:not([hidden])) {
+    grid-template-columns: minmax(190px, 27%) minmax(0, 1fr);
+  }
+}

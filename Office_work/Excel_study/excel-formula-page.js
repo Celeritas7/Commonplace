@@ -9,8 +9,39 @@
   let ex;
   const values=()=>inputs.map(x=>x.value);
   function feedback(text){$('feedback').textContent=text;}
-  function invalidate(){$('output').textContent='—';$('result').replaceChildren();feedback('Apply the formula to calculate the current values.');}
-  function reset(){inputs.forEach((x,i)=>x.value=ex.values[i]);$('formula').value='';invalidate();}
+  // UX-4A: guidance describes the existing evaluation; it never grades,
+  // submits, changes inputs or creates another calculation.
+  function updateCoach(state='pending'){
+    const guided=ex.mode==='guided',coach=$('guided-coach'),hint=$('coach-hint');
+    coach.hidden=!guided;
+    $('coach-function').textContent=guided?ex.lesson.fn:'';
+    $('coach-example').textContent=guided?ex.formula:'';
+    const status=$('coach-status');
+    for(const step of ['enter','apply','explore'])$('coach-'+step).removeAttribute('aria-current');
+    if(!guided){
+      hint.open=false;
+      status.textContent='';
+      delete status.dataset.state;
+      return;
+    }
+    let step,message;
+    if(state==='matched'){
+      step='explore';message='Calculation matches this skill. Review B5, then try changing an input.';
+    }else if(state==='different'){
+      step='enter';message='Calculation ran, but it uses a different function from this skill.';
+    }else if(state==='invalid'){
+      step='enter';message='Review the formula and inputs, then apply again. The calculation feedback explains the problem.';
+    }else if($('formula').value.trim()){
+      step='apply';message='Apply the formula to see the current result.';
+    }else{
+      step='enter';message='Enter a formula in the B5 formula bar.';
+    }
+    $('coach-'+step).setAttribute('aria-current','step');
+    status.dataset.state=state;
+    if(status.textContent!==message)status.textContent=message;
+  }
+  function invalidate(){$('output').textContent='—';$('result').replaceChildren();feedback('Apply the formula to calculate the current values.');updateCoach();}
+  function reset(){inputs.forEach((x,i)=>x.value=ex.values[i]);$('formula').value='';$('coach-hint').open=false;invalidate();}
   function updateProgress(){
     const key=ex.scenario.id+'@'+ex.scenario.version+':';
     const completed=E.list().filter(l=>passed.has(key+l.id)).length;
@@ -70,7 +101,8 @@
       $('output').textContent=r.error??String(r.result);
       const unit=r.fn==='COUNT'?'numeric cells':ex.scenario.unit;
       feedback(r.error?'AVERAGE requires at least one numeric cell.':r.fn+' returned '+r.result+' '+unit+'.');
-    }catch(e){$('output').textContent='—';feedback(e.message);}
+      updateCoach(r.error?'invalid':r.fn===ex.lesson.fn?'matched':'different');
+    }catch(e){$('output').textContent='—';feedback(e.message);updateCoach('invalid');}
   }
   $('form').addEventListener('submit',e=>{e.preventDefault();$('result').replaceChildren();apply();});
   $('submit').addEventListener('click',()=>{
