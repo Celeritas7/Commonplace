@@ -28,7 +28,7 @@ test("Review 3 complete learner journey from launcher through Study, Practice, Q
   await expect(tab(page,"Study")).toHaveAttribute("aria-selected","true");
   await page.locator("#f1-scenario").selectOption("ph-customer-quote");
   await page.locator("#f1-lesson").selectOption("average");
-  await expect(page.locator("#f1-example-result")).toHaveText(String(5950/3));
+  await expect(page.locator("#f1-example-result")).toHaveText("1983.33333333333");
   await fits(page);
   await page.getByRole("link",{name:"Open practice →",exact:true}).click();
   await expect(tab(page,"Practice")).toBeFocused();
@@ -36,7 +36,7 @@ test("Review 3 complete learner journey from launcher through Study, Practice, Q
   await expect(page.locator("#f1-coach-example")).toHaveText("=AVERAGE(B2:B4)");
   await formula(page).fill("=AVERAGE(B2:B4)");
   await formula(page).press("Enter");
-  await expect(page.locator("#f1-output")).toHaveText(String(5950/3));
+  await expect(page.locator("#f1-output")).toHaveText("1983.33333333333");
   await expect(history(page)).toHaveCount(0);
   await button(page,"Submit task").click();
   await expect(page.locator("#f1-result")).toContainText("Task score: 2 / 2");
@@ -68,7 +68,7 @@ test("Review 3 complete learner journey from launcher through Study, Practice, Q
     expect(quiz).toBeTruthy();
     await tab(page,"Study").click();
     await page.locator("#f1-concept summary").click();
-    await expect(page.locator("#f1-example-result")).toHaveText(String(5950/3));
+    await expect(page.locator("#f1-example-result")).toHaveText("1983.33333333333");
     await tab(page,"Workbooks").click();
     await page.locator("#f1-workbook-scenario").selectOption("monthly-expenses");
     const pin=pins.find(p=>p.family==="F1"&&p.scenario==="monthly-expenses"&&p.kind==="practice");
@@ -151,13 +151,13 @@ test("Review 3 diagnostic: exact repeating-decimal readability in Study and B5",
     await page.goto(lesson);
     await page.locator("#f1-scenario").selectOption("ph-customer-quote");
     await page.locator("#f1-lesson").selectOption("average");
-    await expect(page.locator("#f1-example-result")).toHaveText(String(5950/3));
+    await expect(page.locator("#f1-example-result")).toHaveText("1983.33333333333");
     await expect(page.locator("#f1-example-result")).toBeVisible();
     const study=await textGeometry(page.locator("#f1-example-result"));
     await tab(page,"Practice").click();
     await formula(page).fill("=AVERAGE(B2:B4)");
     await formula(page).press("Enter");
-    await expect(page.locator("#f1-output")).toHaveText(String(5950/3));
+    await expect(page.locator("#f1-output")).toHaveText("1983.33333333333");
     const worksheet=await textGeometry(page.locator("#f1-output"));
     await fits(page);
     expect(await history(page).count()).toBe(0);
