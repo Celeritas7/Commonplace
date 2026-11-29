@@ -20,3 +20,85 @@ small{font-size:13px}
   .controls select,.sheet input,.fx input{font-size:16px}
   .actions{gap:8px}
 }
+
+/* UX-1A: opt-in lesson visual foundation (Section 2 pilot only).
+   No layout, visibility, worksheet, assessment or storage changes. */
+body.excel-ux-pilot {
+  --excel-ui-ink: #20362a;
+  --excel-ui-muted: #53685b;
+  --excel-ui-primary: #185c37;
+  --excel-ui-accent: #217346;
+  --excel-ui-selection: #e5efe7;
+  --excel-ui-canvas: #f4f6f3;
+  --excel-ui-surface: #fff;
+  --excel-ui-border: #d5e0d6;
+  --excel-ui-radius: 10px;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--excel-ui-ink);
+  background: var(--excel-ui-canvas);
+}
+.excel-ux-pilot .hero {
+  background: var(--excel-ui-primary);
+  color: #fff;
+  padding: clamp(16px, 3vw, 22px);
+  border-radius: var(--excel-ui-radius);
+}
+.excel-ux-pilot .hero h1 {
+  font-size: clamp(24px, 3.6vw, 34px);
+  line-height: 1.25;
+  margin: 5px 0 8px;
+}
+.excel-ux-pilot .hero p { color: #e5efe7; }
+.excel-ux-pilot .panel {
+  background: var(--excel-ui-surface);
+  border-color: var(--excel-ui-border);
+  border-radius: var(--excel-ui-radius);
+  padding: clamp(14px, 2vw, 18px);
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+.excel-ux-pilot .panel h2 {
+  font-size: clamp(19px, 2.4vw, 22px);
+  font-weight: 650;
+  line-height: 1.35;
+}
+.excel-ux-pilot .panel h3 { line-height: 1.4; }
+.excel-ux-pilot .panel .kicker,
+.excel-ux-pilot .muted,
+.excel-ux-pilot small { color: var(--excel-ui-muted); }
+.excel-ux-pilot small { font-size: 13px; line-height: 1.55; }
+.excel-ux-pilot .panel a { color: var(--excel-ui-primary); }
+.excel-ux-pilot .actions { gap: 8px; margin: 10px 0; }
+.excel-ux-pilot button {
+  font-family: inherit;
+  font-weight: 600;
+  border-color: var(--excel-ui-primary);
+  background: var(--excel-ui-primary);
+  color: #fff;
+  border-radius: 6px;
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.excel-ux-pilot button.secondary {
+  background: var(--excel-ui-surface);
+  color: var(--excel-ui-primary);
+}
+.excel-ux-pilot .controls select {
+  border-radius: 6px;
+  min-height: 44px;
+}
+.excel-ux-pilot .options label { border-radius: 6px; }
+.excel-ux-pilot :is(a, button, select, input, summary):focus-visible {
+  outline: 3px solid var(--excel-ui-accent);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .excel-ux-pilot button:not(:disabled):hover { background: #144c2e; }
+  .excel-ux-pilot button.secondary:not(:disabled):hover {
+    background: var(--excel-ui-selection);
+  }
+}
