@@ -25,6 +25,53 @@
 @media(min-width:721px){.wrap{padding:26px max(24px,env(safe-area-inset-right)) 60px max(24px,env(safe-area-inset-left))}.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:center;gap:24px;padding:24px}.hero-main{grid-template-columns:minmax(0,1fr) 90px}.hero h1{font-size:clamp(30px,4.2vw,48px)}.demo{display:block}.shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.modes{margin:20px 0 24px}.mode{flex-direction:row;gap:10px;font-size:14px}.sec-head h2{font-size:28px}.sec-head .count{font-size:12px}.lesson{min-height:114px}.lesson p{font-size:13px}.task{display:flex;flex-direction:column}.task a:first-of-type{margin-top:auto}}
 @media(min-width:950px){.hero{padding:28px;gap:28px}.hero-main{grid-template-columns:minmax(0,1fr) 120px}.hero h1{font-size:48px}.mini{width:76px;height:76px}.mini svg{width:70px;height:70px}.lesson{grid-template-columns:76px minmax(0,1fr) 12px}.planned-item .mini{width:56px;height:56px}.planned-item .mini svg{width:52px;height:52px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+/* UX-1B: retain the illustrated launcher; spend less height on its chrome. */
+.hero{padding:14px 16px 12px;border-radius:14px}
+.hero h1{line-height:1.12;margin:4px 0 5px}
+.facts{margin-top:9px;padding-top:8px}
+.crumb{margin-bottom:6px}
+.modes{margin:10px 0 12px;border-radius:10px;padding:4px}
+.mode{min-height:52px;gap:3px;padding:5px 2px;border-radius:7px}
+.mode svg{width:20px;height:20px}
+.sec-head{margin-bottom:8px}
+.shelf{gap:7px}
+.lesson{grid-template-columns:60px minmax(0,1fr) 12px;gap:10px;padding:9px 10px;min-height:80px;border-radius:10px}
+#learn .mini{width:60px;height:60px}
+#learn .mini svg{width:56px;height:56px}
+.lesson h3{line-height:1.25;margin-bottom:3px}
+.lesson .index{margin-bottom:3px}
+.task{padding:10px 12px;border-radius:10px}
+.task-head{margin-bottom:6px}
+.task a{padding:6px 0;min-width:0;overflow-wrap:anywhere}
+@media(max-width:345px){
+  .hero{padding:12px 10px 10px}
+  .lesson{grid-template-columns:56px minmax(0,1fr) 10px;gap:8px;padding:8px}
+  #learn .mini{width:56px;height:56px}
+  #learn .mini svg{width:52px;height:52px}
+}
+@media(min-width:721px){
+  .hero{padding:18px;gap:18px}
+  .demo-head,.fxbar,.demo-note{padding-block:6px}
+  .demo th,.demo td{padding-block:4px}
+  .modes{margin:14px 0 16px}
+  .shelf{gap:9px}
+  .lesson{grid-template-columns:64px minmax(0,1fr) 12px;min-height:88px;padding:10px}
+  #learn .mini{width:64px;height:64px}
+  #learn .mini svg{width:60px;height:60px}
+}
+@media(min-width:950px){
+  .hero{padding:20px;gap:22px}
+  .lesson{grid-template-columns:68px minmax(0,1fr) 12px}
+  #learn .mini{width:68px;height:68px}
+  #learn .mini svg{width:64px;height:64px}
+}
+/* Only the enhanced tablist stays available when scrolling. Native fragment
+   navigation without JS retains its original non-sticky flow. */
+@media(min-height:480px){
+  html:has(#excel-modes[role="tablist"]){scroll-padding-top:calc(78px + env(safe-area-inset-top))}
+  #excel-modes[role="tablist"]{position:sticky;top:max(4px,env(safe-area-inset-top));z-index:10;box-shadow:0 3px 8px #252a2215}
+}
 </style>
 </head>
 <body>
@@ -170,6 +217,13 @@
     });
   }
   function selectMode(index) {
+    // When switching from a scrolled, pinned tablist, reveal the new pane's
+    // beginning instead of leaving the learner midway down its contents.
+    // Reload and Back/Forward still use fromHash without forced scrolling.
+    const style = getComputedStyle(nav);
+    const pinned = style.position === "sticky" &&
+      nav.getBoundingClientRect().top <= parseFloat(style.top) + 1;
+    const changing = tabs[index].getAttribute("aria-selected") !== "true";
     activate(index);
     const hash = tabs[index].getAttribute("href");
     if (location.hash === hash || (!location.hash && index === 0)) return;
@@ -181,6 +235,7 @@
       // Native same-page navigation remains available if History is restricted.
       location.hash = hash;
     }
+    if (changing && pinned) panes[index].scrollIntoView({block: "start", behavior: "auto"});
   }
   function fromHash() {
     const index = Math.max(0, panes.findIndex(pane => "#" + pane.id === location.hash));
