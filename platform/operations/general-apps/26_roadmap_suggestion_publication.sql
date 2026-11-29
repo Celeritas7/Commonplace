@@ -1,4 +1,4 @@
--- REVIEW CANDIDATE ONLY. Requires reviewed 01/03/09/17/18/23 and their dependencies.
+-- REVIEW CANDIDATE ONLY. Requires reviewed 01/03/09/18/23 and their dependencies.
 -- Owner-authorized atomic suggestion publication. No hosted installation.
 begin;
 set local search_path=pg_catalog,public;
@@ -58,6 +58,17 @@ end $$;
 -- public entry point no longer accepts the coupled suggestion path.
 alter function public.ga_roadmap_shared_write(jsonb,text,jsonb,uuid) set schema ga_private;
 revoke all on function ga_private.ga_roadmap_shared_write(jsonb,text,jsonb,uuid) from public,anon,authenticated,service_role restrict;
+do $ declare routine regprocedure;role_name text;begin
+ foreach routine in array array['ga_private.ga_roadmap_shared_write(jsonb,text,jsonb,uuid)'::regprocedure,
+  'ga_private.roadmap_shared_snapshot(jsonb,boolean)'::regprocedure] loop
+  if exists(select from pg_proc p cross join lateral aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) x
+    where p.oid=routine and (x.grantee<>p.proowner or x.grantor<>p.proowner))
+   then raise exception 'review private shared routine grants: %',routine;end if;
+  foreach role_name in array array['anon','authenticated','service_role'] loop
+   if has_function_privilege(role_name,routine,'execute') then raise exception 'review private shared routine execution: %',routine;end if;
+  end loop;
+ end loop;
+end $;
 create function public.ga_roadmap_shared_write(p_target jsonb,p_expected_revision text,p_change jsonb,p_request_id uuid)
 returns jsonb language plpgsql security definer set search_path='' set timezone='UTC' set lock_timeout='5s' set statement_timeout='15s' as $$
 begin
@@ -191,13 +202,17 @@ begin
  original_row:=case when prev.id is null then null else to_jsonb(prev) end;
  current_row:=prev;
  live:=coalesce(ga_private.roadmap_publication_live(prev,instant),false);
- -- Never silently adopt an unrecognized legacy live banner.
+ -- Never silently adopt an unrecognized legacy live banner. A private
+ -- coupled receipt still identifies its exact banner after task deletion.
  if before_value->'banner'->'record'->>'deleted_at' is null
   and before_value->'banner'->'record' is distinct from 'null'::jsonb then
   banner_value:=before_value->'banner'->'record'->'value';
   if jsonb_typeof(banner_value) is distinct from 'object' or not exists(
    select from public.roadmap_suggestions s where s.user_id=actor and s.id=banner_value->>'id'
     and s.task=banner_value->'task' and s.task->>'board_id'<>'rm')
+   and not exists(select from ga_private.roadmap_publication_receipts p
+    join ga_private.roadmap_shared_receipts r on r.auth_user_id=p.auth_user_id and r.request_id=p.request_id
+    where p.auth_user_id=actor and r.target=target and r.change=jsonb_build_object('op','put','value',banner_value))
    then raise exception 'existing banner requires reconciliation' using errcode='40001';end if;
  end if;
  if op='publish' then

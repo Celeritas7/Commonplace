@@ -34,6 +34,8 @@ conservative and bounded. No app string attests independent sender authority.
   Expired unanswered records are marked missed in the same transaction.
 - A new native suggestion clears the external banner. Unknown legacy live
   banners are refused for explicit reconciliation, not adopted or erased.
+  An exact previously coupled receipt also identifies its banner if a later
+  task/suggestion deletion removed the private row; clearing does not recreate it.
 
 The reviewed candidate 23 generic writer implementation and receipts are
 retained in ga_private. Its public wrapper denies generic writes to

@@ -19,12 +19,12 @@ export async function roadmapPublicationAcceptance({a,b,sql,check,data,denied,pa
   await sql("insert into ga_private.roadmap_publication_access values('"+actor.id+"',true,'Synthetic publication review');insert into ga_private.roadmap_shared_access values('"+actor.id+"','document','roadmap_now','suggestion',true,'Synthetic publication review') on conflict(auth_user_id,kind,doc,path) do update set enabled=true;"+
    "insert into ga_private.roadmap_mirror_access values('"+actor.id+"',true,'Synthetic mirror review') on conflict(auth_user_id) do update set enabled=true;"+
    "insert into roadmap_tasks(id,user_id,title,tags) values('"+task+"','"+actor.id+"','Synthetic native','{}'),('"+mirrorTask+"','"+actor.id+"','Synthetic mirror',array['wf','lang']);"+
+   "insert into roadmap_suggestions(id,user_id,task,title,say,until,missed) values("+lit(sid+'-baseline')+",'"+actor.id+"','{}','Synthetic historical baseline','Keep',clock_timestamp()-interval '1 minute',true);"+
    "insert into ga_private.roadmap_mirror_pairs(auth_user_id,address_hash,address,task_id,project,last_seq,last_payload) values('"+actor.id+"',md5("+lit(address)+"::jsonb::text),"+lit(address)+",'"+mirrorTask+"','lang',1,'{}')");
   denied(await read(a),'Foreign owner without publication gate');
   first=data(await read(),'Reviewed publication');change=await proposed(sid,mirrorTask,address);
-  // Existing acceptance fixtures may have historical rows for B. Review the
-  // real latest row; only a previously unanswered live row may be replaced.
-  if(first.suggestion&&first.suggestion.done_at===null&&first.suggestion.missed!==true&&first.suggestion.answer===null&&Date.parse(first.suggestion.until)>Date.now())change.replace_reason='not doable here';
+  // The fresh synthetic baseline leaves earlier acceptance history untouched.
+  assert.equal(first.suggestion.id,sid+'-baseline');assert.equal(first.suggestion.missed,true);
   const both=await Promise.all([write(first.revision,change,request),write(first.revision,change,request)]);
   assert.deepEqual(both.map(x=>data(x,'Coupled retry').replayed).sort(),[false,true]);saved=data(both[0],'Coupled publication');
   assert.equal(saved.current.suggestion.id,sid);assert.deepEqual(saved.current.banner.record.value.task,address);

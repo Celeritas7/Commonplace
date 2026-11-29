@@ -98,3 +98,37 @@ test('N4A installation drift refuses the candidate without moving the old shared
   assert.ok((await db.query("select to_regprocedure('public.ga_roadmap_shared_write(jsonb,text,jsonb,uuid)')::text r")).rows[0].r);
  }finally{await db.close()}
 });
+
+test('N4A sync preserves private row and clocks; expired miss and exact known orphan banner can clear without resurrecting history',async()=>fixture(async(db,a)=>{
+ await enable(db);
+ const first=await a.read(),change=await proposal(db,'external');
+ const saved=await a.write(first.revision,change);
+ const sync=await a.write(saved.current.revision,{op:'sync'},id(630));
+ assert.deepEqual(sync.current,saved.current);
+ assert.equal((await evidence(db))['ga_private.roadmap_shared_receipts'].length,1);
+ await db.exec("reset role;update roadmap_suggestions set until=now()-interval '1 minute' where id='external'");
+ const expired=await a.read(),cleared=await a.write(expired.revision,{op:'clear',replace_reason:null},id(631));
+ assert.equal(cleared.current.suggestion.missed,true);assert.ok(cleared.current.banner.record.deleted_at);
+ const next=await proposal(db,'orphan-banner');
+ const published=await a.write(cleared.current.revision,next,id(632));
+ await db.exec("reset role;delete from roadmap_suggestions where id='orphan-banner'");
+ const deleted=await a.read(),closed=await a.write(deleted.revision,{op:'clear',replace_reason:null},id(633));
+ assert.ok(closed.current.banner.record.deleted_at);
+ assert.equal(closed.current.banner.record.value.id,'orphan-banner');
+ assert.equal((await evidence(db)).roadmap_suggestions.some(x=>x.id==='orphan-banner'),false);
+ assert.deepEqual((await a.write(cleared.current.revision,next,id(632))).current,closed.current);
+ assert.equal(published.current.suggestion.id,'orphan-banner');
+ const tag=await writerApi(db).write({kind:'document',doc:'task_tags',path:'rm',key:'unrelated'},null,{op:'put',value:{keep:true}},id(634));
+ assert.equal(tag.status,'saved');
+}));
+test('N4A a live started suggestion cannot be replaced or marked missed, and private gate/receipt state survives invalid input',async()=>fixture(async(db,a)=>{
+ await enable(db);
+ const first=await a.read(),saved=await a.write(first.revision,await proposal(db,'external'));
+ await db.exec("reset role;update roadmap_suggestions set answer='start',answered_at=now(),answer_app='rm' where id='external'");
+ const started=await a.read(),before=await evidence(db);
+ const next=await proposal(db,'native',id(600),native);next.replace_reason='not enough time';
+ await denied(()=>a.write(started.revision,next,id(640)),'40001');
+ await denied(()=>a.write(started.revision,{op:'clear',replace_reason:'not doable here'},id(641)),'40001');
+ await denied(()=>a.write(started.revision,{op:'clear',replace_reason:'invented'},id(642)),'22023');
+ assert.deepEqual(await evidence(db),before);assert.equal(saved.current.suggestion.id,'external');
+}));
