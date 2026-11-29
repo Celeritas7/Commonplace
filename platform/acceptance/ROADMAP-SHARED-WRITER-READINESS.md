@@ -111,3 +111,29 @@ selected interactive policy is explicit account-owner authorization, without
 independent app attestation. Excess whole-table privileges require the next
 bounded containment preparation before activation. Actual UI/cross-app caller
 cutovers, privileged recovery and final G0 evidence remain outstanding.
+
+
+## C3 — Input bounds and definitive rejection (29 November 2026)
+
+The reviewed input bound is 32,768 UTF-8 bytes of PostgreSQL `jsonb::text`,
+including comma/colon spaces, escaped strings and expanded decimal numbers.
+Depth starts at zero for the change object and counts all children (maximum
+20). The paired client measures that wire representation before accepting new
+or rebased drafts. Existing retained drafts are not erased or rewritten.
+
+The existing owner/target gate and advisory lock run first. Exact committed
+receipts replay before the new bounds check; a changed receipt identity is
+still refused. Only the exact `22023 / shared input bounds rejected` error
+after that receipt check establishes deterministic non-application for an
+out-of-bounds original. No receipt, row or sequence change is made by this
+rejection. Generic errors and lost responses do not authorize discarding or
+replacing a request. The paired staged client keeps the original intent,
+requires explicit latest-value review to prepare a corrected change and uses
+a new UUID. No automatic replay or cutover is enabled.
+
+The original ASCII example has compact client size 32,766 and JSONB size
+32,769; the new client refuses it before persistence. ASCII, multibyte,
+nested, numeric/escaping and depth boundaries, original receipt replay and
+unchanged rejection evidence are covered by synthetic PostgreSQL/PGlite and
+disposable Auth acceptance. Final-head CI is the runtime evidence. No hosted
+installation is authorized; G0, enrollment and restoration status is unchanged.

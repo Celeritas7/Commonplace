@@ -21,6 +21,26 @@ export async function roadmapSharedWritersAcceptance({a,b,sql,check,data,denied,
   assert.deepEqual(replies.map(r=>data(r,'Competing shared writes').status).sort(),['conflict','saved']);latest=data(await read(target),'Current shared value');
   const replay=data(await write(target,null,change,request),'Original shared retry');assert.equal(replay.replayed,true);assert.deepEqual(replay.current,latest);assert.equal(replay.applied_revision,first.applied_revision);
  });
+ await check('Real Auth shared inputs match JSONB text bounds; definitive rejects leave rows, clocks and receipts unchanged',async()=>{
+  const t={...target,key:'synthetic-c3-bounds'},nested=n=>{let v='leaf';for(let i=0;i<n;i++)v={next:v};return v};
+  const accepted=[{op:'put',value:'x'.repeat(32742)},{op:'put',value:'日'.repeat(10914)},{op:'put',value:{next:'x'.repeat(32732)}},{op:'put',value:nested(19)}];
+  const rejected=[{op:'put',value:'x'.repeat(32743)},{op:'put',value:'日'.repeat(10914)+'x'},{op:'put',value:{next:'x'.repeat(32733)}},{op:'put',value:nested(20)}];
+  const evidence=()=>sql(`select jsonb_build_object('row',(select to_jsonb(r) from public.akatsuki_state r where user_id='${a.id}' and doc='task_tags' and path='rm' and item_key=${lit(t.key)}),'receipts',(select count(*) from ga_private.roadmap_shared_receipts where auth_user_id='${a.id}'),'clock',(select last_value from public.akatsuki_seq))`);
+  let rev=null;
+  for(let i=0;i<accepted.length;i++){
+   if(i<3){
+    assert.equal(await sql(`select octet_length(${lit(accepted[i])}::jsonb::text)`),'32768');
+    assert.equal(await sql(`select octet_length(${lit(rejected[i])}::jsonb::text)`),'32769');
+   }
+   const original=randomUUID(),before=await evidence();
+   const bad=await write(t,rev,rejected[i],original);
+   assert.equal(bad.error?.code,'22023');assert.equal(bad.error?.message,'shared input bounds rejected');assert.equal(await evidence(),before);
+   // Correction has its own UUID; the rejected original still cannot write.
+   const saved=data(await write(t,rev,accepted[i]),'Corrected input');assert.equal(saved.status,'saved');assert.deepEqual(saved.current.record.value,accepted[i].value);rev=saved.current.revision;
+   const after=await evidence(),again=await write(t,rev,rejected[i],original);
+   assert.equal(again.error?.message,'shared input bounds rejected');assert.equal(await evidence(),after);
+  }
+ });
  await check('Place versions retain coordinates and names through edit and retirement; stale restore cannot revive them',async()=>{
   placeSaved=data(await write(place,null,{op:'create',label:'Synthetic Quiet Cafe',class:'cafe',aliases:[],ord:100}),'New place');
   await sql(`update akatsuki_places set lat=35.9,lng=139.6,radius_m=80 where user_id='${a.id}' and id=${lit(place.id)}`);

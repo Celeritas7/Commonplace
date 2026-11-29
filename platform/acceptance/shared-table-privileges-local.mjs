@@ -28,6 +28,30 @@ export async function sharedTablePrivilegesAcceptance({a,b,sql,check,client,data
   }
   let ready=false;for(let n=0;n<30;n++){if(!(await a.client.from('calendar_app_sukkiri').select('user_id')).error){ready=true;break}await pause(100)}assert.ok(ready,'PostgREST did not discover Calendar fixture');
  });
+ await check('Real PostgreSQL ANALYZE refreshes both statistics while preservation still detects security drift',async()=>{
+  // Fresh synthetic table, no background autovacuum on this probe. The
+  // surrounding real stack and its normal maintenance remain unchanged.
+  await sql(`create table public.fixture_g0_stats_probe(id integer not null,payload text) with (autovacuum_enabled=false);
+   grant select on public.fixture_g0_stats_probe to authenticated;
+   alter table public.fixture_g0_stats_probe enable row level security;
+   insert into public.fixture_g0_stats_probe select n,repeat('x',128) from generate_series(1,256) n;`);
+  try{
+   const stats=async()=>JSON.parse(await sql(`select jsonb_build_object('pages',relpages,'tuples',reltuples)
+    from pg_class where oid='public.fixture_g0_stats_probe'::regclass`));
+   const rawBefore=await stats(),before=await snapshot(),beforeAcl=await acl();
+   await sql('analyze public.fixture_g0_stats_probe');
+   const rawAfter=await stats();
+   assert.notEqual(rawAfter.pages,rawBefore.pages,'actual page estimate changed');
+   assert.notEqual(rawAfter.tuples,rawBefore.tuples,'actual row estimate changed');
+   assert.deepEqual(await snapshot(),before);
+   assert.equal(await acl(),beforeAcl);
+   await sql('revoke select on public.fixture_g0_stats_probe from authenticated');
+   const changedAcl=await snapshot();
+   assert.notDeepEqual(changedAcl.relations,before.relations,'non-target ACL remains compared');
+   await sql('alter table public.fixture_g0_stats_probe disable row level security');
+   assert.notDeepEqual((await snapshot()).relations,changedAcl.relations,'RLS remains compared');
+  }finally{await sql('drop table public.fixture_g0_stats_probe')}
+ });
  await check('Real PostgreSQL rejects TRUNCATE, TRIGGER and REFERENCES; baseline positive controls prove effective denial',async()=>{
   await sql(`create schema privilege_probe;grant usage,create on schema privilege_probe to anon,authenticated;
    create function privilege_probe.trigger_fn() returns trigger language plpgsql as $$begin return new;end$$;`);

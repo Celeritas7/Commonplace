@@ -120,3 +120,53 @@ test('default ACLs are preserved, including broad grants on newly created unrela
  await db.exec(baselineGrants);await db.exec(candidate);
  assert.equal(await scalar(db,`select has_table_privilege('authenticated','akatsuki_state','TRUNCATE') data`),false);
 });
+
+
+test('T1: ANALYZE changes both raw pg_class estimates without changing preservation evidence',async t=>{
+ const db=await usingFixture(t);await seed(db);
+ await db.exec(`create table public.fixture_g0_stats_probe(id integer not null,payload text) with (autovacuum_enabled=false);
+  insert into public.fixture_g0_stats_probe select n,repeat('x',128) from generate_series(1,256) n;`);
+ const stats=()=>scalar(db,`select jsonb_build_object('pages',relpages,'tuples',reltuples) data
+  from pg_class where oid='public.fixture_g0_stats_probe'::regclass`);
+ const rawBefore=await stats(),before=await scalar(db,preservedSnapshot),acl=await scalar(db,aclSnapshot);
+ await db.exec('analyze public.fixture_g0_stats_probe');
+ const rawAfter=await stats();
+ // Positive control: both omitted fields really changed, not a no-op ANALYZE.
+ assert.notEqual(rawAfter.pages,rawBefore.pages);
+ assert.notEqual(rawAfter.tuples,rawBefore.tuples);
+ assert.deepEqual(await scalar(db,preservedSnapshot),before);
+ assert.deepEqual(await scalar(db,aclSnapshot),acl);
+ for(const relation of before.relations){
+  assert.equal(Object.hasOwn(relation,'relpages'),false);
+  assert.equal(Object.hasOwn(relation,'reltuples'),false);
+ }
+});
+
+test('T1: preservation still detects meaningful catalog and ACL changes',async t=>{
+ const db=await usingFixture(t);await seed(db);
+ await db.exec('create table public.fixture_g0_stats_probe(id integer);grant select on public.fixture_g0_stats_probe to authenticated');
+ const before=await scalar(db,preservedSnapshot),acl=await scalar(db,aclSnapshot);
+ for(const [label,field,statement] of [
+  ['unrelated ACL','relations','revoke select on public.fixture_g0_stats_probe from authenticated'],
+  ['target ownership','relations','alter table public.calendar_app_sukkiri owner to service_role'],
+  ['target RLS','relations','alter table public.calendar_app_sukkiri disable row level security'],
+  ['target column ACL','columns','grant references(user_id) on public.calendar_app_sukkiri to authenticated'],
+  ['policy','policies','create policy fixture_g0_broader on public.calendar_app_sukkiri using(true)'],
+  ['trigger','triggers','alter table public.calendar_app_sukkiri disable trigger akatsuki_sukkiri_shred'],
+  ['routine grant','routines','revoke execute on function public.akatsuki_sukkiri_shred() from public']
+ ]){
+  await db.exec('begin;'+statement);
+  try{assert.notDeepEqual((await scalar(db,preservedSnapshot))[field],before[field],label)}
+  finally{await db.exec('rollback')}
+  assert.deepEqual(await scalar(db,preservedSnapshot),before,label+' rollback');
+ }
+ // Target table ACLs are deliberately omitted here and compared separately,
+ // including MAINTAIN; neither this correction nor ANALYZE weakens that check.
+ await db.exec('begin;revoke maintain on public.akatsuki_state from authenticated');
+ try{
+  assert.notDeepEqual(await scalar(db,aclSnapshot),acl);
+  assert.equal(await scalar(db,"select has_table_privilege('authenticated','public.akatsuki_state','MAINTAIN') data"),false);
+ }finally{await db.exec('rollback')}
+ assert.deepEqual(await scalar(db,aclSnapshot),acl);
+ assert.deepEqual(await scalar(db,preservedSnapshot),before);
+});
