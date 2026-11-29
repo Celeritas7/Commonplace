@@ -175,3 +175,34 @@ draft or history. Preserve all 60 existing files including F5D-1. Native Excel
 open, field change, refresh, save and reopen and physical iPad downloads require
 separate acceptance; OOXML/package checks alone do not establish these results.
 F5D-3 native charts/reports and F5D-4 integration/acceptance remain separate.
+
+## F5D-3 native charts and business-report workbooks
+
+Ten new files across all five contexts use the exact F5C version-1 guided source:
+`Commonplace-Excel-<scenario>-v1-F5D3-<practice|solution>.xlsx`.
+Read me, 01 Group chart, 02 Status chart and 03 Ready report retain the six
+source records in A2:D7. Fixed guided labels are in F4:F5 or F4:F6. The practice
+files have blank summary/report answers and no chart or drawing parts. The
+solutions use SUMIF for group totals, COUNTIFS for nonblank record labels by
+status, and SUMIFS for Ready-only group totals. G9 sums the category values,
+G10 counts included records and G11 identifies the largest category, a tie or
+no matching records. Solution formulas have matching typed caches. Native
+calculation is requested on open; the category list is bounded to the original
+guided choices, not a dynamically expanding register. Keep six nonblank source
+labels and use existing categories when editing. New rows or categories need
+a rebuilt summary.
+
+Each solution contains three editable native chart parts, each associated with
+a worksheet drawing and a real worksheet range (F4:F5 or F4:F6 for categories;
+G4:G5 or G4:G6 for values), with matching category/numeric caches. Group totals
+use a clustered column chart; status counts and Ready-only amounts use clustered
+horizontal bars. Titles, amount/count units and scope are explicit. The separate
+report total and conclusion are not plotted. Axes cross at zero with automatic
+bounds; the guide requires a zero baseline and bounds covering negative values
+if learners experiment. No image is substituted for a native chart.
+
+The separate chart exporter shares only deterministic packaging primitives;
+all 70 earlier files are preserved. No dependencies, macros, external links,
+account access or upload are added. Native Microsoft Excel open, chart edit,
+formula recalculation, save/reopen and physical iPad downloads remain pending.
+F5D-4 is the separate integration and acceptance checkpoint.
