@@ -98,9 +98,9 @@
     <div class="f1-worksheet-area">
   <div class="f1-formula-bar">
     <label for="f1-formula">Formula for B5</label>
-    <div class="fx"><span class="f1-name-box" aria-hidden="true">B5</span><span class="f1-fx-symbol" aria-hidden="true">fx</span><input id="f1-formula" type="text" maxlength="80" spellcheck="false" autocomplete="off" placeholder="Enter a formula"></div>
+    <div class="fx"><span class="f1-name-box" aria-hidden="true">B5</span><span class="f1-fx-symbol" aria-hidden="true">fx</span><input id="f1-formula" type="text" maxlength="80" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="Enter a formula"></div>
   </div>
-  <div class="sheet f1-worksheet"><table aria-label="Formula practice worksheet"><colgroup><col class="f1-row-column"><col class="f1-label-column"><col class="f1-value-column"></colgroup><thead><tr><th scope="col">Row</th><th scope="col">A</th><th scope="col">B</th></tr></thead><tbody><tr><th scope="row">1</th><td id="f1-heading"></td><td id="f1-quantity"></td></tr><tr><th scope="row">2</th><td id="f1-label-0"></td><td><input id="f1-value-0" type="number" step="any" min="-1000000000000" max="1000000000000" aria-label="B2"></td></tr><tr><th scope="row">3</th><td id="f1-label-1"></td><td><input id="f1-value-1" type="number" step="any" min="-1000000000000" max="1000000000000" aria-label="B3"></td></tr><tr><th scope="row">4</th><td id="f1-label-2"></td><td><input id="f1-value-2" type="number" step="any" min="-1000000000000" max="1000000000000" aria-label="B4"></td></tr><tr><th scope="row">5</th><td>Result</td><td class="answer"><output id="f1-output" aria-label="B5 result">—</output></td></tr></tbody></table></div>
+  <div class="sheet f1-worksheet"><table aria-label="Formula practice worksheet"><colgroup><col class="f1-row-column"><col class="f1-label-column"><col class="f1-value-column"></colgroup><thead><tr><th scope="col">Row</th><th scope="col">A</th><th scope="col">B</th></tr></thead><tbody><tr><th scope="row">1</th><td id="f1-heading"></td><td id="f1-quantity"></td></tr><tr><th scope="row">2</th><td id="f1-label-0"></td><td><input id="f1-value-0" type="number" step="any" min="-1000000000000" max="1000000000000" aria-label="B2" aria-describedby="f1-quantity"></td></tr><tr><th scope="row">3</th><td id="f1-label-1"></td><td><input id="f1-value-1" type="number" step="any" min="-1000000000000" max="1000000000000" aria-label="B3" aria-describedby="f1-quantity"></td></tr><tr><th scope="row">4</th><td id="f1-label-2"></td><td><input id="f1-value-2" type="number" step="any" min="-1000000000000" max="1000000000000" aria-label="B4" aria-describedby="f1-quantity"></td></tr><tr><th scope="row">5</th><td>Result</td><td class="answer"><output id="f1-output" aria-label="B5 result">—</output></td></tr></tbody></table></div>
   <div class="f1-sheet-footer"><span class="f1-sheet-tab">Sheet1</span><span>Practice worksheet · B5 formula result</span></div>
   <p id="f1-preview-label" class="f1-preview-label" hidden>Calculation preview — not an assessment score</p>
   <p id="f1-feedback" class="feedback" role="status"></p>
@@ -228,6 +228,12 @@
     focusToggle.scrollIntoView({block: "nearest", inline: "nearest"});
   });
 
+  // UX-6B: recovering or moving keyboard focus must also reveal the tab in a short viewport.
+  function focusTab(index) {
+    tabs[index].focus({preventScroll: true});
+    tabs[index].scrollIntoView({block: "nearest", inline: "nearest"});
+  }
+
   function activate(index) {
     const focused = document.activeElement;
     if (index !== 1 && focusToggle.getAttribute("aria-pressed") === "true") setFocusMode(false);
@@ -238,7 +244,7 @@
       tab.tabIndex = i === index ? 0 : -1;
       panes[i].hidden = i !== index;
     });
-    if (recoverFocus) tabs[index].focus({preventScroll: true});
+    if (recoverFocus) focusTab(index);
   }
 
   function fromHash() {
@@ -279,7 +285,7 @@
       else return;
       event.preventDefault();
       selectMode(next);
-      tabs[next].focus({preventScroll: true});
+      focusTab(next);
     });
   });
   document.getElementById("f1-open-practice").addEventListener("click", event => {

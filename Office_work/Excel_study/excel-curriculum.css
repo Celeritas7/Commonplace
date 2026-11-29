@@ -800,3 +800,76 @@ body.excel-ux-pilot {
     padding: 0;
   }
 }
+
+/* UX-6B: mobile reflow and accessible controls in the Section 2 pilot.
+   No new viewport-dependent state, duplicated controls or vertical scroller. */
+.excel-ux-pilot .wrap > footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+}
+.excel-ux-pilot #quiz .options label:has(input:focus-visible) {
+  outline: 3px solid var(--excel-ui-accent);
+  outline-offset: 2px;
+}
+.excel-ux-pilot #quiz .options input[type="radio"] {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+.excel-ux-pilot #quiz .options label > span { min-width: 0; }
+@media (max-width: 720px) {
+  .excel-ux-pilot .excel-workspace-modes a {
+    font-size: 14px;
+    padding-inline: 2px;
+  }
+  .excel-ux-pilot .f1-task-setup .actions button { flex: 1 1 200px; }
+  .excel-ux-pilot :is(.controls select,#f1-workbook-scenario) {
+    font-size: 16px;
+    min-height: 44px;
+  }
+  .excel-ux-pilot small,
+  .excel-ux-pilot #practice :is(#f1-focus-help,#f1-focus-context) {
+    font-size: 14px;
+  }
+  .excel-ux-pilot #f1-form .f1-formula-bar label,
+  .excel-ux-pilot #f1-form .f1-submission-ack,
+  .excel-ux-pilot #practice .f1-preview-label {
+    font-size: 14px;
+  }
+  .excel-ux-pilot #f1-form .f1-ribbon-group button { font-size: 14px; }
+  .excel-ux-pilot #f1-form .f1-ribbon-group small,
+  .excel-ux-pilot #f1-form .f1-sheet-footer,
+  .excel-ux-pilot #workbooks .f1-workbook-filename,
+  .excel-ux-pilot #practice .f1-progress-counts dt {
+    font-size: 13px;
+  }
+  .excel-ux-pilot #quiz .options label { padding: 12px; gap: 12px; }
+}
+@media (max-width: 420px) {
+  /* Keep a single horizontal tablist, with extra room for its longest name. */
+  .excel-ux-pilot .excel-workspace-modes {
+    grid-template-columns: repeat(3,minmax(0,1fr)) minmax(0,1.4fr);
+  }
+  .excel-ux-pilot #f1-form .f1-worksheet table { min-width: 240px; }
+  .excel-ux-pilot #f1-form .f1-row-column { width: 32px; }
+  .excel-ux-pilot #f1-form .f1-value-column { width: 46%; }
+  .excel-ux-pilot #f1-form .f1-worksheet input { padding-inline: 5px; }
+  .excel-ux-pilot #practice .f1-progress-counts {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+  .excel-ux-pilot #practice .f1-progress-counts > div:last-child {
+    grid-column: 1 / -1;
+  }
+}
+/* A short phone landscape or split-screen still uses ordinary page scrolling.
+   Trim surrounding whitespace, not controls or instructional content. */
+@media (max-height: 500px) and (max-width: 1199px) {
+  .excel-ux-pilot .wrap { padding-block: 8px 24px; }
+  .excel-ux-pilot .hero { padding: 14px 16px; }
+  .excel-ux-pilot .panel { margin-top: 8px; }
+  .excel-ux-pilot .excel-workspace-modes { margin-top: 8px; }
+  .excel-ux-pilot.f1-focus-mode .excel-workspace-modes { margin-top: 0; }
+}
