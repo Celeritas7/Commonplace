@@ -10,19 +10,20 @@ const json=x=>JSON.stringify(x);
 test('C3: split UTF-8 output reproduces the two-character inflation; stream decoding preserves every byte',async()=>{
  const original=json(fixture()),bytes=Buffer.from(original,'utf8');
  const start=bytes.indexOf(Buffer.from('日'));
- for(const offset of [start+10000*3+1,start+10000*3+2]){
+ for(const split of [1,2]){
+  const offset=start+10000*3+split,extra=3-split;
   const chunks=[bytes.subarray(0,offset),bytes.subarray(offset)];
   const corrupted=chunks.reduce((text,chunk)=>text+chunk,'');
   const bad=JSON.parse(corrupted),good=JSON.parse(original);
-  assert.equal(bad.row.value.length,good.row.value.length+2);
-  assert.equal([...bad.row.value].filter(c=>c==='\ufffd').length,3);
+  assert.equal(bad.row.value.length,good.row.value.length+extra);
+  assert.equal([...bad.row.value].filter(c=>c==='\ufffd').length,extra+1);
   assert.equal(bad.clock,good.clock);assert.equal(bad.receipts,good.receipts);
   assert.throws(()=>assertSharedEvidenceUnchanged(original,corrupted,'UTF-8 probe'),e=>{
    const detail=JSON.parse(e.message.slice(e.message.indexOf('{')));
    assert.deepEqual(detail.fields.map(x=>x.field),['row.value']);
    assert.equal(detail.fields[0].before.chars,10914);
-   assert.equal(detail.fields[0].after.chars,10916);
-   assert.equal(detail.fields[0].after.replacementChars,3);
+   assert.equal(detail.fields[0].after.chars,10914+extra);
+   assert.equal(detail.fields[0].after.replacementChars,extra+1);
    assert.ok(e.message.length<700);return true;
   });
   const stream=new PassThrough(),read=captureUtf8(stream),done=finished(stream);
