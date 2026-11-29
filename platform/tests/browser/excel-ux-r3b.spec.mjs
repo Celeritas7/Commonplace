@@ -131,10 +131,9 @@ test("UX-R3B history without focus recovery leaves native focus and scroll resto
   const second=await page.evaluate(()=>scrollY);
   expect(second).toBeGreaterThan(400);
   await expect(footer).toBeFocused();
-  // Native Chromium fragment traversal may itself clear footer focus or
-  // align the fragment instead of the saved scroll position. Assert the
-  // app does not intervene, rather than requiring a browser-specific
-  // focus/scroll outcome. Observe actual calls without replacing behavior.
+  // Native Chromium may focus the destination panel itself, clear focus,
+  // or align the fragment instead of the saved scroll position. Verify
+  // zero app-driven calls in each independent no-recovery traversal.
   await page.evaluate(()=>{
     window.r3bHistoryCalls=[];
     for(const [owner,name] of [[HTMLElement.prototype,"focus"],[Element.prototype,"scrollIntoView"],[window,"scrollTo"],[window,"scrollBy"],[window,"scroll"]]){
@@ -150,15 +149,27 @@ test("UX-R3B history without focus recovery leaves native focus and scroll resto
   await frames(page);
   await expect(tab(page,"Workbooks")).toHaveAttribute("aria-selected","true");
   await expect(page.getByRole("tabpanel")).toHaveCount(1);
-  expect(await page.evaluate(()=>document.activeElement===document.body||document.activeElement===document.querySelector(".foot a"))).toBe(true);
+  expect(await page.evaluate(()=>{
+    const n=document.activeElement;
+    return [document.body,document.documentElement,document.querySelector(".foot a"),document.getElementById("workbooks")].includes(n);
+  })).toBe(true);
   expect(await page.evaluate(()=>window.r3bHistoryCalls)).toEqual([]);
   const back=await page.evaluate(()=>({scroll:scrollY,pane:document.getElementById("workbooks").getBoundingClientRect().top}));
   expect(Math.abs(back.scroll-first)<=1||Math.abs(back.pane)<=1).toBe(true);
+  // The native fragment may have focused Workbooks itself. Re-establish
+  // the outside-pane precondition for the independent Forward check.
+  // Otherwise Forward legitimately requires focus recovery.
+  await footer.evaluate(n=>n.focus({preventScroll:true}));
+  await expect(footer).toBeFocused();
+  await page.evaluate(()=>{window.r3bHistoryCalls=[];});
   await page.goForward();
   await frames(page);
   await expect(tab(page,"Practice")).toHaveAttribute("aria-selected","true");
   await expect(page.getByRole("tabpanel")).toHaveCount(1);
-  expect(await page.evaluate(()=>document.activeElement===document.body||document.activeElement===document.querySelector(".foot a"))).toBe(true);
+  expect(await page.evaluate(()=>{
+    const n=document.activeElement;
+    return [document.body,document.documentElement,document.querySelector(".foot a"),document.getElementById("practice")].includes(n);
+  })).toBe(true);
   expect(await page.evaluate(()=>window.r3bHistoryCalls)).toEqual([]);
   await expect.poll(()=>page.evaluate(()=>scrollY)).toBeCloseTo(second,0);
   expect(await page.evaluate(()=>history.scrollRestoration)).toBe("auto");

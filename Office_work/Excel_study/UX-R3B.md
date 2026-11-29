@@ -60,3 +60,31 @@ This fixes a browser-specific test assumption, not a relaxed recovery
 gate. Fresh full CI is required. Concurrent #193 merged on main
 `9d6ab081ae4de01eaefba787f4fbda196d94afcb` with disjoint files; the correction branch includes
 that main as a parent without modifying its content or merging this PR.
+
+## Second CI failure and destination-panel correction
+
+Head `72961e5d76a8ecbfdee34137cb26d092240762c9` passed 729 Node tests and 232/235 browser tests.
+The same three new history cases failed; all original 228 browser cases
+passed. The preceding body-only recovery did not handle the focusable
+fragment destination itself. A local Chromium 144.0.7559.96 synthetic
+fixture with the launcher history/focus script and native tabpanel
+structure reproduced the precise sequence: popstate sees the old focused
+child, app recovers the new tab, native fragment handling focuses the
+new destination panel, then the scheduled recovery sees that panel.
+The outside-pane fixture likewise showed native focus on the destination
+panel without any app recovery. On the following Forward action that
+panel would legitimately be hidden, requiring recovery, unless the test
+re-establishes its outside-pane precondition.
+
+The guarded callback now also recognizes the exact hash destination
+panel itself after explicit recovery. It does not override a different
+control or a focused child. Keep the positive focused-tab and geometry
+assertions unchanged. Allow the native destination panel in the ordinary
+history test; independently establish footer focus before Forward and
+reset the method-call spy after that test setup. Still require zero app
+focus/scroll calls in both no-recovery traversals, native position
+checks, selected pane and unchanged history length/scrollRestoration.
+Local synthetic browser fixture: five repeats at each of 844x390 and
+390x700 for Back/Forward recovery, and five repeats of both independent
+no-recovery traversals passed. This is not full application browser CI;
+require the complete new run on the exact final head.

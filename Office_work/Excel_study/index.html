@@ -240,7 +240,11 @@
       requestAnimationFrame(() => {
         if (location.hash !== destination || tab.getAttribute("aria-selected") !== "true") return;
         const active = document.activeElement;
-        if (active === document.body || active === document.documentElement)
+        // A fragment with a focusable destination can focus the panel
+        // itself, not body. Treat only that exact native destination as
+        // displaced recovery; leave any focused child/control alone.
+        if (active === document.body || active === document.documentElement ||
+            (active === panes[index] && destination === "#" + panes[index].id))
           tab.focus({preventScroll: true});
         if (document.activeElement === tab) revealTab(tab);
       });
