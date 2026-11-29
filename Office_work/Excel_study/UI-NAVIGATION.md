@@ -1,6 +1,27 @@
 # Excel UI-2 — navigation corrections
 
-## Current acceptance checkpoint — 2026-11-28 (Japan)
+## Current acceptance checkpoint — 2026-11-29 (Japan)
+
+Reviewed main `40655f071987bbb8d9aaabf7bcb892c51438623c` after F5D-R1 #163.
+F5D-4 #161 is merged; the Workbooks tab retains eight cards. Chart downloads
+default to corrected release 2 with original release 1 selectable. The
+[final R1 foundation run](https://github.com/Celeritas7/Commonplace/actions/runs/46227787280)
+passed 131 browser tests, including 30 original Section 6 downloads and ten
+corrected chart downloads from already-loaded pages with network disabled.
+These checks are not native Excel or physical device acceptance. See
+[F5D acceptance](F5D-ACCEPTANCE.md) for exact release/test evidence.
+The previous UI-V3 and #149 user reports remain narrow historical evidence.
+
+In the browser PivotTable lesson, **Refresh from source** reads valid current
+worksheet data for the already-applied field layout and filter. It does not
+apply pending selector changes. Use **Apply layout** for those changes; after
+the first creation it reuses the captured source. Invalid refreshes retain
+the previous snapshot and result. R2 clarifies the lesson/help wording only;
+existing runtime, workbook objects, grading and storage stay unchanged.
+Native Excel and physical iPad, central E3/R1 cold reopen and F5C touch
+acceptance remain separate and NOT TESTED. No hosted activation.
+
+## Historical acceptance checkpoint — 2026-11-28 (Japan)
 
 Reviewed main `cb451135ecaea1d78cde20fb735040ccc418332a`. The historical UI phase notes below
 describe their original candidate status; this record supersedes their

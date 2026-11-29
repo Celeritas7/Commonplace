@@ -1,8 +1,36 @@
 # F5D-4 — integrated workbook release and acceptance
 
-## Status and baseline
+## Current release reconciliation — 2026-11-29 (Japan)
 
-**Automated integration candidate; native/device acceptance NOT TESTED.**
+**F5D-4 and F5D-R1 merged; native/device acceptance NOT TESTED.**
+
+| Evidence checkpoint | Final source revision | Result |
+| --- | --- | --- |
+| [F5D-4 PR #161](https://github.com/Celeritas7/Commonplace/pull/161) | `f3eaf8e1d2b44c47c679daa07a04ecc87fec9883` | [Foundation](https://github.com/Celeritas7/Commonplace/actions/runs/46221322962) and [isolated Supabase](https://github.com/Celeritas7/Commonplace/actions/runs/46221322954) PASS: 676 Node/PGlite, 130 browser, 9 Deno tests, 98 local integration groups |
+| F5D-4 merged main | `d72ec7381a48bb485420b7d8cb3a6f91c2b037d2` | [Foundation](https://github.com/Celeritas7/Commonplace/actions/runs/46221691687) and [isolated Supabase](https://github.com/Celeritas7/Commonplace/actions/runs/46221691707) PASS: same counts; [Pages](https://github.com/Celeritas7/Commonplace/actions/runs/46221737319) PASS |
+| [F5D-R1 PR #163](https://github.com/Celeritas7/Commonplace/pull/163), after merging G0 T1/C3 into its branch | `365df08420e0feadead853f02debc6a9c4e81447` | [Foundation](https://github.com/Celeritas7/Commonplace/actions/runs/46227787280) and [isolated Supabase](https://github.com/Celeritas7/Commonplace/actions/runs/46227787237) PASS: 683 Node/PGlite, 131 browser, 9 Deno tests, 101 local integration groups |
+| F5D-R1 merged main, inspected for R2 | `40655f071987bbb8d9aaabf7bcb892c51438623c` | [Foundation](https://github.com/Celeritas7/Commonplace/actions/runs/46228520549) and [isolated Supabase](https://github.com/Celeritas7/Commonplace/actions/runs/46228520541) were running at inspection; do not substitute PR results. [Pages](https://github.com/Celeritas7/Commonplace/actions/runs/46228571802), [SQL](https://github.com/Celeritas7/Commonplace/actions/runs/46228520547) and [BAT](https://github.com/Celeritas7/Commonplace/actions/runs/46228520553) PASS. |
+
+Both final PR foundation runs and F5D-4 merged-main foundation passed Ubuntu
+and Windows staging, type checks and standalone guided 15, assessment 27,
+scenario 90 and workbook 121 checks. F5D-4 final PR and merged-main SQL/BAT
+checks and Vercel statuses passed; R1 final PR SQL/BAT and Vercel also passed.
+The earlier [R1 Supabase failure](https://github.com/Celeritas7/Commonplace/actions/runs/46222930233)
+was a shared test comparing volatile PostgreSQL estimates. [G0 T1 #164](https://github.com/Celeritas7/Commonplace/pull/164)
+corrected that comparison with positive controls; the final R1 candidate
+passed after incorporating current main. This is not evidence of hosted approval.
+
+The original [80-file inventory](../../platform/tests/fixtures/excel-workbook-release-v1.json)
+remains unchanged. R1 added a separate [10-file release-2 inventory](../../platform/tests/fixtures/excel-chart-workbook-release-v2.json).
+The chart page defaults to corrected version 2 and retains selectable archive
+version 1. The original 30 Section 6 downloads and ten corrected chart
+downloads passed from already-loaded browser pages with networking disabled.
+No native Excel or physical iPad check was performed. There are 90 pinned
+files overall, not 90 newly native-tested files. G0 remains uncleared.
+
+## Historical F5D-4 starting status and baseline — 2026-11-29 (Japan)
+
+**Original automated integration candidate checkpoint (superseded by the merged evidence above).**
 Reviewed main: `a6350cd299cb07c79e04dd6ca21078b0db08ac4c` after F5D-3 (#159) merged.
 F5D-1 [#156](https://github.com/Celeritas7/Commonplace/pull/156),
 F5D-2 [#158](https://github.com/Celeritas7/Commonplace/pull/158), and
@@ -73,7 +101,7 @@ lesson or a central offline pack. Do not claim either acceptance from CI.
 Use the actual deployed/preview build or a locally served reviewed checkout;
 record its exact origin and revision. In Excel Study → Workbooks choose each
 Section 6 set, leave the selected example as Japan–Philippines second-hand
-trading, and download practice and solution separately (six files). Keep the
+trading, and download practice and solution separately (six files, using the recommended chart workbook version 2). Also select chart archive version 1 and retain its two separate originals if checking the original release. Keep the
 original downloaded bytes and work on copies. The SHA-256 inventory can be
 checked against an untouched file with PowerShell:
 `Get-FileHash -Algorithm SHA256 -LiteralPath <downloaded-file-path>`.
@@ -99,12 +127,27 @@ log/screenshot and exact failing file for a focused correction.
 | N08 | In Ready report change all remaining Ready statuses to Pending | G9/G10 = 0, G11 = No matching records; fixed guided categories remain with zero values. Chart does not plot a grand total. This is the bounded fixed-category workbook, not a dynamically expanding report |
 | N09 | Save edited copies, close Excel and reopen | Formula results, PivotTable field controls/caches and chart objects remain available; no repair dialog or dropped source rows |
 
+For R1, keep N01–N09 and run these additional native checks on fresh copies of
+the corrected JP–PH chart workbook (version 2), not archive version 1:
+
+| ID | Corrected native amount-report check | Expected result |
+| --- | --- | --- |
+| N10a | Ready report: make only B5 Ready (zero-amount Manila record); all other statuses Pending | G9=0, G10=1, H4=0, H5=1, G11=Manila |
+| N10b | Ready report: make only B2 Ready, D2=-100; all other statuses Pending | G9=-100, G10=1, G11=Manila; absent Cebu zero does not win |
+| N10c | Group chart: assign all six rows to Manila; set amounts to -100,0,0,0,0,0 | G9=-100, G10=6, G11=Manila |
+| N10d | Ready report: leave one Ready record in each existing category, amounts both 0 (then both -100); make others Pending | G10=2; G11=Tie for highest for each true tie |
+| N10e | Ready report: all statuses Pending; save edited version-2 copies, close and reopen | G9/G10=0, G11=No matching records; H4:H5=0; fixed zero placeholders are labeled; chart still excludes totals and column H; no repair |
+
+The corrected amount practice sheets have blank H4:H5 as well as the G cells.
+All of N10a–N10e remain NOT TESTED in native Excel. For the other contexts,
+repeat the R1 checks using their existing category labels and relevant units.
+
 Native chart axes should cross zero and include the displayed values. Use a
 negative-amount experiment only on a copy; if automatic bounds do not cover
 zero or distort comparisons, record the observed behavior. New source
 categories/rows require rebuilding the summary in Excel, as the guide states.
 For full native coverage, repeat open/edit/recalculate or refresh/save/reopen
-for the other four contexts and all three sets (30 Section 6 files total);
+for the other four contexts and all three original sets (30 version-1 Section 6 files total), plus the ten corrected version-2 chart files;
 record each file separately. Include PHP decimal display, pieces/items and
 records units, and compare against the corresponding guided values. Previously
 released 50 files retain their earlier acceptance boundary; structural hash
@@ -117,9 +160,9 @@ newer Excel version; record unsupported editions accurately.
    iPadOS version, browser/installed context, origin and revision. Do not
    clear website data, remove icons, reset records, or delete packs.
 2. While connected, open Workbooks, use all three Section 6 links, confirm
-   controls fit, and download the six Japan–Philippines files; confirm filenames
+   controls fit, and download the six Japan–Philippines files using chart version 2; confirm filenames
    and files in Files/Downloads. Try another context (PHP or engineering) to
-   verify the active context is reflected. Record each result.
+   verify the active context is reflected. Select chart archive version 1 and verify both original filenames and downloads separately. Record each result.
 3. With a lesson already open, turn off network and try both downloads again.
    Record this as **loaded-page** offline only. Do not infer cold-open support.
 4. Open the downloaded files in the available iPad Excel app if installed.
@@ -130,13 +173,15 @@ newer Excel version; record unsupported editions accurately.
    pending-work checks remain separate in [OFFLINE-SYNC.md](OFFLINE-SYNC.md).
    Physical F5C touch/readability remains separate as well.
 
-## Acceptance record — initially untested
+## Acceptance record — reconciled 2026-11-29 (Japan)
 
 | Checkpoint | Status |
 | --- | --- |
 | Integrated exporter release inventory (reviewed main) | PASS — direct generation and prior hashes |
-| F5D-4 candidate normal and integrated browser CI | PENDING — record exact final head/run |
-| N01–N09 desktop Microsoft Excel smoke | NOT TESTED |
+| F5D-4 final PR and merged-main normal/integrated browser CI | PASS — exact revisions and runs in current release reconciliation |
+| F5D-R1 final PR CI and release-2 inventory | PASS — 10 corrected files plus all 80 original pins; 110 formula-level probes, loaded-page offline downloads; not native Excel |
+| Post-R1 merged-main full foundation and Supabase CI | RUNNING at R2 baseline inspection — use exact main run links above |
+| N01–N09 desktop Microsoft Excel smoke; N10a–N10e R1 native checks | NOT TESTED |
 | Remaining contexts and older native workbook acceptance | NOT TESTED |
 | Physical iPad downloads / Excel feature support | NOT TESTED |
 | Physical F5C chart touch/readability and E3/R1 cold reopen | NOT TESTED |
