@@ -69,3 +69,12 @@ Candidate 30 is documented in [CALENDAR-REPLACEMENT-PROTECTION-READINESS.md](CAL
 ### R1R-B1/B2 — Value contract alignment
 
 Split the existing R1R-B correction by ownership: candidate 31 in Commonplace first, Sukkiri new-review/prepare validation second. See [CALENDAR-CONSUMER-VALIDATION-READINESS.md](CALENDAR-CONSUMER-VALIDATION-READINESS.md). Candidate 31 keeps the historical candidate-29 witness and asserts the corrected server-to-pinned-reader value contract in new groups. Review 1R-R remains required; hosted activation and N6 stay on hold.
+
+
+### Review 1R-R — corrected caller/backend qualification
+
+See [CALENDAR-SUKKIRI-REVIEW-1R-R.md](CALENDAR-SUKKIRI-REVIEW-1R-R.md).
+Keep the original candidate-29 witnesses historical. Candidate 30/31 and
+current merged caller acceptance execute after them with separate owners.
+N6/N7 **development preparation** may proceed after passing review;
+capacity and all hosted/cutover gates remain required before activation.

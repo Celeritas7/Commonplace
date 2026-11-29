@@ -25,6 +25,40 @@ async function visibleGeometry(locator){
   return measured;
 }
 
+// Native nearest scrolling can round to a whole CSS pixel. For the
+// noninteractive submission card, tolerate only a half-pixel border
+// discrepancy. Every text fragment and the focused action must still
+// be wholly visible. Do not scroll or focus anything from this helper.
+async function visibleSubmission(page,message){
+  const ack=page.locator("#f1-submission-ack");
+  const submit=button(page,"Submit task");
+  await expect(ack).toHaveText(message);
+  await expect(ack).toHaveAttribute("data-state","passed");
+  await expect(ack).toHaveAttribute("aria-hidden","true");
+  await expect(submit).toBeFocused();
+  let measured;
+  await expect.poll(async ()=>{
+    measured=await ack.evaluate(n=>{
+      const bounds=r=>({top:r.top,bottom:r.bottom,left:r.left,right:r.right,width:r.width,height:r.height});
+      const box=n.getBoundingClientRect();
+      const action=document.getElementById("f1-submit").getBoundingClientRect();
+      const range=document.createRange();range.selectNodeContents(n);
+      const glyphs=[...range.getClientRects()].filter(r=>r.width>0&&r.height>0);
+      const whollyVisible=r=>r.width>0&&r.height>0&&r.top>=0&&r.left>=0&&r.bottom<=innerHeight&&r.right<=innerWidth;
+      const overflow=Math.max(0,-box.top,-box.left,box.bottom-innerHeight,box.right-innerWidth);
+      return {box:bounds(box),action:bounds(action),glyphs:glyphs.map(bounds),viewport:{width:innerWidth,height:innerHeight},
+        borderOverflow:overflow,borderWithinHalfPixel:box.width>0&&box.height>0&&overflow<=0.5,
+        completeTextVisible:glyphs.length>0&&glyphs.every(whollyVisible),actionVisible:whollyVisible(action)};
+    });
+    // Return the complete measurement so failures identify exact bounds.
+    return measured;
+  },{message:"submission text and action must be fully visible; only <=0.5 CSS px of non-text card border may lie beyond the viewport"}).toMatchObject({
+    borderWithinHalfPixel:true,completeTextVisible:true,actionVisible:true
+  });
+  console.log("REVIEW3_SUBMISSION "+JSON.stringify(measured));
+  await expect(submit).toBeFocused();
+}
+
 async function previewAt(page,anchor,message){
   const preview=page.locator("#f1-preview-ack");
   await expect(preview).toHaveText("Calculation preview — "+message);
@@ -76,7 +110,7 @@ test("Review 3 complete learner journey from launcher through Study, Practice, Q
   await button(page,"Submit task").click();
   await expect(page.locator("#f1-result")).toContainText("Task score: 2 / 2");
   await expect(page.locator("#f1-preview-ack")).toBeHidden();
-  await visibleGeometry(page.locator("#f1-submission-ack"));
+  await visibleSubmission(page,"Recorded: 2 / 2 — all requirements met.");
   await expect(history(page)).toHaveCount(1);
   await button(page,"Start independent task").click();
   await expect(page.locator("#f1-guided-coach")).toBeHidden();
@@ -98,7 +132,7 @@ test("Review 3 complete learner journey from launcher through Study, Practice, Q
     await expect(page.locator("#f1-submission-ack")).toHaveText("Recorded: 3 / 3 — all requirements met.");
     await expect(page.locator("#f1-result")).toContainText("Task score: 3 / 3");
     await expect(page.locator("#f1-preview-ack")).toBeHidden();
-    await visibleGeometry(page.locator("#f1-submission-ack"));
+    await visibleSubmission(page,"Recorded: 3 / 3 — all requirements met.");
     await page.setViewportSize({width:320,height:568});
     await fits(page);
     await tab(page,"Quiz").click();

@@ -259,3 +259,13 @@ triggers and data. It rejects ACL/role/catalog drift and has synthetic plus
 disposable real-Auth acceptance. Hosted installation, G0/activation/enrollment
 remain on hold; restoration stays deferred. Next: copied Roadmap place-settings
 and manual-tag caller cutover, with automatic generation still separate.
+
+
+### Calendar/Sukkiri corrected review checkpoint
+
+[Review 1R-R](CALENDAR-SUKKIRI-REVIEW-1R-R.md) rechecks the merged current
+Calendar/Sukkiri controllers against candidates 27–31 in disposable
+Supabase. Original candidate-29 witnesses remain historical. The
+collection capacity gap is an explicit pre-cutover gate; it need not
+block independent Weekly Focus purchase-plan/place development.
+G0 hosted activation, enrollment and legacy writer closure remain NO-GO.

@@ -126,3 +126,38 @@ physical acceptance, F6A–F6E new Power Query curriculum, R4-1–R4-6
 persistent records, G/H assignments/reporting and G0 hosted activation
 remain deferred unless separately approved. No PC recovery or
 infrastructure expansion is required for this scoped UI closure.
+
+## Initial recheck CI and precise submission visibility assertion
+
+The first candidate `065976e147c0c85d04fd5985d4563133863356d7` passed 735/735 Node tests and
+242/243 browser tests, including all 26 R3 correction cases and all three
+strengthened original diagnostic reproductions. The new guided-submission
+card geometry assertion in the integrated journey failed: the card
+intersected the viewport but its raw rectangle was not entirely inside it.
+The failure reported only the boolean, not raw coordinates. Do not assume
+that its cause has already been established in the full application.
+[Initial foundation log](https://github.com/Celeritas7/Commonplace/actions/runs/46284516437/job/141413978533).
+
+A local Chromium 144.0.7559.96 synthetic fixture using the current
+submissionAck reveal algorithm, acknowledgement style and 390x844 viewport
+reproduced native nearest-scroll rounding across 16 fractional starting
+positions. Eight positions exceeded the bottom edge by 0.046875 to
+0.484375 CSS px; all acknowledgement text fragments and the Submit button
+were fully inside the viewport. No application source was changed.
+
+The revised recheck measures the raw card, all text fragments and the
+focused Submit control together, with polling for settled geometry and no
+test-driven scrolling or focusing. The noninteractive card edge alone may
+extend up to 0.5 CSS px beyond a viewport edge. All text and the control
+must remain wholly visible with no tolerance. Require exact acknowledgement
+text, passed state, original aria-hidden treatment and retained focus.
+Log actual measurements on success; failed assertions include actual bounds.
+Any substantive clipping still fails the acceptance gate and requires a
+separate bounded correction. All three original diagnostic cases and the
+26 focused correction regressions retain their strict geometry assertions;
+no engine, grading or application changes. Actual full-application evidence
+on the revised head is still required before closure.
+
+Concurrent G0 PR #197 advanced main to `2afaa7dea13150ad4bcb493f3d05b35e89900ee9` during review.
+The nine changed paths are disjoint from this three-file recheck. Include
+that main as a branch parent without altering its files or merging this PR.

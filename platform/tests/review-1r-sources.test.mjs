@@ -16,3 +16,19 @@ test('Review 1R exact merged caller snapshots are pinned to source Git blobs',as
   assert.equal(createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex'),p.blob);
  }
 });
+
+test('Review 1R-R pins all six exact current callers without replacing the historical snapshots',async()=>{
+ const currentRoot=new URL('../acceptance/review-1r-current/',import.meta.url);
+ const historic=JSON.parse(await readFile(new URL('sources.json',root),'utf8'));
+ const pins=JSON.parse(await readFile(new URL('sources.json',currentRoot),'utf8'));
+ assert.equal(pins.length,6);assert.equal(new Set(pins.map(p=>p.file)).size,6);
+ for(const pin of pins){
+  const old=historic.find(p=>p.file===pin.file);assert.ok(old);
+  assert.equal(pin.repository,old.repository);assert.equal(pin.source,old.source);
+  assert.equal(pin.commit,pin.repository==='Celeritas7/Sukkiri'?'133b1fc9a2cd1bf11e40520663f1dc378b956e00':'268e0d8ea3eecb8425d32c82ff6b19af81f775d6');
+  assert.equal(pin.storage,pin.file==='sukkiri/sukkiri-writer.js'?'current':'historical');
+  assert.equal(pin.blob===old.blob,pin.storage==='historical');
+  const bytes=await readFile(new URL(pin.file,pin.storage==='current'?currentRoot:root));
+  assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),pin.blob);
+ }
+});
