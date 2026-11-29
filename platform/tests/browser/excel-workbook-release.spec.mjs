@@ -24,6 +24,7 @@ for(const route of routes)test("F5D-4 "+route.family+" downloads all ten release
   const select=page.locator("#"+route.lesson+"-scenario");
   await expect(context).toHaveText("Japan–Philippines second-hand trading");
   await expect(select.locator("option")).toHaveCount(5);
+  if(route.family==="F5D3")await page.locator("#f5d3-version").selectOption("1");
   // This is an already-loaded-page offline check, not an offline cold launch.
   // Keep the real browser context; do not clear storage or fake a download.
   await page.context().setOffline(true);

@@ -19,7 +19,15 @@
       return ex;
     });
   }
-  function formula(i,address){
+  function formula(i,address,workbookVersion=1){
+    if(workbookVersion===2&&i!==1){
+      if(/^H[45]$/.test(address)){
+        const row=address.slice(1);
+        return 'COUNTIFS(C2:C7,F'+row+',A2:A7,"<>"'+(i===2?',B2:B7,"Ready"':'')+')';
+      }
+      if(address==='G10')return 'SUM(H4:H5)';
+      if(address==='G11')return 'IF(G10=0,"No matching records",IF(H4=0,F5,IF(H5=0,F4,IF(G4=G5,"Tie for highest",IF(G4>G5,F4,F5)))))';
+    }
     const last=i===1?6:5,range='G4:G'+last,labels='F4:F'+last;
     if(/^G[456]$/.test(address)&&Number(address.slice(1))<=last){
       const row=address.slice(1);
@@ -34,7 +42,9 @@
     const scenario=scenarioFor(id,version);
     return {title:scenario.title,units:exercises(id,version).map((ex,i)=>i===1?'records':ex.unit),sheetCount:4};
   }
-  function buildModel(id,version,kind){
+  function buildModel(id,version,kind,workbookVersion=1){
+    if(![1,2].includes(workbookVersion))throw Error('Unsupported chart workbook release.');
+    const corrected=workbookVersion===2;
     if(!['practice','solution'].includes(kind))throw Error('Unknown workbook type.');
     const scenario=scenarioFor(id,version),done=kind==='solution',exs=exercises(id,version);
     const instructions=exs.map((ex,i)=>i===0?'In G4:G5 use SUMIF to total Amount by '+ex.groupHeading+'. Select F3:G5 and insert a clustered column chart.':
@@ -51,6 +61,12 @@
       [cell('Material version',7),cell(id+' · scenario '+version+' · F5D-3 workbook 1 · F5C guided datasets 1',6)],
       [cell('Save / review',7),cell('Fictional data. Excel edits stay on your device; Commonplace does not collect or grade them.',6)]
     ];
+    if(corrected){
+      guide[2][1]=cell(done?'Each exercise has a live formula summary and editable chart. Change an amount, existing category or status to explore recalculation.':'Save a copy. Complete the yellow summary, included-record and report cells, then insert the indicated chart. No completed formulas or chart objects are provided.',6);
+      guide[6][1]=cell('G9: sum the category totals. G10: count included records (sum H4:H5 on amount sheets). G11: if no included records, say No matching records; otherwise compare only categories with records. Equal represented totals are a tie. Do not chart G9:G11 or column H.',6);
+      guide[7][1]=cell('Count uses records, not money. Ready-only includes only Ready rows. In amount charts, H4:H5 counts records by category (COUNTIFS); zero total with zero included records is an empty placeholder, not a genuine zero. Keep six nonblank labels and existing group/status choices; rebuild for new categories or rows.',6);
+      guide[9][1]=cell(id+' · scenario '+version+' · F5D-3 workbook 2 (F5D-R1) · F5C guided datasets 1',6);
+    }
     const sheets=exs.map((ex,i)=>{
       const task=tasks[i],count=i===1,filtered=i===2,config=A.config(task.goal),view=A.view(config,A.capture(ex.values)),
         unit=count?'records':ex.unit,category=count?'Status':ex.groupHeading,
@@ -65,7 +81,7 @@
       const put=(row,col,c)=>{while(rows.length<row)rows.push([]);while(rows[row-1].length<col)rows[row-1].push(cell(null));rows[row-1][col-1]=c;};
       const style=count?(done?4:3):ex.unit==='PHP'?(done?11:12):(done?4:3);
       const answer=(row,value,s)=>{
-        if(done)formulas['G'+row]={formula:formula(i,'G'+row),value,style:s};
+        if(done)formulas['G'+row]={formula:formula(i,'G'+row,workbookVersion),value,style:s};
         put(row,7,cell(null,s));
       };
       put(1,6,cell(title,1));put(2,6,cell('Scope: '+(filtered?'Ready only':'All statuses'),7));
@@ -76,19 +92,30 @@
       put(9,6,cell('Report total ('+unit+')',7));answer(9,view.total,style);
       put(10,6,cell('Included records',7));answer(10,view.includedRows.length,done?4:3);
       put(11,6,cell('Highest category',7));answer(11,insight,done?7:8);
+      if(corrected&&!count){
+        put(2,6,cell('Scope: '+(filtered?'Ready only':'All statuses')+' · Zero with 0 included records = no data',7));
+        put(3,8,cell('Included records',1));
+        view.rows.forEach((row,j)=>{
+          const r=4+j,addr='H'+r,s=done?9:8;
+          const included=view.includedRows.filter(n=>ex.values['C'+n]===row.label).length;
+          if(done)formulas[addr]={formula:formula(i,addr,workbookVersion),value:included,style:s};
+          put(r,8,cell(null,s));
+        });
+      }
       put(13,6,cell(done?'Editable chart below':'Insert your chart below',7));
       const notes=[['Task',instructions[i]],['Report',ex.context+' Complete G9:G11. Unit: '+unit+'. Exclude totals from the chart.'],
         ['Material version',ex.dataset.id+' · dataset '+ex.dataset.version+' · lesson '+ex.lesson.version],
         ['Next step','Keep the six nonblank records and existing category choices. Use a zero baseline. New categories or rows need a rebuilt summary.']];
+      if(corrected&&!count)notes[1][1]='G9: sum G4:G5. G10: sum H4:H5 (COUNTIFS by category'+(filtered?' and Ready':'')+'). G11: skip groups with zero records; compare represented totals only. Equal represented totals tie. Unit: '+unit+'. Chart F:G only.';
       notes.forEach(([label,value],j)=>{put(10+j,1,cell(label,7));put(10+j,2,cell(value,6));});
-      return {name:task.name,rows,formulas,widths:[34,18,23,24,4,29,24,15,15,15,15,15,15],
-        heights:[36,28,34,27,27,27,27,18,32,68,54,36,48],
+      return {name:task.name,rows,formulas,widths:[34,18,23,24,4,29,24,corrected&&!count?22:15,15,15,15,15,15],
+        heights:[36,28,34,27,27,27,27,18,32,68,corrected&&!count?92:54,36,48],
         merges:['F1:M1','F2:M2','F13:M13','B10:D10','B11:D11','B12:D12','B13:D13'],
         chart:done?{index:i+1,title,unit,series:count?'Record count':'Total amount',type:config.type,rows:view.rows.map(r=>({...r})),
           numFmt:count?'0':ex.unit==='PHP'?'#,##0.00':'#,##0'}:null};
     });
-    return {scenario,kind,filename:'Commonplace-Excel-'+id+'-v'+version+'-F5D3-'+kind+'.xlsx',
-      sheets:[{name:'Read me',rows:guide,widths:[32,88],heights:[32,30,76,62,62,62,62,76,62,36,54]},...sheets]};
+    return {scenario,kind,...(corrected?{workbookVersion}:{}),filename:'Commonplace-Excel-'+id+'-v'+version+'-F5D3-'+(corrected?'workbook-v2-':'')+kind+'.xlsx',
+      sheets:[{name:'Read me',rows:guide,widths:[32,88],heights:[32,30,76,62,62,62,corrected?112:62,corrected?132:76,62,36,54]},...sheets]};
   }
   function chartParts(model){
     const entries=parts(model,true),charts=model.sheets.filter(s=>s.chart);
@@ -106,7 +133,7 @@
         name="'"+sheet.name.replace(/'/g,"''")+"'!",catId=100000+n*2,valId=catId+1;
       const ws='xl/worksheets/sheet'+(n+1)+'.xml',e=entry(ws);
       for(const [addr,f] of Object.entries(sheet.formulas)){
-        if(formula(n-1,addr)!==f.formula)throw Error('Unexpected chart formula.');
+        if(formula(n-1,addr,model.workbookVersion)!==f.formula)throw Error('Unexpected chart formula.');
         const open='<c r="'+addr+'" s="'+f.style+'"',old=open+'/>';
         if(e[1].split(old).length!==2)throw Error('Missing unique formula target '+addr);
         const str=addr==='G11';
@@ -141,8 +168,8 @@
     append('[Content_Types].xml','</Types>',overrides.join(''));
     return entries;
   }
-  function createWorkbook(id,version,kind){
-    const model=buildModel(id,version,kind);
+  function createWorkbook(id,version,kind,workbookVersion=1){
+    const model=buildModel(id,version,kind,workbookVersion);
     return {filename:model.filename,mime:MIME,bytes:zip(chartParts(model))};
   }
   global.CommonplaceExcelChartWorkbooks=Object.freeze({buildModel,createWorkbook,context});

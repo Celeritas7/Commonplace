@@ -218,3 +218,23 @@ family regressions. See [the acceptance record](F5D-ACCEPTANCE.md) for CI eviden
 actual Microsoft Excel open/edit/recalculate/refresh/save/reopen checks and
 physical iPad downloads. Native/device acceptance remains NOT TESTED; no
 production synchronization or hosted changes are included.
+
+## F5D-R1 — corrected native chart workbook release 2
+
+The chart lesson defaults to release 2, and its explicit release selector
+retains the original release 1 downloads. Release 2 filenames insert
+`-workbook-v2-` after F5D3; the scenario and F5C lesson/dataset versions stay
+at 1. The 80-file version-1 inventory is unchanged. The ten new files have a
+[separate release-2 inventory](../../platform/tests/fixtures/excel-chart-workbook-release-v2.json).
+
+For the two amount sheets, H4:H5 counts included records by fixed category
+(with the Ready criterion on the Ready report). G10 sums these counts. G11
+compares totals only for categories with included records: a genuine zero
+can win, an absent category cannot win or tie, equal represented totals are
+a real tie, and no included records gives “No matching records”. G9 still
+sums G4:G5. The fixed F:G chart range still shows a zero placeholder for an
+absent category; H and the scope label explain this distinction. Keep the six
+nonblank source labels and existing categories. The status-count sheet and
+browser simulator/grading are unchanged. Practice cells are blank and the
+practice file has no chart. No learner records, database or offline storage
+behavior changes. Native Excel/device verification remains separate.
