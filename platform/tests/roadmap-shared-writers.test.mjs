@@ -94,3 +94,37 @@ test('containment revokes shared read/write without removing documents, places o
  await denied(()=>api.read(doc));await denied(()=>api.write(doc,null,{op:'put',value:'keep'}));assert.equal(await count(db),1);
  assert.equal((await db.query('select value from akatsuki_state')).rows[0].value,'keep');
 }));
+
+
+const nestedC3=n=>{let value='leaf';for(let i=0;i<n;i++)value={next:value};return value};
+const c3Rejected=e=>e.code==='22023'&&e.message==='shared input bounds rejected';
+test('C3: JSONB text counts exact ASCII, multibyte, nested and decimal wire bounds; rejected requests leave rows and receipts untouched',async()=>fixture(async(db,api)=>{
+ const accepted=[{op:'put',value:'x'.repeat(32742)},{op:'put',value:'日'.repeat(10914)},{op:'put',value:{next:'x'.repeat(32732)}},{op:'put',value:nestedC3(19)}];
+ const rejected=[{op:'put',value:'x'.repeat(32743)},{op:'put',value:'日'.repeat(10914)+'x'},{op:'put',value:{next:'x'.repeat(32733)}},{op:'put',value:nestedC3(20)}];
+ let revision=null;
+ for(let i=0;i<accepted.length;i++){
+  const c=accepted[i],bad=rejected[i];await db.exec('reset role');
+  const size=async x=>(await db.query('select octet_length($1::jsonb::text) n',[x])).rows[0].n;
+  if(i<3){assert.equal(await size(c),32768);assert.equal(await size(bad),32769)}
+  const before=await api.read(doc),receipts=await count(db);
+  await assert.rejects(()=>api.write(doc,revision,bad,id(100+i)),c3Rejected);
+  assert.deepEqual(await api.read(doc),before);assert.equal(await count(db),receipts);
+  const saved=await api.write(doc,revision,c,id(110+i));assert.equal(saved.status,'saved');assert.deepEqual(saved.current.record.value,c.value);revision=saved.current.revision;
+ }
+ const numeric={op:'put',value:[1e21,1e-7,-2.5e-8,1e-6,0,false,null,'日','😀','\u0001','\n','"','\\']};
+ const pgText='{"op": "put", "value": [1000000000000000000000, 0.0000001, -0.000000025, 0.000001, 0, false, null, "日", "😀", "\\u0001", "\\n", "\\\"", "\\\\"]}';
+ await db.exec('reset role');
+ assert.equal((await db.query('select octet_length($1::jsonb::text) n',[numeric])).rows[0].n,Buffer.byteLength(pgText));
+ const saved=await api.write(doc,revision,numeric,id(120));assert.deepEqual(saved.current.record.value,numeric.value);
+}));
+test('C3: grandfathered exact receipt replays before new bounds; changed or uncommitted requests do not',async()=>fixture(async(db,api)=>{
+ const change={op:'put',value:nestedC3(20)},request=id(130);
+ // Synthetic old-server committed row and receipt (previous server had no depth cap).
+ await db.exec('reset role');await db.query("insert into public.akatsuki_state(user_id,doc,path,item_key,owner_app,updated_by,value) values($1,$2,$3,$4,'rm','rm',$5)",[users.a,doc.doc,doc.path,doc.key,change.value]);
+ const current=await api.read(doc);await db.exec('reset role');
+ await db.query('insert into ga_private.roadmap_shared_receipts(auth_user_id,request_id,target,expected_revision,change,applied_revision) values($1,$2,$3,null,$4,$5)',[users.a,request,doc,change,current.revision]);
+ const replay=await api.write(doc,null,change,request);assert.equal(replay.replayed,true);assert.deepEqual(replay.current,current);
+ await assert.rejects(()=>api.write(doc,null,{op:'put',value:nestedC3(21)},request),e=>e.code==='22023'&&e.message==='original shared request changed');
+ await assert.rejects(()=>api.write(doc,current.revision,change,id(131)),c3Rejected);
+ assert.equal(await count(db),1);assert.deepEqual(await api.read(doc),current);
+}));
