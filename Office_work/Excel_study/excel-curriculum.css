@@ -718,3 +718,85 @@ body.excel-ux-pilot {
 .excel-ux-pilot #practice .f1-history-context { font-weight: 600; }
 .excel-ux-pilot #practice .f1-history-mode { font-size: 13px; color: var(--excel-ui-muted); }
 .excel-ux-pilot #practice .f1-history-score { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* UX-6A: responsive Section 2 desktop/tablet layouts. Keep the source
+   order and one live worksheet, with ordinary document scrolling. */
+@media (min-width: 721px) and (max-width: 1199px) {
+  .excel-ux-pilot:not(.f1-focus-mode) #practice .f1-session-progress {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 10px 12px;
+    align-items: start;
+  }
+  .excel-ux-pilot #practice .f1-session-progress > :is(.kicker,h2,#f1-progress,.f1-progress-completion,.f1-progress-history,small) {
+    grid-column: 1 / -1;
+  }
+  .excel-ux-pilot:not(.f1-focus-mode) #practice .f1-session-progress > * {
+    min-width: 0;
+    margin-block: 0;
+  }
+}
+/* Wide normal practice keeps progress next to the work, rather than
+   requiring a trip to the bottom of the page. Other views stay readable. */
+@media (min-width: 1200px) and (min-height: 680px) {
+  .excel-ux-pilot:not(.f1-focus-mode) .wrap:has(> #practice:not([hidden])) {
+    max-width: 1440px;
+  }
+  .excel-ux-pilot:not(.f1-focus-mode) #practice {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) minmax(280px,30%);
+    gap: 12px;
+    align-items: start;
+  }
+}
+/* Prioritize the worksheet in landscape focus mode. The independent brief
+   sits beside the existing form, not above it. Guided mode retains its
+   existing coach/worksheet workbench. Portrait and narrow/short windows
+   retain the stacked layout. */
+@media (min-width: 900px) and (min-height: 600px) {
+  .excel-ux-pilot.f1-focus-mode #practice .f1-practice-panel {
+    padding: 12px;
+  }
+  .excel-ux-pilot.f1-focus-mode #practice :is(#f1-focus-help,#f1-focus-context) {
+    margin: 3px 0;
+  }
+  .excel-ux-pilot.f1-focus-mode #practice .f1-practice-panel:has(> .f1-independent-brief) {
+    display: grid;
+    grid-template-columns: minmax(200px,25%) minmax(0,1fr);
+    gap: 8px 12px;
+    align-items: start;
+  }
+  .excel-ux-pilot.f1-focus-mode #practice .f1-practice-panel:has(> .f1-independent-brief) > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  .excel-ux-pilot.f1-focus-mode #practice .f1-practice-panel:has(> .f1-independent-brief) > .f1-independent-brief {
+    grid-column: 1;
+    margin: 0;
+  }
+  .excel-ux-pilot.f1-focus-mode #practice .f1-practice-panel:has(> .f1-independent-brief) > :is(#f1-form,#f1-assessment-panel) {
+    grid-column: 2;
+    margin: 0;
+  }
+  .excel-ux-pilot.f1-focus-mode #f1-form .f1-ribbon {
+    margin: 0 0 8px;
+  }
+  .excel-ux-pilot.f1-focus-mode #f1-form .f1-ribbon-title {
+    padding: 5px 8px;
+  }
+  .excel-ux-pilot.f1-focus-mode #f1-form .f1-ribbon-commands {
+    padding: 5px 4px;
+  }
+  .excel-ux-pilot.f1-focus-mode #f1-form .f1-ribbon-group {
+    gap: 2px;
+  }
+  .excel-ux-pilot.f1-focus-mode #f1-form .f1-formula-bar .fx {
+    margin-bottom: 6px;
+  }
+  .excel-ux-pilot.f1-focus-mode #f1-form .f1-worksheet :is(th,td) {
+    padding-block: 5px;
+  }
+  .excel-ux-pilot.f1-focus-mode #f1-form .f1-worksheet td:has(input) {
+    padding: 0;
+  }
+}
