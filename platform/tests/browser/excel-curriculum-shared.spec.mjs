@@ -8,6 +8,7 @@ test("R3 personal controls use the shared versioned curriculum loaded as classic
   await page.goto("/Office_work/Excel_study/Section_2_Study.html");
   await page.getByLabel("Professional example").selectOption("jp-ph-trade");
   await page.getByLabel("Formula skill").selectOption("count");
+  await page.getByRole("tab", { name: "Practice", exact: true }).click();
   await page.getByRole("button", { name: "Start independent task", exact: true }).click();
   await page.getByLabel("Formula for B5", { exact: true }).fill("=count( $B2 : B$4 )");
   await page.getByRole("button", { name: "Submit task", exact: true }).click();

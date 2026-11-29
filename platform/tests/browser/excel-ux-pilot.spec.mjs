@@ -15,15 +15,17 @@ test("UX-1A visual foundation is readable and scoped to the Section 2 pilot", as
     await expect(page.locator("body")).toHaveClass(/excel-ux-pilot/);
     await expect(page.locator(".hero")).toHaveCSS("background-color", "rgb(24, 92, 55)");
     await expect(page.locator(".panel").first()).toHaveCSS("border-radius", "10px");
-    await expect(page.locator("#f1-guided")).toHaveCSS("min-height", "44px");
-    await expect(page.locator("#f1-scenario")).toHaveCSS("min-height", "44px");
-    await expect(page.getByRole("table", { name: "Formula practice worksheet" })).toBeVisible();
-    await expect(page.locator("#f1-tutorial")).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-      "No document-level horizontal overflow at " + width).toBe(true);
     await page.keyboard.press("Tab");
     await expect(page.locator('nav.crumb a').first()).toBeFocused();
     await expect(page.locator('nav.crumb a').first()).toHaveCSS("outline-color", "rgb(33, 115, 70)");
+    await page.getByRole("tab", { name: "Practice", exact: true }).click();
+    await expect(page.locator("#f1-guided")).toHaveCSS("min-height", "44px");
+    await expect(page.locator("#f1-scenario")).toHaveCSS("min-height", "44px");
+    await expect(page.getByRole("table", { name: "Formula practice worksheet" })).toBeVisible();
+    await page.getByRole("tab", { name: "Workbooks", exact: true }).click();
+    await expect(page.locator("#f1-tutorial")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      "No document-level horizontal overflow at " + width).toBe(true);
   }
   await page.goto(section3);
   await expect(page.locator("body")).not.toHaveClass(/excel-ux-pilot/);
@@ -36,12 +38,14 @@ test("UX-1A retains independent calculation, session results and workbook action
   await page.goto(section2);
   await page.getByLabel("Professional example").selectOption("jp-ph-trade");
   await page.getByLabel("Formula skill").selectOption("count");
+  await page.getByRole("tab", { name: "Practice", exact: true }).click();
   await page.getByRole("button", { name:"Start independent task", exact:true }).click();
   await page.getByLabel("Formula for B5", { exact:true }).fill("=COUNT(B2:B4)");
   await page.getByRole("button", { name:"Submit task", exact:true }).click();
   await expect(page.getByLabel("B5 result", { exact:true })).toHaveText("2");
   await expect(page.locator("#f1-result")).toContainText("Task score: 3 / 3");
   await expect(page.locator("#f1-progress")).toContainText("1 / 5 independent formula skills passed");
+  await page.getByRole("tab", { name: "Workbooks", exact: true }).click();
   const pending = page.waitForEvent("download");
   await page.getByRole("button", { name:"Download practice workbook (.xlsx)", exact:true }).click();
   expect((await pending).suggestedFilename()).toBe("Commonplace-Excel-jp-ph-trade-v1-F1-practice.xlsx");

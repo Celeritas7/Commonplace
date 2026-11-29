@@ -10,6 +10,7 @@ test("Excel learning path opens F1, grades formulas and downloads the active exa
   await page.getByRole("link",{name:/02 · Essential formulas/}).click();
   await page.getByLabel("Professional example").selectOption("jp-ph-trade");
   await page.getByLabel("Formula skill").selectOption("count");
+  await page.getByRole("tab", { name: "Practice", exact: true }).click();
   await page.getByRole("button",{name:"Start independent task",exact:true}).click();
   await expect(page.locator("#f1-value-1")).toHaveValue("");
   await page.getByLabel("Formula for B5").fill("=COUNT(B2:B4)");
@@ -27,6 +28,7 @@ test("Excel learning path opens F1, grades formulas and downloads the active exa
   await page.getByRole("button",{name:"Submit task",exact:true}).click();
   await expect(page.getByLabel("B5 result")).toHaveText("7.5");
   await expect(page.locator("#f1-progress")).toContainText("2 / 5 independent formula skills passed");
+  await page.getByRole("tab", { name: "Quiz", exact: true }).click();
   await page.getByRole("radio",{name:"9",exact:true}).check();
   await page.getByRole("button",{name:"Check answer",exact:true}).click();
   await expect(page.locator("#f1-quiz-feedback")).toContainText("Correct.");
@@ -34,6 +36,7 @@ test("Excel learning path opens F1, grades formulas and downloads the active exa
     await page.setViewportSize({width,height:900});
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   }
+  await page.getByRole("tab", { name: "Workbooks", exact: true }).click();
   const d=page.waitForEvent("download");
   await page.getByRole("button",{name:"Download practice workbook (.xlsx)",exact:true}).click();
   const file=await d;
