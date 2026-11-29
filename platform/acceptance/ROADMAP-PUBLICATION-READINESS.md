@@ -35,7 +35,7 @@ conservative and bounded. No app string attests independent sender authority.
 - A new native suggestion clears the external banner. Unknown legacy live
   banners are refused for explicit reconciliation, not adopted or erased.
   An exact previously coupled receipt also identifies its banner if a later
-  task/suggestion deletion removed the private row; clearing does not recreate it.
+  suggestion deletion removed the private row; clearing does not recreate it.
 
 The reviewed candidate 23 generic writer implementation and receipts are
 retained in ga_private. Its public wrapper denies generic writes to
@@ -49,8 +49,11 @@ Containment independently revokes the two new public APIs.
 ## Verification and boundaries
 Synthetic tests cover default-deny, native/external scope, exact task/address,
 stale private/banner versions, replay, unknown legacy rows, receipt failure
-rollback and installation drift. Disposable real-Auth acceptance exercises
-concurrent exact retries, rollback, native replacement and revoked replay.
+rollback, installation drift, the answer-compatible UTF-8 ID bound, first native
+publication, and task-tag/place writes with receipt replay after relocation.
+Disposable real-Auth acceptance exercises
+concurrent exact retries, competing requests, rollback, native replacement and
+revoked replay.
 Normal and isolated acceptance CI on the final PR head are required.
 
 The next N4B must use the combined read/prepare/write/render/confirm flow and

@@ -58,7 +58,7 @@ end $$;
 -- public entry point no longer accepts the coupled suggestion path.
 alter function public.ga_roadmap_shared_write(jsonb,text,jsonb,uuid) set schema ga_private;
 revoke all on function ga_private.ga_roadmap_shared_write(jsonb,text,jsonb,uuid) from public,anon,authenticated,service_role restrict;
-do $ declare routine regprocedure;role_name text;begin
+do $$ declare routine regprocedure;role_name text;begin
  foreach routine in array array['ga_private.ga_roadmap_shared_write(jsonb,text,jsonb,uuid)'::regprocedure,
   'ga_private.roadmap_shared_snapshot(jsonb,boolean)'::regprocedure] loop
   if exists(select from pg_proc p cross join lateral aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) x
@@ -68,7 +68,7 @@ do $ declare routine regprocedure;role_name text;begin
    if has_function_privilege(role_name,routine,'execute') then raise exception 'review private shared routine execution: %',routine;end if;
   end loop;
  end loop;
-end $;
+end $$;
 create function public.ga_roadmap_shared_write(p_target jsonb,p_expected_revision text,p_change jsonb,p_request_id uuid)
 returns jsonb language plpgsql security definer set search_path='' set timezone='UTC' set lock_timeout='5s' set statement_timeout='15s' as $$
 begin
@@ -155,7 +155,7 @@ declare actor uuid:=auth.uid();before_value jsonb;after_value jsonb;prior ga_pri
  prev public.roadmap_suggestions;current_row public.roadmap_suggestions;written public.roadmap_suggestions;
  original_row jsonb;expected_row jsonb;proposed jsonb;banner_value jsonb;banner_change jsonb;banner_result jsonb;
  instant timestamptz;until_value timestamptz;task_stamp timestamptz;task_id uuid;reason_value text;op text;live boolean;
- target constant jsonb:='{"kind":"document","doc":"roadmap_now","path":"suggestion","key":""}'::jsonb;
+ publication_target constant jsonb:='{"kind":"document","doc":"roadmap_now","path":"suggestion","key":""}'::jsonb;
 begin
  before_value:=ga_private.roadmap_publication_snapshot(true);
  if p_request_id is null or p_expected_revision is null or p_expected_revision!~'^[0-9a-f]{32}$'
@@ -203,7 +203,7 @@ begin
  current_row:=prev;
  live:=coalesce(ga_private.roadmap_publication_live(prev,instant),false);
  -- Never silently adopt an unrecognized legacy live banner. A private
- -- coupled receipt still identifies its exact banner after task deletion.
+ -- coupled receipt still identifies its exact banner after suggestion deletion.
  if before_value->'banner'->'record'->>'deleted_at' is null
   and before_value->'banner'->'record' is distinct from 'null'::jsonb then
   banner_value:=before_value->'banner'->'record'->'value';
@@ -212,13 +212,13 @@ begin
     and s.task=banner_value->'task' and s.task->>'board_id'<>'rm')
    and not exists(select from ga_private.roadmap_publication_receipts p
     join ga_private.roadmap_shared_receipts r on r.auth_user_id=p.auth_user_id and r.request_id=p.request_id
-    where p.auth_user_id=actor and r.target=target and r.change=jsonb_build_object('op','put','value',banner_value))
+    where p.auth_user_id=actor and r.target=publication_target and r.change=jsonb_build_object('op','put','value',banner_value))
    then raise exception 'existing banner requires reconciliation' using errcode='40001';end if;
  end if;
  if op='publish' then
   proposed:=p_change->'suggestion';
   if (select count(*) from jsonb_object_keys(proposed))<>10 or not proposed ?& array['id','task','rm_task_id','task_updated_at','title','level','ctx','tone_step','say','until']
-   or jsonb_typeof(proposed->'id') is distinct from 'string' or length(proposed->>'id') not between 1 and 200
+   or jsonb_typeof(proposed->'id') is distinct from 'string' or octet_length(proposed->>'id') not between 1 and 200
    or jsonb_typeof(proposed->'rm_task_id') is distinct from 'string' or jsonb_typeof(proposed->'task_updated_at') is distinct from 'string'
    or jsonb_typeof(proposed->'title') is distinct from 'string' or octet_length(proposed->>'title') not between 1 and 4096
    or jsonb_typeof(proposed->'say') is distinct from 'string' or octet_length(proposed->>'say') not between 1 and 4096
@@ -277,7 +277,7 @@ begin
  if not (banner_change->>'op'='put' and before_value->'banner'->'record'->>'deleted_at' is null
       and before_value->'banner'->'record'->'value' is not distinct from banner_value
    or banner_change->>'op'='remove' and before_value->'banner'->'record'->>'deleted_at' is not null) then
-  banner_result:=ga_private.ga_roadmap_shared_write(target,before_value->'banner'->>'revision',banner_change,p_request_id);
+  banner_result:=ga_private.ga_roadmap_shared_write(publication_target,before_value->'banner'->>'revision',banner_change,p_request_id);
   if banner_result->>'status' is distinct from 'saved' or banner_result->>'replayed' is distinct from 'false'
    then raise exception 'coupled banner was not saved' using errcode='40001';end if;
  end if;

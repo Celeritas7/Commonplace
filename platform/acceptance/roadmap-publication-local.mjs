@@ -47,4 +47,21 @@ export async function roadmapPublicationAcceptance({a,b,sql,check,data,denied,pa
   await sql("update ga_private.roadmap_publication_access set enabled=false where auth_user_id='"+actor.id+"'");
   denied(await write(first.revision,change,request),'Revoked replay');
  });
+ await check('Competing coupled publications save one suggestion and return the winning state to the stale request',async()=>{
+  await sql("update ga_private.roadmap_publication_access set enabled=true where auth_user_id='"+actor.id+"'");
+  const current=data(await read(),'Current publication');
+  const left=await proposed(sid+'-race-left',task,native),right=await proposed(sid+'-race-right',task,native);
+  left.replace_reason=right.replace_reason='not enough time';
+  const requests=[randomUUID(),randomUUID()],changes=[left,right];
+  const results=await Promise.all(changes.map((c,i)=>write(current.revision,c,requests[i])));
+  const outcomes=results.map(r=>data(r,'Competing publication'));
+  assert.deepEqual(outcomes.map(r=>r.status).sort(),['conflict','saved']);
+  const winner=outcomes.findIndex(r=>r.status==='saved'),loser=1-winner;
+  assert.deepEqual(outcomes[loser].current,outcomes[winner].current);
+  assert.equal(outcomes[winner].current.suggestion.id,changes[winner].suggestion.id);
+  assert.equal(await sql("select count(*) from roadmap_suggestions where id in ("+lit(left.suggestion.id)+","+lit(right.suggestion.id)+")"),'1');
+  assert.equal(await sql("select count(*) from ga_private.roadmap_publication_receipts where auth_user_id='"+actor.id+"' and request_id='"+requests[loser]+"'"),'0');
+  assert.deepEqual(data(await read(),'Winning publication'),outcomes[winner].current);
+  await sql("update ga_private.roadmap_publication_access set enabled=false where auth_user_id='"+actor.id+"'");
+ });
 }

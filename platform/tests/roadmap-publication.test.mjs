@@ -1,5 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
-import {writerFixture,enableWriters,writerApi,id,access,users,readCandidate} from './roadmap-shared-writer-support.mjs';
+import {writerFixture,enableWriters,writerApi,documentTarget,placeTarget,placeChange,id,access,users,readCandidate} from './roadmap-shared-writer-support.mjs';
 const candidate=await readCandidate('26_roadmap_suggestion_publication.sql');
 const banner={kind:'document',doc:'roadmap_now',path:'suggestion',key:''};
 const native={board_id:'rm',item_key:'lang:root',sub_id:id(600)};
@@ -39,7 +39,7 @@ test('N4A default deny, exact external publication, native clear, and exact repl
  assert.equal(saved.current.suggestion.id,'external');assert.deepEqual(saved.current.banner.record.value.task,mirror);
  assert.equal(saved.current.banner.record.value.made_at,saved.current.suggestion.made_at);
  const before=await evidence(db);
- await denied(()=>a.write(saved.current.revision,{op:'clear',replace_reason:null}),'40001');
+ await denied(()=>a.write(saved.current.revision,{op:'clear',replace_reason:null},id(609)),'40001');
  await denied(()=>a.write(first.revision,{...change,suggestion:{...change.suggestion,say:'Changed'}},id(610)),'22023');
  assert.deepEqual(await evidence(db),before);
  await denied(()=>writerApi(db).write(banner,saved.current.banner.revision,{op:'remove'},id(611)));
@@ -59,7 +59,10 @@ test('N4A default deny, exact external publication, native clear, and exact repl
 }));
 test('N4A coupled revision catches changed private row and changed banner, and exact task version/owner/pair checks fail closed',async()=>fixture(async(db,a)=>{
  await enable(db);const first=await a.read(),change=await proposal(db,'external');
- for(const bad of [{...change,suggestion:{...change.suggestion,task:{...mirror,opaque:{keep:'different'}}}},{...change,suggestion:{...change.suggestion,task_updated_at:'2020-01-01T00:00:00Z'}}}])
+ for(const bad of [
+  {...change,suggestion:{...change.suggestion,task:{...mirror,opaque:{keep:'different'}}}},
+  {...change,suggestion:{...change.suggestion,task_updated_at:'2020-01-01T00:00:00Z'}}
+ ])
   await denied(()=>a.write(first.revision,bad),'40001');
  const foreign=await proposal(db,'foreign',id(602),{...native,sub_id:id(602)});await denied(()=>a.write(first.revision,foreign));
  const s=await a.write(first.revision,change);
@@ -132,3 +135,45 @@ test('N4A a live started suggestion cannot be replaced or marked missed, and pri
  await denied(()=>a.write(started.revision,{op:'clear',replace_reason:'invented'},id(642)),'22023');
  assert.deepEqual(await evidence(db),before);assert.equal(saved.current.suggestion.id,'external');
 }));
+
+test('N4A suggestion IDs share the answer contract UTF-8 byte limit without changing state on rejection',async()=>fixture(async(db,a)=>{
+ await enable(db);
+ const first=await a.read(),change=await proposal(db,'valid'),before=await evidence(db);
+ for(const sid of ['', 'a'.repeat(201), '日'.repeat(67)]){
+  await denied(()=>a.write(first.revision,{...change,suggestion:{...change.suggestion,id:sid}}),'22023');
+  assert.deepEqual(await evidence(db),before);
+ }
+ const sid='日'.repeat(66)+'ab';assert.equal(Buffer.byteLength(sid,'utf8'),200);
+ const saved=await a.write(first.revision,{...change,suggestion:{...change.suggestion,id:sid}});
+ assert.equal(saved.current.suggestion.id,sid);assert.equal(saved.current.banner.record.value.id,sid);
+}));
+
+test('N4A first native publication creates a retained banner tombstone and replays without churn',async()=>fixture(async(db,a)=>{
+ await enable(db);
+ const first=await a.read();assert.equal(first.suggestion,null);assert.equal(first.banner.record,null);
+ const change=await proposal(db,'native-first',id(600),native),saved=await a.write(first.revision,change);
+ assert.equal(saved.current.suggestion.id,'native-first');assert.ok(saved.current.banner.record.deleted_at);
+ const before=await evidence(db),replay=await a.write(first.revision,change);
+ assert.equal(replay.replayed,true);assert.deepEqual(replay.current,saved.current);
+ assert.deepEqual(await evidence(db),before);
+}));
+
+test('N4A shared writer relocation preserves task-tag and place edits and original receipt replay',async()=>{
+ const db=await writerFixture();try{
+  await enableWriters(db);
+  const shared=writerApi(db),change={op:'put',value:{nested:{keep:'original'}}};
+  const tag=await shared.write(documentTarget,null,change,id(650));
+  const place=await shared.write(placeTarget,null,placeChange,id(651));
+  await db.exec('reset role');await db.exec(candidate);
+  const newerTag=await shared.write(documentTarget,tag.current.revision,{op:'put',value:{nested:{keep:'newer'}}},id(652));
+  const newerPlace=await shared.write(placeTarget,place.current.revision,{op:'edit',patch:{label:'Reviewed cafe',aliases:['Cafe'],ord:3}},id(653));
+  for(const [target,originalChange,request,original,current] of [
+   [documentTarget,change,id(650),tag,newerTag.current],
+   [placeTarget,placeChange,id(651),place,newerPlace.current]
+  ]){
+   const replay=await shared.write(target,null,originalChange,request);
+   assert.equal(replay.replayed,true);assert.equal(replay.applied_revision,original.applied_revision);
+   assert.deepEqual(replay.current,current);assert.deepEqual(await shared.read(target),current);
+  }
+ }finally{await db.close()}
+});
