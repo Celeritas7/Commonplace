@@ -52,8 +52,10 @@ return original proof and current row without replaying mutations. Caller
 must durably retain original intent and UUID, show the current record before
 closing, and explicitly review a new revision before preparing a new UUID.
 JSONB change limits: 32,768 UTF-8 bytes and depth 20, after original receipt
-lookup. Exact 22023 / calendar input bounds rejected proves that the original
-uncommitted request was refused before row or sequence mutation. Other
+lookup. The candidate 27 bounds refusal happens before row or sequence mutation;
+a bare 22023 is not durable proof of the complete request history. See
+[candidate 29 rejection evidence](CALENDAR-REJECTION-EVIDENCE-READINESS.md)
+for the later exact terminal contract. Other
 errors, including timeout/lost response, need reconciliation. Invalid target,
 shape or stale version also allocate no sequence. Record/receipt mutations
 roll back together if a write or receipt fails; PostgreSQL sequence gaps
