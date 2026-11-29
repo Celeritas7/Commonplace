@@ -5,6 +5,9 @@
   const $=id=>document.getElementById('f1-'+id),inputs=[0,1,2].map(i=>$('value-'+i)),records=[],passed=new Set();
   const fillOptions=(el,items)=>{for(const item of items){const option=document.createElement('option');option.value=item.id;option.textContent=item.title;el.append(option);}};
   fillOptions($('scenario'),S.list());fillOptions($('lesson'),E.list());
+  const workbookExamples=S.list();
+  fillOptions($('workbook-scenario'),workbookExamples);
+  $('workbook-scenario').value='current';$('workbook-scenario').disabled=false;
   $('scenario').value='general-office';$('lesson').value='sum';
   let ex;
   const values=()=>inputs.map(x=>x.value);
@@ -104,7 +107,7 @@
     const s=S.list().find(x=>x.id===$('scenario').value);
     ex=E.exercise($('lesson').value,s.id,s.version,mode);
     $('context').textContent=ex.scenario.context;
-    $('workbook-context').textContent=ex.scenario.title+' · '+ex.scenario.unit;
+    renderWorkbookLibrary();
     $('title').textContent=ex.lesson.title;
     $('mode').textContent=mode==='guided'?'Guided practice':'Independent self-assessment';
     $('concept').open=mode==='guided';
@@ -126,7 +129,7 @@
       const label=document.createElement('label'),input=document.createElement('input'),span=document.createElement('span');
       input.type='radio';input.name='f1-question';input.value=String(i);input.required=true;span.textContent=choice;label.append(input,span);$('options').append(label);
     });
-    $('quiz-feedback').textContent='';$('download-status').textContent='';reset();updateProgress();
+    $('quiz-feedback').textContent='';reset();updateProgress();
   }
   function selectedMode(){return ex?.mode??'guided';}
   $('scenario').addEventListener('change',()=>start(selectedMode()));$('lesson').addEventListener('change',()=>start(selectedMode()));
@@ -186,9 +189,38 @@
     if(!selected)return;
     $('quiz-feedback').textContent=(Number(selected.value)===ex.lesson.answer?'Correct. ':'Review. ')+ex.lesson.explanation;
   });
+  // UX-5A: browsing workbook examples is presentation state only.
+  // The current-example option follows the applied lesson; explicit choices
+  // remain local to this page session and never call start() or reset().
+  function workbookExample(){
+    const choice=$('workbook-scenario').value;
+    const s=choice==='current'?ex.scenario:workbookExamples.find(x=>x.id===choice);
+    if(!s)throw Error('Choose an available workbook example.');
+    return s;
+  }
+  function renderWorkbookLibrary(){
+    $('workbook-lesson-context').textContent=ex.scenario.title+' · '+ex.scenario.unit;
+    $('download-status').textContent='';
+    $('workbook-solutions').open=false;
+    for(const id of ['workbook-context','workbook-situation','workbook-version','practice-filename','solution-filename'])$(id).textContent='';
+    $('download').disabled=$('solution').disabled=true;
+    try{
+      const s=workbookExample();
+      const practice=W.buildFormulaModel(s.id,s.version,'practice');
+      const solution=W.buildFormulaModel(s.id,s.version,'solution');
+      $('workbook-context').textContent=s.title+' · '+s.unit;
+      $('workbook-situation').textContent=s.context;
+      $('workbook-version').textContent='Scenario version '+s.version+' · F1 formula foundations 1 · '+practice.sheets.length+' sheets';
+      $('practice-filename').textContent=practice.filename;
+      $('solution-filename').textContent=solution.filename;
+      $('download').disabled=$('solution').disabled=false;
+    }catch(e){$('download-status').textContent='Workbook details could not be prepared. '+e.message;}
+  }
+  $('workbook-scenario').addEventListener('change',renderWorkbookLibrary);
   function download(kind){
     try{
-      const file=W.createFormulaWorkbook(ex.scenario.id,ex.scenario.version,kind);
+      const s=workbookExample();
+      const file=W.createFormulaWorkbook(s.id,s.version,kind);
       const url=URL.createObjectURL(new Blob([file.bytes],{type:file.mime})),a=document.createElement('a');
       a.href=url;a.download=file.filename;document.body.append(a);
       try{a.click();}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}

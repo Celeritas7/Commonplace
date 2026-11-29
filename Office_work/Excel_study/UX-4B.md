@@ -54,7 +54,7 @@ are recorded in [Review 2](UX-REVIEW-2.md).
 | UX-R2A — Numeric-input validation before assessment | Merged, #181; see [UX-R2A](UX-R2A.md) |
 | UX-R2B — Visible submission acknowledgement | Merged, #182; see [UX-R2B](UX-R2B.md) |
 | Review 2 recheck | Both corrections pass; see [recheck evidence](UX-REVIEW-2-RECHECK.md) |
-| UX-5A — Workbook library | Next after recheck record merges and current-main CI is confirmed |
+| UX-5A — Workbook library | Correction gate closed; implementation candidate, see [UX-5A](UX-5A.md) |
 | UX-5B — Progress visualization | Pending; existing session-only records |
 | UX-6A — Desktop and iPad | Pending; substantial rollout requires separate phases |
 | UX-6B — Mobile and accessibility | Pending |

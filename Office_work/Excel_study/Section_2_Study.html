@@ -117,7 +117,42 @@
 <section class="panel"><h2>Check your understanding</h2><form id="f1-quiz"><fieldset><legend id="f1-question"></legend><div id="f1-options" class="options"></div></fieldset><div class="actions"><button type="submit">Check answer</button></div><p id="f1-quiz-feedback" role="status"></p></form></section>
 </section>
 <section id="workbooks" class="excel-workspace-view">
-<section class="panel" id="f1-tutorial"><h2>Practise in Microsoft Excel</h2><p>Download a starter workbook covering all five formula skills for the current applied professional example, with a separate completed solution.</p><p><strong>Current example:</strong> <span id="f1-workbook-context"></span></p><p><a href="#f1-scenario">Change example</a> (choosing a different example resets the current worksheet).</p><div class="actions"><button id="f1-download" type="button">Download practice workbook (.xlsx)</button></div><details><summary>After practice: review the solutions</summary><div class="actions"><button id="f1-solution" class="secondary" type="button">Download solution workbook (.xlsx)</button></div></details><p id="f1-download-status" role="status"></p><small>Files use fictional independent exercise inputs and are not uploaded or automatically graded.</small><p><a href="index.html#workbooks">← Back to Excel workbooks</a></p></section>
+<section class="panel f1-workbook-library" id="f1-tutorial" aria-labelledby="f1-workbook-title">
+  <div class="kicker">Section 2 · Released Excel files</div>
+  <h2 id="f1-workbook-title">Practise in Microsoft Excel</h2>
+  <p>Essential formulas workbook library. Each file contains a Read me sheet and five formula exercises, independent of the currently selected formula skill.</p>
+  <div class="f1-workbook-selection">
+    <p><strong>Current lesson example:</strong> <span id="f1-workbook-lesson-context"></span> · <a href="#f1-scenario">Change example</a> <small>(changes reset the current worksheet)</small></p>
+    <label for="f1-workbook-scenario">Workbook example</label>
+    <select id="f1-workbook-scenario" aria-describedby="f1-workbook-choice-help" disabled><option value="current">Use current lesson example</option></select>
+    <small id="f1-workbook-choice-help">Choose a file example without changing your lesson, worksheet or quiz.</small>
+    <div class="f1-workbook-context">
+      <p><strong>Selected workbook example:</strong> <span id="f1-workbook-context"></span></p>
+      <p id="f1-workbook-situation" class="muted"></p>
+      <p id="f1-workbook-version" class="muted"></p>
+    </div>
+  </div>
+  <div class="f1-workbook-files">
+    <section class="f1-workbook-card" aria-labelledby="f1-practice-file-title">
+      <div class="kicker">Start here</div>
+      <h3 id="f1-practice-file-title">Practice workbook</h3>
+      <p>Enter your own formulas in B5 on each exercise sheet. Starting values are provided; answer cells are blank.</p>
+      <p class="f1-workbook-filename"><code id="f1-practice-filename"></code></p>
+      <button id="f1-download" type="button" disabled>Download practice workbook (.xlsx)</button>
+    </section>
+    <details id="f1-workbook-solutions" class="f1-workbook-card">
+      <summary>After practice: review the solutions</summary>
+      <h3>Solution workbook</h3>
+      <p>Compare your work with the completed formulas and results in the matching example.</p>
+      <p class="f1-workbook-filename"><code id="f1-solution-filename"></code></p>
+      <button id="f1-solution" class="secondary" type="button" disabled>Download solution workbook (.xlsx)</button>
+    </details>
+  </div>
+  <p id="f1-download-status" role="status"></p>
+  <noscript><p>Enable JavaScript to prepare the released workbook files.</p></noscript>
+  <small>Files use fictional independent exercise inputs, not your worksheet edits. Downloads do not upload or automatically grade your work. Native Excel and physical-device acceptance remain separate.</small>
+  <nav class="f1-workbook-nav" aria-label="Workbook navigation"><a id="f1-workbook-practice" href="#practice">Return to practice →</a><a href="index.html#workbooks">← Back to Excel workbooks</a></nav>
+</section>
 </section>
 <footer><a href="index.html">Back to Excel learning path</a></footer></main>
 <script src="formula-syntax.js"></script>
@@ -217,6 +252,12 @@
     });
   });
   document.getElementById("f1-open-practice").addEventListener("click", event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    selectMode(1);
+    tabs[1].focus();
+  });
+  document.getElementById("f1-workbook-practice").addEventListener("click", event => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     selectMode(1);
