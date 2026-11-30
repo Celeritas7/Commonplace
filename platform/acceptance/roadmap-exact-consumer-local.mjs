@@ -38,7 +38,7 @@ export async function exactConsumerAcceptance({actors,legacyActor,sql,check,data
  await check('C4-R-A real original suggestion event returns first committed logical day and exact no-reply acknowledgement',async()=>{
   await sql("insert into roadmap_tasks(id,user_id,title) values("+lit(task)+","+lit(a.id)+",'C4-R study');"+
    "insert into roadmap_suggestions(id,user_id,rm_task_id,task,title,say,until) values("+[lit(sid),lit(a.id),lit(task),lit({board_id:'wf',item_key:'study:日本語',sub_id:'one',opaque:{keep:'exact'}}),lit('C4-R task'),lit('Study'),'now()+interval \'1 day\''].join(',')+");"+
-   "insert into akatsuki_vocab(user_id,ns,id,schema) values("+[
+   "insert into akatsuki_vocab(user_id,ns,id,schema) values "+[
     ['kind','suggestion.answered',{required:['suggestion_id','action','at','app'],optional:['reason']}],
     ['enum','answer_action',{values:['start','skip','dismiss']}],
     ['kind','session.completed',{required:['task_id','day_key','duration','mode'],optional:['words','level','correct','test_type','source']}],

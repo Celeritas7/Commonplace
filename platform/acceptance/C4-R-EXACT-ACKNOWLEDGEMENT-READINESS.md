@@ -86,3 +86,7 @@ Review 3 and N10 follow C4-R. Existing legacy hub request/link/cursor
 mutation authority is not eliminated by this receipt check; full
 privileged/deployed caller and hosted reconciliation, and physical
 devices remain separate NO-GO activation gates.
+
+### Initial real-backend acceptance correction
+
+At the original PR head, all 775 native tests and 344 browser tests passed. The disposable PostgreSQL suite completed all earlier groups through N9 and the candidate-37 installation/preservation check. It then failed while inserting synthetic vocabulary rows: the generated VALUES list contained one extra opening parenthesis before the individually parenthesized tuples. Correct only the fixture SQL assembly. Candidate 37, its security checks, and all acceptance assertions remain unchanged. The corrected head requires a complete real-backend rerun before merge.
