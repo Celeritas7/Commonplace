@@ -75,7 +75,7 @@ logical-day replay, study/cursor behavior, receipt rollback, committed
 revocation, tampering and containment. No real hosted data or device
 qualification is implied.
 
-C4-R-B updates the actual prepared Roadmap consumer and JLPT caller
+[C4-R-B](C4-R-PAIRED-CALLERS-READINESS.md) updates the actual prepared Roadmap consumer and JLPT caller
 against this exact result, preserving main's stronger outcome checks,
 all pending journals and original event/owner verification. Old clients
 must fail closed; do not cut over server and caller independently in

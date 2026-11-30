@@ -275,3 +275,11 @@ G0 hosted activation, enrollment and legacy writer closure remain NO-GO.
 **Review 2 preparation — 2026-11-30:** [Combined rendered shared-functionality acceptance](SHARED-FUNCTIONALITY-REVIEW-2.md) retains Review 1R-R and adds exact N6B/N7B rendered caller evidence using the disposable real backend. Hosted cutover/enrollment, R1R-CAP, privileged recovery compatibility and legacy writer closure remain held.
 
 **N8 privileged recovery compatibility preparation:** [Candidate 34](STATE-RECOVERY-READINESS.md) explicitly holds legacy R025 blind restore, allows an operator-only exact review and approved missing-row recovery outside coordinated documents, and closes recovery approvals during incident containment. Existing backup evidence, all original rows and guarded receipts stay intact. No hosted change, backup run, restoration, enrollment or activation is authorized. R1R-CAP and N9 remain separate.
+
+**C4-R-B caller reconciliation — 2026-12-01 (Japan):** following merged
+Commonplace #217, [paired caller acceptance](C4-R-PAIRED-CALLERS-READINESS.md)
+reconciles the actual prepared Roadmap consumer and Japanese-study sender with
+candidate 37. Exact source pins, real disposable publication and preserved
+owner/journal/immutable-outcome checks complement Roadmap's rendered recovery
+tests. Calendar/Sukkiri reference-specific review, Review 3 and N10 remain;
+this preparation does not clear G0 or authorize hosted installation or activation.
