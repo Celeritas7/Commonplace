@@ -40,6 +40,7 @@ test("R2 Section 1 calculations and independent assessment use the same correcte
   // Applying a scenario is explicit; merely changing the picker leaves the
   // currently applied worksheet intact until the learner confirms that choice.
   await page.locator("#scenario-apply").click();
+  await page.getByRole("tab", { name: "Practice", exact: true }).click();
   await page.getByRole("button", { name: "Start assessment", exact: true }).click();
   await page.locator("#b3").fill("7");
   await page.locator('[data-cell="B5"]').click();
