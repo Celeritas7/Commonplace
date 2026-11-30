@@ -84,6 +84,21 @@ test("Excel homepage opens each F2 and F3 entry point without submitting a study
       await expect(page.locator(`#${prefix}-lesson option`)).toHaveCount(skills);
       await expect(page.locator(`#${prefix}-history li`)).toHaveCount(0);
       await expect(page.locator(`#${prefix}-progress`)).toContainText(`0 / ${skills}`);
+      // Section 3 now opens the appropriate workspace view. Verify the
+      // launcher destination before revealing the original task controls.
+      if (prefix === "f2") {
+        const expectedMode = {learn: "Study", practice: "Practice", workbooks: "Workbooks"}[entry.mode];
+        const workspaceTab = (name) => page.getByRole("tab", { name, exact: true });
+        await expect(workspaceTab(expectedMode)).toHaveAttribute("aria-selected", "true");
+        if (entry.mode !== "practice") {
+          await expect(page.locator("#f2-guided")).toBeHidden();
+          await expect(page.locator("#f2-independent")).toBeHidden();
+          await workspaceTab("Practice").click();
+        }
+        await expect(workspaceTab("Practice")).toHaveAttribute("aria-selected", "true");
+        await expect(page.locator("#f2-history li")).toHaveCount(0);
+        await expect(page.locator("#f2-progress")).toContainText("0 / 4");
+      }
       await expect(page.locator(`#${prefix}-guided`)).toBeVisible();
       await expect(page.locator(`#${prefix}-independent`)).toBeVisible();
       await expect(page.locator(`#${prefix}-results`)).toBeEmpty();

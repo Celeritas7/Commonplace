@@ -39,3 +39,20 @@ and native fallback). Existing F2 browser tests gain explicit mode transitions;
 Do not merge automatically. Section 4 rollout follows only after verified
 manual merge. No production database, permission, infrastructure, offline-pack
 or new curriculum work.
+
+## Initial CI and launcher-test correction
+
+The initial candidate `33de5f09eece7f48cc20b194d2bf91846d762072` passed all 751 Node tests, 270/271
+browser tests, all eight new UXR-3 cases and the isolated Supabase suite.
+The only failure was the original homepage F2/F3 entry-point regression:
+its F2 Learn entry still expected the Practice buttons to be visible while
+Study was active. Workbook entry likewise now opens its own pane. The
+reference controller and correct destination behavior passed the new tests.
+The correction adds exact active-tab checks for all three F2 launcher
+entries, checks that practice buttons are hidden in non-Practice views,
+then explicitly opens Practice before the original visibility assertions.
+All original no-record, progress, selector, destination and result assertions
+remain, and the no-record and zero-progress checks are repeated after the
+view transition. The F3 branch remains unchanged. No application source
+changed in this correction. Full CI must pass again on the corrected head.
+[Initial foundation job](https://github.com/Celeritas7/Commonplace/actions/runs/46414795798/job/141834622171).
