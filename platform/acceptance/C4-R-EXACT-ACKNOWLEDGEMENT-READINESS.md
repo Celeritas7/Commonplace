@@ -90,3 +90,16 @@ devices remain separate NO-GO activation gates.
 ### Initial real-backend acceptance correction
 
 At the original PR head, all 775 native tests and 344 browser tests passed. The disposable PostgreSQL suite completed all earlier groups through N9 and the candidate-37 installation/preservation check. It then failed while inserting synthetic vocabulary rows: the generated VALUES list contained one extra opening parenthesis before the individually parenthesized tuples. Correct only the fixture SQL assembly. Candidate 37, its security checks, and all acceptance assertions remain unchanged. The corrected head requires a complete real-backend rerun before merge.
+
+### Disposable stack shutdown correction
+
+At `219ad3a859376f964e05708742c3ac538d00a1fb`, all 187 real Supabase
+integration groups passed, including all four C4-R-A groups. The job then
+failed during teardown with `failed to stop container: exit 1`.
+The runner signaled `functions serve` and immediately stopped the stack;
+CLI 3.3.0 removes the Edge container during the serve process's shutdown,
+which can race the stack stop's container listing and stop operations.
+Track the child close event from spawn and await bounded shutdown before
+the existing project-scoped stop. Genuine cleanup failures remain fatal.
+Process lifecycle regression tests cover the shutdown ordering; the corrected
+commit still requires the complete disposable stack run, including cleanup.
