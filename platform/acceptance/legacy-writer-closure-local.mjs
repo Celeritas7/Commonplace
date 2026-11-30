@@ -33,7 +33,7 @@ export async function legacyWriterClosureAcceptance({actors,sql,check,data,clien
  await check('N9 prepares exact legacy signatures and authentic pre-closure baseline without replacing earlier evidence',async()=>{
   await sql(await readFile(new URL('../tests/legacy-writer-closure-fixture.sql',import.meta.url),'utf8'));
   for(const actor of actors){
-   await sql("insert into ga_private.roadmap_shared_access values("+lit(actor.id)+",'document','task_tags','rm',true,'Disposable N9'),("+lit(actor.id)+",'place','','',true,'Disposable N9');"+
+   await sql("insert into ga_private.roadmap_shared_access values("+lit(actor.id)+",'document','task_tags','rm',true,'Disposable N9'),("+lit(actor.id)+",'place','','',true,'Disposable N9'),("+lit(actor.id)+",'document','roadmap_now','suggestion',true,'Disposable N9');"+
     "insert into ga_private.roadmap_publication_access values("+lit(actor.id)+",true,'Disposable N9');"+
     "insert into ga_private.calendar_shared_access values("+lit(actor.id)+",'cal','away',true,'Disposable N9'),("+lit(actor.id)+",'sukkiri','cycles',true,'Disposable N9');"+
     "insert into ga_private.calendar_collection_access values("+lit(actor.id)+",'cal','cycles',true,'Disposable N9'),("+lit(actor.id)+",'sukkiri','away',true,'Disposable N9');"+
