@@ -15,6 +15,7 @@ test("F4D homepage opens native workbook panel with current example and both sep
   await page.goto(root+"index.html#workbooks");
   await page.getByRole("link",{name:"Open Section 5 tutorial files"}).click();
   await expect(page).toHaveURL(/Section_5_Study\.html#f4-workbook-title$/);
+  await expect(page.getByRole("tab",{name:"Workbooks",exact:true})).toHaveAttribute("aria-selected","true");
   await expect(page.locator("#f4-workbook-context")).toHaveText("Japan–Philippines second-hand trading");
   await expect(page.locator("#f4-workbook-units")).toContainText("IF: items");
   await expect(page.locator("#f4-workbook-units")).toContainText("XLOOKUP: JPY");
@@ -22,8 +23,10 @@ test("F4D homepage opens native workbook panel with current example and both sep
   await page.locator("#f4a-scenario").selectOption("ph-customer-quote");
   await expect(page.locator("#f4-workbook-context")).toHaveText("Philippines customer quotation");
   await expect(page.locator("#f4-workbook-units")).toHaveText("IF: PHP · Conditional formatting: PHP · XLOOKUP: PHP · VLOOKUP: PHP");
+  await page.getByRole("tab",{name:"Practice",exact:true}).click();
   await page.locator("#f4a-B2").fill("999999");
   await page.locator("#f4a-D2").fill('=IF(B2>=C2,"Ready","Review")');
+  await page.getByRole("tab",{name:"Workbooks",exact:true}).click();
   const p=await download(page,"f4-download");
   expect(p.name).toBe("Commonplace-Excel-ph-customer-quote-v1-F4-practice.xlsx");
   expect(p.parts["xl/worksheets/sheet2.xml"]).not.toContain("999999");
@@ -36,9 +39,11 @@ test("F4D homepage opens native workbook panel with current example and both sep
   expect(s.parts["xl/worksheets/sheet3.xml"]).toContain('operator="lessThan"');
   expect(s.parts["xl/worksheets/sheet4.xml"]).toContain("_xlfn.XLOOKUP(E2,A2:A4,C2:C4)");
   expect(s.parts["xl/worksheets/sheet5.xml"]).toContain("VLOOKUP(E2,A2:C4,3,FALSE)");
+  await page.getByRole("tab",{name:"Practice",exact:true}).click();
   await expect(page.locator("#f4a-B2")).toHaveValue("999999");
   await expect(page.locator("#f4a-D2")).toHaveValue('=IF(B2>=C2,"Ready","Review")');
   await expect(page.locator("#f4a-history > li")).toHaveCount(0);
+  await page.getByRole("tab",{name:"Workbooks",exact:true}).click();
   await page.getByRole("link",{name:"Back to Excel workbooks"}).click();
   await expect(page).toHaveURL(/index\.html#workbooks$/);
   expect(errors).toEqual([]);

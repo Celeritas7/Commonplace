@@ -5,6 +5,7 @@ const control = (page, id) => page.locator("#f4a-" + id);
 async function open(page) {
   await page.route("**/*", r => r.request().url().startsWith("http://127.0.0.1:4173/") ? r.continue() : r.abort());
   await page.goto(route);
+  await page.getByRole("tab",{name:"Practice",exact:true}).click();
   await expect(control(page,"scenario")).toHaveValue("jp-ph-trade");
 }
 async function enter(page) {
@@ -50,9 +51,11 @@ test("F4A invalid input, wrong equality and quiz remain separate", async ({page}
   await expect(control(page,"result-3")).toHaveText("Check formula/input");
   await expect(control(page,"D2")).toHaveValue('=I F(B2>=C2,"Ready","Review")');
   await expect(control(page,"B3")).toHaveValue("text");
+  await page.getByRole("tab",{name:"Quiz",exact:true}).click();
   await control(page,"choices").locator("input").first().check();
   await control(page,"check-quiz").click();
   await expect(control(page,"quiz-feedback")).toContainText("Correct");
+  await page.getByRole("tab",{name:"Practice",exact:true}).click();
   await expect(control(page,"history").locator(":scope > li")).toHaveCount(1);
   await expect(control(page,"progress")).toContainText("0 / 5");
 });
@@ -61,6 +64,7 @@ test("F4A links and narrow layout do not create a submission", async ({page}) =>
   await page.goto("/Office_work/Excel_study/index.html#practice");
   await page.getByRole("link",{name:"Open IF practice"}).click();
   await expect(page).toHaveURL(/Section_5_Study\.html#f4a-practice$/);
+  await expect(page.getByRole("tab",{name:"Practice",exact:true})).toHaveAttribute("aria-selected","true");
   await expect(control(page,"history").locator(":scope > li")).toHaveCount(0);
   for (const width of [320,390,820,1280]) {
     await page.setViewportSize({width,height:900});

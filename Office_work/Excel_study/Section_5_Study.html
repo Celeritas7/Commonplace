@@ -14,9 +14,64 @@
     #f4a-history details{overflow-wrap:anywhere}
     #f4a-history li{margin-block:8px}
     button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #abc973}
+
+    /* UXR-5A: visual language scoped to IF decisions. */
+    .excel-ux-decision .wrap{max-width:1240px}
+    .excel-ux-decision .hero{padding:clamp(16px,3vw,22px);border-radius:10px}
+    .excel-ux-decision .hero h1{font-size:clamp(24px,3.6vw,34px);line-height:1.25}
+    .excel-ux-decision .hero p{color:#e5efe7}
+    .excel-ux-decision .panel{border-radius:10px;margin-top:12px;padding:clamp(14px,2vw,18px);overflow-wrap:anywhere}
+    .excel-ux-decision .panel h2{font-size:clamp(19px,2.4vw,22px);line-height:1.35}
+    .excel-ux-decision :is(a,button,select,input,summary,[tabindex]):focus-visible{outline:3px solid #217346;outline-offset:2px}
+    .decision-workspace-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(min-content,1.18fr);gap:4px;margin:12px 0 0;padding:4px;border:1px solid #d5e0d6;border-radius:10px;background:#e5efe7}
+    .decision-workspace-modes a{min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;padding:5px 2px;border:1px solid transparent;border-radius:6px;color:#185c37;font-size:13px;font-weight:650;text-decoration:none;white-space:nowrap}
+    .decision-workspace-modes a[aria-selected="true"]{background:#fff;border-color:#185c37;box-shadow:inset 0 -2px #217346}
+    .decision-workspace{min-width:0}
+    .decision-study-panel{max-width:850px}
+    .excel-ux-decision summary{min-height:44px;padding:10px 3px}
+    .decision-next{padding:8px 16px;border-radius:6px;background:#185c37;color:#fff;text-decoration:none;font-weight:600}
+    .decision-syntax,.decision-task-brief{background:#f4f7f3;border:1px solid #d5e0d6;border-radius:8px;padding:12px 14px;margin:12px 0}
+    .decision-syntax code{display:block;padding:10px;background:#fff;border-left:3px solid #217346;font-size:15px;overflow-wrap:anywhere}
+    .decision-parts{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+    .decision-parts>div{background:#fff;border:1px solid #d5e0d6;border-radius:6px;padding:10px;min-width:0}
+    .decision-parts strong,.decision-parts span{display:block}
+    .decision-parts strong{color:#185c37}
+    .decision-parts span{font-size:13px;margin-top:4px}
+    .decision-task-brief h3{margin:0 0 5px}
+    .decision-task-brief p{margin:5px 0}
+    #f4a-hint:not([hidden]){padding:10px;border-left:3px solid #217346;background:#edf6ed}
+    .decision-sheet{padding:4px;border:1px solid #d5e0d6;border-radius:6px;max-width:100%}
+    .decision-sheet table{min-width:940px;table-layout:auto}
+    .decision-sheet td:nth-child(2){min-width:140px}
+    .decision-sheet td:nth-child(3),.decision-sheet td:nth-child(4){min-width:110px}
+    .decision-sheet td:nth-child(5){min-width:320px}
+    .decision-sheet td:last-child{min-width:140px}
+    .decision-sheet td:nth-child(5) input{font-family:ui-monospace,Consolas,monospace}
+    .decision-sheet input{min-width:0;min-height:44px}
+    .decision-ribbon{margin-top:14px;border:1px solid #d5e0d6;border-radius:8px;background:#f4f6f3;min-width:0}
+    .decision-ribbon-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-radius:7px 7px 0 0;background:#185c37;color:#fff}
+    .decision-ribbon-title span{border:1px solid #c3e2cc;border-radius:3px;padding:0 6px;font-weight:700}
+    .decision-ribbon-title h3{margin:0;font-size:16px}
+    .decision-ribbon-title small{margin-left:auto;color:#e5efe7}
+    .decision-command-groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px}
+    .decision-command{min-width:0;display:grid;grid-template-rows:auto 1fr auto;gap:5px;text-align:center}
+    .decision-command strong{border-bottom:2px solid #217346;font-size:13px;color:#185c37}
+    .decision-command button{width:100%;min-width:0;padding:8px;overflow-wrap:anywhere}
+    .decision-command small{font-size:12px}
+    .decision-feedback{margin:0 10px 10px}
+    .decision-feedback:not(:empty){background:#edf6ed;border-left:3px solid #217346;border-radius:4px;padding:10px 12px;overflow-wrap:anywhere}
+    .decision-feedback:empty{display:none}
+    .decision-criteria:not(:empty){border:1px solid #d5e0d6;border-radius:8px;background:#f7faf6;padding:12px 12px 12px 30px}
+    #f4a-progress{background:#edf6ed;border-radius:6px;padding:12px}
+    @media(max-width:580px){
+      .decision-parts{grid-template-columns:1fr}
+      .decision-command-groups{gap:6px;padding:8px}
+      .decision-command strong{font-size:12px}
+      .decision-command button{font-size:13px}
+    }
   </style>
 </head>
-<body>
+<body class="excel-ux-decision">
 <main class="wrap">
   <nav class="crumb" aria-label="Breadcrumb"><a href="../../index.html">Commonplace</a><span aria-hidden="true">/</span><a href="../index.html">Office Work</a><span aria-hidden="true">/</span><a href="index.html#learn">Excel Study</a><span aria-hidden="true">/</span><span aria-current="page">Section 5</span></nav>
   <nav class="lesson-neighbors" aria-label="Adjacent lessons"><a href="Section_4_Study.html">← Section 4 · Business tables</a><a href="Section_5_Conditional_Formatting.html">Conditional formatting →</a></nav>
@@ -26,26 +81,47 @@
     <p>Check whether a batch meets its target. Let a formula return Ready or Review whenever the underlying values change.</p>
   </header>
   <noscript><p class="panel">Enable JavaScript for the practice worksheet.</p></noscript>
-  <section class="panel" aria-labelledby="f4a-concept">
+  <nav id="f4a-workspace-modes" class="decision-workspace-modes" aria-label="Lesson workspace">
+    <a id="f4a-tab-study" href="#f4a-study">Study</a>
+    <a id="f4a-tab-practice" href="#f4a-practice-view">Practice</a>
+    <a id="f4a-tab-quiz" href="#f4a-quiz-view">Quiz</a>
+    <a id="f4a-tab-workbooks" href="#f4a-workbooks">Workbooks</a>
+  </nav>
+  <section class="panel decision-picker" aria-labelledby="f4a-picker-title">
+    <h2 id="f4a-picker-title">Choose your example</h2>
+    <div class="controls"><label>Professional example <select id="f4a-scenario"></select></label></div>
+    <p id="f4a-context"></p>
+    <p class="muted">Changing example or mode resets the current worksheet, not previous session submissions.</p>
+  </section>
+  <section id="f4a-study" class="decision-workspace">
+  <section class="panel decision-study-panel" aria-labelledby="f4a-concept">
     <h2 id="f4a-concept">One condition, two possible results</h2>
     <p>IF has three parts: a logical test, the value returned when the test is true, and the value returned when it is false.</p>
-    <p><code>=IF(condition,"text if true","text if false")</code></p>
+    <div class="decision-syntax"><strong>Formula structure</strong><p><code>=IF(condition,"text if true","text if false")</code></p>
+      <div class="decision-parts"><div><strong>1 · Test</strong><span>Does the value meet the condition?</span></div><div><strong>2 · True</strong><span>Return the first text result.</span></div><div><strong>3 · False</strong><span>Return the second text result.</span></div></div>
+    </div>
     <p>Use <code>&gt;=</code> to include equality. A batch of exactly five items meets a minimum of five; a batch of four does not.</p>
     <p>In desktop Excel, enter the formula in a cell, press Enter, and change the input values to see the result recalculate. This practice checks formulas when you choose Preview or Submit.</p>
+    <p><a class="decision-next" href="#f4a-practice-view" data-f4a-mode="1">Open practice →</a></p>
+    <small>Switching views keeps the current worksheet.</small>
   </section>
-  <section class="panel" aria-labelledby="f4a-practice">
-    <h2 id="f4a-practice">Choose your example and practise</h2>
-    <div class="controls"><label>Professional example <select id="f4a-scenario"></select></label></div>
-    <p class="muted">Changing example or mode resets the current worksheet, not previous session submissions.</p>
+  </section>
+  <section id="f4a-practice-view" class="decision-workspace">
+  <section class="panel decision-practice-panel" aria-labelledby="f4a-practice">
+    <h2 id="f4a-practice">IF decision practice</h2>
     <div class="actions">
       <button type="button" id="f4a-guided" aria-pressed="true">Guided practice</button>
       <button type="button" id="f4a-independent" class="secondary" aria-pressed="false">Independent practice</button>
     </div>
-    <p id="f4a-context"></p>
-    <p id="f4a-task"></p>
-    <p id="f4a-hint"><strong>Try D2:</strong> <code>=IF(B2&gt;=C2,"Ready","Review")</code>. Then enter the corresponding formula for rows 3 and 4.</p>
+    <div class="decision-task-brief">
+      <h3>Task requirements</h3>
+      <p id="f4a-task"></p>
+      <p id="f4a-hint"><strong>Try D2:</strong> <code>=IF(B2&gt;=C2,"Ready","Review")</code>. Then enter the corresponding formula for rows 3 and 4.</p>
+    </div>
     <p id="f4a-subset" class="muted">Practice subset: two references in B2:C4, one comparison (&gt;=, &lt;=, &gt;, &lt;, = or &lt;&gt;), and two quoted text results (English letters/spaces, up to 24 characters). Required numeric inputs; no blank cells, nested formulas, reference copying or arbitrary Excel expressions.</p>
-    <div class="sheet decision-sheet" role="region" aria-label="Scrollable IF worksheet" tabindex="0">
+    <h3 id="f4a-worksheet-heading">Worksheet</h3>
+    <p class="muted decision-scroll-note">Scroll within the worksheet to see all columns on smaller screens. Edit B and C values, enter a formula for each D cell, then preview or submit.</p>
+    <div id="f4a-sheet" class="sheet decision-sheet" role="region" aria-label="Scrollable IF worksheet" tabindex="0">
       <table aria-label="IF decision practice"><thead><tr><th scope="col">Row</th><th scope="col">A · Item</th><th scope="col" id="f4a-actual">B</th><th scope="col" id="f4a-target">C</th><th scope="col">D · Formula</th><th scope="col">Result</th></tr></thead><tbody>
         <tr><th scope="row">2</th><td id="f4a-item-2"></td>
           <td><input id="f4a-B2" type="text" inputmode="decimal" maxlength="40" aria-label="B2 recorded value"></td>
@@ -64,19 +140,18 @@
           <td id="f4a-result-4" class="answer" aria-label="D4 calculated result">—</td></tr>
       </tbody></table>
     </div>
-    <div class="actions">
-      <button type="button" id="f4a-preview" class="secondary">Preview results</button>
-      <button type="button" id="f4a-submit">Submit worksheet</button>
-      <button type="button" id="f4a-reset" class="secondary">Reset worksheet</button>
+    <div class="decision-ribbon" role="group" aria-labelledby="f4a-command-title">
+      <div class="decision-ribbon-title"><span aria-hidden="true">X</span><h3 id="f4a-command-title">Excel practice commands</h3><small>IF decisions</small></div>
+      <div class="decision-command-groups">
+        <div class="decision-command"><strong>Formulas</strong><button type="button" id="f4a-preview" class="secondary">Preview results</button><small>Calculate only</small></div>
+        <div class="decision-command"><strong>Review</strong><button type="button" id="f4a-submit">Submit worksheet</button><small>Record assessment</small></div>
+        <div class="decision-command"><strong>Home · Editing</strong><button type="button" id="f4a-reset" class="secondary">Reset worksheet</button><small>Restore starting data</small></div>
+      </div>
+      <div id="f4a-feedback" class="feedback decision-feedback" role="status" aria-live="polite"></div>
     </div>
-    <div id="f4a-feedback" class="feedback" role="status" aria-live="polite"></div>
-    <ul id="f4a-criteria" class="result-list"></ul>
-  </section>
-  <section class="panel" aria-labelledby="f4a-quiz-title">
-    <h2 id="f4a-quiz-title">Concept check</h2>
-    <fieldset><legend id="f4a-question"></legend><div class="options" id="f4a-choices"></div></fieldset>
-    <div class="actions"><button type="button" class="secondary" id="f4a-check-quiz">Check answer</button></div>
-    <p id="f4a-quiz-feedback" role="status"></p>
+    <p class="muted">Displayed results reflect the last Preview or Submit action. Editing an input does not recalculate automatically. Preview does not add a submission.</p>
+    <ul id="f4a-criteria" class="result-list decision-criteria"></ul>
+    <p><a href="#f4a-worksheet-heading">Review worksheet ↑</a></p>
   </section>
   <section class="panel" aria-labelledby="f4a-history-title">
     <h2 id="f4a-history-title">My practice this session</h2>
@@ -84,12 +159,22 @@
     <p class="muted">The latest ten of up to 100 worksheet submissions are shown. Leaving, reloading or closing may end this page session. Quiz checks do not submit worksheets or count as independent passes.</p>
     <ol id="f4a-history"></ol>
   </section>
+  </section>
+  <section id="f4a-quiz-view" class="decision-workspace">
+  <section class="panel" aria-labelledby="f4a-quiz-title">
+    <h2 id="f4a-quiz-title">Concept check</h2>
+    <fieldset><legend id="f4a-question"></legend><div class="options" id="f4a-choices"></div></fieldset>
+    <div class="actions"><button type="button" class="secondary" id="f4a-check-quiz">Check answer</button></div>
+    <p id="f4a-quiz-feedback" role="status"></p>
+  </section>
+  </section>
   <section class="panel">
     <h2>Continue Section 5</h2>
     <p>Use conditional formatting to highlight low values without changing worksheet data. Exact lookup functions are also available. Download the Section 5 practice or solution workbook below.</p>
     <p><a href="Section_5_Conditional_Formatting.html">Open conditional formatting →</a> · <a href="Section_5_Lookups.html">Open lookup functions →</a></p>
     <a href="index.html#workbooks">Return to all Excel workbooks</a>
   </section>
+  <section id="f4a-workbooks" class="decision-workspace">
   <section class="panel" aria-labelledby="f4-workbook-title" data-f4-workbooks data-scenario-selector="#f4a-scenario">
     <h2 id="f4-workbook-title">Practise in Microsoft Excel</h2>
     <p><strong>Current example:</strong> <span id="f4-workbook-context" aria-live="polite"></span> · <a href="#f4a-scenario" id="f4-change-example">Change example</a></p>
@@ -100,7 +185,9 @@
     <details><summary>After practice: review the solutions</summary><div class="actions"><button type="button" class="secondary" id="f4-solution">Download solution workbook (.xlsx)</button></div></details>
     <p id="f4-download-status" role="status" class="feedback"></p>
     <p class="muted">The downloaded file is editable in Excel. Commonplace does not collect or grade changes made in the file.</p>
+    <p><a href="#f4a-practice-view" data-f4a-mode="1">Return to IF practice →</a></p>
     <a href="index.html#workbooks">← Back to Excel workbooks</a>
+  </section>
   </section>
   <footer><a href="index.html#learn">Back to Excel learning path</a> · <a href="index.html#practice">Return to Practice</a></footer>
 </main>
@@ -113,5 +200,157 @@
 <script src="excel-lookup-foundations.js"></script>
 <script src="excel-tutorial-workbooks.js"></script>
 <script src="excel-f4-workbook-page.js"></script>
+<script>
+/* UXR-5A: presentation-only view navigation. The existing IF decision
+   controller remains the sole owner of task, worksheet and session state. */
+(() => {
+  "use strict";
+  const nav = document.getElementById("f4a-workspace-modes");
+  if (!nav) return;
+  const tabs = [...nav.querySelectorAll("a")];
+  const panes = tabs.map(tab => document.getElementById(tab.getAttribute("href").slice(1)));
+  if (panes.length !== 4 || panes.some(pane => !pane)) return;
+  nav.setAttribute("role","tablist");
+  tabs.forEach((tab,index) => {
+    tab.setAttribute("role","tab");
+    tab.setAttribute("aria-controls",panes[index].id);
+    panes[index].setAttribute("role","tabpanel");
+    panes[index].setAttribute("aria-labelledby",tab.id);
+    panes[index].tabIndex = 0;
+  });
+
+  function hashTarget() {
+    let id;
+    try { id = decodeURIComponent(location.hash.slice(1)); }
+    catch { id = location.hash.slice(1); }
+    return document.getElementById(id);
+  }
+  function indexFor(target) {
+    // The existing workbook "Change example" link targets the common
+    // selector. Keep the workbook view available for that legacy URL.
+    if (target?.id === "f4a-scenario") return 3;
+    const index = panes.findIndex(pane => target && pane.contains(target));
+    return index < 0 ? 0 : index;
+  }
+  function viewportTop() {
+    return window.visualViewport?.offsetTop ?? 0;
+  }
+  function revealTab(tab) {
+    const r = tab.getBoundingClientRect(),v = window.visualViewport;
+    const top = viewportTop(),left = v?.offsetLeft ?? 0;
+    const bottom = (v?.offsetTop ?? 0) + (v?.height ?? innerHeight);
+    const right = left + (v?.width ?? innerWidth);
+    if (r.top >= top+5 && r.bottom <= bottom-5 && r.left >= left+5 && r.right <= right-5) return;
+    tab.scrollIntoView({block:"nearest",inline:"nearest",behavior:"instant"});
+  }
+  function focusTab(index,recoveringHistory=false) {
+    const tab = tabs[index];
+    tab.focus({preventScroll:true});
+    revealTab(tab);
+    if (recoveringHistory) {
+      // Like the accepted launcher, guard against native fragment focus
+      // restoration after popstate; never steal focus from another control.
+      const destination = location.hash;
+      requestAnimationFrame(() => {
+        if (location.hash !== destination || tab.getAttribute("aria-selected") !== "true") return;
+        const active = document.activeElement;
+        if (active === document.body || active === document.documentElement ||
+            (active === panes[index] && destination === "#"+panes[index].id))
+          tab.focus({preventScroll:true});
+        if (document.activeElement === tab) revealTab(tab);
+      });
+    }
+  }
+  function activate(index,recoveringHistory=false) {
+    const focused = document.activeElement;
+    const recover = tabs.some((tab,i) => i !== index && tab === focused) ||
+      panes.some((pane,i) => i !== index && pane.contains(focused));
+    tabs.forEach((tab,i) => {
+      tab.setAttribute("aria-selected",String(i === index));
+      tab.tabIndex = i === index ? 0 : -1;
+      panes[i].hidden = i !== index;
+    });
+    if (recover) focusTab(index,recoveringHistory);
+    return recover;
+  }
+  function selectMode(index,keyboard=false) {
+    const hash = tabs[index].getAttribute("href");
+    if (location.hash !== hash && !(index === 0 && !location.hash)) {
+      try { history.pushState(null,"",hash); }
+      catch { location.hash = hash; }
+    }
+    activate(index);
+    if (keyboard) focusTab(index);
+  }
+  function fromHash(initial=false) {
+    const target = hashTarget(),index = indexFor(target);
+    const newlyRevealed = panes[index].hidden;
+    const recovered = activate(index,!initial);
+    // Old launcher links address specific controls, not the new panes.
+    // When such a target was hidden, restore its native anchor visibility
+    // if necessary, without changing the URL or ordinary pane history.
+    if (!recovered && target && target !== panes[index] &&
+        (initial || newlyRevealed) &&
+        (panes[index].contains(target) || target.id === "f4a-scenario")) {
+      const destination = location.hash;
+      requestAnimationFrame(() => {
+        if (location.hash !== destination || !target.getClientRects().length) return;
+        const r = target.getBoundingClientRect();
+        if (r.top < viewportTop()+4 || r.top >= innerHeight-40)
+          target.scrollIntoView({block:"start",inline:"nearest",behavior:"instant"});
+      });
+    }
+  }
+  const modified = event => event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
+  tabs.forEach((tab,index) => {
+    tab.addEventListener("click",event => {
+      if (modified(event)) return;
+      event.preventDefault();
+      selectMode(index,event.detail === 0 && document.activeElement === tab);
+    });
+    tab.addEventListener("keydown",event => {
+      if (modified(event)) return;
+      let next;
+      if (event.key === "ArrowRight") next = (index+1)%tabs.length;
+      else if (event.key === "ArrowLeft") next = (index+tabs.length-1)%tabs.length;
+      else if (event.key === "Home") next = 0;
+      else if (event.key === "End") next = tabs.length-1;
+      else if (event.key === " " || event.key === "Enter") next = index;
+      else return;
+      event.preventDefault();
+      selectMode(next,true);
+    });
+  });
+  document.querySelectorAll("[data-f4a-mode]").forEach(link => {
+    link.addEventListener("click",event => {
+      if (modified(event)) return;
+      event.preventDefault();
+      selectMode(Number(link.dataset.f4aMode),true);
+    });
+  });
+  window.addEventListener("popstate",() => fromHash());
+  window.addEventListener("hashchange",() => fromHash());
+  window.addEventListener("pageshow",() => fromHash());
+  fromHash(true);
+})();
+</script>
+<script>
+/* Keep the single original status visible after an explicit check.
+   The existing controller is the only source of calculations and scores. */
+(() => {
+  "use strict";
+  const feedback = document.getElementById("f4a-feedback");
+  for (const id of ["f4a-preview","f4a-submit"]) {
+    document.getElementById(id).addEventListener("click", () => {
+      if (!feedback.textContent || !feedback.getClientRects().length) return;
+      const rect = feedback.getBoundingClientRect(), viewport = window.visualViewport;
+      const top = viewport?.offsetTop ?? 0;
+      const bottom = top + (viewport?.height ?? innerHeight);
+      if (rect.top < top || rect.bottom > bottom)
+        feedback.scrollIntoView({block:"nearest",inline:"nearest",behavior:"instant"});
+    });
+  }
+})();
+</script>
 </body>
 </html>
