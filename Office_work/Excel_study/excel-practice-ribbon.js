@@ -60,11 +60,14 @@
       tabButtons.forEach((b,i)=>{b.setAttribute('aria-selected',String(i===index));b.tabIndex=i===index?0:-1;});
       ribbon.setAttribute('aria-labelledby',tabButtons[index].id);
       ribbon.replaceChildren();
+      // A different Ribbon tab starts at its own first command. Existing
+      // guided target handling can reveal the next required tool afterwards.
+      ribbon.scrollLeft=0;
       for(const [group,tools] of catalog[index].groups){
         const panel=element('div','excel-group');
         const controls=element('div','excel-tools');
         for(const tool of tools){
-          const b=button('excel-tool','');b.setAttribute('aria-pressed','false');b.setAttribute('aria-label',tool[0]);b.dataset.excelTool=tool[0];b.dataset.excelGroup=group;if(global.CommonplaceExcelOperations?.supports(tool[0])){b.classList.add('excel-working');b.title='Practice tool — performs an operation';}else{b.title='Location preview only';}b.append(element('span','excel-symbol',tool[1]),element('span','excel-tool-label',tool[0]));
+          const b=button('excel-tool','');b.setAttribute('aria-pressed','false');b.setAttribute('aria-label',tool[0]);b.dataset.excelTool=tool[0];b.dataset.excelGroup=group;if(global.CommonplaceExcelOperations?.supports(tool[0])){b.classList.add('excel-working');b.title='Practice tool — performs an operation';}else{b.title='Location preview only';}b.setAttribute('aria-description',b.title);b.append(element('span','excel-symbol',tool[1]),element('span','excel-tool-label',tool[0]));
           b.addEventListener('click',()=>describe(group,tool,b));controls.append(b);
         }
         panel.append(controls,element('div','excel-group-label',group));ribbon.append(panel);
