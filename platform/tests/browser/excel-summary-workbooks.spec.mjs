@@ -18,9 +18,11 @@ test("F5D-1 workbook launcher and separate native summary downloads preserve the
   await page.getByRole("link",{name:"Change example",exact:true}).click();
   await page.locator("#f5a-scenario").selectOption("ph-customer-quote");
   await expect(page.locator("#f5d1-workbook-units")).toHaveText("SUMIF: PHP · SUMIFS: PHP · COUNTIF: records");
+  await page.getByRole("tab",{name:"Practice",exact:true}).click();
   await page.locator("#f5a-independent").click();
   await page.locator("#f5a-D2").fill("999999");
   await page.locator("#f5a-G2").fill("=COUNTIF(B2:B7,F2)");
+  await page.getByRole("tab",{name:"Workbooks",exact:true}).click();
   const p=await download(page,"f5d1-download");
   expect(p.name).toBe("Commonplace-Excel-ph-customer-quote-v1-F5D1-practice.xlsx");
   expect(Object.values(p.xml).join("")).not.toContain("<f>");
@@ -32,11 +34,13 @@ test("F5D-1 workbook launcher and separate native summary downloads preserve the
   expect(s.xml["xl/worksheets/sheet2.xml"]).toContain("<f>SUMIF(B2:B7,F2,D2:D7)</f><v>7000</v>");
   expect(s.xml["xl/worksheets/sheet3.xml"]).toContain("<f>SUMIFS(D2:D7,B2:B7,F2,C2:C7,F3)</f><v>1801</v>");
   expect(s.xml["xl/worksheets/sheet4.xml"]).toContain("<f>COUNTIF(B2:B7,F2)</f><v>3</v>");
+  await page.getByRole("tab",{name:"Practice",exact:true}).click();
   await expect(page.locator("#f5a-D2")).toHaveValue("999999");
   await expect(page.locator("#f5a-G2")).toHaveValue("=COUNTIF(B2:B7,F2)");
   await expect(page.locator("#f5a-independent")).toHaveAttribute("aria-pressed","true");
   await expect(page.locator("#f5a-history > li")).toHaveCount(0);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.getByRole("tab",{name:"Workbooks",exact:true}).click();
   await page.getByRole("link",{name:"Back to Excel workbooks"}).click();
   await expect(page).toHaveURL(/index\.html#workbooks$/);
   expect(errors).toEqual([]);
