@@ -269,3 +269,5 @@ Supabase. Original candidate-29 witnesses remain historical. The
 collection capacity gap is an explicit pre-cutover gate; it need not
 block independent Weekly Focus purchase-plan/place development.
 G0 hosted activation, enrollment and legacy writer closure remain NO-GO.
+
+**N7A place/visit preparation — 2026-11-30:** [Candidate 33](PLACE-VISIT-READINESS.md) separates Akatsuki's interactive visit naming from the detector and Roadmap metadata. N7B caller integration and combined Review 2 remain next. Hosted activation, enrollment and restoration remain NO-GO.
