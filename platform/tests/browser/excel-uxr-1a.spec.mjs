@@ -223,12 +223,16 @@ test("UXR-1A one simulator preserves guide, assessment, quiz and offline workboo
     expect(await form.evaluate(n=>n===document.getElementById("practice"))).toBe(true);
     await button(page,"Submit worksheet").click();
     await expect(page.locator("[data-assessment-results]")).toContainText("Score: 4 / 4");
-    await expect(page.locator("[data-assessment-history]")).toContainText("1 submitted attempts");
+    await expect(page.locator("[data-assessment-history] > strong")).toHaveText("This session — 1 submitted attempt");
+    await expect(page.locator("[data-assessment-history] ol li")).toHaveCount(1);
+    await expect(page.locator("[data-assessment-history] ol li")).toHaveText("General office · Update a value and recalculate — 4/4");
     await tab(page,"Quiz").click();
     await expect(page.locator("#score")).toHaveText("Score: 2 / 2");
     await tab(page,"Practice").click();
     await expect(page.locator("[data-assessment-results]")).toContainText("Score: 4 / 4");
-    await expect(page.locator("[data-assessment-history]")).toContainText("1 submitted attempts");
+    await expect(page.locator("[data-assessment-history] > strong")).toHaveText("This session — 1 submitted attempt");
+    await expect(page.locator("[data-assessment-history] ol li")).toHaveCount(1);
+    await expect(page.locator("[data-assessment-history] ol li")).toHaveText("General office · Update a value and recalculate — 4/4");
     await noOverflow(page);
   }finally{await context.setOffline(false);}
   await page.reload();

@@ -60,3 +60,23 @@ offline acceptance.
 UXR-1B is deferred until this phase is verified and manually merged;
 it will review the Section 1 ribbon/worksheet and guided/assessment
 interaction presentation separately.
+
+## Initial CI and test-only correction
+
+Initial candidate `a09d0c9b6e542c01f7e304bad86b4728b22a9654`: 745/745 Node tests and 252/253 browser
+tests passed, including every existing browser case and nine of ten
+new UXR-1A cases. The single failure was a test-authoring typo in the
+combined offline learner journey after a correct 4/4 submission. The
+existing assessment renderer correctly uses singular "1 submitted attempt"
+for one record, not "1 submitted attempts". The CI output also showed the
+correct General office history entry with score 4/4. The test had already
+passed worksheet/form identity, guide state, offline quiz and exact D2
+workbook byte/hash assertions before reaching this failed expectation.
+
+Correct both new singular-count expectations and strengthen them to
+require the exact history heading, exactly one record, and the exact
+scenario/assignment/score entry before and after mode switching.
+No runtime, assessment renderer, workbook, storage or existing regression
+changes in this correction. Require a fresh complete CI run before merge;
+subsequent assertions in the interrupted journey remain to be verified.
+[Initial CI log](https://github.com/Celeritas7/Commonplace/actions/runs/46403512733/job/141795786742).
