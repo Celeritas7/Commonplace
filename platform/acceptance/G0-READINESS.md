@@ -271,3 +271,5 @@ block independent Weekly Focus purchase-plan/place development.
 G0 hosted activation, enrollment and legacy writer closure remain NO-GO.
 
 **N7A place/visit preparation — 2026-11-30:** [Candidate 33](PLACE-VISIT-READINESS.md) separates Akatsuki's interactive visit naming from the detector and Roadmap metadata. N7B caller integration and combined Review 2 remain next. Hosted activation, enrollment and restoration remain NO-GO.
+
+**Review 2 preparation — 2026-11-30:** [Combined rendered shared-functionality acceptance](SHARED-FUNCTIONALITY-REVIEW-2.md) retains Review 1R-R and adds exact N6B/N7B rendered caller evidence using the disposable real backend. Hosted cutover/enrollment, R1R-CAP, privileged recovery compatibility and legacy writer closure remain held.
