@@ -85,7 +85,7 @@
     catch(error){render();$('feedback').textContent='Rule not applied. Previous applied rule retained. '+error.message;}
   });
   $('clear').addEventListener('click',()=>{active=null;fields.forEach(field=>{$(field).value='';});changed();$('feedback').textContent='Rule cleared. Worksheet values and submissions retained.';});
-  $('reset').addEventListener('click',reset);
+  $('reset').addEventListener('click',()=>{reset();$('feedback').textContent='Worksheet reset. Starting values restored; rule cleared and submissions retained.';});
   $('submit').addEventListener('click',()=>{
     if(attempts.length>=100){$('feedback').textContent='Session history is full. Earlier submissions retained; practice remains available.';return;}
     const cells=collect(addresses),grade=A.grade(exercise,active,cells);

@@ -4,6 +4,7 @@ const control=(page,id)=>page.locator("#f4b-"+id);
 async function open(page){
   await page.route("**/*",r=>r.request().url().startsWith("http://127.0.0.1:4173/")?r.continue():r.abort());
   await page.goto(route);
+  await page.getByRole("tab",{name:"Practice",exact:true}).click();
   await expect(control(page,"scenario")).toHaveValue("jp-ph-trade");
 }
 async function setRule(page,threshold,range="B2:B4",operator="lt",style="red"){
@@ -61,8 +62,10 @@ test("F4B submission grades the applied rule, independent criteria, and preserve
   await control(page,"apply").click();await control(page,"submit").click();
   await expect(control(page,"feedback")).toContainText("Task score: 4 / 6");
   await expect(control(page,"cell-2")).toHaveClass(/highlight-red/);
+  await page.getByRole("tab",{name:"Quiz",exact:true}).click();
   await control(page,"choices").locator("input").first().check();await control(page,"check-quiz").click();
   await expect(control(page,"quiz-feedback")).toContainText("Correct");
+  await page.getByRole("tab",{name:"Practice",exact:true}).click();
   await expect(control(page,"history").locator(":scope > li")).toHaveCount(3);
   await control(page,"scenario").selectOption("mechanical-engineering");
   await expect(control(page,"task")).toContainText("15 pieces");
