@@ -133,15 +133,18 @@ test("Final UI review — PivotTable workbook disclosure remains keyboard operab
   await page.setViewportSize({width:390,height:844});
   await page.goto(root+pages[8]+"#f5d2-workbook-title");await selected(page,"Workbooks");
   const disclosure=page.locator("#f5b-workbooks summary");
-  await page.keyboard.press("Tab");await disclosure.focus();await expect(disclosure).toBeFocused();
+  const download=page.locator("#f5d2-download");
+  await expect(download).toBeEnabled();await download.focus();await expect(download).toBeFocused();
+  // Traverse the actual tab order from the preceding workbook command.
+  await page.keyboard.press("Tab");await expect(disclosure).toBeFocused();
   const style=await disclosure.evaluate(n=>{
     const s=getComputedStyle(n);
-    return {focusVisible:n.matches(":focus-visible"),outlineStyle:s.outlineStyle,outlineWidth:s.outlineWidth,outlineColor:s.outlineColor};
+    return {focusVisible:n.matches(":focus-visible"),outlineStyle:s.outlineStyle,outlineWidth:s.outlineWidth,outlineColor:s.outlineColor,outlineOffset:s.outlineOffset};
   });
-  // Record native versus authored focus styling; the review note records
-  // the source selector mismatch separately. Do not claim screen-reader
-  // or full accessibility acceptance from a computed-style observation.
   console.log("PivotTable workbook disclosure focus",JSON.stringify(style));
+  expect(style).toEqual({focusVisible:true,outlineStyle:"solid",outlineWidth:"3px",outlineColor:"rgb(33, 115, 70)",outlineOffset:"2px"});
   await page.keyboard.press("Enter");await expect(page.locator("#f5d2-solution")).toBeVisible();
+  await expect(disclosure).toBeFocused();await noOverflow(page);
+  await page.keyboard.press("Space");await expect(page.locator("#f5d2-solution")).toBeHidden();
   await expect(disclosure).toBeFocused();await noOverflow(page);
 });
