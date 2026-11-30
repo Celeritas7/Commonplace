@@ -5,6 +5,7 @@ const sum='=SUMIF(B2:B7,F2,D2:D7)',both='=SUMIFS(D2:D7,B2:B7,F2,C2:C7,F3)',count
 async function open(page){
   await page.route("**/*",r=>r.request().url().startsWith("http://127.0.0.1:4173/")?r.continue():r.abort());
   await page.goto(route);
+  await page.getByRole("tab",{name:"Practice",exact:true}).click();
   await expect(c(page,"scenario")).toHaveValue("jp-ph-trade");
   await expect(c(page,"lesson")).toHaveValue("sumif-status");
 }
@@ -54,8 +55,10 @@ test("F5A independent partial credit, separate quiz and retained submissions",as
   await c(page,"G2").fill(count);await c(page,"submit").click();
   await expect(c(page,"feedback")).toHaveText("Task score: 5 / 5");
   await expect(c(page,"progress")).toContainText("3 / 15");
+  await page.getByRole("tab",{name:"Quiz",exact:true}).click();
   await c(page,"choices").locator("input").last().check();await c(page,"check-quiz").click();
   await expect(c(page,"quiz-feedback")).toContainText("Correct");
+  await page.getByRole("tab",{name:"Practice",exact:true}).click();
   await expect(c(page,"history").locator(":scope > li")).toHaveCount(4);
   await c(page,"scenario").selectOption("mechanical-engineering");
   await expect(c(page,"amount-heading")).toContainText("pieces");
