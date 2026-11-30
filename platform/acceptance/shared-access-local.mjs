@@ -8,6 +8,7 @@ import {calendarRejectionEvidenceAcceptance} from './calendar-rejection-evidence
 import {calendarCombinedReview} from './review-1r-local.mjs';
 import {calendarReplacementProtectionAcceptance} from './calendar-replacement-protection-local.mjs';
 import {calendarConsumerValidationAcceptance} from './calendar-consumer-validation-local.mjs';
+import {wfPurchasePlanAcceptance} from './wf-purchase-plan-local.mjs';
 import {sharedTablePrivilegesAcceptance,sharedTablePrivilegesReapplyAcceptance} from './shared-table-privileges-local.mjs';
 import {roadmapCompletionAcceptance} from "./roadmap-completion-replies-local.mjs";
 import {roadmapStudyAcceptance} from "./roadmap-study-reports-local.mjs";
@@ -372,6 +373,7 @@ export async function sharedAccessAcceptance({
   // Candidate 31 is now installed in this disposable stack. Use fresh
   // signed owners and the exact current callers, not reset legacy rows.
   await calendarCombinedReview({actors:reviewCurrentActors,local:reviewLocal,sql,check,data,current:true});
+  await wfPurchasePlanAcceptance({actors:reviewActors,sql,check,data,denied,client,withBlockedWriter,pause});
   await check(
     "real Auth binds CP-only identity without legacy roles and preserves legacy viewer signup",
     async () => {
@@ -611,7 +613,15 @@ export async function sharedAccessAcceptance({
       const currentEvidence=()=>sql("select jsonb_build_object('rows',(select coalesce(jsonb_agg(to_jsonb(s) order by user_id,doc,path,item_key),'[]') from akatsuki_state s where user_id in ("+ids+")),'receipts',(select coalesce(jsonb_agg(to_jsonb(r) order by auth_user_id,request_id),'[]') from ga_private.calendar_shared_receipts r where auth_user_id in ("+ids+")),'clock',(select jsonb_build_object('last_value',last_value,'is_called',is_called) from akatsuki_seq))");
       const preservedCurrent=await currentEvidence();
       const sample=JSON.parse(await sql("select to_jsonb(r) from ga_private.calendar_shared_receipts r where auth_user_id="+ "'"+reviewCurrentActors[0].id+"'"+" and target->>'path'='garbage' order by request_id limit 1"));
+      const purchaseBefore=await sql("select coalesce(jsonb_agg(to_jsonb(r) order by auth_user_id,request_id),'[]') from ga_private.wf_purchase_plan_outcomes r");
+      const purchaseSample=JSON.parse(await sql("select to_jsonb(r) from ga_private.wf_purchase_plan_outcomes r where auth_user_id='"+reviewActors[0].id+"' order by request_id limit 1"));
       await sql(await candidate("90_containment.sql"));
+      assert.equal(await sql("select coalesce(jsonb_agg(to_jsonb(r) order by auth_user_id,request_id),'[]') from ga_private.wf_purchase_plan_outcomes r"),purchaseBefore);
+      assert.equal(await sql("select has_function_privilege('authenticated','public.ga_wf_purchase_plan_write(jsonb,text,jsonb,uuid)','execute')"),"f","N6A containment writer grant retained");
+      assert.equal(await sql("select has_function_privilege('authenticated','public.ga_wf_purchase_plan_read(jsonb)','execute')"),"f","N6A containment reader grant retained");
+      const purchaseRetry=await reviewActors[0].client.rpc('ga_wf_purchase_plan_write',{p_target:purchaseSample.target,p_expected_revision:purchaseSample.expected_revision,p_change:purchaseSample.change,p_request_id:purchaseSample.request_id});
+      assert.ok(purchaseRetry.error&&purchaseRetry.data===null,'Contained N6A replay was not denied');
+      assert.equal(await sql("select coalesce(jsonb_agg(to_jsonb(r) order by auth_user_id,request_id),'[]') from ga_private.wf_purchase_plan_outcomes r"),purchaseBefore);
       assert.equal(await currentEvidence(),preservedCurrent,'Containment changed current Review 1R-R rows, receipts or clock');
       const signed=reviewCurrentActors[0].client;
       const retry=await signed.rpc('ga_calendar_shared_write',{p_target:sample.target,p_expected_revision:sample.expected_revision,p_change:sample.change,p_request_id:sample.request_id});
