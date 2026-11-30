@@ -139,7 +139,7 @@
     }catch(error){render();layoutFeedback('Refresh failed. Previous PivotTable retained. '+error.message,true);}
   });
   $('clear').addEventListener('click',()=>{active=null;snapshot=null;resetFields();changed();layoutFeedback('PivotTable cleared. Source and submissions retained.');});
-  $('reset').addEventListener('click',reset);
+  $('reset').addEventListener('click',()=>{reset();$('feedback').textContent='Worksheet reset. Starting source restored; PivotTable cleared and submissions retained.';});
   $('submit').addEventListener('click',()=>{
     if(attempts.length>=100){$('feedback').textContent='Session history is full. Earlier submissions retained; practice remains available.';return;}
     const current=collect(addresses),grade=A.grade(exercise,active,snapshot,current),lesson=exercise.lesson;

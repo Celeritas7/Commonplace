@@ -4,6 +4,7 @@ const c=(page,id)=>page.locator("#f5b-"+id);
 async function open(page){
   await page.route("**/*",r=>r.request().url().startsWith("http://127.0.0.1:4173/")?r.continue():r.abort());
   await page.goto(route);
+  await page.getByRole("tab",{name:"Practice",exact:true}).click();
   await expect(c(page,"scenario")).toHaveValue("jp-ph-trade");
 }
 async function layout(page,rows="group",columns="none",values="sum-amount",filter="all"){
@@ -77,8 +78,10 @@ test("F5B independent layout, refresh, partial credit and separate quiz/history"
   await expect(c(page,"result").getByRole("columnheader",{name:"Ready",exact:true})).toBeVisible();
   await expect(c(page,"feedback")).toContainText("Task score: 7 / 7");
   await expect(c(page,"progress")).toContainText("2 / 15");
+  await page.getByRole("tab",{name:"Quiz",exact:true}).click();
   await c(page,"choices").locator("input").nth(1).check();await c(page,"check-quiz").click();
   await expect(c(page,"quiz-feedback")).toContainText("Correct");
+  await page.getByRole("tab",{name:"Practice",exact:true}).click();
   await c(page,"lesson").selectOption("pivot-filtered-total");
   await layout(page,"group","none","sum-amount","Ready");await c(page,"apply").click();await c(page,"submit").click();
   await expect(c(page,"feedback")).toContainText("Task score: 7 / 7");
