@@ -78,3 +78,7 @@ hold publication, retain drafts, use existing scoped containment and
 review the exact failed operation; forward-correct the caller or
 candidate with separate approval. Physical-device and hosted
 qualification remain NO-GO. Next development: C4-R, then Review 3 and N10.
+
+### N9 acceptance correction
+
+The initial combined post-closure positive-control run reached N9 and passed installation, stale-writer denial and the Roadmap/Calendar/Sukkiri controls. The purchase-plan positive control supplied a timestamp without the mandatory three millisecond digits. Candidate 32 correctly refuses that format. Use the canonical millisecond UTC fixture, explicitly assert that the source purchase is open, and include only bounded RPC/status/rejection diagnostics on a failed positive control. No production SQL, validation, permission checks or previous assertions are relaxed.

@@ -24,9 +24,12 @@ export async function legacyWriterClosureAcceptance({actors,sql,check,data,clien
  const read=async(actor,name,args={})=>data(await invoke(actor,name,args),name);
  const writeArgs=(t,rev,c,id=randomUUID())=>({p_target:t,p_expected_revision:rev,p_change:c,p_request_id:id});
  const reviewed=async(actor,name,args)=>{
-  const result=await read(actor,name,args);assert.equal(result.status,'saved');assert.equal(result.replayed,false);
+  const result=await read(actor,name,args);
+  // Report only bounded protocol/status diagnostics, never user data or tokens.
+  const describe=r=>JSON.stringify({rpc:name,status:r?.status,rejection:r?.rejection_code??null,availability:r?.current?.availability??null,replayed:r?.replayed});
+  assert.equal(result.status,'saved',describe(result));assert.equal(result.replayed,false,describe(result));
   const before=await evidence(),again=await read(actor,name,args);
-  assert.equal(again.status,'saved');assert.equal(again.replayed,true);assert.equal(again.applied_revision,result.applied_revision);
+  assert.equal(again.status,'saved',describe(again));assert.equal(again.replayed,true,describe(again));assert.equal(again.applied_revision,result.applied_revision);
   await unchanged(before,'N9 exact successor replay '+name);return result;
  };
  let previous,previousArgs,since,purchase,visitTarget;
@@ -119,7 +122,11 @@ export async function legacyWriterClosureAcceptance({actors,sql,check,data,clien
  });
  await check('N9 purchase-plan, coupled suggestion and reviewed place/visit mutations still work; owned detector heartbeat survives',async()=>{
   const snap=await read(a,'ga_wf_purchase_plan_read',{p_target:purchase});
-  await reviewed(a,'ga_wf_purchase_plan_write',writeArgs(purchase,snap.revision,put({shop:'N9 Shop',at:'2026-11-30T00:00:00Z'})));
+  assert.equal(snap.availability,'open','N9 purchase fixture must be open');
+  // Candidate 32 requires exact millisecond ISO UTC, not merely a valid date.
+  const at='2026-11-30T00:00:00.000Z';
+  assert.equal(new Date(at).toISOString(),at);
+  await reviewed(a,'ga_wf_purchase_plan_write',writeArgs(purchase,snap.revision,put({shop:'N9 Shop',at})));
   const board=data(await a.client.from('akatsuki_purchases').select('plan_key,plan_shop').eq('plan_key',purchase.key),'N9 purchase view');
   assert.deepEqual(board,[{plan_key:purchase.key,plan_shop:'N9 Shop'}]);
   const task=randomUUID();await sql("insert into roadmap_tasks(id,user_id,title,tags) values("+lit(task)+","+lit(a.id)+",'N9 task','{}')");
