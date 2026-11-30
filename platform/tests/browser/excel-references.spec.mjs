@@ -11,6 +11,7 @@ async function open(page) {
   await page.route("**/*", (request) => request.request().url().startsWith("http://127.0.0.1:4173/")
     ? request.continue() : request.abort());
   await page.goto(route);
+  await page.getByRole("tab", { name: "Practice", exact: true }).click();
   await expect(page.locator("#f2-scenario")).toHaveValue("jp-ph-trade");
   await expect(source(page)).toBeVisible();
 }
@@ -127,9 +128,11 @@ test("F2 quiz, session history and scenario progress remain distinct without cha
     local: Object.fromEntries(Object.keys(localStorage).map((key) => [key, localStorage.getItem(key)])),
     databases: (await indexedDB.databases()).map((database) => ({ name: database.name, version: database.version })),
   }));
+  await page.getByRole("tab", { name: "Quiz", exact: true }).click();
   await page.locator("#f2-options input").first().check();
   await page.locator('#f2-quiz button[type="submit"]').click();
   await expect(page.locator("#f2-quiz-feedback")).not.toHaveText("");
+  await page.getByRole("tab", { name: "Practice", exact: true }).click();
   await expect(page.locator("#f2-progress")).toContainText("0 / 4");
   await expect(page.locator("#f2-history li")).toHaveCount(0);
 
@@ -168,6 +171,7 @@ test("F2 offers distinct selected-context workbooks and usable narrow-screen con
   await expect(page.locator("#f2-copy")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
+  await page.getByRole("tab", { name: "Workbooks", exact: true }).click();
   const files = {};
   for (const kind of ["practice", "solution"]) {
     const button = page.locator(kind === "practice" ? "#f2-download" : "#f2-solution");
