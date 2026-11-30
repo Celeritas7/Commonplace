@@ -54,6 +54,7 @@ test("F4D downloads follow the active example from conditional and lookup pages 
   for(const [path,prefix] of [["Section_5_Conditional_Formatting.html","f4b"],["Section_5_Lookups.html","f4c"]]){
     await page.goto(root+path);
     await page.locator("#"+prefix+"-scenario").selectOption("mechanical-engineering");
+    if(prefix==="f4b")await page.getByRole("tab",{name:"Workbooks",exact:true}).click();
     await expect(page.locator("#f4-workbook-context")).toHaveText("Mechanical engineering");
     await expect(page.locator("#f4-workbook-units")).toContainText("IF: pieces");
     await expect(page.locator("#f4-workbook-units")).toContainText("VLOOKUP: JPY");
