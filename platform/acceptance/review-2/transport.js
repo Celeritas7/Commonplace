@@ -5,14 +5,32 @@
  'use strict';
  const conf=window.__review2Config;
  if(location.hostname!=='127.0.0.1'||conf.url!=='http://127.0.0.1:54321')throw Error('Review 2 loopback only');
- const create=window.supabase.createClient.bind(window.supabase);
+ // The Akatsuki HTML contains parser-loaded scripts and its DC helmet
+ // mounts those same scripts into head. Re-evaluation must not replace the
+ // active session/listener closure, even if the SDK global was reloaded.
+ if(window.Review2){
+  if(typeof window.Review2.install!=='function')throw Error('Unexpected existing review transport');
+  window.Review2.install();return;
+ }
+ const sdk=window.supabase;
+ if(!sdk||typeof sdk.createClient!=='function')throw Error('Review SDK unavailable');
+ const create=sdk.createClient.bind(sdk);
  const app=location.pathname.startsWith('/wf/')?'wf':'ak';
  const actors=new Map(conf.actors.map(a=>[a.id,a]));
- let active=actors.get(conf.initial),listeners=new Set();
+ let active=actors.get(conf.initial),listeners=new Set(),installations=0,transitions=0;
  const reads=new Set(['akatsuki_purchases','akatsuki_shops','akatsuki_places','akatsuki_vocab','akatsuki_where_now','akatsuki_visits_recent']);
  const rpcNames=new Set(['ga_wf_purchase_plan_read','ga_wf_purchase_plan_write','ga_place_visit_read','ga_place_visit_write']);
  const R={calls:[],blocked:[],drops:new Set(),hold:null,offline:false,
-   switchOwner(id){active=actors.get(id)||null;for(const cb of [...listeners])cb(active?'SIGNED_IN':'SIGNED_OUT',session());},
+   authState(){return {owner:active?.id??null,listeners:listeners.size,installations,transitions};},
+   switchOwner(id){
+    if(id!==null&&!actors.has(id))throw Error('Unknown review actor');
+    if(!listeners.size)throw Error('No live application authentication listener');
+    active=actors.get(id)||null;
+    const callbacks=[...listeners];
+    for(const cb of callbacks)cb(active?'SIGNED_IN':'SIGNED_OUT',session());
+    transitions++;
+    return {...R.authState(),delivered:callbacks.length};
+   },
    lose(name){R.drops.add(name);},
    holdAfter(name){let release;const gate=new Promise(r=>release=r);R.hold={name,entered:false,gate,release};},
    release(){R.hold?.release();},
@@ -75,7 +93,13 @@
   }
   return shared;
  };
- window.supabase={...window.supabase,createClient:reviewCreate};
+ const wrappedSdk={...sdk,createClient:reviewCreate};
+ R.install=()=>{
+  installations++;
+  window.supabase=wrappedSdk;
+  return R.authState();
+ };
+ R.install();
  if(app==='wf'){
   window.WF_CONFIG={url:conf.url,key:conf.key,board:'review-2'};
   // The purchase caller uses this hub only as a legacy constructor

@@ -27,7 +27,12 @@ export async function sharedRenderedReview2({actors,local,sql,check,data,denied,
  for(const actor of actors)assert.match(actor.id,/^[a-f0-9-]{36}$/);
  const ids=actors.map(x=>lit(x.id)).join(',');
  const files=await review2Pins();
- const sdk=await readFile(join(platformRoot,'node_modules/@supabase/supabase-js/dist/umd/supabase.js'));
+ // The shipped Akatsuki runtime can execute the SDK script both during
+ // parsing and through its helmet. Keep the actual UMD factory unchanged,
+ // but do not let a duplicate fixture delivery replace the installed SDK
+ // wrapper (and hence its active authentication subscription).
+ const sdkBytes=await readFile(join(platformRoot,'node_modules/@supabase/supabase-js/dist/umd/supabase.js'));
+ const sdk=Buffer.concat([Buffer.from('if (!window.__review2SdkLoaded) {\n'),sdkBytes,Buffer.from('\nwindow.__review2SdkLoaded=true;\n}\n')]);
  const react=await readFile(join(platformRoot,'node_modules/react/umd/react.production.min.js'),'utf8');
  const reactDom=await readFile(join(platformRoot,'node_modules/react-dom/umd/react-dom.production.min.js'),'utf8');
  const transport=await readFile(new URL('transport.js',fixture));
@@ -118,7 +123,12 @@ export async function sharedRenderedReview2({actors,local,sql,check,data,denied,
  },prefix);
  const wfJournal='wf_purchase_plan:v1:',akJournal='akatsuki:place-visit:v1:';
  const setDrop=async(p,name)=>{traces.get(p).drops.add(name);};
- const switches=(p,actor)=>p.evaluate(id=>Review2.switchOwner(id),actor.id);
+ const switches=async(p,actor)=>{
+  const r=await p.evaluate(id=>Review2.switchOwner(id),actor.id);
+  assert.equal(r.owner,actor.id,'Auth fixture selected the wrong actor');
+  assert.ok(r.delivered>0&&r.listeners>0,'Account change did not reach a live app authentication listener');
+  return r;
+ };
  const actual=(name,args,actor=a)=>rpcRead(actor,name,args).then(r=>data(r,'Review 2 '+name));
  const sourceEvidence=()=>sql("select jsonb_build_object('requests',(select coalesce(jsonb_agg(to_jsonb(r) order by seq),'[]') from akatsuki_requests r where user_id in ("+ids+")),'shops',(select coalesce(jsonb_agg(to_jsonb(s) order by user_id,id),'[]') from cost_management_shops s where user_id in ("+ids+")),'places',(select coalesce(jsonb_agg(to_jsonb(p) order by user_id,id),'[]') from akatsuki_places p where user_id in ("+ids+")),'visits',(select coalesce(jsonb_agg(to_jsonb(v) order by user_id,device,since),'[]') from akatsuki_visits v where user_id in ("+ids+")),'state',(select coalesce(jsonb_agg(to_jsonb(s) order by user_id,doc,path,item_key),'[]') from akatsuki_state s where user_id in ("+ids+")))");
  const otherEvidence=()=>sql("select jsonb_build_object('calendar_receipts',(select coalesce(jsonb_agg(to_jsonb(r) order by auth_user_id,request_id),'[]') from ga_private.calendar_shared_receipts r),'calendar_rejections',(select coalesce(jsonb_agg(to_jsonb(r) order by auth_user_id,request_id),'[]') from ga_private.calendar_shared_rejections r),'calendar_state',(select coalesce(jsonb_agg(to_jsonb(s) order by user_id,doc,path,item_key),'[]') from akatsuki_state s where doc='calapp_sukkiri'))");
@@ -153,11 +163,11 @@ export async function sharedRenderedReview2({actors,local,sql,check,data,denied,
     const panels=[...document.querySelectorAll(selector)].map(e=>({
      text:e.innerText.split('\n').filter(x=>/awaiting|conflict|reject|unavailable|retained|confirm|retry|review/i.test(x)).slice(0,8).map(x=>x.slice(0,180))
     }));
-    return {journals,panels,status:[...document.querySelectorAll('[role="status"],[role="alert"],#toast')].map(e=>e.innerText).filter(x=>/place|visit|review|confirm|request|account|journal|shop/i.test(x)).map(x=>x.slice(0,180)).slice(0,8)};
+    return {auth:window.Review2?.authState?.()??null,journals,panels,status:[...document.querySelectorAll('[role="status"],[role="alert"],#toast')].map(e=>e.innerText).filter(x=>/place|visit|review|confirm|request|account|journal|shop/i.test(x)).map(x=>x.slice(0,180)).slice(0,8)};
    });
    const wire=trace.entries.map(c=>({name:c.name,owner:c.owner===a.id?'A':c.owner===b.id?'B':'unknown',http:c.http,status:c.result?.status,replayed:c.result?.replayed,availability:c.result?.current?.availability,code:c.result?.rejection_code}));
    const journals=browser.journals.map(j=>({...j,owner:j.owner===a.id?'A':j.owner===b.id?'B':'unknown'}));
-   throw Error('Review 2 recovery checkpoint '+stage+' did not clear: '+JSON.stringify({app:trace.app,wire,journals,panels:browser.panels,status:browser.status,failures:trace.failures})+'; '+error.message);
+   throw Error('Review 2 recovery checkpoint '+stage+' did not clear: '+JSON.stringify({app:trace.app,auth:browser.auth&&{...browser.auth,owner:browser.auth.owner===a.id?'A':browser.auth.owner===b.id?'B':'unknown'},wire,journals,panels:browser.panels,status:browser.status,failures:trace.failures})+'; '+error.message);
   }
  }
  try{
@@ -247,6 +257,20 @@ export async function sharedRenderedReview2({actors,local,sql,check,data,denied,
    assert.deepEqual(now.requests.filter(r=>r.user_id===b.id),original.requests.filter(r=>r.user_id===b.id));
    assert.deepEqual(now.places.filter(r=>r.user_id===b.id),original.places.filter(r=>r.user_id===b.id));
    assert.equal(await otherEvidence(),unchangedCalendar);
+   // Positive fixture control: duplicate the same bootstrap after the
+   // pending location request already exists. The production caller must
+   // still receive the next auth event through its original subscription.
+   const beforeBoot=await ak.evaluate(()=>Review2.authState());
+   assert.equal(beforeBoot.owner,a.id);assert.ok(beforeBoot.listeners>0);
+   await ak.addScriptTag({url:origin+'/ak/js/config.js'});
+   const afterBoot=await ak.evaluate(()=>Review2.authState());
+   assert.equal(afterBoot.owner,a.id);
+   assert.equal(afterBoot.listeners,beforeBoot.listeners);
+   assert.equal(afterBoot.transitions,beforeBoot.transitions);
+   assert.ok(afterBoot.installations>beforeBoot.installations);
+   assert.deepEqual((await pending(ak,akJournal))[0],vEntry);
+   assert.equal(await writeCount(ak,visitWrite),2);
+   console.log('Review 2 checkpoint: repeated bootstrap preserves live authentication listeners and pending request');
    // Account transition must not display A's pending evidence or send it as B.
    await Promise.all([switches(wf,b),switches(ak,b)]);
    await recoveryHidden(wf,wfRecovery(),'A to B (WF)');await recoveryHidden(ak,akRecovery(),'A to B (Akatsuki)');
