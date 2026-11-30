@@ -48,17 +48,42 @@ export async function sharedRenderedReview2({actors,local,sql,check,data,denied,
  });
  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
  const origin='http://127.0.0.1:'+server.address().port;
- let browser;const contexts=[],probes=[];
+ let browser;const contexts=[],probes=[],traces=new Map();
  const config={url:local.url,key:local.anon,initial:a.id,actors:actors.map(x=>({id:x.id,email:x.email,access_token:x.token,refresh_token:x.refresh,expires_at:Math.floor(Date.now()/1000)+3600}))};
  async function open(app){
   const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});contexts.push(context);
   await context.addInitScript(c=>{window.__review2Config=c;},config);
   if(app==='ak')await context.addInitScript({content:react+'\n'+reactDom});
   const p=await context.newPage(),errors=[],unexpected=[];
+  const trace={app,entries:[],drops:new Set(),failures:[]};traces.set(p,trace);
   p.on('pageerror',e=>errors.push(e.message));probes.push({app,errors,unexpected});
-  await p.route('**/*',route=>{
+  // Reset evidence only for a new top-level document, not for account
+  // transitions. The wire trace is independent of application JS logging.
+  p.on('framenavigated',frame=>{if(frame===p.mainFrame())trace.entries=[];});
+  await p.route('**/*',async route=>{
    const u=new URL(route.request().url());
-   if(u.origin===origin||u.origin===local.url)return route.continue();
+   if(u.origin===origin)return route.continue();
+   if(u.origin===local.url){
+    const req=route.request(),name=u.pathname.split('/').at(-1);
+    if(req.method()!=='POST'||!['ga_wf_purchase_plan_read',planWrite,'ga_place_visit_read',visitWrite].includes(name))return route.continue();
+    const call={name,owner:null,args:null,http:null,result:null};
+    trace.entries.push(call);
+    try{
+     const headers=await req.allHeaders(),actor=actors.find(a=>headers.authorization==='Bearer '+a.token);
+     if(!actor)throw Error('Real RPC wire authorization did not match a review actor');
+     call.owner=actor.id;call.args=req.postDataJSON();
+     const response=await route.fetch({maxRedirects:0,maxRetries:0});
+     call.http=response.status();call.result=await response.json();
+     if(trace.drops.delete(name)){
+      if(!response.ok())throw Error('Expected a committed HTTP outcome before response loss');
+      return route.abort('failed');
+     }
+     return route.fulfill({response});
+    }catch(e){
+     trace.failures.push(name+': '+e.message);
+     return route.abort('failed').catch(()=>{});
+    }
+   }
    if(app==='ak'&&u.hostname==='cdn.jsdelivr.net'&&u.pathname==='/npm/@supabase/supabase-js@2.118.0')return route.fulfill({contentType:'application/javascript',body:sdk});
    // Explicitly disabled cosmetic/font and unrelated remote scripts.
    if(u.hostname==='celeritas7.github.io'&&u.pathname.startsWith('/Akatsuki/js/akatsuki-broadcast'))return route.fulfill({contentType:'application/javascript',body:''});
@@ -79,14 +104,20 @@ export async function sharedRenderedReview2({actors,local,sql,check,data,denied,
   await p.getByRole('heading',{name:'Today',exact:true}).waitFor({timeout:20000});
   await p.getByRole('navigation',{name:'Sections',exact:true}).getByRole('button',{name:'Hub',exact:true}).click();
  };
- const callList=(p,name)=>p.evaluate(name=>Review2.calls.filter(c=>c.name===name),name);
- const writeCount=async(p,name)=>(await callList(p,name)).length;
- const last=async(p,name)=>(await callList(p,name)).at(-1);
+ const callList=(p,name)=>traces.get(p).entries.filter(c=>c.name===name);
+ const writeCount=async(p,name)=>callList(p,name).length;
+ const last=async(p,name)=>{
+  const trace=traces.get(p),call=callList(p,name).at(-1);
+  assert.ok(call,'Missing actual wire request '+trace.app+'/'+name+'; observed '+trace.entries.map(c=>c.name).join(',')+'; errors '+trace.failures.join(';'));
+  assert.ok(call.http!==null&&call.result!==null,'Incomplete actual wire response '+trace.app+'/'+name);
+  assert.equal(trace.failures.length,0,'Review transport failure '+trace.failures.join(';'));
+  return call;
+ };
  const pending=(p,prefix)=>p.evaluate(prefix=>{
   const entries=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(prefix))entries.push(JSON.parse(localStorage.getItem(k)));}return entries;
  },prefix);
  const wfJournal='wf_purchase_plan:v1:',akJournal='akatsuki:place-visit:v1:';
- const setDrop=(p,name)=>p.evaluate(name=>Review2.lose(name),name);
+ const setDrop=async(p,name)=>{traces.get(p).drops.add(name);};
  const switches=(p,actor)=>p.evaluate(id=>Review2.switchOwner(id),actor.id);
  const actual=(name,args,actor=a)=>rpcRead(actor,name,args).then(r=>data(r,'Review 2 '+name));
  const sourceEvidence=()=>sql("select jsonb_build_object('requests',(select coalesce(jsonb_agg(to_jsonb(r) order by seq),'[]') from akatsuki_requests r where user_id in ("+ids+")),'shops',(select coalesce(jsonb_agg(to_jsonb(s) order by user_id,id),'[]') from cost_management_shops s where user_id in ("+ids+")),'places',(select coalesce(jsonb_agg(to_jsonb(p) order by user_id,id),'[]') from akatsuki_places p where user_id in ("+ids+")),'visits',(select coalesce(jsonb_agg(to_jsonb(v) order by user_id,device,since),'[]') from akatsuki_visits v where user_id in ("+ids+")),'state',(select coalesce(jsonb_agg(to_jsonb(s) order by user_id,doc,path,item_key),'[]') from akatsuki_state s where user_id in ("+ids+")))");
@@ -263,6 +294,7 @@ export async function sharedRenderedReview2({actors,local,sql,check,data,denied,
     assert(!blocked.some(x=>/legacy purchase|akatsuki_place_here|ga_wf_purchase_plan|ga_place_visit/.test(x)),'Legacy or unpinned shared mutation attempted');
    }
    for(const probe of probes){assert.deepEqual(probe.errors,[],'Rendered caller page error '+probe.app);}
+   for(const trace of traces.values())assert.deepEqual(trace.failures,[],'Wire transport failure '+trace.app);
   });
  }finally{
   for(const ctx of contexts)await ctx.close();
