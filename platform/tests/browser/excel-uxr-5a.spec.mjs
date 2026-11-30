@@ -97,6 +97,11 @@ test("UXR-5A original calculation status is visible without recording a preview"
   await page.setViewportSize({width:390,height:844});
   await page.goto(route+"#f4a-practice");
   await id(page,"independent").click();
+  await expect(id(page,"independent")).toHaveAttribute("aria-pressed","true");
+  await expect(id(page,"hint")).toBeHidden();
+  // Pin the released independent JP–PH fixture, not the guided fixture.
+  for(const [cell,value] of Object.entries({B2:"3",C2:"4",B3:"8",C3:"5",B4:"6",C4:"6"}))
+    await expect(id(page,cell)).toHaveValue(value);
   await enter(page);
   await id(page,"D2").fill("=IF(");
   await id(page,"preview").click();
@@ -107,8 +112,8 @@ test("UXR-5A original calculation status is visible without recording a preview"
   await id(page,"D2").fill(formula(2));
   await id(page,"preview").click();
   await expect(id(page,"feedback")).toContainText("Preview complete.");
-  await expect(id(page,"result-2")).toHaveText("Ready");
-  await expect(id(page,"result-3")).toHaveText("Review");
+  await expect(id(page,"result-2")).toHaveText("Review");
+  await expect(id(page,"result-3")).toHaveText("Ready");
   await expect(id(page,"result-4")).toHaveText("Ready");
   await expect.poll(()=>id(page,"feedback").evaluate(n=>{
     const range=document.createRange();range.selectNodeContents(n);

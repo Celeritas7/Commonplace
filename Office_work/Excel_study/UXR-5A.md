@@ -38,3 +38,23 @@ cold-start offline acceptance.
 No production database, access-control, G0, offline-pack or infrastructure
 work. No auto-merge. Section 5 conditional formatting follows only after
 verified manual merge.
+
+## Initial CI and independent fixture correction
+
+Initial head `5f18d67b5f549a4a8c6e7ba17ad51895f9305dc3` passed 751/751 Node tests, 288/289
+browser tests, all existing browser cases and eight of nine new UXR-5A
+cases. Isolated Supabase, both staging jobs, BAT/SQL checks and Vercel
+passed. The sole browser failure was a new test's D2 expectation after
+switching to independent practice: expected Ready, received Review.
+The unchanged F4A adapter pins JP–PH independent values (3,4), (8,5),
+(6,6); correct IF results are Review, Ready, Ready. The guided fixture
+instead yields Ready, Review, Ready. The unchanged engine regression
+`F4A all five contexts have separate guided and independent datasets,
+including equality` passed and explicitly verifies both sequences.
+Correct only the new test's two mistaken expected values and add exact
+independent mode, hidden hint and all six starting-value assertions.
+Retain the invalid-input, feedback geometry, focus, full 7/7 score,
+no-preview-record and reset/history assertions. The latter checks after
+the original failure still require fresh full-browser execution. No
+application, grading, curriculum or workbook changes in this correction.
+[Initial foundation job](https://github.com/Celeritas7/Commonplace/actions/runs/46419916546/job/141852114845).
