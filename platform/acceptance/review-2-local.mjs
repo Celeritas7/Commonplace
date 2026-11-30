@@ -111,7 +111,7 @@ export async function sharedRenderedReview2({actors,local,sql,check,data,denied,
    since=await sql("select to_char((now()-interval '2 minutes') at time zone 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"')");
    for(const actor of actors){
     const own=actor===a;
-    const seq=await sql("with r as (insert into akatsuki_requests(user_id,from_app,to_app,kind,src_addr,payload,idempotency_key) values("+[lit(actor.id),lit('sukkiri'),lit('cost'),lit({id:'review2-book'}),lit({id:'review2-book',items:[{name:own?'Review 2 Book':'Other account item',qty:2,price:750}],preferred_shop:'Original'})+'::jsonb',lit('review2:'+randomUUID())].join(',')+") returning seq) select seq from r");
+    const seq=await sql("with r as (insert into akatsuki_requests(user_id,from_app,to_app,kind,src_addr,payload,idempotency_key) values("+[lit(actor.id),lit('sukkiri'),lit('cost'),lit('purchase_request'),lit({id:'review2-book'}),lit({id:'review2-book',items:[{name:own?'Review 2 Book':'Other account item',qty:2,price:750}],preferred_shop:'Original'})+'::jsonb',lit('review2:'+randomUUID())].join(',')+") returning seq) select seq from r");
     if(own)t={seq:Number(seq),key:purchaseKey};
     for(const name of own?[shop,rejectShop]:['Other account shop'])await sql("insert into cost_management_shops(user_id,name) values("+lit(actor.id)+","+lit(name)+")");
     await sql("insert into akatsuki_places(user_id,id,label,class,aliases,ord,lat,lng,radius_m,added_by) values("+[lit(actor.id),lit(placeId),lit(own?'Review Saved Cafe':'Other account place'),lit('cafe'),"array['Old label']",42,36.2,140.3,90,lit('rm')].join(',')+")");
@@ -220,7 +220,7 @@ export async function sharedRenderedReview2({actors,local,sql,check,data,denied,
   });
   await check('Review 2 real rejected exact shop change remains visible and cannot be retried as fresh after refresh',async()=>{
    // A fresh purchase row is necessary; Cost's closed source remains intact.
-   const seq=await sql("with r as (insert into akatsuki_requests(user_id,from_app,to_app,kind,src_addr,payload,idempotency_key) values("+[lit(a.id),lit('sukkiri'),lit('cost'),lit({id:'review2-reject'}),lit({id:'review2-reject',items:[{name:'Review 2 Book',qty:1,price:100}]})+'::jsonb',lit('review2:'+randomUUID())].join(',')+") returning seq) select seq from r");
+   const seq=await sql("with r as (insert into akatsuki_requests(user_id,from_app,to_app,kind,src_addr,payload,idempotency_key) values("+[lit(a.id),lit('sukkiri'),lit('cost'),lit('purchase_request'),lit({id:'review2-reject'}),lit({id:'review2-reject',items:[{name:'Review 2 Book',qty:1,price:100}]})+'::jsonb',lit('review2:'+randomUUID())].join(',')+") returning seq) select seq from r");
    await wf.locator('[data-hact="wpbref"]').click();await reviewShop(rejectShop);
    await sql("delete from cost_management_shops where user_id="+lit(a.id)+" and name="+lit(rejectShop));
    const before=await sourceEvidence();await wfConfirm();
