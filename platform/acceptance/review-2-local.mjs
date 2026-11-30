@@ -136,6 +136,30 @@ export async function sharedRenderedReview2({actors,local,sql,check,data,denied,
  const wfRecovery=()=>wf.locator('section[aria-label="Retained purchase plan"]');
  const akReview=()=>ak.getByRole('region',{name:'Review place and visits',exact:true});
  const akRecovery=()=>ak.getByRole('region',{name:'Retained place requests',exact:true});
+ // Separate account-transition and exact-replay assertions. Diagnostics
+ // include only synthetic request statuses, not coordinates or credentials.
+ async function recoveryHidden(p,locator,stage){
+  try{await locator.waitFor({state:'hidden',timeout:12000});}
+  catch(error){
+   const trace=traces.get(p);
+   const browser=await p.evaluate(()=>{
+    const journals=[];
+    for(let i=0;i<localStorage.length;i++){
+     const k=localStorage.key(i);
+     if(!k.startsWith('wf_purchase_plan:v1:')&&!k.startsWith('akatsuki:place-visit:v1:'))continue;
+     try{const row=JSON.parse(localStorage.getItem(k));journals.push({id:row.id,state:row.state,owner:row.owner||row.scope?.owner,code:row.response?.rejection_code});}catch{journals.push({state:'unreadable'});}
+    }
+    const selector='section[aria-label="Retained place requests"],section[aria-label="Retained purchase plan"]';
+    const panels=[...document.querySelectorAll(selector)].map(e=>({
+     text:e.innerText.split('\n').filter(x=>/awaiting|conflict|reject|unavailable|retained|confirm|retry|review/i.test(x)).slice(0,8).map(x=>x.slice(0,180))
+    }));
+    return {journals,panels,status:[...document.querySelectorAll('[role="status"],[role="alert"],#toast')].map(e=>e.innerText).filter(x=>/place|visit|review|confirm|request|account|journal|shop/i.test(x)).map(x=>x.slice(0,180)).slice(0,8)};
+   });
+   const wire=trace.entries.map(c=>({name:c.name,owner:c.owner===a.id?'A':c.owner===b.id?'B':'unknown',http:c.http,status:c.result?.status,replayed:c.result?.replayed,availability:c.result?.current?.availability,code:c.result?.rejection_code}));
+   const journals=browser.journals.map(j=>({...j,owner:j.owner===a.id?'A':j.owner===b.id?'B':'unknown'}));
+   throw Error('Review 2 recovery checkpoint '+stage+' did not clear: '+JSON.stringify({app:trace.app,wire,journals,panels:browser.panels,status:browser.status,failures:trace.failures})+'; '+error.message);
+  }
+ }
  try{
   await check('Review 2 real owned fixtures, unchanged Calendar/Roadmap contracts and default-deny location/purchase capabilities',async()=>{
    await sql(await readFile(new URL('read-views.sql',fixture),'utf8'));
@@ -225,7 +249,8 @@ export async function sharedRenderedReview2({actors,local,sql,check,data,denied,
    assert.equal(await otherEvidence(),unchangedCalendar);
    // Account transition must not display A's pending evidence or send it as B.
    await Promise.all([switches(wf,b),switches(ak,b)]);
-   await wfRecovery().waitFor({state:'hidden'});await akRecovery().waitFor({state:'hidden'});
+   await recoveryHidden(wf,wfRecovery(),'A to B (WF)');await recoveryHidden(ak,akRecovery(),'A to B (Akatsuki)');
+   console.log('Review 2 checkpoint: account B cannot see A recovery');
    await wf.locator('#wishTray [data-wid]').filter({hasText:'Other account item'}).waitFor({timeout:20000});
    await ak.getByRole('button',{name:/^Other account place/}).waitFor();
    assert.equal(await writeCount(wf,planWrite),2);assert.equal(await writeCount(ak,visitWrite),2);
@@ -240,8 +265,9 @@ export async function sharedRenderedReview2({actors,local,sql,check,data,denied,
    await wfRecovery().getByText('Awaiting exact confirmation',{exact:true}).waitFor();await akRecovery().getByText('Awaiting exact confirmation',{exact:true}).waitFor();
    assert.equal(await writeCount(wf,planWrite),0);assert.equal(await writeCount(ak,visitWrite),0);
    assert.deepEqual((await pending(wf,wfJournal))[0],pEntry);assert.deepEqual((await pending(ak,akJournal))[0],vEntry);
+   console.log('Review 2 checkpoint: cold reload retains both exact pending requests after source closure');
    await Promise.all([wfRecovery().getByRole('button',{name:'Retry exact request',exact:true}).click(),akRecovery().getByRole('button',{name:'Retry exact request',exact:true}).click()]);
-   await wfRecovery().waitFor({state:'hidden'});await akRecovery().waitFor({state:'hidden'});
+   await recoveryHidden(wf,wfRecovery(),'exact replay after Cost closure');await recoveryHidden(ak,akRecovery(),'exact replay after visit closure');
    const rp=await last(wf,planWrite),rv=await last(ak,visitWrite);
    assert.deepEqual(rp.args,p.args);assert.deepEqual(rv.args,v.args);
    exactOutcome(rp.result,rp.args,a.id,'saved');exactOutcome(rv.result,rv.args,a.id,'saved');
