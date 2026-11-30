@@ -10,6 +10,7 @@ import {calendarReplacementProtectionAcceptance} from './calendar-replacement-pr
 import {calendarConsumerValidationAcceptance} from './calendar-consumer-validation-local.mjs';
 import {wfPurchasePlanAcceptance} from './wf-purchase-plan-local.mjs';
 import {placeVisitAcceptance} from './place-visit-local.mjs';
+import {sharedRenderedReview2} from './review-2-local.mjs';
 import {sharedTablePrivilegesAcceptance,sharedTablePrivilegesReapplyAcceptance} from './shared-table-privileges-local.mjs';
 import {roadmapCompletionAcceptance} from "./roadmap-completion-replies-local.mjs";
 import {roadmapStudyAcceptance} from "./roadmap-study-reports-local.mjs";
@@ -37,7 +38,7 @@ import { healthlogArchiveAcceptance } from "./healthlog-archive-local.mjs";
 export async function sharedAccessAcceptance({
   edge,
   a, b, unregistered,
-  reviewActors,reviewCurrentActors,reviewLocal,
+  reviewActors,reviewCurrentActors,review2Actors,reviewLocal,
   sql,
   check,
   client,
@@ -376,6 +377,7 @@ export async function sharedAccessAcceptance({
   await calendarCombinedReview({actors:reviewCurrentActors,local:reviewLocal,sql,check,data,current:true});
   await wfPurchasePlanAcceptance({actors:reviewActors,sql,check,data,denied,client,withBlockedWriter,pause});
   await placeVisitAcceptance({actors:reviewActors,sql,check,data,denied,client,withBlockedWriter,pause});
+  await sharedRenderedReview2({actors:review2Actors,local:reviewLocal,sql,check,data,denied,pause});
   await check(
     "real Auth binds CP-only identity without legacy roles and preserves legacy viewer signup",
     async () => {
@@ -617,7 +619,12 @@ export async function sharedAccessAcceptance({
       const sample=JSON.parse(await sql("select to_jsonb(r) from ga_private.calendar_shared_receipts r where auth_user_id="+ "'"+reviewCurrentActors[0].id+"'"+" and target->>'path'='garbage' order by request_id limit 1"));
       const purchaseBefore=await sql("select coalesce(jsonb_agg(to_jsonb(r) order by auth_user_id,request_id),'[]') from ga_private.wf_purchase_plan_outcomes r");
       const purchaseSample=JSON.parse(await sql("select to_jsonb(r) from ga_private.wf_purchase_plan_outcomes r where auth_user_id='"+reviewActors[0].id+"' order by request_id limit 1"));
+      const placeBefore=await sql("select coalesce(jsonb_agg(to_jsonb(r) order by auth_user_id,request_id),'[]') from ga_private.place_visit_outcomes r");
+      const placeSample=JSON.parse(await sql("select to_jsonb(r) from ga_private.place_visit_outcomes r where auth_user_id='"+review2Actors[0].id+"' and outcome='saved' order by request_id limit 1"));
       await sql(await candidate("90_containment.sql"));
+      const placeRetry=await review2Actors[0].client.rpc('ga_place_visit_write',{p_target:placeSample.target,p_expected_revision:placeSample.expected_revision,p_change:placeSample.change,p_request_id:placeSample.request_id});
+      assert.ok(placeRetry.error&&placeRetry.data===null,'Contained N7A replay was not denied');
+      assert.equal(await sql("select coalesce(jsonb_agg(to_jsonb(r) order by auth_user_id,request_id),'[]') from ga_private.place_visit_outcomes r"),placeBefore);
       assert.equal(await sql("select coalesce(jsonb_agg(to_jsonb(r) order by auth_user_id,request_id),'[]') from ga_private.wf_purchase_plan_outcomes r"),purchaseBefore);
       assert.equal(await sql("select has_function_privilege('authenticated','public.ga_wf_purchase_plan_write(jsonb,text,jsonb,uuid)','execute')"),"f","N6A containment writer grant retained");
       assert.equal(await sql("select has_function_privilege('authenticated','public.ga_wf_purchase_plan_read(jsonb)','execute')"),"f","N6A containment reader grant retained");

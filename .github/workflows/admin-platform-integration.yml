@@ -24,6 +24,10 @@ jobs:
           version: 3.3.0
       - run: npm ci --ignore-scripts
         working-directory: platform
+      # Test-only DC runtime dependencies; exact versions (including transitive
+      # dependencies), no package-lock or application dependency change.
+      - run: npm install --no-save --package-lock=false --ignore-scripts react@18.3.1 react-dom@18.3.1 scheduler@0.23.2 loose-envify@1.4.0 js-tokens@4.0.0
+        working-directory: platform
       - run: npx playwright install --with-deps chromium
         working-directory: platform
       # All credentials and synthetic fixtures belong to a fresh runner-local stack.
