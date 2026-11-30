@@ -543,6 +543,67 @@ export async function calendarCombinedReview({actors,local,sql,check,data,curren
     },previous);
     console.log('LIMIT R1R-CAP: valid 1025th retained row saves but collection read holds at 1024; no row or receipt discarded. Required before hosted cutover, not a dependency of N6 preparation.');
    });
+   // Preserve the historical candidate-31 witness above. Only now install
+   // candidate 35 in the disposable stack, without rewriting that evidence.
+   await verify('R1R-CAP-A installs the bounded contract without changing historical records, receipts or sequence',async()=>{
+    const before=await stateEvidence();
+    await sql(await readFile(new URL('../operations/general-apps/35_calendar_collection_capacity.sql',import.meta.url),'utf8'));
+    assert.equal(await stateEvidence(),before);
+    const old=await b.client.rpc('ga_calendar_collection_read',{p_consumer:'cal',p_path:'cycles'});
+    assert.equal(old.error?.code,'22023');assert.equal(old.data,null);
+    const receipt=JSON.parse(await sql("select to_jsonb(r) from ga_private.calendar_shared_receipts r where auth_user_id="+lit(b.id)+" and target->>'key'='sk_r1rr-cap-new'"));
+    const replay=await write(b,receipt.target,receipt.expected_revision,receipt.change,receipt.request_id);
+    assert.equal(replay.status,'saved');assert.equal(replay.replayed,true);assert.equal(replay.applied_revision,receipt.applied_revision);
+    assert.equal(await stateEvidence(),before);
+   });
+   await verify('R1R-CAP-A 1024th retained row confirms; exact 1025th rejection survives lost reply, offline reload and signed retry',async()=>{
+    const where="user_id="+lit(a.id)+" and doc='calapp_sukkiri' and path='cycles' and owner_app='sukkiri'";
+    const n=Number(await sql("select count(*) from akatsuki_state where "+where));assert.ok(n<1023);
+    await sql("insert into akatsuki_state(user_id,doc,path,item_key,owner_app,updated_by,value,deleted_at) select "+lit(a.id)+",'calapp_sukkiri','cycles','sk_cap_a_hist_'||i,'sukkiri','sukkiri',jsonb_build_object('id','sk_cap_a_hist_'||i,'name','Retained history','kind','home','every',7,'anchor','2026-12-01'),now() from generate_series(1,"+(1023-n)+") i");
+    const last=target('sukkiri','cycles','sk_cap_a_last');
+    const saved=await write(a,last,null,put({id:last.key,name:'Last capacity slot',kind:'home',every:7,anchor:'2026-12-01'}));
+    assert.equal(saved.status,'saved');
+    const at=await remote(a,'cal','cycles');assert.equal(at.records.length,1024);
+    const c=await open(a);
+    const previous=await c.p.evaluate(async()=>{
+     const R=Review;await R.cal.pullSukkiri();const cache=R.cal.cachedSukkiri();
+     R.must(cache.details.cycles.note==='confirmed','1024-row cache was not confirmed');
+     return cache;
+    });
+    assert.equal(previous.details.cycles.revision,at.revision);
+    const draft=await c.p.evaluate(async home=>{
+     const R=Review,w=R.sk.writer,initial=R.privateState(),next={...initial,cycles:[{...home,id:'cap-a-new',anchor:'2026-12-01'}]};
+     await w.capture(initial,next);const d=(await w.state()).drafts[0];await R.prepareSk(d);
+     return (await w.state()).drafts.find(x=>x.id===d.id);
+    },home);
+    const before=await stateEvidence();
+    await c.p.evaluate(async d=>{const R=Review;R.loseNext('sukkiri');await R.reject(()=>R.sk.writer.run(d.id));},draft);
+    const rejection=await ledger(a,draft.intent.requestId);
+    assert.equal(rejection.length,1);assert.equal(rejection[0].reason,'collection_capacity');
+    assert.deepEqual(rejection[0].target,draft.intent.target);assert.deepEqual(rejection[0].change,draft.intent.change);
+    assert.equal(rejection[0].expected_revision,draft.intent.expectedRevision);
+    assert.equal((await receipts(a,draft.intent.requestId)).length,0);
+    assert.equal(await stateEvidence(),before);assert.deepEqual(await remote(a,'cal','cycles'),at);
+    await reload(c.p,a);
+    await c.p.evaluate(async ({draft,previous})=>{
+     const R=Review,w=R.sk.writer;
+     R.eq((await w.state()).drafts.find(x=>x.id===draft.id).intent,draft.intent);
+     R.offline=true;await R.reject(()=>w.run(draft.id));await R.cal.pullSukkiri();
+     R.eq(R.cal.cachedSukkiri().cycles,previous.cycles);
+     R.eq(R.cal.cachedSukkiri().details.cycles.revision,previous.details.cycles.revision);
+     R.must((await w.state()).local.cycles[0].id==='cap-a-new','local draft disappeared');
+     R.offline=false;
+     // Old caller must not reinterpret the new outcome as saved or discard
+     // the pending request. The subsequent caller PR will recognize it.
+     await R.reject(()=>w.run(draft.id));
+     R.eq((await w.state()).drafts.find(x=>x.id===draft.id).intent,draft.intent);
+     await R.cal.pullSukkiri();R.eq(R.cal.cachedSukkiri().cycles,previous.cycles);
+    },{draft,previous});
+    const intent=draft.intent,replay=await write(a,intent.target,intent.expectedRevision,intent.change,intent.requestId);
+    assert.equal(replay.status,'rejected');assert.equal(replay.replayed,true);assert.equal(replay.rejection_code,'collection_capacity');
+    assert.equal(replay.owner,a.id);assert.equal(replay.request_id,intent.requestId);assert.deepEqual(replay.change,intent.change);
+    assert.deepEqual(await ledger(a,intent.requestId),rejection);assert.equal(await stateEvidence(),before);
+   });
   }
   await verify('local browser transport isolation and private ledger access denial',async()=>{
    for(const e of probes){assert.deepEqual(e.escaped,[]);assert.deepEqual(e.errors,[]);}
