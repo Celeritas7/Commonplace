@@ -66,9 +66,17 @@ end $r025$)
   or exists(select from pg_attribute where attrelid=control and attacl is not null and cardinality(attacl)>0)
  then raise exception 'review recovery shared pause control';end if;
  foreach role_name in array array['anon','authenticated','service_role'] loop
-  if has_schema_privilege(role_name,'ga_private','USAGE') or has_table_privilege(role_name,control,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+  -- Candidate 01 deliberately grants authenticated USAGE for the two
+  -- legacy identity helpers. Namespace lookup is not recovery authority.
+  -- Preserve that exact boundary; reject unexpected USAGE or CREATE and
+  -- retain independent denial of every protected table/function privilege.
+  if has_schema_privilege(role_name,'ga_private','USAGE') is distinct from (role_name='authenticated')
+   or has_schema_privilege(role_name,'ga_private','USAGE WITH GRANT OPTION')
+   or has_schema_privilege(role_name,'ga_private','CREATE')
+  then raise exception 'review recovery schema authority for role %',role_name;end if;
+  if has_table_privilege(role_name,control,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
    or has_any_column_privilege(role_name,control,'SELECT,INSERT,UPDATE,REFERENCES')
-  then raise exception 'review recovery private authority';end if;
+  then raise exception 'review recovery private authority for role %',role_name;end if;
  end loop;
 end $$;
 

@@ -8,7 +8,7 @@ Commonplace Review 2 PR #203 passed all 162 real disposable Supabase integration
 
 ## Bounded compatibility contract
 
-Candidate 34 is outside automatic migration discovery. Atomic catalog preflight pins the R025 signature, source body, effective browser/service-role execution, state/backup shapes and ownership trigger, plus private pause authority. Drift aborts. The old signature/ACL remains for compatibility but the routine now explicitly refuses blind restoration (no silent success). No backup job, table grant, legacy detector, or other app writer is changed. Global direct-DML and wrapper retirement belong to N9.
+Candidate 34 is outside automatic migration discovery. Atomic catalog preflight pins the R025 signature, source body, effective browser/service-role execution, state/backup shapes and ownership trigger, plus private pause authority. Drift aborts. Candidate 01's existing authenticated namespace USAGE and two identity-helper EXECUTE grants are intentionally retained; namespace lookup does not grant recovery authority. Unexpected schema USAGE, USAGE grant option or CREATE is refused. All recovery function, private table, column and pause-control denial checks remain independent and unchanged. The old signature/ACL remains for compatibility but the routine now explicitly refuses blind restoration (no silent success). No backup job, table grant, legacy detector, or other app writer is changed. Global direct-DML and wrapper retirement belong to N9.
 
 New functions are private SECURITY INVOKER routines, executable only in the reviewed direct postgres operator session, not a service-role or user API:
 

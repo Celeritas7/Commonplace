@@ -38,9 +38,14 @@ export async function stateRecoveryAcceptance({actors,sql,check,denied,client,wi
   await assert.rejects(()=>sql("select akatsuki_restore_state("+args(target)+")"),/document writer must match owner/);
   assertSharedEvidenceUnchanged(beforeLegacy,await evidence(false,false),'legacy R025 failure rolls back data');
   const before=await evidence(true,false);
+  const namespaceAuthority=()=>sql("select jsonb_build_object('schema',(select nspacl::text from pg_namespace where nspname='ga_private'),'roles',(select jsonb_agg(jsonb_build_array(r,has_schema_privilege(r,'ga_private','USAGE'),has_schema_privilege(r,'ga_private','CREATE'),has_schema_privilege(r,'ga_private','USAGE WITH GRANT OPTION')) order by r) from unnest(array['anon','authenticated','service_role']) roles(r)),'helpers',jsonb_build_array(has_function_privilege('authenticated','ga_private.owns_legacy(text,text)','execute'),has_function_privilege('authenticated','ga_private.linked_legacy_role()','execute')))");
+  const authority=await namespaceAuthority();
+  assert.deepEqual(JSON.parse(authority).roles,[['anon',false,false,false],['authenticated',true,false,false],['service_role',false,false,false]]);
+  assert.deepEqual(JSON.parse(authority).helpers,[true,true]);
   const acl=await sql("select proacl::text from pg_proc where oid='public.akatsuki_restore_state(uuid,date,text,text)'::regprocedure");
   await sql(await readFile(new URL('../operations/general-apps/34_state_recovery.sql',import.meta.url),'utf8'));
   assertSharedEvidenceUnchanged(before,await evidence(true,false),'N8 installation');
+  assert.equal(await namespaceAuthority(),authority,'N8 installation changed established identity helper privileges');
   assert.equal(await sql("select proacl::text from pg_proc where oid='public.akatsuki_restore_state(uuid,date,text,text)'::regprocedure"),acl);
   assert.equal(await sql('select count(*) from ga_private.state_recovery_access'),'0');
   assert.equal(await sql('select count(*) from ga_private.state_recovery_receipts'),'0');
@@ -51,6 +56,8 @@ export async function stateRecoveryAcceptance({actors,sql,check,denied,client,wi
   for(const role of ['anon','authenticated','service_role']){
    await assert.rejects(()=>sql("set role "+role+";select ga_private.state_recovery_preview("+args(target)+")"),/permission denied/);
    await assert.rejects(()=>sql("set role "+role+";"+apply(r,randomUUID())),/permission denied/);
+   for(const table of ['roadmap_control','state_recovery_access','state_recovery_receipts'])
+    await assert.rejects(()=>sql("set role "+role+";select * from ga_private."+table),/permission denied/);
   }
   await assert.rejects(()=>sql("set role service_role;select akatsuki_restore_state("+args(target)+")"),/R025 blind restore unavailable/);
   await assert.rejects(()=>sql("select akatsuki_restore_state("+args(target).split(',').slice(0,3).join(',')+")"),/R025 blind restore unavailable/);

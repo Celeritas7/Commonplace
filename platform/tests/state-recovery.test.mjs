@@ -18,6 +18,9 @@ async function evidence(db,{clock=true,receipts=true}={}){
  await db.exec('reset role');
  return query(db,"select jsonb_build_object('rows',(select coalesce(jsonb_agg(to_jsonb(s) order by user_id,doc,path,item_key),'[]') from akatsuki_state s),'backups',(select coalesce(jsonb_agg(to_jsonb(b) order by user_id,day,tbl),'[]') from akatsuki_backup b),'old_receipts',(select coalesce(jsonb_agg(to_jsonb(r) order by auth_user_id,request_id),'[]') from ga_private.roadmap_shared_receipts r)"+(clock?",'clock',(select jsonb_build_object('last_value',last_value,'is_called',is_called) from akatsuki_seq)":"")+(receipts?",'recovery_receipts',(select coalesce(jsonb_agg(to_jsonb(r) order by auth_user_id,request_id),'[]') from ga_private.state_recovery_receipts r)":"")+")::text r");
 }
+async function namespaceAuthority(db){
+ return query(db,"select jsonb_build_object('schema',(select nspacl::text from pg_namespace where nspname='ga_private'),'roles',(select jsonb_agg(jsonb_build_array(r,has_schema_privilege(r,'ga_private','USAGE'),has_schema_privilege(r,'ga_private','CREATE'),has_schema_privilege(r,'ga_private','USAGE WITH GRANT OPTION')) order by r) from unnest(array['anon','authenticated','service_role']) roles(r)),'helpers',jsonb_build_array(has_function_privilege('authenticated','ga_private.owns_legacy(text,text)','execute'),has_function_privilege('authenticated','ga_private.linked_legacy_role()','execute'))) r");
+}
 async function setup(install=true){
  const db=await writerFixture();
  try{
@@ -42,8 +45,11 @@ test('N8 original R025 restore cannot pass candidate 23 guard; installation reta
  await assert.rejects(()=>query(db,'select public.akatsuki_restore_state($1,$2::date,$3,$4) r',target),/document writer must match owner/);
  assert.equal(await evidence(db,{clock:false,receipts:false}),beforeLegacy);
  const acl=await query(db,"select proacl::text r from pg_proc where oid='public.akatsuki_restore_state(uuid,date,text,text)'::regprocedure");
- const before=await evidence(db,{receipts:false});
+ const before=await evidence(db,{receipts:false}),authority=await namespaceAuthority(db);
+ assert.deepEqual(authority.roles,[['anon',false,false,false],['authenticated',true,false,false],['service_role',false,false,false]]);
+ assert.deepEqual(authority.helpers,[true,true]);
  await db.exec(candidate);
+ assert.deepEqual(await namespaceAuthority(db),authority);
  assert.equal(await evidence(db,{receipts:false}),before);
  assert.equal(await query(db,"select proacl::text r from pg_proc where oid='public.akatsuki_restore_state(uuid,date,text,text)'::regprocedure"),acl);
  assert.equal(await query(db,"select count(*)::int r from ga_private.state_recovery_access"),0);
@@ -55,6 +61,8 @@ test('N8 original R025 restore cannot pass candidate 23 guard; installation reta
   await db.exec('set role '+role);
   await deny(()=>query(db,'select ga_private.state_recovery_preview($1,$2::date,$3,$4) r',target));
   await deny(()=>query(db,'select ga_private.state_recovery_apply($1,$2::date,$3,$4,$5,$6) r',[...target,'a'.repeat(32),id(1801)]));
+  for(const table of ['roadmap_control','state_recovery_access','state_recovery_receipts'])
+   await deny(()=>db.query('select * from ga_private.'+table));
   await db.exec('reset role');
  }
  assert.equal(await evidence(db),old);
@@ -149,6 +157,27 @@ test('N8 source, ACL and backup catalog drift abort installation without adding 
    await db.exec('rollback');
    assert.equal(await query(db,"select to_regclass('ga_private.state_recovery_receipts') r"),null);
    assert.equal(await query(db,"select pg_get_functiondef('public.akatsuki_restore_state(uuid,date,text,text)'::regprocedure) r"),old);
+  },false);
+ }
+});
+
+test('N8 rejects namespace and private control privilege drift without revoking the established candidate 01 helper access',async()=>{
+ for(const [drift,diagnostic] of [
+  ['grant usage on schema ga_private to anon',/review recovery schema authority for role anon/],
+  ['grant usage on schema ga_private to service_role',/review recovery schema authority for role service_role/],
+  ['grant create on schema ga_private to authenticated',/review recovery schema authority for role authenticated/],
+  ['grant usage on schema ga_private to authenticated with grant option',/review recovery schema authority for role authenticated/],
+  ['revoke usage on schema ga_private from authenticated',/review recovery schema authority for role authenticated/],
+  ['grant select on ga_private.roadmap_control to authenticated',/review recovery shared pause control/]
+ ]){
+  await run(async db=>{
+   await db.exec(drift);
+   const before=await evidence(db,{receipts:false}),authority=await namespaceAuthority(db);
+   await assert.rejects(()=>db.exec(candidate),diagnostic);
+   await db.exec('rollback');
+   assert.equal(await query(db,"select to_regclass('ga_private.state_recovery_receipts') r"),null);
+   assert.equal(await evidence(db,{receipts:false}),before);
+   assert.deepEqual(await namespaceAuthority(db),authority);
   },false);
  }
 });
