@@ -1,0 +1,30 @@
+name: Excel standalone offline foundation
+on:
+  pull_request:
+    paths: ['Office_work/Excel_study/**', '_lib/gate.js', '_lib/supabase.js', '.github/workflows/excel-offline.yml']
+  push:
+    branches: [main]
+    paths: ['Office_work/Excel_study/**', '_lib/gate.js', '_lib/supabase.js', '.github/workflows/excel-offline.yml']
+permissions:
+  contents: read
+jobs:
+  excel-offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 Office_work/Excel_study/tools/build-offline.py --check
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: platform/package-lock.json
+      - run: |
+          node --check Office_work/Excel_study/sw.js
+          node --check Office_work/Excel_study/offline-entry.js
+          node --check Office_work/Excel_study/tests/offline-browser.cjs
+      - run: npm ci --ignore-scripts
+        working-directory: platform
+      - run: npx playwright install --with-deps chromium
+        working-directory: platform
+      - run: node Office_work/Excel_study/tests/offline-browser.cjs
