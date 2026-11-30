@@ -126,8 +126,14 @@
       active=c;snapshot=s;view=v;clearGrade();renderReport();status();feedback('Chart built from current records. Read the report below and choose a conclusion.');
     }catch(error){status();feedback('Chart not built. '+error.message+retained);}
   });
-  $('clear').addEventListener('click',()=>{active=snapshot=view=null;resetFields();clearGrade();renderReport();status();feedback('Chart cleared. Source and submissions retained.');});
-  $('reset').addEventListener('click',reset);
+  $('clear').addEventListener('click',()=>{
+    // Recover keyboard focus only when the now-disabled Clear owned it.
+    const recoverFocus=document.activeElement===$('clear');
+    active=snapshot=view=null;resetFields();clearGrade();renderReport();status();
+    feedback('Chart cleared. Source and submissions retained.');
+    if(recoverFocus)$('build').focus({preventScroll:true});
+  });
+  $('reset').addEventListener('click',()=>{reset();$('feedback').textContent='Worksheet reset. Starting source restored; chart cleared and submissions retained.';});
   function history(){
     $('progress').textContent='Independent lessons and examples passed: '+passed.size+' / '+(scenarios.length*lessons.length);
     $('history').replaceChildren();

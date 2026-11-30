@@ -3,7 +3,7 @@ const root="/Office_work/Excel_study/",route=root+"Section_6_Charts.html";
 const c=(page,id)=>page.locator("#f5c-"+id);
 async function open(page){
   await page.route("**/*",r=>r.request().url().startsWith("http://127.0.0.1:4173/")?r.continue():r.abort());
-  await page.goto(route);await expect(c(page,"scenario")).toHaveValue("jp-ph-trade");
+  await page.goto(route);await page.getByRole("tab",{name:"Practice",exact:true}).click();await expect(c(page,"scenario")).toHaveValue("jp-ph-trade");
 }
 async function config(page,type="column",category="group",measure="sum-amount",filter="all"){
   for(const [k,v] of Object.entries({type,category,measure,filter}))await c(page,k).selectOption(v);
