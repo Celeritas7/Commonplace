@@ -94,3 +94,7 @@ version checks and conflict recovery. Then finish the sender capability or
 explicit owner-authorized policy decision, actual caller inventory/cutovers,
 physical-device checks, provider/recovery evidence and the final G0 decision.
 Do not advance to G1 or enable restricted learner sharing from these merges.
+
+### Historical candidate 22 and C4-R correction
+
+The description above records the retained original candidate-22 behavior. Do not treat its reply-bearing outcome as the final Akatsuki contract. See [C4-R-A exact no-reply acknowledgement](C4-R-EXACT-ACKNOWLEDGEMENT-READINESS.md) for the separately guarded candidate 37 correction and pending caller qualification. All original evidence is preserved; no hosted installation is authorized.

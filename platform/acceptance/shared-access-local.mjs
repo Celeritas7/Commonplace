@@ -14,6 +14,7 @@ import {placeVisitAcceptance} from './place-visit-local.mjs';
 import {sharedRenderedReview2} from './review-2-local.mjs';
 import {stateRecoveryAcceptance} from './state-recovery-local.mjs';
 import {legacyWriterClosureAcceptance} from './legacy-writer-closure-local.mjs';
+import {exactConsumerAcceptance} from './roadmap-exact-consumer-local.mjs';
 import {sharedTablePrivilegesAcceptance,sharedTablePrivilegesReapplyAcceptance} from './shared-table-privileges-local.mjs';
 import {roadmapCompletionAcceptance} from "./roadmap-completion-replies-local.mjs";
 import {roadmapStudyAcceptance} from "./roadmap-study-reports-local.mjs";
@@ -384,6 +385,7 @@ export async function sharedAccessAcceptance({
   await sharedRenderedReview2({actors:review2Actors,local:reviewLocal,sql,check,data,denied,pause});
   const recoverySample=await stateRecoveryAcceptance({actors:review2Actors,sql,check,denied,client,withBlockedWriter});
   await legacyWriterClosureAcceptance({actors:reviewClosureActors,sql,check,data,client,pause});
+  const ackSample=await exactConsumerAcceptance({actors:reviewClosureActors,legacyActor:a,sql,check,data,client,withBlockedWriter});
   await check(
     "real Auth binds CP-only identity without legacy roles and preserves legacy viewer signup",
     async () => {
@@ -630,7 +632,12 @@ export async function sharedAccessAcceptance({
       const recoveryEvidence=()=>sql("select jsonb_build_object('state',(select coalesce(jsonb_agg(to_jsonb(s) order by user_id,doc,path,item_key),'[]') from akatsuki_state s),'backups',(select coalesce(jsonb_agg(to_jsonb(b) order by user_id,day,tbl),'[]') from akatsuki_backup b),'receipts',(select coalesce(jsonb_agg(to_jsonb(r) order by auth_user_id,request_id),'[]') from ga_private.state_recovery_receipts r),'clock',(select jsonb_build_object('last_value',last_value,'is_called',is_called) from akatsuki_seq))");
       const recoveryBefore=await recoveryEvidence();
       assert.equal(await sql("select count(*) from ga_private.state_recovery_access where enabled"),"1");
+      const consumerBefore=await ackSample.evidence();
       await sql(await candidate("90_containment.sql"));
+      for(const name of ['ga_roadmap_consumer_status','ga_roadmap_ack_consumer_event']){
+       const r=await ackSample.actor.client.rpc(name,{p_seq:ackSample.seq});assert.ok(r.error&&r.data===null,'Contained C4-R exact acknowledgement not denied');
+      }
+      assert.equal(await ackSample.evidence(),consumerBefore,'Containment changed C4-R consumer evidence');
       assert.equal(await sql("select count(*) from ga_private.state_recovery_access where enabled"),"0","Containment did not disable reviewed recovery approval");
       const recoveryLiteral=x=>"'"+String(x).replaceAll("'","''")+"'";
       await assert.rejects(()=>sql("select ga_private.state_recovery_apply("+[recoverySample.target.owner,recoverySample.target.day,recoverySample.target.doc,recoverySample.target.path,recoverySample.revision,recoverySample.req].map(recoveryLiteral).join(',')+")"),/not explicitly approved and paused/);
