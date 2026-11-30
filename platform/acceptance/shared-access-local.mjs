@@ -6,6 +6,7 @@ import {calendarSharedWritersAcceptance} from './calendar-shared-writers-local.m
 import {calendarCollectionReadsAcceptance} from './calendar-collection-reads-local.mjs';
 import {calendarRejectionEvidenceAcceptance} from './calendar-rejection-evidence-local.mjs';
 import {calendarCombinedReview} from './review-1r-local.mjs';
+import {calendarCapacityReview} from './review-capacity-local.mjs';
 import {calendarReplacementProtectionAcceptance} from './calendar-replacement-protection-local.mjs';
 import {calendarConsumerValidationAcceptance} from './calendar-consumer-validation-local.mjs';
 import {wfPurchasePlanAcceptance} from './wf-purchase-plan-local.mjs';
@@ -39,7 +40,7 @@ import { healthlogArchiveAcceptance } from "./healthlog-archive-local.mjs";
 export async function sharedAccessAcceptance({
   edge,
   a, b, unregistered,
-  reviewActors,reviewCurrentActors,review2Actors,reviewLocal,
+  reviewActors,reviewCurrentActors,review2Actors,reviewCapacityActors,reviewLocal,
   sql,
   check,
   client,
@@ -376,6 +377,7 @@ export async function sharedAccessAcceptance({
   // Candidate 31 is now installed in this disposable stack. Use fresh
   // signed owners and the exact current callers, not reset legacy rows.
   await calendarCombinedReview({actors:reviewCurrentActors,local:reviewLocal,sql,check,data,current:true});
+  await calendarCapacityReview({actors:reviewCapacityActors,local:reviewLocal,sql,check,data});
   await wfPurchasePlanAcceptance({actors:reviewActors,sql,check,data,denied,client,withBlockedWriter,pause});
   await placeVisitAcceptance({actors:reviewActors,sql,check,data,denied,client,withBlockedWriter,pause});
   await sharedRenderedReview2({actors:review2Actors,local:reviewLocal,sql,check,data,denied,pause});
@@ -615,7 +617,7 @@ export async function sharedAccessAcceptance({
       // Containment must preserve all current-review rows and immutable
       // receipts, including capacity-bound evidence, without consuming
       // the shared state sequence. The old ledger assertion remains.
-      const ids=reviewCurrentActors.map(x=>{assert.match(x.id,/^[0-9a-f-]{36}$/);return "'"+x.id+"'";}).join(',');
+      const ids=[...reviewCurrentActors,...reviewCapacityActors].map(x=>{assert.match(x.id,/^[0-9a-f-]{36}$/);return "'"+x.id+"'";}).join(',');
       const currentEvidence=()=>sql("select jsonb_build_object('rows',(select coalesce(jsonb_agg(to_jsonb(s) order by user_id,doc,path,item_key),'[]') from akatsuki_state s where user_id in ("+ids+")),'receipts',(select coalesce(jsonb_agg(to_jsonb(r) order by auth_user_id,request_id),'[]') from ga_private.calendar_shared_receipts r where auth_user_id in ("+ids+")),'clock',(select jsonb_build_object('last_value',last_value,'is_called',is_called) from akatsuki_seq))");
       const preservedCurrent=await currentEvidence();
       const sample=JSON.parse(await sql("select to_jsonb(r) from ga_private.calendar_shared_receipts r where auth_user_id="+ "'"+reviewCurrentActors[0].id+"'"+" and target->>'path'='garbage' order by request_id limit 1"));

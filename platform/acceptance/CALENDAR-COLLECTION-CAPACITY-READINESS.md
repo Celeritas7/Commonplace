@@ -70,3 +70,38 @@ authorized history compaction is a distinct future decision, not silently
 implemented here. Keep hosted activation NO-GO pending caller corrections,
 device acceptance and legacy direct-DML closure (N9). Do not start N9
 during this PR.
+
+## R1R-CAP — combined caller qualification
+
+Predecessors: candidate 35 (Commonplace #208), Sukkiri #15
+(`91d9e75ecfdc294f6b6b22bc6fc2c50948139c8f`), Calendar #9
+(`543d6b89808647e48bff718e8ffde2e4e90f072a`).
+The separately retained manifest pins all six merged caller blobs;
+unchanged adapters are loaded from the original historical fixtures.
+The original candidate-29/31 and candidate-35 old-caller witness runs
+remain intact, including Review 2 and containment.
+
+The new combined real-backend fixture uses two fresh real signed
+synthetic accounts under existing loopback, auth and access gates.
+Exercise actual browser controller/adapters with real RPC responses:
+1024th row admission and exact 1025th rejection; lost replies, reload,
+archive and changed-UUID refusal; real practical scalar synchronization;
+same-key growth at row limit; actual Chromium origin quota exhaustion
+with both app caches and independent pending/private work; exact full
+cache recovery after removal of only the fixture filler; historical
+over-limit rows and exact Calendar scalar refusal; independent raw
+row bytes and snapshot-array bytes with retained tombstones; owner
+isolation and private ledger denial. The historical scalar-path fixture
+is deliberately malformed legacy structure, not a normal Calendar
+publication. No fake RPC results, deletion, quota monkeypatch, or
+reset of earlier acceptance evidence. Add the new owner rows/receipts
+to the existing containment preservation assertion.
+
+The combined fixture is a real-backend controller qualification,
+not a production-renderer cutover or installed physical-device test.
+The separately merged Calendar/Sukkiri CI tests qualify their rendered
+recovery panels and real Chromium storage quota. Finite retention,
+physical iPad/Android auth and storage qualification, historical
+reconciliation/authorized compaction decisions and N9 legacy direct
+DML closure remain activation gates. No hosted queries or writes,
+production deployment changes, reference PR changes, or N9 work.
