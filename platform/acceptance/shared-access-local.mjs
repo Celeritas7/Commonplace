@@ -9,6 +9,7 @@ import {calendarCombinedReview} from './review-1r-local.mjs';
 import {calendarReplacementProtectionAcceptance} from './calendar-replacement-protection-local.mjs';
 import {calendarConsumerValidationAcceptance} from './calendar-consumer-validation-local.mjs';
 import {wfPurchasePlanAcceptance} from './wf-purchase-plan-local.mjs';
+import {placeVisitAcceptance} from './place-visit-local.mjs';
 import {sharedTablePrivilegesAcceptance,sharedTablePrivilegesReapplyAcceptance} from './shared-table-privileges-local.mjs';
 import {roadmapCompletionAcceptance} from "./roadmap-completion-replies-local.mjs";
 import {roadmapStudyAcceptance} from "./roadmap-study-reports-local.mjs";
@@ -374,6 +375,7 @@ export async function sharedAccessAcceptance({
   // signed owners and the exact current callers, not reset legacy rows.
   await calendarCombinedReview({actors:reviewCurrentActors,local:reviewLocal,sql,check,data,current:true});
   await wfPurchasePlanAcceptance({actors:reviewActors,sql,check,data,denied,client,withBlockedWriter,pause});
+  await placeVisitAcceptance({actors:reviewActors,sql,check,data,denied,client,withBlockedWriter,pause});
   await check(
     "real Auth binds CP-only identity without legacy roles and preserves legacy viewer signup",
     async () => {
@@ -619,6 +621,8 @@ export async function sharedAccessAcceptance({
       assert.equal(await sql("select coalesce(jsonb_agg(to_jsonb(r) order by auth_user_id,request_id),'[]') from ga_private.wf_purchase_plan_outcomes r"),purchaseBefore);
       assert.equal(await sql("select has_function_privilege('authenticated','public.ga_wf_purchase_plan_write(jsonb,text,jsonb,uuid)','execute')"),"f","N6A containment writer grant retained");
       assert.equal(await sql("select has_function_privilege('authenticated','public.ga_wf_purchase_plan_read(jsonb)','execute')"),"f","N6A containment reader grant retained");
+      assert.equal(await sql("select has_function_privilege('authenticated','public.ga_place_visit_read(jsonb)','execute')"),"f","N7A containment reader grant retained");
+      assert.equal(await sql("select has_function_privilege('authenticated','public.ga_place_visit_write(jsonb,text,jsonb,uuid)','execute')"),"f","N7A containment writer grant retained");
       const purchaseRetry=await reviewActors[0].client.rpc('ga_wf_purchase_plan_write',{p_target:purchaseSample.target,p_expected_revision:purchaseSample.expected_revision,p_change:purchaseSample.change,p_request_id:purchaseSample.request_id});
       assert.ok(purchaseRetry.error&&purchaseRetry.data===null,'Contained N6A replay was not denied');
       assert.equal(await sql("select coalesce(jsonb_agg(to_jsonb(r) order by auth_user_id,request_id),'[]') from ga_private.wf_purchase_plan_outcomes r"),purchaseBefore);
