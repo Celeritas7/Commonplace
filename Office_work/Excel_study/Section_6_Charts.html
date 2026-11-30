@@ -7,10 +7,10 @@
   <title>Excel Study — Charts and reports | Commonplace</title>
   <link rel="stylesheet" href="excel-curriculum.css">
   <style>
-    .pivot-source table{min-width:630px}
-    .pivot-source td:nth-child(2){min-width:175px}
-    .pivot-source td:nth-child(3),.pivot-source td:nth-child(4){min-width:130px}
-    .pivot-source input,.pivot-source select{font-size:16px;min-height:44px;width:100%}
+    .chart-source table{min-width:630px}
+    .chart-source td:nth-child(2){min-width:175px}
+    .chart-source td:nth-child(3),.chart-source td:nth-child(4){min-width:130px}
+    .chart-source input,.chart-source select{font-size:16px;min-height:44px;width:100%}
     .chart-feedback{margin:8px 0;padding:10px 12px;border:1px solid #b7d6bd;border-radius:8px;background:#edf6ed;color:#185c37;overflow-wrap:anywhere}
     .chart-feedback.review{background:#fff3e7;border-color:#d8a77b;color:#78381b}
     .chart-feedback:empty{margin:0;padding:0;border:0}
@@ -24,24 +24,112 @@
     #f5c-history details{overflow-wrap:anywhere}
     .controls select[aria-invalid=true]{border:2px solid #a54b2c}
     button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #abc973}
+    .excel-ux-chart .wrap{max-width:1240px}
+    .excel-ux-chart .hero{padding:clamp(16px,3vw,22px);border-radius:10px}
+    .excel-ux-chart .hero h1{font-size:clamp(24px,3.6vw,34px);line-height:1.25}
+    .excel-ux-chart .hero p{color:#e5efe7}
+    .excel-ux-chart .panel{border-radius:10px;margin-top:12px;padding:clamp(14px,2vw,18px);overflow-wrap:anywhere}
+    .excel-ux-chart .panel h2{font-size:clamp(19px,2.4vw,22px);line-height:1.35}
+    .excel-ux-chart :is(a,button,select,input,summary,[tabindex]):focus-visible{outline:3px solid #217346;outline-offset:2px}
+    .chart-workspace-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(min-content,1.18fr);gap:4px;margin:12px 0 0;padding:4px;border:1px solid #d5e0d6;border-radius:10px;background:#e5efe7}
+    .chart-workspace-modes a{min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;padding:5px 2px;border:1px solid transparent;border-radius:6px;color:#185c37;font-size:13px;font-weight:650;text-decoration:none;white-space:nowrap}
+    .chart-workspace-modes a[aria-selected="true"]{background:#fff;border-color:#185c37;box-shadow:inset 0 -2px #217346}
+    .chart-workspace{min-width:0}
+    .chart-study-panel{max-width:1100px}
+    .excel-ux-chart summary{min-height:44px;padding:10px 3px}
+    .chart-next{padding:8px 16px;border-radius:6px;background:#185c37;color:#fff;text-decoration:none;font-weight:600}
+
+
+    .chart-concept-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+    .chart-concept-cards>div,.chart-task-brief{background:#f4f7f3;border:1px solid #d5e0d6;border-radius:8px;padding:12px;min-width:0}
+    .chart-concept-cards h3,.chart-task-brief h3{margin:0 0 6px}
+    .chart-concept-cards p,.chart-task-brief p{margin:6px 0}
+    .chart-concept-cards strong{color:#185c37}
+    .chart-task-brief{margin:12px 0}
+    #f5c-hint:not([hidden]){padding:10px;border-left:3px solid #217346;background:#edf6ed}
+    .chart-source,.chart-data-sheet{padding:4px;border:1px solid #d5e0d6;border-radius:6px;max-width:100%}
+    .chart-source table{min-width:730px;table-layout:auto}
+    .chart-source td:nth-child(2){min-width:190px}
+    .chart-source td:nth-child(3),.chart-source td:nth-child(4){min-width:135px}
+    .chart-source td:last-child{min-width:130px;width:auto}
+    .chart-source :is(input,select){min-width:80px}
+    .chart-field-editor,.chart-review{margin:14px 0;border:1px solid #d5e0d6;border-radius:8px;background:#f4f7f3;min-width:0}
+    .chart-ribbon-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-radius:7px 7px 0 0;background:#185c37;color:#fff}
+    .chart-ribbon-title span{border:1px solid #c3e2cc;border-radius:3px;padding:0 6px;font-weight:700}
+    .chart-ribbon-title h3{margin:0;color:#fff;font-size:16px}
+    .chart-ribbon-title small{margin-left:auto;color:#e5efe7}
+    .chart-field-body,.chart-review-body{padding:12px;min-width:0}
+    .chart-field-body .controls{gap:8px}
+    .chart-field-body .controls label{min-width:0;background:white;border:1px solid #d5e0d6;border-radius:6px;padding:10px;color:#185c37}
+    .chart-field-body .controls select{min-height:44px;font-size:16px}
+    .chart-draft,.chart-state{background:white;border:1px solid #c5d2c9;border-radius:8px;padding:12px;margin:12px 0}
+    .chart-draft h4,.chart-state h4{font-size:14px;color:#185c37;margin:0}
+    .chart-draft p,.chart-state p{margin:6px 0}
+    .chart-command-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0 8px}
+    .chart-review-body .chart-command-row{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0}
+    .chart-command-row button{width:100%;min-width:0;padding:8px;overflow-wrap:anywhere}
+    .chart-result-note{border-left:3px solid #217346;padding:10px 12px;background:#edf6ed;border-radius:4px}
+    .chart-grade-feedback:not(:empty){background:#edf6ed;border-left:3px solid #217346;border-radius:4px;padding:10px 12px}
+    .chart-grade-feedback:empty{display:none}
+    .chart-criteria:not(:empty){border:1px solid #d5e0d6;border-radius:8px;background:#f7faf6;padding:12px 12px 12px 30px}
+    #f5c-progress{background:#edf6ed;border-radius:6px;padding:12px}
+    @media(max-width:850px){.chart-concept-cards{grid-template-columns:1fr}}
+    @media(max-width:580px){.chart-field-body,.chart-review-body{padding:10px}.chart-command-row{gap:6px}.chart-command-row button{font-size:13px}}
+
+    .chart-workspace #f5c-report{min-width:0}
+    .chart-report-panel{border:1px solid #d5e0d6;border-radius:8px;padding:12px;margin:12px 0;background:#fff;min-width:0}
+    .chart-report-panel h4{font-size:clamp(18px,2.5vw,23px);margin:0 0 6px}
+    .chart-report-panel #f5c-scope{overflow-wrap:anywhere;margin:6px 0;color:#58685e}
+    .chart-report-panel .report-total{font-size:clamp(18px,2.5vw,24px);margin:12px 0}
+    .chart-report-panel .controls{grid-template-columns:minmax(0,1fr);margin:12px 0}
+    .chart-report-panel .controls select,#f5d3-version{min-height:44px;font-size:16px}
+    .chart-report-panel .chart-scroll{max-width:100%}
+    .chart-report-panel #f5c-data table{table-layout:auto;min-width:270px}
+    .chart-report-panel #f5c-data th,.chart-report-panel #f5c-data td{overflow-wrap:anywhere}
+    .chart-state .review{color:#78381b}
+    #f5c-history li{margin-block:8px}
   </style>
 </head>
-<body>
+<body class="excel-ux-chart">
 <main class="wrap">
   <nav class="crumb" aria-label="Breadcrumb"><a href="../../index.html">Commonplace</a><span aria-hidden="true">/</span><a href="../index.html">Office Work</a><span aria-hidden="true">/</span><a href="index.html#learn">Excel Study</a><span aria-hidden="true">/</span><a href="Section_6_Study.html">Section 6</a><span aria-hidden="true">/</span><span aria-current="page">Charts and reports</span></nav>
   <nav class="lesson-neighbors" aria-label="Adjacent lessons"><a href="Section_6_PivotTables.html">← Section 6 · PivotTables</a></nav>
   <header class="hero"><div class="kicker">Section 6 · Summarize and report · F5C</div><h1>Turn your business summary into a chart</h1><p>Compare amounts, count records by status and build a Ready-only report. Learn to communicate the measure, unit and scope, not just the picture.</p></header>
   <noscript><p class="panel">Enable JavaScript for chart practice.</p></noscript>
-  <section class="panel"><h2>From source records to a business report</h2><p>In Excel, first summarize the data using a PivotTable or formulas. Select the summary categories and values, excluding the grand total, and choose Insert → Column or Bar Chart. Give the chart a meaningful title and label its units.</p><p>A column chart uses vertical bars; a bar chart uses horizontal bars. A zero baseline keeps length comparisons honest, including for negative amounts. Count records rather than summing their amounts when your question is about how many records there are.</p><p>A filtered report must say which records were included. Read the largest category from the chart or its data table; if the values tie, do not claim a single winner. The report builder below is a browser simulation, not the native Excel chart editor.</p></section>
-  <section class="panel" aria-labelledby="f5c-practice">
-    <h2 id="f5c-practice">Choose your example and practise</h2>
+  <nav id="f5c-workspace-modes" class="chart-workspace-modes" aria-label="Lesson workspace">
+    <a id="f5c-tab-study" href="#f5c-study">Study</a>
+    <a id="f5c-tab-practice" href="#f5c-practice-view">Practice</a>
+    <a id="f5c-tab-quiz" href="#f5c-quiz-view">Quiz</a>
+    <a id="f5c-tab-workbooks" href="#f5c-workbooks">Workbooks</a>
+  </nav>
+  <section class="panel chart-picker" aria-labelledby="f5c-picker-title">
+    <h2 id="f5c-picker-title">Choose your lesson and example</h2>
     <div class="controls"><label>Professional example <select id="f5c-scenario"></select></label><label>Chart lesson <select id="f5c-lesson"></select></label></div>
+    <p id="f5c-context"></p>
     <p class="muted">Changing example, lesson or mode resets the current report and worksheet, not earlier submissions.</p>
+  </section>
+  <section id="f5c-study" class="chart-workspace">
+  <section class="panel chart-study-panel" aria-labelledby="f5c-concept"><h2 id="f5c-concept">From source records to a business report</h2><p>In Excel, first summarize the data using a PivotTable or formulas. Select the summary categories and values, excluding the grand total, then choose Insert → Column or Bar Chart.</p>
+    <div class="chart-concept-cards">
+      <div><h3>Column chart</h3><p>Vertical bars compare amounts by category. Label the measure and units.</p><p><strong>Zero baseline:</strong> bar length represents the amount, including negative values.</p></div>
+      <div><h3>Horizontal bar chart</h3><p>Horizontal bars compare categories and can show record counts instead of currency amounts.</p><p><strong>Count of Record:</strong> report the number of records, not their total value.</p></div>
+      <div><h3>Filtered business report</h3><p>State the included records, measure and units. Keep the grand total separate from plotted categories.</p><p>Use the exact data table to confirm the largest category, a tie or no matching records.</p></div>
+    </div>
+    <p>Use Build / refresh after editing records or settings. This browser simulation is not the native Excel chart editor.</p>
+    <p><a class="chart-next" href="#f5c-practice-view" data-f5c-mode="1">Open practice →</a></p>
+    <small>Switching views keeps the source, chart settings, built report and quiz.</small>
+  </section>
+  </section>
+  <section id="f5c-practice-view" class="chart-workspace">
+  <section class="panel" aria-labelledby="f5c-practice">
+    <h2 id="f5c-practice">Chart and business-report practice</h2>
     <div class="actions"><button type="button" id="f5c-guided" aria-pressed="true">Guided practice</button><button type="button" id="f5c-independent" class="secondary" aria-pressed="false">Independent practice</button></div>
-    <p id="f5c-context"></p><p id="f5c-task"></p>
+    <div class="chart-task-brief"><h3>Task requirements</h3><p id="f5c-task"></p>
     <div id="f5c-hint"><p id="f5c-explanation"></p><p id="f5c-example"></p></div>
-    <h3>1 · Source range A1:D7</h3>
-    <div class="sheet pivot-source" role="region" aria-label="Scrollable chart source" tabindex="0">
+    </div>
+    <h3 id="f5c-worksheet-heading">1 · Source range A1:D7</h3>
+    <p class="muted">Scroll within the register on smaller screens. Source edits do not automatically rebuild a chart.</p>
+    <div id="f5c-sheet" class="sheet chart-source" role="region" aria-label="Scrollable chart source" tabindex="0">
       <table aria-label="chart source records"><thead><tr><th scope="col">Row</th><th scope="col">A · Record</th><th scope="col">B · Status</th><th scope="col" id="f5c-group-heading">C · Group</th><th scope="col" id="f5c-amount-heading">D · Amount</th></tr></thead><tbody>
       <tr><th scope="row">2</th><td><input id="f5c-A2" type="text" maxlength="80" aria-label="A2 record label"></td><td><select id="f5c-B2" aria-label="B2 status"><option>Ready</option><option>Pending</option><option>Completed</option></select></td><td><input id="f5c-C2" type="text" maxlength="32" aria-label="C2 group"></td><td><input id="f5c-D2" type="text" inputmode="decimal" maxlength="40" aria-label="D2 amount"></td></tr>
       <tr><th scope="row">3</th><td><input id="f5c-A3" type="text" maxlength="80" aria-label="A3 record label"></td><td><select id="f5c-B3" aria-label="B3 status"><option>Ready</option><option>Pending</option><option>Completed</option></select></td><td><input id="f5c-C3" type="text" maxlength="32" aria-label="C3 group"></td><td><input id="f5c-D3" type="text" inputmode="decimal" maxlength="40" aria-label="D3 amount"></td></tr>
@@ -51,7 +139,9 @@
       <tr><th scope="row">7</th><td><input id="f5c-A7" type="text" maxlength="80" aria-label="A7 record label"></td><td><select id="f5c-B7" aria-label="B7 status"><option>Ready</option><option>Pending</option><option>Completed</option></select></td><td><input id="f5c-C7" type="text" maxlength="32" aria-label="C7 group"></td><td><input id="f5c-D7" type="text" inputmode="decimal" maxlength="40" aria-label="D7 amount"></td></tr>
       </tbody></table>
     </div>
-    <h3>2 · Configure the chart</h3>
+    <div class="chart-field-editor" role="group" aria-labelledby="f5c-field-title">
+      <div class="chart-ribbon-title"><span aria-hidden="true">X</span><h3 id="f5c-field-title">2 · Chart settings</h3><small>Configure report</small></div>
+      <div class="chart-field-body">
     <p class="muted">Choose a chart type, category and measure; choose a Status filter if needed. The six complete records must contain valid amounts even for a count chart. Building the chart reads the current source and applies all four settings together.</p>
     <div class="controls">
       <label>Chart type <select id="f5c-type"><option value="">Choose a chart type</option><option value="column">Column chart</option><option value="bar">Horizontal bar chart</option></select></label>
@@ -59,23 +149,37 @@
       <label>Measure <select id="f5c-measure"><option value="">Choose a measure</option><option value="sum-amount">Sum of Amount</option><option value="count-records">Count of Record</option></select></label>
       <label>Report filter <select id="f5c-filter"><option value="all">All statuses</option><option>Ready</option><option>Pending</option><option>Completed</option></select></label>
     </div>
-    <div class="actions"><button type="button" id="f5c-build">Build / refresh chart</button><button type="button" id="f5c-clear" class="secondary" disabled>Clear chart</button></div>
+    <p class="muted">These are draft settings until Build / refresh succeeds. An existing report remains unchanged if the draft or source is invalid.</p>
+    <div class="chart-command-row"><button type="button" id="f5c-build">Build / refresh chart</button><button type="button" id="f5c-clear" class="secondary" disabled>Clear chart</button></div>
     <p id="f5c-build-feedback" class="chart-feedback" role="status" aria-atomic="true"></p>
-    <p id="f5c-source-status" role="status"></p>
-    <h3>3 · Read the report</h3>
+    <div class="chart-state"><h4>Report freshness</h4><p id="f5c-source-status" role="status"></p></div>
+      </div>
+    </div>
+    <h3 id="f5c-report-heading">3 · Read the report</h3>
     <p id="f5c-empty">Build a chart to see your report.</p>
-    <div id="f5c-report" hidden>
+    <div id="f5c-report" class="chart-report-panel" hidden>
       <h4 id="f5c-title"></h4><p id="f5c-scope"></p><p id="f5c-total" class="report-total"></p>
       <figure class="chart-figure"><div id="f5c-chart" class="chart-scroll" tabindex="0" role="region" aria-label="Scrollable chart"></div><figcaption id="f5c-chart-note" class="muted"></figcaption></figure>
-      <div class="sheet" id="f5c-data" role="region" aria-label="Chart data table" tabindex="0"></div>
+      <h4>Exact chart values</h4><div class="sheet chart-data-sheet" id="f5c-data" role="region" aria-label="Chart data table" tabindex="0"></div>
       <div class="controls"><label>Which category has the highest displayed value? <select id="f5c-insight"></select></label></div>
       <p class="muted">Use the exact data table if bars are very small, equal, or negative. The total is reported separately, not drawn as another category.</p>
     </div>
-    <div class="actions"><button type="button" id="f5c-submit">Submit report</button><button type="button" id="f5c-reset" class="secondary">Reset worksheet</button></div>
-    <div id="f5c-feedback" class="feedback" role="status"></div><ul id="f5c-criteria" class="result-list"></ul>
+    <div class="chart-review" role="group" aria-labelledby="f5c-command-title">
+      <div class="chart-ribbon-title"><span aria-hidden="true">X</span><h3 id="f5c-command-title">Review and reset</h3><small>Record an assessment</small></div>
+      <div class="chart-review-body">
+        <div class="chart-command-row"><button type="button" id="f5c-submit">Submit report</button><button type="button" id="f5c-reset" class="secondary">Reset worksheet</button></div>
+        <div id="f5c-feedback" class="feedback chart-grade-feedback" role="status"></div>
+      </div>
+    </div>
+    <ul id="f5c-criteria" class="result-list chart-criteria"></ul>
+    <p><a href="#f5c-worksheet-heading">Review source register ↑</a> · <a href="#f5c-field-title">Review settings ↑</a></p>
   </section>
-  <section class="panel" aria-labelledby="f5c-quiz-title"><h2 id="f5c-quiz-title">Concept check</h2><fieldset><legend id="f5c-question"></legend><div class="options" id="f5c-choices"></div></fieldset><div class="actions"><button type="button" class="secondary" id="f5c-check-quiz">Check answer</button></div><p id="f5c-quiz-feedback" role="status"></p></section>
   <section class="panel" aria-labelledby="f5c-history-title"><h2 id="f5c-history-title">My chart practice this session</h2><p id="f5c-progress">Independent lessons and examples passed: 0 / 15</p><p class="muted">Latest ten of up to 100 submissions. History belongs to this page session; leaving or reloading may end it. Quiz checks are separate.</p><ol id="f5c-history"></ol></section>
+  </section>
+  <section id="f5c-quiz-view" class="chart-workspace">
+  <section class="panel" aria-labelledby="f5c-quiz-title"><h2 id="f5c-quiz-title">Concept check</h2><fieldset><legend id="f5c-question"></legend><div class="options" id="f5c-choices"></div></fieldset><div class="actions"><button type="button" class="secondary" id="f5c-check-quiz">Check answer</button></div><p id="f5c-quiz-feedback" role="status"></p></section>
+  </section>
+  <section id="f5c-workbooks" class="chart-workspace">
   <section class="panel" aria-labelledby="f5d3-workbook-title">
     <h2 id="f5d3-workbook-title">Native chart and business-report Excel workbooks (.xlsx)</h2>
     <p>Practise creating column charts, horizontal bar charts and Ready-only reports. Each file contains Read me and three tasks using the original guided example. Practice files have blank summary and report cells and no chart; solutions have live Excel formulas and editable chart objects.</p>
@@ -91,9 +195,11 @@
     <details><summary>After practice: review the solutions</summary><p>Compare the category totals, record counts, scope and conclusions in Excel.</p><div class="actions"><button type="button" class="secondary" id="f5d3-solution" disabled>Download solution workbook (.xlsx)</button></div></details>
     <p id="f5d3-download-status" role="status"></p>
     <p class="muted">Downloads do not contain edited browser drafts or submitted records. Save Excel changes on your device. Native Excel open, edit, recalculate and save acceptance and physical iPad download acceptance remain pending.</p>
+    <p><a href="#f5c-practice-view" data-f5c-mode="1">Return to chart practice →</a></p>
     <a href="index.html#workbooks">Back to Excel workbooks</a>
   </section>
-  <section class="panel"><h2>Next in Section 6</h2><p>Conditional-summary, native PivotTable and chart/report workbooks are available from their lessons. Native Excel and device acceptance remain separate.</p><a href="Section_6_PivotTables.html">Review PivotTables</a> · <a href="index.html#workbooks">Browse existing workbooks</a></section>
+  </section>
+  <section class="panel"><h2>Review Section 6</h2><p>Conditional-summary, native PivotTable and chart/report workbooks are available from their lessons. Native Excel and device acceptance remain separate.</p><a href="Section_6_PivotTables.html">Review PivotTables</a> · <a href="index.html#workbooks">Browse existing workbooks</a></section>
   <footer><a href="index.html#learn">Back to Excel learning path</a> · <a href="index.html#practice">Return to Practice</a></footer>
 </main>
 <script src="formula-syntax.js"></script>
@@ -106,5 +212,160 @@
 <script src="excel-tutorial-workbooks.js"></script>
 <script src="excel-chart-workbooks.js"></script>
 <script src="excel-chart-workbook-page.js"></script>
+<script>
+/* UXR-6C: presentation-only view navigation. The existing chart
+   controller remains the sole owner of task, worksheet and session state. */
+(() => {
+  "use strict";
+  const nav = document.getElementById("f5c-workspace-modes");
+  if (!nav) return;
+  const tabs = [...nav.querySelectorAll("a")];
+  const panes = tabs.map(tab => document.getElementById(tab.getAttribute("href").slice(1)));
+  if (panes.length !== 4 || panes.some(pane => !pane)) return;
+  nav.setAttribute("role","tablist");
+  tabs.forEach((tab,index) => {
+    tab.setAttribute("role","tab");
+    tab.setAttribute("aria-controls",panes[index].id);
+    panes[index].setAttribute("role","tabpanel");
+    panes[index].setAttribute("aria-labelledby",tab.id);
+    panes[index].tabIndex = 0;
+  });
+
+  function hashTarget() {
+    let id;
+    try { id = decodeURIComponent(location.hash.slice(1)); }
+    catch { id = location.hash.slice(1); }
+    return document.getElementById(id);
+  }
+  function indexFor(target) {
+    // The existing workbook "Change example" link targets the common
+    // selector. Keep the workbook view available for that legacy URL.
+    if (target?.id === "f5c-scenario") return 3;
+    if (target?.id === "f5c-lesson") return 1;
+    const index = panes.findIndex(pane => target && pane.contains(target));
+    return index < 0 ? 0 : index;
+  }
+  function viewportTop() {
+    return window.visualViewport?.offsetTop ?? 0;
+  }
+  function revealTab(tab) {
+    const r = tab.getBoundingClientRect(),v = window.visualViewport;
+    const top = viewportTop(),left = v?.offsetLeft ?? 0;
+    const bottom = (v?.offsetTop ?? 0) + (v?.height ?? innerHeight);
+    const right = left + (v?.width ?? innerWidth);
+    if (r.top >= top+5 && r.bottom <= bottom-5 && r.left >= left+5 && r.right <= right-5) return;
+    tab.scrollIntoView({block:"nearest",inline:"nearest",behavior:"instant"});
+  }
+  function focusTab(index,recoveringHistory=false) {
+    const tab = tabs[index];
+    tab.focus({preventScroll:true});
+    revealTab(tab);
+    if (recoveringHistory) {
+      // Like the accepted launcher, guard against native fragment focus
+      // restoration after popstate; never steal focus from another control.
+      const destination = location.hash;
+      requestAnimationFrame(() => {
+        if (location.hash !== destination || tab.getAttribute("aria-selected") !== "true") return;
+        const active = document.activeElement;
+        if (active === document.body || active === document.documentElement ||
+            (active === panes[index] && destination === "#"+panes[index].id))
+          tab.focus({preventScroll:true});
+        if (document.activeElement === tab) revealTab(tab);
+      });
+    }
+  }
+  function activate(index,recoveringHistory=false) {
+    const focused = document.activeElement;
+    const recover = tabs.some((tab,i) => i !== index && tab === focused) ||
+      panes.some((pane,i) => i !== index && pane.contains(focused));
+    tabs.forEach((tab,i) => {
+      tab.setAttribute("aria-selected",String(i === index));
+      tab.tabIndex = i === index ? 0 : -1;
+      panes[i].hidden = i !== index;
+    });
+    if (recover) focusTab(index,recoveringHistory);
+    return recover;
+  }
+  function selectMode(index,keyboard=false) {
+    const hash = tabs[index].getAttribute("href");
+    if (location.hash !== hash && !(index === 0 && !location.hash)) {
+      try { history.pushState(null,"",hash); }
+      catch { location.hash = hash; }
+    }
+    activate(index);
+    if (keyboard) focusTab(index);
+  }
+  function fromHash(initial=false) {
+    const target = hashTarget(),index = indexFor(target);
+    const newlyRevealed = panes[index].hidden;
+    const recovered = activate(index,!initial);
+    // Old launcher links address specific controls, not the new panes.
+    // When such a target was hidden, restore its native anchor visibility
+    // if necessary, without changing the URL or ordinary pane history.
+    if (!recovered && target && target !== panes[index] &&
+        (initial || newlyRevealed) &&
+        (panes[index].contains(target) || ["f5c-scenario","f5c-lesson"].includes(target.id))) {
+      const destination = location.hash;
+      requestAnimationFrame(() => {
+        if (location.hash !== destination || !target.getClientRects().length) return;
+        const r = target.getBoundingClientRect();
+        if (r.top < viewportTop()+4 || r.top >= innerHeight-40)
+          target.scrollIntoView({block:"start",inline:"nearest",behavior:"instant"});
+      });
+    }
+  }
+  const modified = event => event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
+  tabs.forEach((tab,index) => {
+    tab.addEventListener("click",event => {
+      if (modified(event)) return;
+      event.preventDefault();
+      selectMode(index,event.detail === 0 && document.activeElement === tab);
+    });
+    tab.addEventListener("keydown",event => {
+      if (modified(event)) return;
+      let next;
+      if (event.key === "ArrowRight") next = (index+1)%tabs.length;
+      else if (event.key === "ArrowLeft") next = (index+tabs.length-1)%tabs.length;
+      else if (event.key === "Home") next = 0;
+      else if (event.key === "End") next = tabs.length-1;
+      else if (event.key === " " || event.key === "Enter") next = index;
+      else return;
+      event.preventDefault();
+      selectMode(next,true);
+    });
+  });
+  document.querySelectorAll("[data-f5c-mode]").forEach(link => {
+    link.addEventListener("click",event => {
+      if (modified(event)) return;
+      event.preventDefault();
+      selectMode(Number(link.dataset.f5cMode),true);
+    });
+  });
+  window.addEventListener("popstate",() => fromHash());
+  window.addEventListener("hashchange",() => fromHash());
+  window.addEventListener("pageshow",() => fromHash());
+  fromHash(true);
+})();
+</script>
+<script>
+/* Reveal the original status from the explicit command, without changing
+   the report, snapshot or grade and without creating another live region. */
+(() => {
+  "use strict";
+  const buildFeedback = document.getElementById("f5c-build-feedback");
+  const feedback = document.getElementById("f5c-feedback");
+  for (const id of ["f5c-build","f5c-clear","f5c-submit","f5c-reset"]) {
+    document.getElementById(id).addEventListener("click", () => {
+      const target = ["f5c-submit","f5c-reset"].includes(id) ? feedback : buildFeedback;
+      if (!target.textContent || !target.getClientRects().length) return;
+      const rect = target.getBoundingClientRect(), viewport = window.visualViewport;
+      const top = viewport?.offsetTop ?? 0;
+      const bottom = top + (viewport?.height ?? innerHeight);
+      if (rect.top < top || rect.bottom > bottom)
+        target.scrollIntoView({block:"nearest",inline:"nearest",behavior:"instant"});
+    });
+  }
+})();
+</script>
 </body>
 </html>

@@ -18,12 +18,14 @@ test("F5D-3 native chart files download from launcher without changing the curre
   await page.getByRole("link",{name:"Change example",exact:true}).click();
   await page.locator("#f5c-scenario").selectOption("ph-customer-quote");
   await expect(page.locator("#f5d3-workbook-units")).toHaveText("Group chart: PHP · Status chart: records · Ready report: PHP");
+  await page.getByRole("tab",{name:"Practice",exact:true}).click();
   await page.locator("#f5c-independent").click();
   await page.locator("#f5c-D2").fill("999999");
   for(const [k,v] of Object.entries({type:"column",category:"group",measure:"sum-amount",filter:"all"}))
     await page.locator("#f5c-"+k).selectOption(v);
   await page.locator("#f5c-build").click();
   const before=await page.locator("#f5c-total").textContent();
+  await page.getByRole("tab",{name:"Workbooks",exact:true}).click();
   await expect(page.locator("#f5d3-version")).toHaveValue("2");
   await page.locator("#f5d3-version").selectOption("1");
   const p=await download(page,"f5d3-download");
@@ -40,11 +42,13 @@ test("F5D-3 native chart files download from launcher without changing the curre
   expect(s.xml["xl/worksheets/sheet2.xml"]).toContain("<f>SUM(G4:G5)</f><v>11600</v>");
   expect(s.xml["xl/worksheets/sheet3.xml"]).toContain("<f>SUM(G4:G6)</f><v>6</v>");
   expect(s.xml["xl/worksheets/sheet4.xml"]).toContain("<f>SUM(G4:G5)</f><v>7000</v>");
+  await page.getByRole("tab",{name:"Practice",exact:true}).click();
   await expect(page.locator("#f5c-D2")).toHaveValue("999999");
   await expect(page.locator("#f5c-total")).toHaveText(before);
   await expect(page.locator("#f5c-independent")).toHaveAttribute("aria-pressed","true");
   await expect(page.locator("#f5c-history > li")).toHaveCount(0);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.getByRole("tab",{name:"Workbooks",exact:true}).click();
   await page.getByRole("link",{name:"Back to Excel workbooks"}).click();
   await expect(page).toHaveURL(/index\.html#workbooks$/);
   expect(errors).toEqual([]);
@@ -58,14 +62,17 @@ test("F5D-R1 default corrected files download offline in all five contexts witho
   await page.setViewportSize({width:390,height:850});
   await page.route("**/*",r=>r.request().url().startsWith("http://127.0.0.1:4173/")?r.continue():r.abort());
   await page.goto(root+"Section_6_Charts.html");
+  await page.getByRole("tab",{name:"Workbooks",exact:true}).click();
   await expect(page.locator("#f5d3-version")).toHaveValue("2");
   await page.getByText("After practice: review the solutions",{exact:true}).click();
   await page.context().setOffline(true);
   try{
     for(const id of [...new Set(pins.map(p=>p.scenario))]){
       await page.locator("#f5c-scenario").selectOption(id);
+      await page.getByRole("tab",{name:"Practice",exact:true}).click();
       await page.locator("#f5c-independent").click();
       await page.locator("#f5c-D2").fill("999999");
+      await page.getByRole("tab",{name:"Workbooks",exact:true}).click();
       for(const p of pins.filter(p=>p.scenario===id)){
         const pending=page.waitForEvent("download");
         await page.locator(p.kind==="practice"?"#f5d3-download":"#f5d3-solution").click();
