@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="excel-curriculum.css">
   <link rel="stylesheet" href="excel-reference-page.css">
 </head>
-<body>
+<body class="excel-ux-reference">
 <main class="wrap">
   <nav class="crumb" aria-label="Breadcrumb"><a href="../../index.html">Commonplace</a><span aria-hidden="true">/</span><a href="../index.html">Office Work</a><span aria-hidden="true">/</span><a href="index.html#learn">Excel Study</a><span aria-hidden="true">/</span><span aria-current="page">Section 3</span></nav>
   <nav class="lesson-neighbors" aria-label="Adjacent lessons"><a href="Section_2_Study.html">← Section 2 · Essential formulas</a><a href="Section_4_Study.html">Section 4 · Business tables →</a></nav>
@@ -19,23 +19,26 @@
   </header>
   <noscript><p class="panel">Enable JavaScript to use the practice worksheet. Your existing study records are unchanged.</p></noscript>
 
-  <section class="panel" aria-labelledby="f2-choose-title">
-    <h2 id="f2-choose-title">Choose your practice</h2>
+  <nav id="f2-workspace-modes" class="reference-workspace-modes" aria-label="Lesson workspace">
+    <a id="f2-tab-study" href="#f2-study">Study</a>
+    <a id="f2-tab-practice" href="#f2-practice">Practice</a>
+    <a id="f2-tab-quiz" href="#f2-quiz-view">Quiz</a>
+    <a id="f2-tab-workbooks" href="#f2-workbooks">Workbooks</a>
+  </nav>
+  <section class="panel reference-picker" aria-labelledby="f2-choose-title">
+    <h2 id="f2-choose-title">Choose your lesson</h2>
     <div class="controls">
       <label for="f2-scenario">Professional example<select id="f2-scenario"></select></label>
       <label for="f2-lesson">Reference skill<select id="f2-lesson"></select></label>
     </div>
     <p id="f2-context" class="muted"></p>
-    <div class="actions">
-      <button id="f2-guided" type="button">Start guided practice</button>
-      <button id="f2-independent" type="button" class="secondary">Start independent task</button>
-    </div>
-    <small>Starting a task resets the current worksheet. Submitted results remain for this page session.</small>
+    <small>Changing the example or reference skill resets the current worksheet. Submitted results remain for this page session.</small>
     <p><a href="index.html#practice">← Back to Excel practice</a></p>
   </section>
 
-  <section class="panel" aria-labelledby="f2-title">
-    <div class="kicker" id="f2-mode"></div>
+  <section id="f2-study" class="reference-workspace">
+  <section class="panel reference-study-panel" aria-labelledby="f2-title">
+    <div class="kicker">Reference skill</div>
     <h2 id="f2-title"></h2>
     <details id="f2-concept">
       <summary>Study the concept</summary>
@@ -56,8 +59,25 @@
       <p id="f2-example" class="reference-example"></p>
       <p>In Microsoft Excel, enter the first formula and press Enter. Copy that cell and paste into the destination cells, or drag its fill handle. Check the resulting references before using the totals.</p>
     </details>
-    <p id="f2-task"></p>
-    <p id="f2-note" class="muted"></p>
+    <p><a class="reference-next" href="#f2-practice" data-f2-mode="1">Open practice →</a></p>
+    <small>Switching views does not restart the current task.</small>
+  </section>
+  </section>
+
+  <section id="f2-practice" class="reference-workspace">
+  <section class="panel reference-practice-panel" aria-labelledby="f2-practice-title">
+    <div class="kicker" id="f2-mode"></div>
+    <h2 id="f2-practice-title">Reference practice worksheet</h2>
+    <div class="actions">
+      <button id="f2-guided" type="button">Start guided practice</button>
+      <button id="f2-independent" type="button" class="secondary">Start independent task</button>
+    </div>
+    <small>Starting a task resets the current worksheet. Submitted results remain for this page session.</small>
+    <div class="reference-task-brief">
+      <h3>Task requirements</h3>
+      <p id="f2-task"></p>
+      <p id="f2-note" class="muted"></p>
+    </div>
     <ol class="reference-steps">
       <li>Enter the first formula in the source cell shown below.</li>
       <li>Copy it to the destination cells, then inspect how the references changed.</li>
@@ -65,22 +85,42 @@
     </ol>
 
     <form id="f2-form">
-      <div id="f2-sheet" class="sheet reference-sheet" role="region" tabindex="0" aria-label="Scrollable reference practice worksheet"></div>
-      <p class="muted reference-scroll-hint">On a narrow screen, scroll the worksheet sideways to see every column.</p>
-      <h3>Formulas</h3>
-      <div id="f2-formulas" class="reference-formulas"></div>
-      <div class="actions">
-        <button id="f2-copy" type="button">Copy formula</button>
-        <button id="f2-apply" type="submit">Apply formulas</button>
-        <button id="f2-submit" class="secondary" type="button">Submit task</button>
-        <button id="f2-reset" class="secondary" type="button">Reset worksheet</button>
+      <div class="reference-workbench">
+        <div class="reference-worksheet-area">
+          <h3>Worksheet</h3>
+          <div id="f2-sheet" class="sheet reference-sheet" role="region" tabindex="0" aria-label="Scrollable reference practice worksheet"></div>
+          <p class="muted reference-scroll-hint">On a narrow screen, scroll the worksheet sideways to see every column.</p>
+          <a href="#f2-formula-heading">Go to formulas ↓</a>
+        </div>
+        <div class="reference-editor-area">
+          <h3 id="f2-formula-heading">Formulas</h3>
+          <div id="f2-formulas" class="reference-formulas"></div>
+          <a href="#f2-sheet">Review worksheet results ↑</a>
+        </div>
       </div>
-      <p id="f2-feedback" class="feedback" role="status" aria-live="polite"></p>
+      <div class="reference-ribbon" role="group" aria-label="Excel reference practice commands">
+        <div class="reference-ribbon-title"><span aria-hidden="true">X</span><strong>Excel practice</strong><small>References</small></div>
+        <div class="reference-ribbon-commands">
+          <div class="reference-command-group"><strong>Home · Clipboard</strong><button id="f2-copy" type="button">Copy formula</button><small>Copy references</small></div>
+          <div class="reference-command-group"><strong>Formulas</strong><button id="f2-apply" type="submit">Apply formulas</button><small>Calculation only</small></div>
+          <div class="reference-command-group"><strong>Review</strong><button id="f2-submit" class="secondary" type="button">Submit task</button><small>Record assessment</small></div>
+          <div class="reference-command-group"><strong>Home · Editing</strong><button id="f2-reset" class="secondary" type="button">Reset worksheet</button><small>Clear current task</small></div>
+        </div>
+      </div>
+      <p id="f2-feedback" class="feedback reference-calculation-feedback" role="status" aria-live="polite"></p>
     </form>
     <div id="f2-results" aria-live="polite"></div>
     <small>This practice supports two cell references joined by * or / within A1:F12, with numeric inputs up to ±1 trillion. Blank cells calculate as zero; division by zero needs correction. Other expressions and references to formula cells are outside this exercise. Applying previews the result; submitting records a task score for this session.</small>
   </section>
 
+  <section class="panel" aria-labelledby="f2-progress-title">
+    <h2 id="f2-progress-title">Session progress</h2>
+    <p id="f2-progress"></p>
+    <ol id="f2-history" class="result-list"></ol>
+    <p id="f2-session-note" class="muted">The latest 10 of up to 100 submitted tasks are shown. Results stay in memory for this page session only. Reloading or closing the page clears them. Central assigned learning and durable account history are separate integrations.</p>
+  </section>
+  </section>
+  <section id="f2-quiz-view" class="reference-workspace">
   <section class="panel" aria-labelledby="f2-quiz-title">
     <h2 id="f2-quiz-title">Check your understanding</h2>
     <form id="f2-quiz">
@@ -91,6 +131,8 @@
     <small>This concept check is separate from the independent worksheet task.</small>
   </section>
 
+  </section>
+  <section id="f2-workbooks" class="reference-workspace">
   <section class="panel" aria-labelledby="f2-workbook-title">
     <h2 id="f2-workbook-title">Practise in Microsoft Excel</h2>
     <p><strong>Current example:</strong> <span id="f2-workbook-context"></span></p>
@@ -100,14 +142,10 @@
     <details><summary>After practice: review the solutions</summary><div class="actions"><button id="f2-solution" class="secondary" type="button">Download solution workbook (.xlsx)</button></div></details>
     <p id="f2-download-status" role="status"></p>
     <small>All figures and exchange rates are fictional learning data. Downloaded files are not uploaded or automatically graded.</small>
+    <p><a href="#f2-practice" data-f2-mode="1">Return to practice →</a></p>
     <p><a href="index.html#workbooks">← Back to Excel workbooks</a></p>
   </section>
 
-  <section class="panel" aria-labelledby="f2-progress-title">
-    <h2 id="f2-progress-title">Session progress</h2>
-    <p id="f2-progress"></p>
-    <ol id="f2-history" class="result-list"></ol>
-    <p id="f2-session-note" class="muted">The latest 10 of up to 100 submitted tasks are shown. Results stay in memory for this page session only. Reloading or closing the page clears them. Central assigned learning and durable account history are separate integrations.</p>
   </section>
   <details class="panel">
     <summary>Microsoft Excel reference guides</summary>
@@ -124,5 +162,140 @@
 <script src="excel-reference-foundations.js"></script>
 <script src="excel-tutorial-workbooks.js"></script>
 <script src="excel-reference-page.js"></script>
+<script>
+/* UXR-3: presentation-only view navigation. The existing reference
+   controller remains the sole owner of task, worksheet and session state. */
+(() => {
+  "use strict";
+  const nav = document.getElementById("f2-workspace-modes");
+  if (!nav) return;
+  const tabs = [...nav.querySelectorAll("a")];
+  const panes = tabs.map(tab => document.getElementById(tab.getAttribute("href").slice(1)));
+  if (panes.length !== 4 || panes.some(pane => !pane)) return;
+  nav.setAttribute("role","tablist");
+  tabs.forEach((tab,index) => {
+    tab.setAttribute("role","tab");
+    tab.setAttribute("aria-controls",panes[index].id);
+    panes[index].setAttribute("role","tabpanel");
+    panes[index].setAttribute("aria-labelledby",tab.id);
+    panes[index].tabIndex = 0;
+  });
+
+  function hashTarget() {
+    let id;
+    try { id = decodeURIComponent(location.hash.slice(1)); }
+    catch { id = location.hash.slice(1); }
+    return document.getElementById(id);
+  }
+  function indexFor(target) {
+    // The existing workbook "Change example" link targets the common
+    // selector. Keep the workbook view available for that legacy URL.
+    if (target?.id === "f2-scenario") return 3;
+    if (target?.id === "f2-choose-title") return 1;
+    const index = panes.findIndex(pane => target && pane.contains(target));
+    return index < 0 ? 0 : index;
+  }
+  function viewportTop() {
+    return window.visualViewport?.offsetTop ?? 0;
+  }
+  function revealTab(tab) {
+    const r = tab.getBoundingClientRect(),v = window.visualViewport;
+    const top = viewportTop(),left = v?.offsetLeft ?? 0;
+    const bottom = (v?.offsetTop ?? 0) + (v?.height ?? innerHeight);
+    const right = left + (v?.width ?? innerWidth);
+    if (r.top >= top+5 && r.bottom <= bottom-5 && r.left >= left+5 && r.right <= right-5) return;
+    tab.scrollIntoView({block:"nearest",inline:"nearest",behavior:"instant"});
+  }
+  function focusTab(index,recoveringHistory=false) {
+    const tab = tabs[index];
+    tab.focus({preventScroll:true});
+    revealTab(tab);
+    if (recoveringHistory) {
+      // Like the accepted launcher, guard against native fragment focus
+      // restoration after popstate; never steal focus from another control.
+      const destination = location.hash;
+      requestAnimationFrame(() => {
+        if (location.hash !== destination || tab.getAttribute("aria-selected") !== "true") return;
+        const active = document.activeElement;
+        if (active === document.body || active === document.documentElement ||
+            (active === panes[index] && destination === "#"+panes[index].id))
+          tab.focus({preventScroll:true});
+        if (document.activeElement === tab) revealTab(tab);
+      });
+    }
+  }
+  function activate(index,recoveringHistory=false) {
+    const focused = document.activeElement;
+    const recover = tabs.some((tab,i) => i !== index && tab === focused) ||
+      panes.some((pane,i) => i !== index && pane.contains(focused));
+    tabs.forEach((tab,i) => {
+      tab.setAttribute("aria-selected",String(i === index));
+      tab.tabIndex = i === index ? 0 : -1;
+      panes[i].hidden = i !== index;
+    });
+    if (recover) focusTab(index,recoveringHistory);
+    return recover;
+  }
+  function selectMode(index,keyboard=false) {
+    const hash = tabs[index].getAttribute("href");
+    if (location.hash !== hash && !(index === 0 && !location.hash)) {
+      try { history.pushState(null,"",hash); }
+      catch { location.hash = hash; }
+    }
+    activate(index);
+    if (keyboard) focusTab(index);
+  }
+  function fromHash(initial=false) {
+    const target = hashTarget(),index = indexFor(target);
+    const newlyRevealed = panes[index].hidden;
+    const recovered = activate(index,!initial);
+    // Old launcher links address specific controls, not the new panes.
+    // When such a target was hidden, restore its native anchor visibility
+    // if necessary, without changing the URL or ordinary pane history.
+    if (!recovered && target && target !== panes[index] &&
+        (initial || newlyRevealed) &&
+        (panes[index].contains(target) || target.id === "f2-scenario" || target.id === "f2-choose-title")) {
+      const destination = location.hash;
+      requestAnimationFrame(() => {
+        if (location.hash !== destination || !target.getClientRects().length) return;
+        const r = target.getBoundingClientRect();
+        if (r.top < viewportTop()+4 || r.top >= innerHeight-40)
+          target.scrollIntoView({block:"start",inline:"nearest",behavior:"instant"});
+      });
+    }
+  }
+  const modified = event => event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
+  tabs.forEach((tab,index) => {
+    tab.addEventListener("click",event => {
+      if (modified(event)) return;
+      event.preventDefault();
+      selectMode(index,event.detail === 0 && document.activeElement === tab);
+    });
+    tab.addEventListener("keydown",event => {
+      if (modified(event)) return;
+      let next;
+      if (event.key === "ArrowRight") next = (index+1)%tabs.length;
+      else if (event.key === "ArrowLeft") next = (index+tabs.length-1)%tabs.length;
+      else if (event.key === "Home") next = 0;
+      else if (event.key === "End") next = tabs.length-1;
+      else if (event.key === " " || event.key === "Enter") next = index;
+      else return;
+      event.preventDefault();
+      selectMode(next,true);
+    });
+  });
+  document.querySelectorAll("[data-f2-mode]").forEach(link => {
+    link.addEventListener("click",event => {
+      if (modified(event)) return;
+      event.preventDefault();
+      selectMode(Number(link.dataset.f2Mode),true);
+    });
+  });
+  window.addEventListener("popstate",() => fromHash());
+  window.addEventListener("hashchange",() => fromHash());
+  window.addEventListener("pageshow",() => fromHash());
+  fromHash(true);
+})();
+</script>
 </body>
 </html>
