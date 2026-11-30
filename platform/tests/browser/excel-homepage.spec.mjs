@@ -99,6 +99,19 @@ test("Excel homepage opens each F2 and F3 entry point without submitting a study
         await expect(page.locator("#f2-history li")).toHaveCount(0);
         await expect(page.locator("#f2-progress")).toContainText("0 / 4");
       }
+      if (prefix === "f3") {
+        const expectedMode = {learn: "Study", practice: "Practice", workbooks: "Workbooks"}[entry.mode];
+        const workspaceTab = name => page.getByRole("tab", { name, exact: true });
+        await expect(workspaceTab(expectedMode)).toHaveAttribute("aria-selected", "true");
+        if (entry.mode !== "practice") {
+          await expect(page.locator("#f3-guided")).toBeHidden();
+          await expect(page.locator("#f3-independent")).toBeHidden();
+          await workspaceTab("Practice").click();
+        }
+        await expect(workspaceTab("Practice")).toHaveAttribute("aria-selected", "true");
+        await expect(page.locator("#f3-history li")).toHaveCount(0);
+        await expect(page.locator("#f3-progress")).toContainText("0 / 5");
+      }
       await expect(page.locator(`#${prefix}-guided`)).toBeVisible();
       await expect(page.locator(`#${prefix}-independent`)).toBeVisible();
       await expect(page.locator(`#${prefix}-results`)).toBeEmpty();

@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="excel-curriculum.css">
   <link rel="stylesheet" href="excel-table-page.css">
 </head>
-<body>
+<body class="excel-ux-business-table">
 <main class="wrap">
   <nav class="crumb" aria-label="Breadcrumb"><a href="../../index.html">Commonplace</a><span aria-hidden="true">/</span><a href="../index.html">Office Work</a><span aria-hidden="true">/</span><a href="index.html#learn">Excel Study</a><span aria-hidden="true">/</span><span aria-current="page">Section 4</span></nav>
   <nav class="lesson-neighbors" aria-label="Adjacent lessons"><a href="Section_3_Study.html">← Section 3 · References</a><a href="Section_5_Study.html">Section 5 · IF decisions →</a></nav>
@@ -19,20 +19,26 @@
   </header>
   <noscript><p class="panel">Enable JavaScript to use the practice worksheet.</p></noscript>
 
-  <section class="panel" aria-labelledby="f3-choose-title">
-    <h2 id="f3-choose-title">Choose your practice</h2>
+  <nav id="f3-workspace-modes" class="table-workspace-modes" aria-label="Lesson workspace">
+    <a id="f3-tab-study" href="#f3-study">Study</a>
+    <a id="f3-tab-practice" href="#f3-practice">Practice</a>
+    <a id="f3-tab-quiz" href="#f3-quiz-view">Quiz</a>
+    <a id="f3-tab-workbooks" href="#f3-workbooks">Workbooks</a>
+  </nav>
+  <section class="panel table-picker" aria-labelledby="f3-choose-title">
+    <h2 id="f3-choose-title">Choose your lesson</h2>
     <div class="controls">
       <label for="f3-scenario">Professional example<select id="f3-scenario"></select></label>
       <label for="f3-lesson">Table skill<select id="f3-lesson"></select></label>
     </div>
     <p id="f3-context" class="muted"></p>
-    <div class="actions"><button id="f3-guided" type="button">Start guided practice</button><button id="f3-independent" class="secondary" type="button">Start independent task</button></div>
-    <small>Starting a task or changing the example resets the current worksheet. Submitted results remain for this page session.</small>
+    <small>Changing the professional example or table skill resets the current worksheet. Submitted results remain for this page session.</small>
     <p><a href="index.html#practice">← Back to Excel practice</a></p>
   </section>
 
-  <section class="panel" aria-labelledby="f3-title">
-    <div id="f3-mode" class="kicker"></div>
+  <section id="f3-study" class="table-workspace">
+  <section class="panel table-study-panel" aria-labelledby="f3-title">
+    <div class="kicker">Table skill</div>
     <h2 id="f3-title"></h2>
     <details id="f3-concept">
       <summary>Study the concept</summary>
@@ -40,17 +46,38 @@
       <p id="f3-excel-steps"></p>
       <p>Each row is one item. Its ID, description, status, quantity, price, discount and date belong together. Keep the headers outside the data rows.</p>
     </details>
-    <p id="f3-task"></p>
-    <p id="f3-note" class="muted"></p>
+    <p><a class="table-next" href="#f3-practice" data-f3-mode="1">Open practice →</a></p>
+    <small>Switching views does not restart the current task.</small>
+  </section>
+  </section>
+
+  <section id="f3-practice" class="table-workspace">
+  <section class="panel table-practice-panel" aria-labelledby="f3-practice-title">
+    <div id="f3-mode" class="kicker"></div>
+    <h2 id="f3-practice-title">Business table practice worksheet</h2>
+    <div class="actions"><button id="f3-guided" type="button">Start guided practice</button><button id="f3-independent" class="secondary" type="button">Start independent task</button></div>
+    <small>Starting a task or changing the example resets the current worksheet. Submitted results remain for this page session.</small>
+    <div class="table-task-brief">
+      <h3>Task requirements</h3>
+      <p id="f3-task"></p>
+      <p id="f3-note" class="muted"></p>
+    </div>
+    <div class="table-worksheet-area">
+      <h3 id="f3-worksheet-heading">Worksheet</h3>
     <p id="f3-table-status" class="table-status"></p>
     <p id="f3-visible-count"></p>
     <div id="f3-sheet" class="sheet business-sheet" role="region" tabindex="0" aria-label="Scrollable business table worksheet"></div>
     <p class="muted">Scroll the worksheet sideways to see every column on a narrow screen. The displayed row numbers keep gaps when a filter hides records.</p>
-    <p id="f3-feedback" class="feedback" role="status" aria-live="polite"></p>
+    <p id="f3-feedback" class="feedback table-operation-feedback" role="status" aria-live="polite"></p>
+    <p><a href="#f3-tool-heading">Go to worksheet tools ↓</a></p>
+    </div>
 
-    <div class="table-tools">
+    <div class="table-ribbon" role="group" aria-labelledby="f3-tool-heading">
+      <div class="table-ribbon-title"><span aria-hidden="true">X</span><h3 id="f3-tool-heading">Excel practice tools</h3><small>Business tables</small></div>
+      <p class="table-tool-intro">Open a tool to change the current worksheet. Submitting a task is a separate action.</p>
+      <div class="table-tools">
       <details id="f3-format-panel" class="table-tool">
-        <summary>Number formats</summary>
+        <summary><span class="table-command-category" aria-hidden="true">Home · Number</span>Number formats</summary>
         <form id="f3-format-form">
           <div class="controls">
             <label for="f3-format-column">Column to format<select id="f3-format-column"></select></label>
@@ -65,7 +92,7 @@
       </details>
 
       <details id="f3-table-panel" class="table-tool">
-        <summary>Create a table</summary>
+        <summary><span class="table-command-category" aria-hidden="true">Home · Table</span>Create a table</summary>
         <form id="f3-table-form">
           <div class="controls">
             <label for="f3-table-name">Table name<input id="f3-table-name" type="text" maxlength="32" value="PracticeItems" autocomplete="off" spellcheck="false" aria-describedby="f3-table-name-help"></label>
@@ -79,7 +106,7 @@
       </details>
 
       <details id="f3-sort-panel" class="table-tool">
-        <summary>Sort whole records</summary>
+        <summary><span class="table-command-category" aria-hidden="true">Data · Sort</span>Sort whole records</summary>
         <form id="f3-sort-form">
           <div class="controls">
             <label for="f3-sort-column">Sort by<select id="f3-sort-column"></select></label>
@@ -91,7 +118,7 @@
       </details>
 
       <details id="f3-filter-panel" class="table-tool">
-        <summary>Filter records</summary>
+        <summary><span class="table-command-category" aria-hidden="true">Data · Filter</span>Filter records</summary>
         <form id="f3-filter-form">
           <div class="controls">
             <label for="f3-filter-status">Status to show<select id="f3-filter-status"><option value="">All statuses</option><option>Ready</option><option>Reserved</option><option>Shipped</option></select></label>
@@ -103,7 +130,7 @@
       </details>
 
       <details id="f3-validation-panel" class="table-tool">
-        <summary>Set entry rules</summary>
+        <summary><span class="table-command-category" aria-hidden="true">Data · Validation</span>Set entry rules</summary>
         <form id="f3-validation-form">
           <div class="table-checks"><label><input id="f3-validation-quantity" type="checkbox"> Quantity: a whole number from 0 to 10000</label><label><input id="f3-validation-status" type="checkbox"> Status: Ready, Reserved or Shipped</label></div>
           <div class="actions"><button id="f3-validation" type="submit">Apply entry rules</button><button id="f3-check-values" type="button" class="secondary">Check existing values</button></div>
@@ -114,7 +141,7 @@
       </details>
 
       <details id="f3-edit-panel" class="table-tool">
-        <summary>Try an input change</summary>
+        <summary><span class="table-command-category" aria-hidden="true">Home · Editing</span>Try an input change</summary>
         <form id="f3-edit-form">
           <div class="controls">
             <label for="f3-edit-row">Item to edit<select id="f3-edit-row"></select></label>
@@ -125,19 +152,35 @@
           <small>Choose the item by its ID, even after sorting or filtering. An unsuccessful edit keeps the worksheet value and your typed draft. Independent tasks require the original values; use Reset worksheet after experimenting.</small>
         </form>
       </details>
+      </div>
+      <p class="table-return"><a href="#f3-worksheet-heading">Review worksheet ↑</a></p>
     </div>
 
-    <div class="actions"><button id="f3-submit" type="button">Submit task</button><button id="f3-reset" type="button" class="secondary">Reset worksheet</button></div>
+    <section class="table-assessment-area" aria-labelledby="f3-assessment-title">
+      <h3 id="f3-assessment-title">Review and assessment</h3>
+      <p class="muted">Submit records a task score. Reset restores this task’s starting data without deleting previous submissions.</p>
+      <div class="actions"><button id="f3-submit" type="button">Submit task</button><button id="f3-reset" type="button" class="secondary">Reset worksheet</button></div>
+      <p id="f3-tool-feedback" class="table-local-feedback" aria-hidden="true" hidden></p>
     <div id="f3-results" aria-live="polite"></div>
+    </section>
     <small>This is a six-record practice worksheet with fixed columns, format choices and entry rules. It does not add or delete rows, evaluate formulas or reproduce every Excel table option. Dates use the Excel 1900 system; the supported date range starts on 1900-03-01. English number separators are used for the preview.</small>
   </section>
 
+  <section class="panel" aria-labelledby="f3-progress-title">
+    <h2 id="f3-progress-title">Session progress</h2>
+    <p id="f3-progress"></p><ol id="f3-history" class="result-list"></ol>
+    <p class="muted">The latest 10 of up to 100 submitted tasks are shown. Results stay in memory for this page session only. Reloading or closing the page clears them. Central assigned learning and durable account history remain separate integrations.</p>
+  </section>
+  </section>
+  <section id="f3-quiz-view" class="table-workspace">
   <section class="panel" aria-labelledby="f3-quiz-title">
     <h2 id="f3-quiz-title">Check your understanding</h2>
     <form id="f3-quiz"><fieldset><legend id="f3-question"></legend><div id="f3-options" class="options"></div></fieldset><div class="actions"><button type="submit">Check answer</button></div><p id="f3-quiz-feedback" role="status"></p></form>
     <small>This concept check is separate from the independent worksheet task.</small>
   </section>
 
+  </section>
+  <section id="f3-workbooks" class="table-workspace">
   <section class="panel" aria-labelledby="f3-workbook-title">
     <h2 id="f3-workbook-title">Practise in Microsoft Excel</h2>
     <p><strong>Current example:</strong> <span id="f3-workbook-context"></span></p>
@@ -147,13 +190,10 @@
     <details><summary>After practice: review the solutions</summary><div class="actions"><button id="f3-solution" class="secondary" type="button">Download solution workbook (.xlsx)</button></div></details>
     <p id="f3-download-status" role="status"></p>
     <small>Downloaded files contain fictional starting data. They do not include your edits or submitted results, and Commonplace does not upload or grade changes made in Excel.</small>
+    <p><a href="#f3-practice" data-f3-mode="1">Return to practice →</a></p>
     <p><a href="index.html#workbooks">← Back to Excel workbooks</a></p>
   </section>
 
-  <section class="panel" aria-labelledby="f3-progress-title">
-    <h2 id="f3-progress-title">Session progress</h2>
-    <p id="f3-progress"></p><ol id="f3-history" class="result-list"></ol>
-    <p class="muted">The latest 10 of up to 100 submitted tasks are shown. Results stay in memory for this page session only. Reloading or closing the page clears them. Central assigned learning and durable account history remain separate integrations.</p>
   </section>
   <details class="panel"><summary>Microsoft Excel guides</summary><ul>
     <li><a href="https://support.microsoft.com/en-us/excel/get-started/available-number-formats-in-excel">Number formats and stored values</a></li>
@@ -170,5 +210,183 @@
 <script src="excel-table-foundations.js"></script>
 <script src="excel-tutorial-workbooks.js"></script>
 <script src="excel-table-page.js"></script>
+<script>
+/* UXR-4: presentation-only view navigation. The existing business-table
+   controller remains the sole owner of task, worksheet and session state. */
+(() => {
+  "use strict";
+  const nav = document.getElementById("f3-workspace-modes");
+  if (!nav) return;
+  const tabs = [...nav.querySelectorAll("a")];
+  const panes = tabs.map(tab => document.getElementById(tab.getAttribute("href").slice(1)));
+  if (panes.length !== 4 || panes.some(pane => !pane)) return;
+  nav.setAttribute("role","tablist");
+  tabs.forEach((tab,index) => {
+    tab.setAttribute("role","tab");
+    tab.setAttribute("aria-controls",panes[index].id);
+    panes[index].setAttribute("role","tabpanel");
+    panes[index].setAttribute("aria-labelledby",tab.id);
+    panes[index].tabIndex = 0;
+  });
+
+  function hashTarget() {
+    let id;
+    try { id = decodeURIComponent(location.hash.slice(1)); }
+    catch { id = location.hash.slice(1); }
+    return document.getElementById(id);
+  }
+  function indexFor(target) {
+    // The existing workbook "Change example" link targets the common
+    // selector. Keep the workbook view available for that legacy URL.
+    if (target?.id === "f3-scenario") return 3;
+    if (target?.id === "f3-choose-title") return 1;
+    const index = panes.findIndex(pane => target && pane.contains(target));
+    return index < 0 ? 0 : index;
+  }
+  function viewportTop() {
+    return window.visualViewport?.offsetTop ?? 0;
+  }
+  function revealTab(tab) {
+    const r = tab.getBoundingClientRect(),v = window.visualViewport;
+    const top = viewportTop(),left = v?.offsetLeft ?? 0;
+    const bottom = (v?.offsetTop ?? 0) + (v?.height ?? innerHeight);
+    const right = left + (v?.width ?? innerWidth);
+    if (r.top >= top+5 && r.bottom <= bottom-5 && r.left >= left+5 && r.right <= right-5) return;
+    tab.scrollIntoView({block:"nearest",inline:"nearest",behavior:"instant"});
+  }
+  function focusTab(index,recoveringHistory=false) {
+    const tab = tabs[index];
+    tab.focus({preventScroll:true});
+    revealTab(tab);
+    if (recoveringHistory) {
+      // Like the accepted launcher, guard against native fragment focus
+      // restoration after popstate; never steal focus from another control.
+      const destination = location.hash;
+      requestAnimationFrame(() => {
+        if (location.hash !== destination || tab.getAttribute("aria-selected") !== "true") return;
+        const active = document.activeElement;
+        if (active === document.body || active === document.documentElement ||
+            (active === panes[index] && destination === "#"+panes[index].id))
+          tab.focus({preventScroll:true});
+        if (document.activeElement === tab) revealTab(tab);
+      });
+    }
+  }
+  function activate(index,recoveringHistory=false) {
+    const focused = document.activeElement;
+    const recover = tabs.some((tab,i) => i !== index && tab === focused) ||
+      panes.some((pane,i) => i !== index && pane.contains(focused));
+    tabs.forEach((tab,i) => {
+      tab.setAttribute("aria-selected",String(i === index));
+      tab.tabIndex = i === index ? 0 : -1;
+      panes[i].hidden = i !== index;
+    });
+    if (recover) focusTab(index,recoveringHistory);
+    return recover;
+  }
+  function selectMode(index,keyboard=false) {
+    const hash = tabs[index].getAttribute("href");
+    if (location.hash !== hash && !(index === 0 && !location.hash)) {
+      try { history.pushState(null,"",hash); }
+      catch { location.hash = hash; }
+    }
+    activate(index);
+    if (keyboard) focusTab(index);
+  }
+  function fromHash(initial=false) {
+    const target = hashTarget(),index = indexFor(target);
+    const newlyRevealed = panes[index].hidden;
+    const recovered = activate(index,!initial);
+    // Old launcher links address specific controls, not the new panes.
+    // When such a target was hidden, restore its native anchor visibility
+    // if necessary, without changing the URL or ordinary pane history.
+    if (!recovered && target && target !== panes[index] &&
+        (initial || newlyRevealed) &&
+        (panes[index].contains(target) || target.id === "f3-scenario" || target.id === "f3-choose-title")) {
+      const destination = location.hash;
+      requestAnimationFrame(() => {
+        if (location.hash !== destination || !target.getClientRects().length) return;
+        const r = target.getBoundingClientRect();
+        if (r.top < viewportTop()+4 || r.top >= innerHeight-40)
+          target.scrollIntoView({block:"start",inline:"nearest",behavior:"instant"});
+      });
+    }
+  }
+  const modified = event => event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
+  tabs.forEach((tab,index) => {
+    tab.addEventListener("click",event => {
+      if (modified(event)) return;
+      event.preventDefault();
+      selectMode(index,event.detail === 0 && document.activeElement === tab);
+    });
+    tab.addEventListener("keydown",event => {
+      if (modified(event)) return;
+      let next;
+      if (event.key === "ArrowRight") next = (index+1)%tabs.length;
+      else if (event.key === "ArrowLeft") next = (index+tabs.length-1)%tabs.length;
+      else if (event.key === "Home") next = 0;
+      else if (event.key === "End") next = tabs.length-1;
+      else if (event.key === " " || event.key === "Enter") next = index;
+      else return;
+      event.preventDefault();
+      selectMode(next,true);
+    });
+  });
+  document.querySelectorAll("[data-f3-mode]").forEach(link => {
+    link.addEventListener("click",event => {
+      if (modified(event)) return;
+      event.preventDefault();
+      selectMode(Number(link.dataset.f3Mode),true);
+    });
+  });
+  window.addEventListener("popstate",() => fromHash());
+  window.addEventListener("hashchange",() => fromHash());
+  window.addEventListener("pageshow",() => fromHash());
+  fromHash(true);
+})();
+</script>
+<script>
+/* UXR-4: one visual-only acknowledgement of the existing controller's
+   operation status. Never evaluate, submit, reset or alter the table here. */
+(() => {
+  "use strict";
+  const practice = document.getElementById("f3-practice");
+  const feedback = document.getElementById("f3-feedback");
+  const mirror = document.getElementById("f3-tool-feedback");
+  if (!practice || !feedback || !mirror) return;
+  const forms = new Set(["f3-format-form","f3-table-form","f3-sort-form",
+    "f3-filter-form","f3-validation-form","f3-edit-form"]);
+  const actions = new Set(["f3-reapply-filter","f3-clear-filter","f3-submit","f3-reset"]);
+  function clear() { mirror.hidden = true; mirror.textContent = ""; }
+  function show(button) {
+    const row = button?.closest(".actions");
+    const message = feedback.textContent;
+    if (!row || !message || !row.getClientRects().length) { clear(); return; }
+    row.after(mirror);
+    mirror.textContent = message;
+    mirror.hidden = false;
+    const rect = mirror.getBoundingClientRect(), viewport = window.visualViewport;
+    const top = viewport?.offsetTop ?? 0;
+    const bottom = top + (viewport?.height ?? innerHeight);
+    if (rect.top < top || rect.bottom > bottom)
+      mirror.scrollIntoView({block:"nearest",inline:"nearest",behavior:"instant"});
+  }
+  practice.addEventListener("submit", event => {
+    // The original target form listener has already completed its action.
+    if (!forms.has(event.target.id) || !event.defaultPrevented) return;
+    show(event.submitter || event.target.querySelector('button[type="submit"]'));
+  });
+  practice.addEventListener("click", event => {
+    const button = event.target.closest("button");
+    if (!button || button.disabled) return;
+    if (actions.has(button.id)) show(button);
+    else if (["f3-guided","f3-independent","f3-check-values"].includes(button.id)) clear();
+  });
+  practice.addEventListener("input", clear);
+  practice.addEventListener("change", clear);
+  for (const name of ["f3-scenario","f3-lesson"])
+    document.getElementById(name).addEventListener("change", clear);
+})();
+</script>
 </body>
 </html>

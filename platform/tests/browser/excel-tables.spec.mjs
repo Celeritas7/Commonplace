@@ -11,6 +11,7 @@ async function open(page) {
   await page.route("**/*", request => request.request().url().startsWith("http://127.0.0.1:4173/")
     ? request.continue() : request.abort());
   await page.goto(route);
+  await page.getByRole("tab", { name: "Practice", exact: true }).click();
   await expect(control(page, "scenario")).toHaveValue("jp-ph-trade");
   await expect(page.locator("#f3-sheet [data-row-id]")).toHaveCount(6);
 }
@@ -332,9 +333,11 @@ test("F3 keeps quizzes, independent progress and session evidence separate witho
     databases: (await indexedDB.databases()).map(({ name, version }) => ({ name, version })),
   }));
   const before = await inventory();
+  await page.getByRole("tab", { name: "Quiz", exact: true }).click();
   await control(page, "options").locator("input").first().check();
   await control(page, "quiz").locator('button[type="submit"]').click();
   await expect(control(page, "quiz-feedback")).not.toHaveText("");
+  await page.getByRole("tab", { name: "Practice", exact: true }).click();
   await expect(control(page, "progress")).toContainText("0 / 5");
   await expect(control(page, "history").locator("li")).toHaveCount(0);
   await start(page, "create-table");
@@ -366,6 +369,7 @@ test("F3 downloads actual native tables, retained filtered rows and validation r
   await reveal(control(page, "edit-value"));
   await expect(control(page, "edit-value")).toHaveAccessibleName(/value/i);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole("tab", { name: "Workbooks", exact: true }).click();
   const parser = new XMLParser({ ignoreAttributes: false, parseTagValue: false });
   const list = value => Array.isArray(value) ? value : value == null ? [] : [value];
   const files = {};
