@@ -27,6 +27,19 @@ do $$ declare route text; begin
 end $$;
 commit;
 
+-- Candidate 34 is optional. Close operator recovery approvals BEFORE
+-- the shared maintenance pause; a pause must never activate recovery.
+begin;
+do $$ begin
+ if to_regclass('ga_private.state_recovery_access') is not null then
+  update ga_private.state_recovery_access set enabled=false where enabled;
+  insert into pg_temp.ga_containment_result values('state recovery approvals','stopped');
+ end if;
+exception when others then
+ insert into pg_temp.ga_containment_result values('state recovery approvals','check required: '||sqlstate);
+end $$;
+commit;
+
 begin;
 do $$ begin
  update ga_private.roadmap_control set paused=true where id;
