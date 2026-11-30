@@ -61,7 +61,7 @@
   for(const id of ['scenario','lesson'])$(id).addEventListener('change',reset);
   for(const name of ['guided','independent'])$(name).addEventListener('click',()=>{if(mode!==name){mode=name;reset();}});
   for(const id of [...addresses,'F2'])$(id).addEventListener('input',clearResult);
-  $('reset').addEventListener('click',reset);
+  $('reset').addEventListener('click',()=>{reset();$('feedback').textContent='Worksheet reset. Starting catalog and lookup code restored; submissions retained.';});
   $('preview').addEventListener('click',()=>{
     const grade=A.grade(exercise,$('F2').value,collect());clearResult();showResult(grade.evaluated);
   });
