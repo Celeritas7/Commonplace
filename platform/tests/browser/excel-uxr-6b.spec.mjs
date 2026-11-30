@@ -40,9 +40,9 @@ async function fixture(page,mode,lesson){
 async function layout(page,rows="group",columns="none",values="sum-amount",filter="all"){
   for(const [field,value] of Object.entries({rows,columns,values,filter}))await id(page,field).selectOption(value);
 }
-async function visibleStatus(page,button,key,message){
+async function visibleStatus(page,button,key,message,expectedFocus=button){
   const status=id(page,key);await expect(status).toContainText(message);
-  await expect(id(page,button)).toBeFocused();
+  await expect(id(page,expectedFocus)).toBeFocused();
   await expect.poll(()=>status.evaluate(n=>{
     const range=document.createRange();range.selectNodeContents(n);
     const boxes=[...range.getClientRects()];
@@ -115,7 +115,8 @@ test("UXR-6B visible feedback, draft and cached source isolation, independent sc
   const snapshot=await id(page,"history").textContent();
   await id(page,"columns").selectOption("group");await id(page,"apply").click();await visibleStatus(page,"apply","layout-feedback","Previous PivotTable retained.");
   await expect(id(page,"grand-total")).toHaveText("9210");
-  await id(page,"D2").fill("1702");await id(page,"clear").click();await visibleStatus(page,"clear","layout-feedback","PivotTable cleared.");
+  await id(page,"D2").fill("1702");await id(page,"clear").click();await visibleStatus(page,"clear","layout-feedback","PivotTable cleared.","apply");
+  await expect(id(page,"clear")).toBeDisabled();await expect(id(page,"refresh")).toBeDisabled();
   await expect(id(page,"grand-total")).toHaveCount(0);await expect(id(page,"D2")).toHaveValue("1702");await expect(id(page,"history")).toHaveText(snapshot);
   await id(page,"reset").click();await visibleStatus(page,"reset","feedback","Worksheet reset.");await fixture(page,"independent",0);
   await expect(id(page,"grand-total")).toHaveCount(0);await expect(id(page,"history")).toHaveText(snapshot);
@@ -127,6 +128,15 @@ test("UXR-6B visible feedback, draft and cached source isolation, independent sc
   await layout(page,"group","none","sum-amount","Ready");await id(page,"apply").click();await id(page,"submit").click();
   await expect(id(page,"grand-total")).toHaveText("2504");await expect(id(page,"feedback")).toHaveText("Task score: 7 / 7 (applied layout)");
   await expect(id(page,"progress")).toContainText("3 / 15");await expect(count(page)).toHaveCount(3);
+  // A keyboard-activated Clear must likewise move focus to the next
+  // enabled command, not to body or the newly disabled Clear control.
+  const finalHistory=await id(page,"history").textContent();
+  await id(page,"clear").focus();await expect(id(page,"clear")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await visibleStatus(page,"clear","layout-feedback","PivotTable cleared.","apply");
+  await expect(id(page,"clear")).toBeDisabled();await expect(id(page,"refresh")).toBeDisabled();
+  await expect(id(page,"grand-total")).toHaveCount(0);await fixture(page,"independent",2);
+  await expect(id(page,"history")).toHaveText(finalHistory);
 });
 test("UXR-6B loaded offline source, applied layout, pending draft, quiz and pinned downloads",async({page,context})=>{
   await page.setViewportSize({width:390,height:844});const errors=[];page.on("pageerror",e=>errors.push(e.message));

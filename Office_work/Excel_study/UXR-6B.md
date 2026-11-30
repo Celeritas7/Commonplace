@@ -19,7 +19,8 @@ Post-merge main checks were running at initial inspection.
   feedback, field validation and invalid-layout retention.
 - Reveal original command status regions after explicit actions without
   creating duplicate announcements or recomputing. Explicit reset
-  acknowledgement is the only controller change.
+  acknowledgement and the bounded Clear focus recovery below are the only
+  controller changes.
 - Retain the engine, source/fixture identity, calculation, stale snapshot
   and pending field semantics, grade rules and session history. Existing
   F5B and F5D2 browser tests retain assertions with view navigation added.
@@ -41,3 +42,23 @@ curriculum engine, workbook generation, release pins, G0, production data,
 permission, PC or infrastructure work. Physical device, native Excel,
 actual screen reader, hosted visual and cold-start offline remain separate.
 Next UXR-6C charts/reporting only after verified manual merge.
+
+## Initial CI and Clear focus correction
+
+Initial head `4a9145ce763278b08dda1d57b33841da20f67c36` passed 766/766 Node tests and 324/325 browser
+tests, including eight of nine UXR-6B cases, all existing tests, isolated
+Supabase and the other six GitHub checks. Vercel daily deployment quota
+remains separate. [Initial failure evidence](https://github.com/Celeritas7/Commonplace/actions/runs/46437621483/job/141913746039).
+The sole failing new assertion expected #f5b-clear to remain focused after
+Clear; the log proves that the existing controller disables Clear at that
+point. A disabled button cannot serve as a keyboard focus destination.
+Recover focus onto Apply layout only when Clear owned focus immediately
+before clearing, preserving pointer/touch behavior when it did not.
+Do not enable Clear/Refresh after a clear, steal unrelated focus, alter
+layout/snapshot rules, or duplicate command feedback. Revise the new test
+to require Apply focus, both disabled controls, visible original feedback,
+source and history preservation. Add a keyboard Enter clear sequence to
+the same case after the remaining independent grade assertions. All prior
+calculations and state assertions remain. No engine, workbook or database
+changes. Require a complete fresh candidate CI run, including assertions
+after the original failure, before merge.
