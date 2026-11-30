@@ -5,6 +5,7 @@ const x='=XLOOKUP(E2,A2:A4,C2:C4)',v='=VLOOKUP(E2,A2:C4,3,FALSE)';
 async function open(page){
   await page.route("**/*",r=>r.request().url().startsWith("http://127.0.0.1:4173/")?r.continue():r.abort());
   await page.goto(route);
+  await page.getByRole("tab",{name:"Practice",exact:true}).click();
   await expect(c(page,"scenario")).toHaveValue("jp-ph-trade");
   await expect(c(page,"lesson")).toHaveValue("xlookup-exact");
 }
@@ -49,8 +50,10 @@ test("F4C independent lookup grading, exact matching, quizzes and retained histo
   await expect(c(page,"feedback")).toHaveText("Task score: 6 / 6");
   await expect(c(page,"result")).toHaveText("1970 JPY");
   await expect(c(page,"progress")).toContainText("2 / 10");
+  await page.getByRole("tab",{name:"Quiz",exact:true}).click();
   await c(page,"choices").locator("input").last().check();await c(page,"check-quiz").click();
   await expect(c(page,"quiz-feedback")).toContainText("Correct");
+  await page.getByRole("tab",{name:"Practice",exact:true}).click();
   await expect(c(page,"history").locator(":scope > li")).toHaveCount(3);
   await c(page,"scenario").selectOption("ph-customer-quote");
   await expect(c(page,"heading")).toContainText("PHP");
