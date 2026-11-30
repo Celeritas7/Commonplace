@@ -138,8 +138,15 @@
       layoutFeedback('PivotTable refreshed from the current source.');
     }catch(error){render();layoutFeedback('Refresh failed. Previous PivotTable retained. '+error.message,true);}
   });
-  $('clear').addEventListener('click',()=>{active=null;snapshot=null;resetFields();changed();layoutFeedback('PivotTable cleared. Source and submissions retained.');});
-  $('reset').addEventListener('click',reset);
+  $('clear').addEventListener('click',()=>{
+    // Clear disables itself and Refresh. Recover keyboard focus on the
+    // enabled Apply command only if Clear owned focus before the change.
+    const recoverFocus=document.activeElement===$('clear');
+    active=null;snapshot=null;resetFields();changed();
+    layoutFeedback('PivotTable cleared. Source and submissions retained.');
+    if(recoverFocus)$('apply').focus({preventScroll:true});
+  });
+  $('reset').addEventListener('click',()=>{reset();$('feedback').textContent='Worksheet reset. Starting source restored; PivotTable cleared and submissions retained.';});
   $('submit').addEventListener('click',()=>{
     if(attempts.length>=100){$('feedback').textContent='Session history is full. Earlier submissions retained; practice remains available.';return;}
     const current=collect(addresses),grade=A.grade(exercise,active,snapshot,current),lesson=exercise.lesson;

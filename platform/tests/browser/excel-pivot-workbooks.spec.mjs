@@ -18,12 +18,14 @@ test("F5D-2 native PivotTable files download from the launcher without changing 
   await page.getByRole("link",{name:"Change example",exact:true}).click();
   await page.locator("#f5b-scenario").selectOption("ph-customer-quote");
   await expect(page.locator("#f5d2-workbook-units")).toHaveText("Group totals: PHP · Status counts: records · Ready totals: PHP");
+  await page.getByRole("tab",{name:"Practice",exact:true}).click();
   await page.locator("#f5b-independent").click();
   await page.locator("#f5b-D2").fill("999999");
   await page.locator("#f5b-rows").selectOption("group");
   await page.locator("#f5b-values").selectOption("sum-amount");
   await page.locator("#f5b-apply").click();
   const before=await page.locator("#f5b-grand-total").textContent();
+  await page.getByRole("tab",{name:"Workbooks",exact:true}).click();
   const p=await download(page,"f5d2-download");
   expect(p.name).toBe("Commonplace-Excel-ph-customer-quote-v1-F5D2-practice.xlsx");
   expect(Object.keys(p.xml).some(k=>k.includes("pivotCache")||k.includes("pivotTable"))).toBe(false);
@@ -36,11 +38,13 @@ test("F5D-2 native PivotTable files download from the launcher without changing 
   expect(s.xml["xl/pivotTables/pivotTable2.xml"]).toContain('subtotal="count"');
   expect(s.xml["xl/pivotTables/pivotTable3.xml"]).toContain('<pageField fld="1"');
   expect(s.xml["xl/pivotCache/pivotCacheRecords3.xml"]).toContain('count="6"');
+  await page.getByRole("tab",{name:"Practice",exact:true}).click();
   await expect(page.locator("#f5b-D2")).toHaveValue("999999");
   await expect(page.locator("#f5b-grand-total")).toHaveText(before);
   await expect(page.locator("#f5b-independent")).toHaveAttribute("aria-pressed","true");
   await expect(page.locator("#f5b-history > li")).toHaveCount(0);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.getByRole("tab",{name:"Workbooks",exact:true}).click();
   await page.getByRole("link",{name:"Back to Excel workbooks"}).click();
   await expect(page).toHaveURL(/index\.html#workbooks$/);
   expect(errors).toEqual([]);
