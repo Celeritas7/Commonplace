@@ -13,6 +13,7 @@ import {wfPurchasePlanAcceptance} from './wf-purchase-plan-local.mjs';
 import {placeVisitAcceptance} from './place-visit-local.mjs';
 import {sharedRenderedReview2} from './review-2-local.mjs';
 import {stateRecoveryAcceptance} from './state-recovery-local.mjs';
+import {legacyWriterClosureAcceptance} from './legacy-writer-closure-local.mjs';
 import {sharedTablePrivilegesAcceptance,sharedTablePrivilegesReapplyAcceptance} from './shared-table-privileges-local.mjs';
 import {roadmapCompletionAcceptance} from "./roadmap-completion-replies-local.mjs";
 import {roadmapStudyAcceptance} from "./roadmap-study-reports-local.mjs";
@@ -40,7 +41,7 @@ import { healthlogArchiveAcceptance } from "./healthlog-archive-local.mjs";
 export async function sharedAccessAcceptance({
   edge,
   a, b, unregistered,
-  reviewActors,reviewCurrentActors,review2Actors,reviewCapacityActors,reviewLocal,
+  reviewActors,reviewCurrentActors,review2Actors,reviewCapacityActors,reviewClosureActors,reviewLocal,
   sql,
   check,
   client,
@@ -382,6 +383,7 @@ export async function sharedAccessAcceptance({
   await placeVisitAcceptance({actors:reviewActors,sql,check,data,denied,client,withBlockedWriter,pause});
   await sharedRenderedReview2({actors:review2Actors,local:reviewLocal,sql,check,data,denied,pause});
   const recoverySample=await stateRecoveryAcceptance({actors:review2Actors,sql,check,denied,client,withBlockedWriter});
+  await legacyWriterClosureAcceptance({actors:reviewClosureActors,sql,check,data,client,pause});
   await check(
     "real Auth binds CP-only identity without legacy roles and preserves legacy viewer signup",
     async () => {
