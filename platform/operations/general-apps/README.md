@@ -411,3 +411,7 @@ Candidate 37 prepares [C4-R-A exact no-reply acknowledgements](../../acceptance/
 ## Review 3 original study-event status
 
 [Candidate 38](38_roadmap_study_status.sql) is a separately reviewed additive step after 37; see [its review record](../../acceptance/REVIEW-3-STUDY-STATUS.md). The prepared Japanese-study sender requires the full original-effect status check; no production cutover or hosted execution is authorized. Candidate 90 includes the new optional signature. Existing candidate-37 receipts, status and historical acceptance remain intact. This does not alter the six Commonplace migrations or the deferred restoration checkpoint.
+
+## Review 3 optional visit sweep
+
+[The scheduled visit-sweep review](../../acceptance/REVIEW-3-VISIT-SWEEP-COMPATIBILITY.md) revises candidate 36's optional exact R018 B2 dependency in its existing transaction. No new migration order, cron installation or hosted authorization. Unknown definitions, grants or scheduler custody remain a hold; the no-job branch does not create a routine.
