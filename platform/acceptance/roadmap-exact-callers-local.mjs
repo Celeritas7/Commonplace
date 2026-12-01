@@ -10,6 +10,7 @@ import {chromium} from 'playwright';
 import {platformRoot} from './local-stack-support.mjs';
 import {assertSharedEvidenceUnchanged} from './acceptance-evidence.mjs';
 import {exactCallerFiles} from './roadmap-exact-callers-pins.mjs';
+import {review3StudyCaller} from './review3-study-pins.mjs';
 import {installExactCallerPublisher} from './roadmap-exact-callers-publisher.mjs';
 
 const lit=x=>"'"+String(typeof x==='object'?JSON.stringify(x):x).replaceAll("'","''")+"'";
@@ -41,28 +42,33 @@ export async function roadmapExactCallersAcceptance({actors,local,sql,check,data
  };
  const files=await exactCallerFiles();
  files.set('/sdk.js',await readFile(join(platformRoot,'node_modules/@supabase/supabase-js/dist/umd/supabase.js')));
- files.set('/review.js',await readFile(new URL('./roadmap-exact-callers/browser.js',import.meta.url)));
+ const historicalBrowser=await readFile(new URL('./roadmap-exact-callers/browser.js',import.meta.url));
+ files.set('/review.js',historicalBrowser);
+ files.set('/roadmap/review3-study-caller.mjs',await review3StudyCaller());
+ const historicalImport="'./roadmap/study-caller.mjs'",source=historicalBrowser.toString('utf8');
+ assert.equal(source.split(historicalImport).length,2);
+ files.set('/review3.js',Buffer.from(source.replace(historicalImport,"'./roadmap/review3-study-caller.mjs'")));
  const html='<!doctype html><html><head><meta charset="utf-8"><title>C4-R-B disposable callers</title></head><body><main>Exact prepared callers with real local sessions</main><script src="/sdk.js"></script><script type="module" src="/review.js"></script></body></html>';
  const server=createServer((req,res)=>{
   if(req.method!=='GET'){res.writeHead(405).end();return;}
   const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src http://127.0.0.1:54321; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"};
-  if(req.url==='/'){res.writeHead(200,{...headers,'Content-Type':'text/html; charset=utf-8'}).end(html);return;}
+  if(req.url==='/'||req.url==='/review3'){res.writeHead(200,{...headers,'Content-Type':'text/html; charset=utf-8'}).end(req.url==='/'?html:html.replace('src="/review.js"','src="/review3.js"'));return;}
   const body=files.get(req.url);if(!body){res.writeHead(404).end();return;}
   res.writeHead(200,{...headers,'Content-Type':'text/javascript; charset=utf-8'}).end(body);
  });
  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
  const origin='http://127.0.0.1:'+server.address().port,contexts=[],probes=[];
- let browser,cleanupPublisher,p,q,s,skip,firstIntent,secondIntent,studySeq,studyIntent,studyRaw,studyLaunch;
+ let browser,cleanupPublisher,p,q,s,skip,firstIntent,secondIntent,studySeq,studyIntent,studyRaw,studyLaunch,boundSeq,boundEffect;
  const config=actor=>({url:local.url,key:local.anon,actor:signed(actor)});
  const bind=(page,actor)=>page.evaluate(c=>ExactReview.bind(c),config(actor));
  const reload=async(page,actor)=>{await page.reload({waitUntil:'load'});await bind(page,actor);};
- const open=async actor=>{
+ const open=async(actor,review3=false)=>{
   const context=await browser.newContext({serviceWorkers:'block'});contexts.push(context);
   const page=await context.newPage(),errors=[],escaped=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource/.test(m.text()))errors.push(m.text());});
   await page.route('**/*',route=>{const u=new URL(route.request().url());if(u.origin===origin||u.origin===local.url)return route.continue();escaped.push(u.origin);return route.abort();});
-  await page.goto(origin,{waitUntil:'load'});await page.waitForFunction(()=>!!globalThis.ExactReview?.bind);await bind(page,actor);probes.push({errors,escaped});return page;
+  await page.goto(origin+(review3?'/review3':''),{waitUntil:'load'});await page.waitForFunction(()=>!!globalThis.ExactReview?.bind);await bind(page,actor);probes.push({errors,escaped});return page;
  };
  const prepare=(page,payload)=>page.evaluate(payload=>ExactReview.answers.prepare(payload),payload);
  const answerRun=(page,intent)=>page.evaluate(async intent=>{const R=ExactReview;R.answerResult=await R.answers.run(intent);return R.answerResult;},intent);
@@ -233,9 +239,68 @@ export async function roadmapExactCallersAcceptance({actors,local,sql,check,data
    assert.deepEqual(await journals(s),beforeLocal);assertSharedEvidenceUnchanged(before,await evidence(),'C4-R-B private authorization hold');
    for(const probe of probes){assert.deepEqual(probe.escaped,[]);assert.deepEqual(probe.errors,[]);}
   });
+
+  await check('Review 3 actual pinned sender refuses a different committed event after a genuine public-row read',async()=>{
+   const raceTask=randomUUID(),t=await open(a,true);
+   await sql('insert into roadmap_tasks(id,user_id,title) values('+lit(raceTask)+','+lit(a.id)+",'Review 3 changed original')");
+   const launch=await senderLaunch(t,raceTask,day);assert.equal(launch.result,false);
+   const original=launch.intent,seq=await eventFor(original),saved=await journals(t);
+   assert.equal((await row(seq)).status,'pending');
+   // Pause the real public-row response, then commit a different valid report
+   // using the legacy mutation authority and actual signed consumer RPCs.
+   await arm(t,'/rest/v1/akatsuki_requests','hold');
+   await t.evaluate(intent=>{const R=ExactReview;R.flight=R.caller.retry(intent).then(result=>({ok:true,result}),error=>({ok:false,error:{message:error.message,code:error.code??null}}));},original);
+   await waitHeld(t);
+   await sql('update akatsuki_requests set payload='+lit({...original.effect.payload,duration:18})+'::jsonb where seq='+seq);
+   const received=data(await a.client.rpc('ga_roadmap_receive_study_event',{p_seq:seq}),'Review 3 changed event receive');
+   assert.equal(received.receipt_outcome,'reported');
+   assert.deepEqual(data(await a.client.rpc('ga_roadmap_ack_consumer_event',{p_seq:seq}),'Review 3 changed event ack'),expected(seq,'session.completed','reported'));
+   // Historical sequence-only status truthfully reports the changed event, but
+   // is not proof for the original saved effect. Preserve that witness.
+   assert.deepEqual(await privateStatus(seq),expected(seq,'session.completed','reported',true));
+   const before=await evidence();
+   const rejected=await release(t);assert.equal(rejected.ok,false);assert.match(rejected.error.message,/not confirmed/);
+   assert.deepEqual(await journals(t),saved);assertSharedEvidenceUnchanged(before,await evidence(),'Review 3 changed original hold');
+   const calls=await t.evaluate(()=>ExactReview.calls);
+   assert.deepEqual(calls.filter(c=>c.name==='ga_roadmap_study_status').at(-1).args,{p_seq:seq,p_expected:original.effect});
+   assert.equal(calls.filter(c=>c.name==='ga_roadmap_consumer_status').length,0);
+   assert.equal(calls.filter(c=>c.name==='akatsuki_publish').length,1);
+  });
+  await check('Review 3 exact pending and delivered proof, event lock recheck, foreign denial and retained evidence',async()=>{
+   const taskId=randomUUID(),u=await open(a,true);
+   await sql('insert into roadmap_tasks(id,user_id,title) values('+lit(taskId)+','+lit(a.id)+",'Review 3 original study')");
+   const launch=await senderLaunch(u,taskId,day);assert.equal(launch.result,false);
+   const original=launch.intent,saved=await journals(u);
+   boundSeq=await eventFor(original);boundEffect=original.effect;
+   const args={p_seq:boundSeq,p_expected:boundEffect};
+   assert.deepEqual(data(await a.client.rpc('ga_roadmap_study_status',args),'Review 3 pending status'),{seq:boundSeq,kind:'session.completed',status:'pending'});
+   assert.equal(await u.evaluate(p=>ExactReview.caller.retry(p),original),false);assert.deepEqual(await journals(u),saved);
+   deny(await b.client.rpc('ga_roadmap_study_status',args));
+   deny(await client().rpc('ga_roadmap_study_status',args));
+   deny(await a.client.rpc('ga_roadmap_study_status',{...args,p_expected:null}),'22023');
+   deny(await a.client.rpc('ga_roadmap_study_status',{...args,p_expected:{...boundEffect,extra:true}}),'40001');
+   const before=await evidence();
+   const claim="set local role authenticated;select set_config('request.jwt.claim.sub',"+lit(a.id)+",true);select set_config('request.jwt.claims',"+lit({sub:a.id,role:'authenticated',is_anonymous:false})+",true);";
+   await withBlockedWriter(181,"update akatsuki_requests set src_clock='review3-changed' where seq="+boundSeq,
+    'begin;'+claim+'select ga_roadmap_study_status('+boundSeq+','+lit(boundEffect)+'::jsonb);commit;',/study original event evidence differs/);
+   await sql('update akatsuki_requests set src_clock=null where seq='+boundSeq);
+   assertSharedEvidenceUnchanged(before,await evidence(),'Review 3 locked event evidence recheck');
+   data(await a.client.rpc('ga_roadmap_receive_study_event',{p_seq:boundSeq}),'Review 3 original receive');
+   assert.deepEqual(data(await a.client.rpc('ga_roadmap_ack_consumer_event',{p_seq:boundSeq}),'Review 3 original ack'),expected(boundSeq,'session.completed','reported'));
+   const delivered=await evidence();
+   assert.deepEqual(data(await a.client.rpc('ga_roadmap_study_status',args),'Review 3 delivered status'),expected(boundSeq,'session.completed','reported',true));
+   assert.equal(await u.evaluate(p=>ExactReview.caller.retry(p),original),true);
+   assert.equal(await u.evaluate(()=>ExactReview.caller.list().length),0);
+   assertSharedEvidenceUnchanged(delivered,await evidence(),'Review 3 exact confirmation is nonmutating');
+   await sql('update ga_private.roadmap_consumer_access set enabled=false where auth_user_id='+lit(a.id)+" and kind='session.completed'");
+   deny(await a.client.rpc('ga_roadmap_study_status',args));
+   await sql('update ga_private.roadmap_consumer_access set enabled=true where auth_user_id='+lit(a.id)+" and kind='session.completed'");
+   assertSharedEvidenceUnchanged(delivered,await evidence(),'Review 3 source revocation hold');
+   for(const probe of probes){assert.deepEqual(probe.escaped,[]);assert.deepEqual(probe.errors,[]);}
+  });
  }finally{
   for(const context of contexts)await context.close();if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));
   if(cleanupPublisher)await cleanupPublisher();
  }
- return {actor:a,seq:studySeq,evidence};
+ return {actor:a,seq:studySeq,evidence,boundSeq,boundEffect};
 }

@@ -387,7 +387,17 @@ export async function sharedAccessAcceptance({
   const recoverySample=await stateRecoveryAcceptance({actors:review2Actors,sql,check,denied,client,withBlockedWriter});
   await legacyWriterClosureAcceptance({actors:reviewClosureActors,sql,check,data,client,pause});
   const ackSample=await exactConsumerAcceptance({actors:reviewClosureActors,legacyActor:a,sql,check,data,client,withBlockedWriter});
-  await roadmapExactCallersAcceptance({actors:exactCallerActors,local:reviewLocal,sql,check,data,client,withBlockedWriter,legacyActor:a});
+  await check('Review 3 additive original-study status installation preserves candidate-37 evidence and legacy authority',async()=>{
+   const before=await ackSample.evidence();
+   const privileges=()=>sql("select coalesce(jsonb_agg(to_jsonb(p) order by p.oid),'[]') from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='ga_private' or n.nspname='public' and p.proname like 'ga_roadmap_%' and p.proname<>'ga_roadmap_study_status'");
+   const beforePrivileges=await privileges();
+   await sql(await candidate('38_roadmap_study_status.sql'));
+   assert.equal(await ackSample.evidence(),before);
+   assert.equal(await privileges(),beforePrivileges);
+   assert.equal(await sql("select has_function_privilege('authenticated','public.ga_roadmap_study_status(bigint,jsonb)','execute')"),'t');
+   for(const role of ['anon','service_role'])assert.equal(await sql("select has_function_privilege('"+role+"','public.ga_roadmap_study_status(bigint,jsonb)','execute')"),'f');
+  });
+  const review3Sample=await roadmapExactCallersAcceptance({actors:exactCallerActors,local:reviewLocal,sql,check,data,client,withBlockedWriter,legacyActor:a});
   await check(
     "real Auth binds CP-only identity without legacy roles and preserves legacy viewer signup",
     async () => {
@@ -639,7 +649,10 @@ export async function sharedAccessAcceptance({
       for(const name of ['ga_roadmap_consumer_status','ga_roadmap_ack_consumer_event']){
        const r=await ackSample.actor.client.rpc(name,{p_seq:ackSample.seq});assert.ok(r.error&&r.data===null,'Contained C4-R exact acknowledgement not denied');
       }
-      assert.equal(await ackSample.evidence(),consumerBefore,'Containment changed C4-R consumer evidence');
+      const studyStatus=await review3Sample.actor.client.rpc('ga_roadmap_study_status',{p_seq:review3Sample.boundSeq,p_expected:review3Sample.boundEffect});
+      assert.ok(studyStatus.error&&studyStatus.data===null,'Contained evidence-bound study status was not denied');
+      assert.equal(await sql("select has_function_privilege('authenticated','public.ga_roadmap_study_status(bigint,jsonb)','execute')"),'f','Review 3 containment status grant retained');
+      assert.equal(await ackSample.evidence(),consumerBefore,'Containment changed C4-R or Review 3 consumer evidence');
       assert.equal(await sql("select count(*) from ga_private.state_recovery_access where enabled"),"0","Containment did not disable reviewed recovery approval");
       const recoveryLiteral=x=>"'"+String(x).replaceAll("'","''")+"'";
       await assert.rejects(()=>sql("select ga_private.state_recovery_apply("+[recoverySample.target.owner,recoverySample.target.day,recoverySample.target.doc,recoverySample.target.path,recoverySample.revision,recoverySample.req].map(recoveryLiteral).join(',')+")"),/not explicitly approved and paused/);
