@@ -128,7 +128,7 @@ $guard$;
 
 -- Preserve exact existing routine identities, argument defaults and ACLs.
 create temporary table ga_health40_authority on commit drop as
- select oid,proacl,proowner,proargdefaults,proargnames,prorettype,prosecdef,provolatile
+ select oid,proacl,proowner,proargdefaults::text as argdefaults,proargnames,prorettype,prosecdef,provolatile
  from pg_proc where oid in ('public.akatsuki_health_check()'::regprocedure,'public.akatsuki_health_flag(uuid,text,text,text,text,jsonb,jsonb,interval)'::regprocedure);
 create or replace function public.akatsuki_health_flag(p_user uuid, p_code text, p_app text, p_table text, p_path text,
                                                 p_before jsonb, p_after jsonb, p_quiet interval default null)
@@ -269,7 +269,7 @@ begin
   update public.akatsuki_routes ro set state = 'live', note = 'LIVE R025 — first report applied. ' || ro.note
    where ro.kind = 'health.report' and ro.to_app = 'hub' and ro.state = 'proposed'
      and exists (select 1 from public.akatsuki_requests q where q.user_id = ro.user_id and q.from_app = ro.from_app
-                  and q.kind = 'health.report' and q.status = 'delivered');
+                  and q.to_app = 'hub' and q.kind = 'health.report' and q.status = 'delivered');
 
   -- AK403 backup stale (daily)
   select coalesce(sum(public.akatsuki_health_flag(u.user_id, 'AK403', 'hub', 'akatsuki_backup', 'daily', null,
@@ -294,7 +294,7 @@ end $job$;
 do $verify$ declare role_name text; f regprocedure;begin
  if exists(select from pg_temp.ga_health40_authority a left join pg_proc p using(oid)
   where p.oid is null or p.proacl is distinct from a.proacl or p.proowner is distinct from a.proowner
-   or p.proargdefaults::text is distinct from a.proargdefaults::text or p.proargnames is distinct from a.proargnames
+   or p.proargdefaults::text is distinct from a.argdefaults or p.proargnames is distinct from a.proargnames
    or p.prorettype is distinct from a.prorettype or p.prosecdef is distinct from a.prosecdef or p.provolatile is distinct from a.provolatile
    or p.proconfig is distinct from array['search_path=""','lock_timeout=5s'])
  then raise exception 'review health job: replacement authority changed';end if;

@@ -419,3 +419,7 @@ Candidate 37 prepares [C4-R-A exact no-reply acknowledgements](../../acceptance/
 ## Review 3 R025 health registry integrity
 
 [Candidate 39](39_health_registry_integrity.sql) prepares the read-only browser boundary of the monitoring registry and counts. See [review record](../../acceptance/REVIEW-3-HEALTH-REGISTRY.md). This separate reviewed operation is outside the six migrations. It does not install or run a job, backup or restore. Current hosted dependencies and authorization remain separate prerequisites.
+
+## Review 3 R025 pending report processing
+
+[Candidate 40](40_health_report_processing.sql) follows the exact reviewed candidate 39 and requires the original R025 routines. See [review record](../../acceptance/REVIEW-3-HEALTH-REPORT-PROCESSING.md). Do not rerun candidate 39's original-body guard after 40. No scheduled job, installation, backup, recovery or hosted cutover is authorized by preparation.
