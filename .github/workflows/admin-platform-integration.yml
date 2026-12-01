@@ -34,3 +34,22 @@ jobs:
       # No GitHub secrets, Supabase access token, remote ref or deployment is used.
       - run: npm run test:stack
         working-directory: platform
+  rm-a3b-disposable-compatibility:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: platform/package-lock.json
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
+        with:
+          version: 3.3.0
+      - run: npm ci --ignore-scripts
+        working-directory: platform
+      # Fresh guarded local stack, only 01/03/09/15/18/19 + alternative 21B.
+      # No hosted configuration, secrets, or production SQL.
+      - run: node acceptance/full-stack.mjs --rm-a3b-fixture
+        working-directory: platform
