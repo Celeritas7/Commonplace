@@ -292,3 +292,5 @@ retaining exact saved work. Existing shared contracts, source pins, acceptance
 groups and the four protected reference PRs are preserved. Broader notification,
 theme and installable-PWA proposals remain separately tracked. Final-head CI and
 manual merge precede Review 3 and N10; G0 and hosted activation remain held.
+
+**Review 3 preparation — 2026-12-01:** [Original study-event status binding](REVIEW-3-STUDY-STATUS.md) prepares a separate evidence-bound status candidate and paired sender. Review 3 remains open; N10 follows its closure. No hosted SQL, caller cutover, enrollment, restoration or G0 clearance is authorized.
