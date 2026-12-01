@@ -222,7 +222,7 @@ test('Review 3 historical containment can pause while an approved recovery remai
 }));
 test('Review 3 detects silently suppressed approval updates and preserves previously paused state on incomplete containment',()=>run(async db=>{
  await approve(db);await signupFixture(db);const before=await evidence(db);
- await failApproval(db,'return null;');
+ await db.exec(await readFile(new URL('./containment-recovery-suppress.sql',import.meta.url),'utf8'));
  await incomplete(db);
  assert.equal(await enabled(db),1);assert.equal(await paused(db),false);
  assert.match((await outcomes(db))['state recovery approvals'],/^check required:/);
@@ -232,7 +232,7 @@ test('Review 3 detects silently suppressed approval updates and preserves previo
  await pause(db,true);await incomplete(db);
  assert.equal(await paused(db),true);assert.equal(await enabled(db),1);
  assert.match((await outcomes(db))['roadmap pause'],/^check required:/);
- await dropApproval(db);await db.exec(containment);
+ await db.exec(await readFile(new URL('./containment-recovery-suppress-cleanup.sql',import.meta.url),'utf8'));await db.exec(containment);
  assert.equal(await enabled(db),0);assert.equal(await paused(db),true);assert.equal(await evidence(db),before);
 }));
 test('Review 3 rechecks inter-transaction reapproval and rolls back a pause that reenables recovery',()=>run(async db=>{

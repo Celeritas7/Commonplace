@@ -67,3 +67,13 @@ dependencies, pending/rejected work, caller integration and authentication,
 offline and capacity review remain within Review 3; N10 follows its closure.
 No changes to the protected reference PRs or separate Calendar/Sukkiri
 feature proposals.
+
+## Fixture correction
+
+The initial CI run at `ba5a6b94047b0fc75dabcaf384c891fc54cdc8b4` passed isolated security and the
+preceding disposable groups, but failed before the new incident assertions:
+the synthetic suppressed-update trigger had malformed dollar delimiters.
+Disposable stack cleanup passed. Both native and real-stack tests now read
+the same exact fixture SQL and cleanup file. This changes no containment
+procedure, expected denial, historical witness or security assertion.
+Require the full exact-head CI rerun and successful cleanup before merge.

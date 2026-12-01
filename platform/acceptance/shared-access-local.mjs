@@ -653,7 +653,7 @@ export async function sharedAccessAcceptance({
       const approvalBefore=await sql("select coalesce(jsonb_agg(to_jsonb(r) order by auth_user_id,doc,path),'[]') from ga_private.state_recovery_access r");
       const recoveryLiteral=x=>"'"+String(x).replaceAll("'","''")+"'";
       const replayRecovery=()=>sql("select ga_private.state_recovery_apply("+[recoverySample.target.owner,recoverySample.target.day,recoverySample.target.doc,recoverySample.target.path,recoverySample.revision,recoverySample.req].map(recoveryLiteral).join(',')+")");
-      await sql("create function fixture_containment_hold() returns trigger language plpgsql as $begin return null;end$;create trigger fixture_containment_hold before update on ga_private.state_recovery_access for each row execute function fixture_containment_hold()");
+      await sql(await readFile(new URL("../tests/containment-recovery-suppress.sql",import.meta.url),"utf8"));
       try{
        await assert.rejects(()=>sql(stop),/Containment incomplete:.*roadmap pause.*recovery approval stop failed/);
        assert.equal(await sql("select paused from ga_private.roadmap_control where id"),"f","Failed recovery approval stop opened the maintenance gate");
@@ -667,7 +667,7 @@ export async function sharedAccessAcceptance({
        assert.equal(await ackSample.evidence(),consumerBefore,"Incomplete containment changed consumer evidence");
        assert.equal(await currentEvidence(),preservedCurrent,"Incomplete containment changed shared caller evidence");
       }finally{
-       await sql("drop trigger fixture_containment_hold on ga_private.state_recovery_access;drop function fixture_containment_hold()");
+       await sql(await readFile(new URL("../tests/containment-recovery-suppress-cleanup.sql",import.meta.url),"utf8"));
       }
       // No regrant or unpause: repeat only the same containment procedure
       // after removing the disposable fault. All historical assertions remain.
