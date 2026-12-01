@@ -74,7 +74,7 @@
     if (operation.pauseRequested) {
       heading('pausing', 'Pausing…', 'Waiting for the current check or file to stop. Completed files will be kept.');
     } else if (operation.action === 'status') {
-      heading('checking', 'Checking saved files…', 'Checking this device before reporting whether the lessons are ready offline.');
+      heading('checking', 'Checking…', 'Checking saved lessons on this device.');
     } else if (value?.checking || finalCheck) {
       heading('downloading', 'Verifying saved files…', finalCheck
         ? 'All files have been saved. Checking them once more before marking the download ready.'
@@ -114,7 +114,7 @@
     } else if (known?.done > 0 || result?.completeRevision) {
       heading('incomplete', 'Download incomplete', 'Some files are missing or could not be verified. Resume or repair the download before relying on offline study.');
     } else {
-      heading('available', 'Not downloaded', 'Save all 6 sections, practice tools and workbook generators on this device.');
+      heading('available', 'Not downloaded', 'Save all 6 sections for offline study.');
     }
   }
   function errorMessage(error) {
