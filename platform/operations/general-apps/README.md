@@ -415,3 +415,7 @@ Candidate 37 prepares [C4-R-A exact no-reply acknowledgements](../../acceptance/
 ## Review 3 optional visit sweep
 
 [The scheduled visit-sweep review](../../acceptance/REVIEW-3-VISIT-SWEEP-COMPATIBILITY.md) revises candidate 36's optional exact R018 B2 dependency in its existing transaction. No new migration order, cron installation or hosted authorization. Unknown definitions, grants or scheduler custody remain a hold; the no-job branch does not create a routine.
+
+## Review 3 R025 health registry integrity
+
+[Candidate 39](39_health_registry_integrity.sql) prepares the read-only browser boundary of the monitoring registry and counts. See [review record](../../acceptance/REVIEW-3-HEALTH-REGISTRY.md). This separate reviewed operation is outside the six migrations. It does not install or run a job, backup or restore. Current hosted dependencies and authorization remain separate prerequisites.

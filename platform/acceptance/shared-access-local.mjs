@@ -39,6 +39,7 @@ import { legacyFixture } from "../tests/shared-access-fixture.mjs";
 import { eagleWorkspaceAcceptance } from "./eagle-workspace-local.mjs";
 import { eagleFixture } from "../tests/eagle-workspace-fixture.mjs";
 import { healthlogArchiveAcceptance } from "./healthlog-archive-local.mjs";
+import {healthRegistryAcceptance} from './health-registry-local.mjs';
 
 export async function sharedAccessAcceptance({
   edge,
@@ -729,4 +730,5 @@ export async function sharedAccessAcceptance({
   );
   await healthlogArchiveAcceptance({a,b,unregistered,owner,sql,check,client,data,denied,withBlockedWriter});
   await eagleWorkspaceAcceptance({a,b,unregistered,owner,sql,check,client,data,denied,withBlockedWriter,pause});
+  await healthRegistryAcceptance({actors:reviewClosureActors,sql,check,data,pause});
 }
