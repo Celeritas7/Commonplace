@@ -96,6 +96,11 @@ module.exports = async function imports({page, root, navigate, check}) {
   await expect(page).toHaveURL(new URL('index.html#practice', root).href);
   await expect(page.getByRole('tab', {name:'Practice', exact:true})).toHaveAttribute('aria-selected', 'true');
   await page.getByRole('link', {name:'Open import practice', exact:true}).click();
+  // The empty history and 0/5 progress also exist in the initial HTML. Wait for
+  // the new document's scripts before the parent suite starts its next navigation.
+  await expect(page).toHaveURL(new URL('Section_7_Study.html#f6a-practice-view', root).href);
+  await page.waitForLoadState('load');
+  await expect(page.locator('#f6a-workspace-modes').getByRole('tab', {name:'Practice', exact:true})).toHaveAttribute('aria-selected', 'true');
   await expect(c('history').locator(':scope > li')).toHaveCount(0);
   await expect(c('progress')).toContainText('0 / 5');
   check(true, 'offline F6A returns through the real launcher and a new lesson document starts a new session');

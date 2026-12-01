@@ -90,6 +90,14 @@ Section 7 entry, and the browser navigation test passes. Review identified no
 remaining finding within its scoped parser, grading, privacy and compatibility
 checks.
 
+The first candidate CI run exposed a test-navigation race after the final F6A
+return through the launcher. Empty history/progress text was already present in
+the initial HTML, so the harness could navigate away before the new lesson's
+scripts finished loading. All lesson interactions and workbook hashes passed,
+but the final request audit correctly recorded the aborted script requests. The
+harness now waits for document load and the initialized Practice tab before
+continuing. The request-failure audit remains unchanged.
+
 Coverage includes:
 
 - Pure engine tests for grammar, bounds, text preservation, exact references,
