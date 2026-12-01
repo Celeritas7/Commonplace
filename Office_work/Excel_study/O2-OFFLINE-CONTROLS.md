@@ -55,7 +55,8 @@ service-worker unregistering, localStorage mutation, new record model, hosted
 database operation or authentication change is introduced.
 
 The status establishes that the material files were verified on this device.
-O3 still owns full interactive curriculum and workbook acceptance. O4 still owns
+[O3](O3-OFFLINE-ACCEPTANCE.md) supplies automated interactive curriculum and
+workbook-download acceptance. O4 still owns
 physical iPad/Safari, saved sign-in, startup and update acceptance. Native Excel
 workbook acceptance and durable learning-record work remain separate. This PR
 does not claim those phases are complete.
