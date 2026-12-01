@@ -16,6 +16,7 @@ import {stateRecoveryAcceptance} from './state-recovery-local.mjs';
 import {legacyWriterClosureAcceptance} from './legacy-writer-closure-local.mjs';
 import {exactConsumerAcceptance} from './roadmap-exact-consumer-local.mjs';
 import {roadmapExactCallersAcceptance} from './roadmap-exact-callers-local.mjs';
+import {hubStreamPrivilegesAcceptance} from './hub-stream-privileges-local.mjs';
 import {sharedTablePrivilegesAcceptance,sharedTablePrivilegesReapplyAcceptance} from './shared-table-privileges-local.mjs';
 import {roadmapCompletionAcceptance} from "./roadmap-completion-replies-local.mjs";
 import {roadmapStudyAcceptance} from "./roadmap-study-reports-local.mjs";
@@ -400,6 +401,7 @@ export async function sharedAccessAcceptance({
    assert.equal(await sql("select has_function_privilege('authenticated','public.ga_roadmap_study_status(bigint,jsonb)','execute')"),'t');
    for(const role of ['anon','service_role'])assert.equal(await sql("select has_function_privilege('"+role+"','public.ga_roadmap_study_status(bigint,jsonb)','execute')"),'f');
   });
+  await hubStreamPrivilegesAcceptance({actors:reviewClosureActors,sql,check,data});
   const review3Sample=await roadmapExactCallersAcceptance({actors:exactCallerActors,local:reviewLocal,sql,check,data,client,withBlockedWriter,legacyActor:a});
   await check(
     "real Auth binds CP-only identity without legacy roles and preserves legacy viewer signup",
