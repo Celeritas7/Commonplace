@@ -9,9 +9,9 @@ test("Excel homepage separates existing learning, practice, workbooks and planne
   await expect(tab("Learn")).toHaveAttribute("aria-selected", "true");
   await expect(pane("learn")).toBeVisible();
   await expect(pane("practice")).toBeHidden();
-  await expect(page.locator(".facts div").filter({ hasText: "Available sections" }).locator("strong")).toHaveText("6");
-  await expect(pane("learn").locator(".count")).toHaveText("6 available");
-  await expect(pane("learn").locator(".lesson")).toHaveCount(6);
+  await expect(page.locator(".facts div").filter({ hasText: "Available sections" }).locator("strong")).toHaveText("7");
+  await expect(pane("learn").locator(".count")).toHaveText("7 available");
+  await expect(pane("learn").locator(".lesson")).toHaveCount(7);
   await expect(pane("learn").getByRole("link", { name: /01 · Cells, ranges/ })).toHaveAttribute("href", "Section_1_Study.html");
   await expect(pane("learn").getByRole("link", { name: /02 · Essential formulas/ })).toHaveAttribute("href", "Section_2_Study.html");
   await expect(pane("learn").getByRole("link", { name: /03 · References and business calculations/ })).toHaveAttribute("href", "Section_3_Study.html");
@@ -19,6 +19,7 @@ test("Excel homepage separates existing learning, practice, workbooks and planne
 
   await expect(pane("learn").getByRole("link", { name: /05 · Decisions and lookups/ })).toHaveAttribute("href", "Section_5_Study.html");
   await expect(pane("learn").getByRole("link", { name: /06 · Summarize and report/ })).toHaveAttribute("href", "Section_6_Study.html");
+  await expect(pane("learn").getByRole("link", { name: /07 · Data import and preview/ })).toHaveAttribute("href", "Section_7_Study.html");
   await tab("Practice").click();
   await expect(pane("practice")).toBeVisible();
   await expect(pane("learn")).toBeHidden();
@@ -31,6 +32,8 @@ test("Excel homepage separates existing learning, practice, workbooks and planne
 
   await expect(pane("practice").getByRole("link", { name: "Open IF practice" })).toHaveAttribute("href", "Section_5_Study.html#f4a-practice");
   await expect(pane("practice").getByRole("link", { name: "Open summary practice" })).toHaveAttribute("href", "Section_6_Study.html#f5a-practice");
+  await expect(pane("practice").getByRole("link", { name: "Open import practice" })).toHaveAttribute("href", "Section_7_Study.html#f6a-practice-view");
+  await expect(pane("practice").getByRole("link", { name: "Open CSV samples" })).toHaveAttribute("href", "Section_7_Study.html#f6a-files");
   await tab("Practice").press("ArrowRight");
   await expect(tab("Workbooks")).toBeFocused();
   await expect(pane("workbooks")).toBeVisible();
@@ -42,7 +45,7 @@ test("Excel homepage separates existing learning, practice, workbooks and planne
   await tab("Workbooks").press("End");
   await expect(tab("Roadmap")).toBeFocused();
   await expect(pane("roadmap")).toBeVisible();
-  await expect(pane("roadmap").locator(".count")).toHaveText("1 planned section");
+  await expect(pane("roadmap").locator(".count")).toHaveText("Next in Section 7");
   await expect(pane("roadmap").locator(".planned-item")).toHaveCount(1);
   await expect(pane("roadmap").getByRole("heading", { name: "References and business calculations" })).toHaveCount(0);
   await expect(pane("roadmap").getByRole("heading", { name: "Working with business tables" })).toHaveCount(0);

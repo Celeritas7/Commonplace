@@ -1,5 +1,5 @@
-/* O4: real release transitions, interrupted updates and document revision pins.
- * Only isolated browser profiles and local synthetic release markers are used. */
+/* O4/F6A: historical-worker compatibility, interrupted updates and document pins.
+ * Isolated profiles use a verified O4 snapshot and local synthetic A/B/C packs. */
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -8,6 +8,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { createRequire } = require('node:module');
+const { gunzipSync } = require('node:zlib');
 const repo = path.resolve(__dirname, '../../..');
 const app = path.resolve(__dirname, '..');
 const { chromium } = createRequire(path.join(repo, 'platform/package.json'))('playwright');
@@ -18,6 +19,33 @@ const types = {'.html':'text/html', '.js':'application/javascript', '.css':'text
 const pass = label => console.log('PASS ' + label);
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'excel-o4-updates-'));
 const workerSource = fs.readFileSync(path.join(app, 'sw.js'), 'utf8');
+
+function historicalRelease() {
+  const compressed = Buffer.from(fs.readFileSync(path.join(__dirname, 'fixtures/o4-six-section-release.json.gz.b64'), 'utf8'), 'base64');
+  assert.equal(hash(compressed), 'c21b68acca9d8c076bee03a98cd8551f409ffbbff30f45492e597e47ade5a20f', 'historical snapshot digest');
+  const snapshot = JSON.parse(gunzipSync(compressed, {maxOutputLength:2 * 1024 * 1024}));
+  assert.equal(snapshot.sourceCommit, '865da4b6a996395842ef9777468d7d36a576655a');
+  assert.equal(hash(snapshot.worker), 'e81e7cc5b124e50c53ffc6d857782a31096501030faf6b418a71351989742750', 'unchanged O4 worker source');
+  const manifest = snapshot.manifest;
+  assert.equal(manifest.version, 1);
+  assert.equal(manifest.revision, '938bfa0a51004952cd88c74828d1635930a2d907703793e2033b4acc8b6d304b');
+  assert.equal(hash(JSON.stringify(manifest.files)), manifest.revision);
+  assert.equal(manifest.files.length, 58);
+  assert.equal(manifest.files.filter(file => /^Section_.*\.html$/.test(file.url)).length, 10);
+  assert.equal(manifest.bytes, 1078459);
+  assert.deepEqual(Object.keys(snapshot.bodies).sort(), manifest.files.map(file => file.url).sort());
+  const bodies = new Map();
+  for (const file of manifest.files) {
+    const body = snapshot.bodies[file.url];
+    assert.equal(Object.keys(body).length, 1);
+    const bytes = typeof body.text === 'string' ? Buffer.from(body.text) : Buffer.from(body.base64, 'base64');
+    assert.equal(bytes.length, file.bytes, 'historical size: ' + file.url);
+    assert.equal(hash(bytes), file.sha256, 'historical digest: ' + file.url);
+    bodies.set(new URL(file.url, 'http://example.test' + appPath).pathname, bytes);
+  }
+  assert.equal(manifest.files.reduce((sum, file) => sum + file.bytes, 0), manifest.bytes);
+  return {label:'O4', worker:snapshot.worker, bodies, manifest};
+}
 
 // Each release contains the entire real study pack. Only inert, test-local
 // HTML/JavaScript markers differ; all descriptors and revisions are recomputed.
@@ -34,11 +62,11 @@ function release(label) {
     bodies.set(new URL(entry.url, 'http://example.test' + appPath).pathname, bytes);
     return {url:entry.url, bytes:bytes.length, sha256:hash(bytes)};
   });
-  return {label, bodies, manifest:{version:1, revision:hash(JSON.stringify(files)),
+  return {label, bodies, manifest:{version:inventory.version, revision:hash(JSON.stringify(files)),
     bytes:files.reduce((sum, file) => sum + file.bytes, 0), files}};
 }
-const releases = Object.fromEntries(['A','B','C'].map(label => [label, release(label)]));
-const controls = {release:'A', worker:'A', workerRequests:0, holdNextManifest:false, heldManifest:null, holdFile:null, heldFiles:0, wrongFile:null};
+const releases = {...Object.fromEntries(['A','B','C'].map(label => [label, release(label)])), O4:historicalRelease()};
+const controls = {release:'A', worker:'A', workerRequests:0, holdNextManifest:false, heldManifest:null, holdFile:null, heldFiles:0, wrongFile:null, manifestOverride:null};
 const held = new Set();
 const server = http.createServer((request, response) => {
   let pathname;
@@ -49,7 +77,7 @@ const server = http.createServer((request, response) => {
   const send = (body, type = types[path.extname(pathname)] || 'application/octet-stream') =>
     response.writeHead(200, {'Content-Type':type, 'Cache-Control':'no-store'}).end(body);
   if (pathname === appPath + 'offline-assets.json') {
-    const body = Buffer.from(JSON.stringify(current.manifest));
+    const body = Buffer.from(JSON.stringify(controls.manifestOverride || current.manifest));
     if (controls.holdNextManifest) {
       controls.holdNextManifest = false;
       controls.heldManifest = {response, started:Date.now(), revision:current.manifest.revision,
@@ -61,7 +89,7 @@ const server = http.createServer((request, response) => {
   }
   if (pathname === appPath + 'sw.js') {
     controls.workerRequests++;
-    send(workerSource + '\nself.__excelO4WorkerGeneration = "' + controls.worker + '";\n', 'application/javascript'); return;
+    send(controls.worker === 'O4' ? releases.O4.worker : workerSource + '\nself.__excelO4WorkerGeneration = "' + controls.worker + '";\n', 'application/javascript'); return;
   }
   if (pathname === controls.holdFile) {
     controls.heldFiles++;
@@ -112,9 +140,141 @@ async function preserve(page) {
     localStorage.getItem('cp-excel-o4-study-record') === 'keep' &&
     await (await (await caches.open('cp-excel-o4-unrelated')).match(new URL('o4-sentinel', location.href))).text() === 'keep'), true);
 }
-async function launch() {
-  return chromium.launchPersistentContext(profile, {headless:true, viewport:{width:820,height:1180},
+async function launch(profilePath = profile) {
+  return chromium.launchPersistentContext(profilePath, {headless:true, viewport:{width:820,height:1180},
     ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? {executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH} : {})});
+}
+
+async function historicalTransition(root, port, watch) {
+  const legacyProfile = fs.mkdtempSync(path.join(os.tmpdir(), 'excel-f6a-o4-upgrade-'));
+  const legacy = releases.O4.manifest;
+  let context;
+  try {
+    controls.release = controls.worker = 'O4';
+    context = await launch(legacyProfile);
+    let page = context.pages()[0] || await context.newPage(); watch(page);
+    await page.goto(root);
+    await state(page, 'available');
+    assert.match(await page.locator('#excel-offline-message').innerText(), /all 6 sections/i);
+    await page.evaluate(async () => {
+      localStorage.setItem('cp-excel-o4-study-record', 'keep');
+      await (await caches.open('cp-excel-o4-unrelated')).put(new URL('o4-sentinel', location.href), new Response('keep'));
+    });
+    await page.locator('#excel-offline-download').click();
+    await state(page, 'ready');
+    await page.locator('#excel-offline-reload').click();
+    await state(page, 'ready');
+    assert.deepEqual(await meta(page, 'complete'), legacy);
+
+    const oldLesson = await context.newPage(); watch(oldLesson);
+    await oldLesson.goto(root + 'Section_2_Study.html');
+    await oldLesson.getByRole('tab', {name:'Practice', exact:true}).click();
+    await oldLesson.locator('#f1-value-1').fill('2468');
+    const requestsBefore = controls.workerRequests;
+    controls.release = controls.worker = 'A';
+    await page.locator('#excel-offline-check').click();
+    await state(page, 'error');
+    await until(() => controls.workerRequests > requestsBefore, 'the historical Check saved files control requests the new worker');
+    await page.waitForFunction(async () => (await navigator.serviceWorker.getRegistration(location.href)).waiting?.state === 'installed');
+    await page.locator('#excel-offline-worker-update').waitFor({state:'visible'});
+    assert.deepEqual(await meta(page, 'complete'), legacy,
+      'the historical worker cannot understand version 2 and must retain the complete six-section pack');
+    assert.equal(await oldLesson.locator('#f1-value-1').inputValue(), '2468');
+    assert.deepEqual(await fetched(oldLesson, 'excel-curriculum.js'), {status:200, hash:expectedHash('O4', 'excel-curriculum.js')});
+    await preserve(page);
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Network.enable');
+    await cdp.send('Network.clearBrowserCache');
+    await context.close(); context = null;
+    await stopServer();
+    pass('the exact O4 worker keeps its six-section pack and open draft while the version-2 replacement waits');
+
+    context = await launch(legacyProfile);
+    await context.setOffline(true);
+    page = context.pages()[0] || await context.newPage(); watch(page);
+    const response = await page.goto(root);
+    assert.ok(response.ok() && response.fromServiceWorker());
+    await state(page, 'ready');
+    assert.equal(await page.evaluate(() => navigator.onLine), false);
+    assert.deepEqual(await meta(page, 'complete'), legacy);
+    assert.equal(await context.serviceWorkers().find(worker => worker.url() === root + 'sw.js')
+      .evaluate(() => self.__excelO4WorkerGeneration), 'A', 'the F6A worker activated after all historical windows closed');
+    assert.match(await page.locator('#excel-offline-message').innerText(), /all 6 sections/i);
+    const legacyStatus = await page.evaluate(() => ExcelOffline.status());
+    assert.ok(legacyStatus.ready && legacyStatus.completeReady && legacyStatus.total === 58);
+    assert.equal(await page.evaluate(() => fetch('/__f6a_uncached_probe').then(() => false, () => true)), true);
+    await preserve(page);
+    const lesson = await context.newPage(); watch(lesson);
+    const lessonResponse = await lesson.goto(root + 'Section_2_Study.html');
+    assert.ok(lessonResponse.ok() && lessonResponse.fromServiceWorker());
+    await lesson.getByRole('tab', {name:'Practice', exact:true}).click();
+    await lesson.locator('#f1-value-1').fill('9876');
+    assert.deepEqual(await fetched(lesson, 'excel-curriculum.js'), {status:200, hash:expectedHash('O4', 'excel-curriculum.js')});
+    pass('a fresh offline browser reopens and verifies all 58 historical files under the replacement F6A worker');
+
+    await new Promise((resolve, reject) => { server.once('error', reject); server.listen(port, '127.0.0.1', resolve); });
+    await context.setOffline(false);
+    const required = ['Section_7_Study.html', 'excel-import-foundations.js', 'excel-import-page.js', 'excel-import.css',
+      'excel-curriculum.js', 'excel-scenarios.js', 'formula-syntax.js', 'excel-curriculum.css'];
+    for (const omitted of required) {
+      const files = releases.A.manifest.files.filter(file => file.url !== omitted);
+      controls.manifestOverride = {...releases.A.manifest, files,
+        bytes:files.reduce((sum, file) => sum + file.bytes, 0), revision:hash(JSON.stringify(files))};
+      const error = await page.evaluate(() => ExcelOffline.status().then(() => null, error => error.message));
+      assert.match(error, /missing the data-import lesson or a required dependency/, omitted + ' is required even with a valid list digest');
+      assert.deepEqual(await meta(page, 'candidate'), legacy);
+      assert.deepEqual(await meta(page, 'complete'), legacy);
+    }
+    controls.manifestOverride = {...releases.A.manifest, version:1};
+    assert.match(await page.evaluate(() => ExcelOffline.status().then(() => null, error => error.message)), /outside its app version/);
+    assert.deepEqual(await meta(page, 'candidate'), legacy);
+    controls.manifestOverride = null;
+    pass('version 2 rejects every missing import dependency and cannot evade its lesson contract by declaring version 1');
+
+    await page.locator('#excel-offline-check').click();
+    await state(page, 'update');
+    const heldBefore = controls.heldFiles;
+    controls.holdFile = appPath + 'excel-import-foundations.js';
+    await page.locator('#excel-offline-download').click();
+    await until(() => controls.heldFiles > heldBefore, 'the new data-import runtime is interrupted before seven-section promotion');
+    await page.locator('#excel-offline-pause').click();
+    await state(page, 'paused');
+    assert.deepEqual(await meta(page, 'complete'), legacy);
+    assert.match(await page.locator('#excel-offline-message').innerText(), /saved version.*ready offline/i);
+    controls.holdFile = null;
+    await page.locator('#excel-offline-download').click();
+    await state(page, 'ready');
+    assert.equal((await meta(page, 'complete')).revision, releases.A.manifest.revision);
+    assert.equal((await meta(page, 'complete')).version, 2);
+    assert.equal(await page.locator('a[href="Section_7_Study.html"]').count(), 0, 'the open historical home document is unchanged');
+    assert.equal(await page.locator('#excel-offline-reload').isVisible(), true);
+    assert.equal(await lesson.locator('#f1-value-1').inputValue(), '9876');
+    assert.deepEqual(await fetched(page, 'excel-offline.js'), {status:200, hash:expectedHash('O4', 'excel-offline.js')});
+    assert.deepEqual(await fetched(lesson, 'excel-curriculum.js'), {status:200, hash:expectedHash('O4', 'excel-curriculum.js')});
+    assert.equal((await fetched(lesson, 'excel-import-foundations.js')).status, 503,
+      'an old document cannot mix its dependencies with the newly completed import runtime');
+    assert.deepEqual(await meta(page, 'revisions/' + legacy.revision), legacy);
+    assert.equal(await page.evaluate(async files => {
+      const cache = await caches.open('cp-excel-study-downloads-v1');
+      return (await Promise.all(files.map(file => {
+        const url = new URL(file.url, location.href); url.searchParams.set('__cp_sha256', file.sha256);
+        return cache.match(url);
+      }))).filter(Boolean).length;
+    }, legacy.files), 58, 'every historical content-addressed file remains saved');
+    await preserve(page);
+    await page.locator('#excel-offline-reload').click();
+    await state(page, 'ready');
+    await homeVersion(page, 'A');
+    assert.ok(await page.locator('a[href="Section_7_Study.html"]').count() > 0);
+    assert.equal(releases.A.manifest.files.filter(file => /^Section_.*\.html$/.test(file.url)).length, 11);
+    await preserve(page);
+    pass('a paused seven-section update resumes completely while historical documents, draft, all old files and study data survive');
+  } finally {
+    if (context) await context.close();
+    controls.release = controls.worker = 'A';
+    controls.manifestOverride = controls.holdFile = null;
+    fs.rmSync(legacyProfile, {recursive:true, force:true});
+  }
 }
 
 (async () => {
@@ -125,6 +285,8 @@ async function launch() {
     await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
     const port = server.address().port;
     const root = 'http://127.0.0.1:' + port + appPath;
+    assert.equal(inventory.version, 2, 'the current seven-section pack uses manifest version 2');
+    await historicalTransition(root, port, watch);
     context = await launch();
     let page = context.pages()[0] || await context.newPage(); watch(page);
     await page.goto(root);
@@ -158,9 +320,10 @@ async function launch() {
     await state(page, 'update');
     await homeVersion(page, 'A');
     assert.equal((await meta(page, 'complete')).revision, releases.A.manifest.revision);
+    const heldBeforeB = controls.heldFiles;
     controls.holdFile = appPath + 'excel-curriculum.js';
     await page.locator('#excel-offline-download').click();
-    await until(() => controls.heldFiles > 0, 'the changed release B dependency is held');
+    await until(() => controls.heldFiles > heldBeforeB, 'the changed release B dependency is held');
     await page.locator('#excel-offline-pause').click();
     await state(page, 'paused');
     assert.match(await page.locator('#excel-offline-message').innerText(), /saved version.*ready offline/i);

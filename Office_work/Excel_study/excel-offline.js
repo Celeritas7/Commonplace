@@ -104,7 +104,7 @@
         ? result.pageRevision
           ? 'The updated lessons are saved and verified. Reload when you are ready to use the update.'
           : 'Your lessons are saved and verified. Reload when you are ready to open this page from the saved pack.'
-        : 'All 6 sections are saved and verified on this device. You can reopen Excel Study without a connection.');
+        : 'Your saved lessons are verified on this device. You can reopen Excel Study without a connection.');
     } else if (result?.paused) {
       heading('paused', 'Download paused', previous
         ? 'The update is paused. Your saved version is ready offline; resume the update when connected.'
@@ -114,7 +114,7 @@
     } else if (known?.done > 0 || result?.completeRevision) {
       heading('incomplete', 'Download incomplete', 'Some files are missing or could not be verified. Resume or repair the download before relying on offline study.');
     } else {
-      heading('available', 'Not downloaded', 'Save all 6 sections for offline study.');
+      heading('available', 'Not downloaded', 'Save all 7 sections for offline study.');
     }
   }
   function errorMessage(error) {

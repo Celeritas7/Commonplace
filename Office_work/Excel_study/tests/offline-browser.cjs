@@ -21,13 +21,15 @@ const check = (condition, label) => { assert.ok(condition, label); console.log('
       if (i === 99) throw Error('Test HTTP server unavailable');
       await new Promise(r => setTimeout(r, 100));
     }
-    browser = await chromium.launch({headless:true});
+    browser = await chromium.launch({headless:true,
+      ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? {executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH} : {})});
     const context = await browser.newContext({viewport:{width:820,height:1180}});
     let page = await context.newPage();
     await page.goto(root);
     await page.locator('#excel-modes').waitFor();
     check(await page.locator('link[rel="manifest"]').getAttribute('href') === 'pwa/manifest.json', 'actual home has Excel installation identity');
-    check(lessons.length === 10 && inventory.files.every(f => !/VBA_macros|platform\//.test(f.url)), 'complete lesson inventory excludes VBA and G0');
+    check(inventory.version === 2 && lessons.length === 11 && lessons.some(f => f.url === 'Section_7_Study.html') &&
+      inventory.files.every(f => !/VBA_macros|platform\//.test(f.url)), 'seven-section inventory includes 11 lesson pages and excludes VBA and G0');
     const initial = await page.evaluate(() => ExcelOffline.status());
     check(!initial.ready && initial.done === 0 && initial.bytes === inventory.bytes, 'fresh install has no false readiness');
     check(await page.evaluate(async () => {

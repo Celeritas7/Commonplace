@@ -12,14 +12,14 @@ test("UX-1B keeps illustrated curriculum compact and all modes available", async
   await page.setViewportSize({width:390,height:844});
   await page.goto(home);
   const lessons = page.locator("#learn .lesson");
-  await expect(lessons).toHaveCount(6);
+  await expect(lessons).toHaveCount(7);
   await expect(lessons.nth(1)).toHaveCSS("min-height","80px");
   expect((await lessons.nth(1).boundingBox()).height).toBeLessThanOrEqual(96);
   await expect(page.locator("#excel-modes")).toHaveCSS("position","sticky");
   await expect(page.locator("#excel-modes")).toBeVisible();
   await expect(page.locator(".hero-art")).toBeVisible();
-  await expect(page.locator("#learn .mini svg use")).toHaveCount(6);
-  for (const [name,id,count] of [["Practice","practice",6],["Workbooks","workbooks",8]]) {
+  await expect(page.locator("#learn .mini svg use")).toHaveCount(7);
+  for (const [name,id,count] of [["Practice","practice",7],["Workbooks","workbooks",8]]) {
     await tab(page,name).click();
     await expect(page.locator("#"+id+" .task")).toHaveCount(count);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -62,6 +62,6 @@ test.describe("Native navigation without scripts", () => {
     await page.locator("#mode-workbooks").click();
     await expect(page).toHaveURL(/#workbooks$/);
     await expect(page.locator("#workbooks .task")).toHaveCount(8);
-    await expect(page.locator("#learn .lesson")).toHaveCount(6);
+    await expect(page.locator("#learn .lesson")).toHaveCount(7);
   });
 });

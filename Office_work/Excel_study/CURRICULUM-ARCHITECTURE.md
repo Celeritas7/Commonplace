@@ -366,3 +366,50 @@ The three pivot lesson references pin `personal-pivots@1`, `pivot-foundations@1`
 ## F5C — charts and reporting
 
 The three chart lessons pin `personal-charts@1`, `chart-foundations@1` and `excel.chart.<lesson-id>.v1`. Source capture and row-only aggregation explicitly reuse `personal-pivots@1`; prior lesson and workbook contracts stay unchanged. Config validates chart type, category, measure and filter. Derived chart data includes exact category values, total, included record indices, zero-baseline axis positions and highest-category/tie/no-data conclusion. The rubric uses the registered goal and current validated source, not caller-supplied goal or output. Invalid build retains the prior snapshot; source and unapplied settings are distinguished. Session-only attempts record exact references, source snapshot/current cells, chart config and conclusion. No changes to central publication, permissions, persistence or hosted configuration. F5D native workbook export follows separately.
+
+
+## F6A — data import and preview
+
+The exact lesson `preview-delimited-data@1` uses
+`excel.import.preview-delimited-data.v1`, `personal-data-import@1` and
+`data-import-foundations@1`. Previous runtime and capability sets stay pinned;
+central SUM publication does not inherit this personal lesson.
+
+`previewDelimitedData` in the pure curriculum core parses comma-, semicolon- or
+tab-delimited text with explicit boolean first-row headers. It returns a detached
+snapshot containing the exact source, settings, columns, rows, counts and UTF-8
+byte length. It supports quoted separators, quoted line breaks and doubled quotes,
+removes a leading BOM for parsing, and preserves every cell as text. It does not
+trim values, infer types, evaluate expressions, mutate source text or use storage.
+Bounds are 65,536 UTF-8 bytes, 100 data rows, 20 columns and 1,000 Unicode code
+points per cell. Invalid quoting, nonrectangular rows, unsupported control
+characters, invalid Unicode and blank/duplicate exact header names fail explicitly.
+A final line ending does not create a phantom record. Headerless data uses generated
+column labels and keeps the first row as data.
+
+`excel-import-foundations.js` resolves the existing five scenario identities and
+generates separate guided comma and independent semicolon samples. Each sample has
+six records in four columns, leading-zero codes and quoted descriptions. Grading
+and CSV sample downloads reconstruct the canonical exercise from its exact lesson,
+scenario, mode and dataset identity. Caller-supplied source or goal edits cannot
+change the reference sample. The rubric derives a current preview afresh and
+checks the submitted snapshot rather than trusting its counts or values. Its four
+criteria are `delimiter`, `headers`, `fresh-preview` and `source-records`.
+
+`excel-import-page.js` owns Study/Practice/Quiz/Files navigation and session-only
+state. Editing source or settings marks a previous preview stale; errors preserve
+the prior preview. File reads are bounded UTF-8 with asynchronous cancellation
+by revision, so an earlier read cannot overwrite a newer edit, file, reset, mode
+or loaded context. Imported values use text nodes. The Files view downloads only
+canonical fictional samples. User files are never uploaded or persisted by this
+module. Native Power Query/M, transformation steps, query refresh, query workbook
+export and durable progress are outside F6A.
+
+The standalone offline inventory is version 2 for the seven-section pack. Its
+worker still validates version 1 using the prior six-section requirements. New
+version-2 packs must include Section 7 and all three new companion assets; merely
+changing a manifest version cannot bypass that dependency check. Existing cache
+names, complete-pack promotion and document revision pins remain compatible.
+[F6A readiness](F6A-IMPORT-READINESS.md) records the prior-release upgrade proof and
+its limits. The public assigned-learning shell manifest is regenerated because it
+also pins the shared curriculum core; its publication scope is unchanged.

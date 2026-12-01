@@ -45,7 +45,7 @@ function allowed(url) {
   if (url.origin !== BASE.origin || url.username || url.password) return false;
   const local = url.pathname.startsWith(BASE.pathname) ? url.pathname.slice(BASE.pathname.length) : null;
   if (local !== null) return local === '' ||
-    /^(?:index\.html|Section_[1-6]_[A-Za-z_]+\.html|excel-[a-z0-9-]+\.(?:js|css)|formula-syntax\.js|offline-entry\.js|pwa\/(?:manifest\.json|icon-(?:192|512)\.png))$/.test(local);
+    /^(?:index\.html|Section_[1-7]_[A-Za-z_]+\.html|excel-[a-z0-9-]+\.(?:js|css)|formula-syntax\.js|offline-entry\.js|pwa\/(?:manifest\.json|icon-(?:192|512)\.png))$/.test(local);
   const shared = url.pathname.startsWith(REPO.pathname) ? url.pathname.slice(REPO.pathname.length) : '';
   return /^_lib\/(?:gate|supabase)\.js$/.test(shared);
 }
@@ -72,18 +72,23 @@ async function digest(bytes) {
   return Array.from(new Uint8Array(value), b => b.toString(16).padStart(2, '0')).join('');
 }
 async function validateManifest(value) {
-  if (!value || value.version !== 1 || !/^[a-f0-9]{64}$/.test(value.revision) || !Array.isArray(value.files) || !value.files.length || value.files.length > 500) throw new Error('The download list is invalid. Check for app updates and retry.');
+  if (!value || ![1, 2].includes(value.version) || !/^[a-f0-9]{64}$/.test(value.revision) || !Array.isArray(value.files) || !value.files.length || value.files.length > 500) throw new Error('The download list is invalid. Check for app updates and retry.');
   let bytes = 0; const seen = new Set(), files = [];
   for (const file of value.files) {
     if (!file || typeof file.url !== 'string' || /[?#\\%:]|^\//.test(file.url) || !Number.isSafeInteger(file.bytes) || file.bytes < 0 || file.bytes > 16 * 1024 * 1024 || !/^[a-f0-9]{64}$/.test(file.sha256)) throw new Error('The download list contains an invalid file.');
     const url = new URL(file.url, BASE);
     if (!allowed(url) || seen.has(url.href)) throw new Error('The download list includes a duplicate or unrelated file.');
+    if (value.version === 1 && /\/Section_7_[A-Za-z_]+\.html$/.test(url.pathname)) throw new Error('The download list has a lesson outside its app version. Check for app updates and retry.');
     seen.add(url.href); bytes += file.bytes;
     files.push({ url: file.url, bytes: file.bytes, sha256: file.sha256 });
   }
   if (bytes !== value.bytes || bytes > 64 * 1024 * 1024 || !["index.html","Section_1_Study.html","Section_2_Study.html","Section_3_Study.html","Section_4_Study.html","Section_5_Conditional_Formatting.html","Section_5_Lookups.html","Section_5_Study.html","Section_6_Charts.html","Section_6_PivotTables.html","Section_6_Study.html","offline-entry.js","pwa/manifest.json","pwa/icon-192.png","pwa/icon-512.png","../../_lib/gate.js","../../_lib/supabase.js"].every(path => seen.has(new URL(path, BASE).href))) throw new Error('The download list has an invalid size or is missing the app.');
+  // Keep the historical six-section contract readable after a worker update.
+  // A seven-section pack must include every new runtime dependency; changing
+  // its version to 1 cannot make a partial Section 7 pack pass validation.
+  if (value.version === 2 && !["Section_7_Study.html","excel-import-foundations.js","excel-import-page.js","excel-import.css","excel-curriculum.js","excel-scenarios.js","formula-syntax.js","excel-curriculum.css"].every(path => seen.has(new URL(path, BASE).href))) throw new Error('The download list is missing the data-import lesson or a required dependency. Check for app updates and retry.');
   if (await digest(new TextEncoder().encode(JSON.stringify(files))) !== value.revision) throw new Error('The download list failed its integrity check. Retry while connected.');
-  return { version: 1, revision: value.revision, bytes, files };
+  return { version: value.version, revision: value.revision, bytes, files };
 }
 async function network(request, milliseconds = NETWORK_MS, task) {
   const controller = new AbortController();

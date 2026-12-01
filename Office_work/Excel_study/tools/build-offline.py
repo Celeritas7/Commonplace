@@ -16,11 +16,15 @@ LESSONS = {
     "Section_1_Study.html", "Section_2_Study.html", "Section_3_Study.html",
     "Section_4_Study.html", "Section_5_Study.html", "Section_5_Conditional_Formatting.html",
     "Section_5_Lookups.html", "Section_6_Study.html", "Section_6_PivotTables.html",
-    "Section_6_Charts.html",
+    "Section_6_Charts.html", "Section_7_Study.html",
+}
+IMPORT_DEPENDENCIES = {
+    "excel-curriculum.js", "excel-scenarios.js", "formula-syntax.js", "excel-curriculum.css",
+    "excel-import-foundations.js", "excel-import-page.js", "excel-import.css",
 }
 SHARED = {REPO / "_lib/gate.js", REPO / "_lib/supabase.js"}
 # gate.js derives supabase.js from its own URL; the SDK is not an external CDN.
-LOCAL = re.compile(r"(?:index\.html|Section_[1-6]_[A-Za-z_]+\.html|excel-[a-z0-9-]+\.(?:js|css)|formula-syntax\.js|offline-entry\.js|pwa/(?:manifest\.json|icon-(?:192|512)\.png))\Z")
+LOCAL = re.compile(r"(?:index\.html|Section_[1-7]_[A-Za-z_]+\.html|excel-[a-z0-9-]+\.(?:js|css)|formula-syntax\.js|offline-entry\.js|pwa/(?:manifest\.json|icon-(?:192|512)\.png))\Z")
 CSS_URL = re.compile(r"""url\(\s*['"]?([^'")\s]+)['"]?\s*\)|@import\s+['"]([^'"]+)['"]""", re.I)
 
 class Resources(HTMLParser):
@@ -40,7 +44,7 @@ class Resources(HTMLParser):
 
 def build():
     paths = {p for p in ROOT.rglob("*") if p.is_file() and LOCAL.fullmatch(p.relative_to(ROOT).as_posix())} | SHARED
-    expected = {ROOT / x for x in LESSONS | {"index.html", "formula-syntax.js", "offline-entry.js", "pwa/manifest.json", "pwa/icon-192.png", "pwa/icon-512.png"}} | SHARED
+    expected = {ROOT / x for x in LESSONS | IMPORT_DEPENDENCIES | {"index.html", "formula-syntax.js", "offline-entry.js", "pwa/manifest.json", "pwa/icon-192.png", "pwa/icon-512.png"}} | SHARED
     if not expected <= paths or not all(p.is_file() for p in expected):
         raise ValueError("Required Excel lesson or dependency is missing")
     actual = {p.name for p in paths if p.parent == ROOT and p.name.startswith("Section_")}
@@ -78,7 +82,9 @@ def build():
         files.append({"url": os.path.relpath(p, ROOT).replace(os.sep, "/"), "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()})
     files.sort(key=lambda f: f["url"])
     canonical = json.dumps(files, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-    return {"version": 1, "revision": hashlib.sha256(canonical).hexdigest(), "bytes": sum(f["bytes"] for f in files), "files": files}
+    # Version 1 remains the six-section contract used by previously saved packs.
+    # The worker validates version 2's additional lesson and runtime files.
+    return {"version": 2, "revision": hashlib.sha256(canonical).hexdigest(), "bytes": sum(f["bytes"] for f in files), "files": files}
 
 def main():
     pack = build()
