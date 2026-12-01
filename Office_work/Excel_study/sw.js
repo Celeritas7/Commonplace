@@ -24,7 +24,8 @@ const DOWNLOAD_MS = 25000;
 // with an invisible, still-running download.
 const OPERATION_MS = 4 * 60 * 1000;
 let activeDownload = null;
-let completionQueue = Promise.resolve();
+let metadataQueue = Promise.resolve();
+let manifestRequest = 0, acceptedManifestRequest = 0;
 
 function bounded(promise, milliseconds, message, onTimeout) {
   let timer;
@@ -118,10 +119,32 @@ async function writeManifest(key, manifest) {
   if (!saved) throw new Error('The ' + label + ' download list could not be read back after saving. Retry or repair offline setup.');
   if (saved.revision !== manifest.revision) throw new Error('The ' + label + ' download list changed during verification (' + manifest.revision.slice(0, 12) + ' to ' + saved.revision.slice(0, 12) + '). Another check may be running. Retry when it finishes.');
 }
+function changeMetadata(change) {
+  const operation = metadataQueue.then(change);
+  metadataQueue = operation.catch(() => {});
+  return operation;
+}
+// Two tabs can check while a transfer is running. A response to an earlier
+// request must not replace a newer accepted list simply because it arrived last.
+function selectCandidate(manifest, requestNumber) {
+  return changeMetadata(async () => {
+    if (requestNumber < acceptedManifestRequest) {
+      const newer = await readManifest(CANDIDATE_KEY, true);
+      if (!newer) throw new Error('The newer download list is unavailable. Check saved files again.');
+      return newer;
+    }
+    await writeManifest(CANDIDATE_KEY, manifest);
+    acceptedManifestRequest = requestNumber;
+    return manifest;
+  });
+}
 // Preserve both generations before publishing the new complete pointer. An
-// interrupted update must leave the old manifest and hashed files usable.
+// interrupted or superseded update must leave the complete pack usable.
 function promoteComplete(manifest) {
-  const operation = completionQueue.then(async () => {
+  return changeMetadata(async () => {
+    const candidate = await readManifest(CANDIDATE_KEY, true);
+    if (candidate && candidate.revision !== manifest.revision)
+      throw new Error('The app is updating and a newer download list was found. Check saved files and resume the current update.');
     const old = await readManifest(COMPLETE_KEY, true);
     if (old && old.revision !== manifest.revision) {
       await writeManifest(revisionKey(old.revision), old);
@@ -129,8 +152,6 @@ function promoteComplete(manifest) {
     await writeManifest(revisionKey(manifest.revision), manifest);
     await writeManifest(COMPLETE_KEY, manifest);
   });
-  completionQueue = operation.catch(() => {});
-  return operation;
 }
 async function pinnedRevision(id) {
   if (!id) return null;
@@ -161,12 +182,14 @@ async function manifestForClient(event) {
     return complete;
   }
   const revision = await pinnedRevision(event.clientId);
-  if (!revision || revision === complete.revision) return complete;
+  if (!revision) throw new Error('This online page has no verified saved revision. Reload saved lessons before loading more study files.');
+  if (revision === complete.revision) return complete;
   const previous = await readManifest(revisionKey(revision), true);
   if (!previous) throw new Error('This page\'s saved revision is unavailable. Save your work and reload Excel Study.');
   return previous;
 }
 async function currentManifest() {
+  const requestNumber = ++manifestRequest;
   let response;
   try { response = await network(new Request(MANIFEST_URL), DOWNLOAD_MS); }
   catch (_) { /* Saved list supports checking and resuming after interruption. */ }
@@ -175,8 +198,7 @@ async function currentManifest() {
     let value;
     try { value = await response.json(); } catch (_) { throw new Error('The server returned an invalid download list. Reconnect and retry.'); }
     const manifest = await validateManifest(value);
-    await writeManifest(CANDIDATE_KEY, manifest);
-    return manifest;
+    return selectCandidate(manifest, requestNumber);
   }
   const saved = await readManifest(CANDIDATE_KEY) || await readManifest(COMPLETE_KEY);
   if (!saved) throw new Error('Connect to the internet once to load the download list, then retry.');
@@ -223,7 +245,7 @@ async function withCompleteStatus(state, clientId) {
     previousReady: different && completeReady,
     updatePending: different && state.ready !== true,
     pageRevision: pageRevision || null,
-    reloadRecommended: completeReady && !!pageRevision && pageRevision !== complete.revision
+    reloadRecommended: completeReady && (!pageRevision || pageRevision !== complete.revision)
   };
 }
 async function checkDownloads(port, clientId) {
@@ -288,22 +310,16 @@ function unavailable(message) {
     status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }
   });
 }
-self.addEventListener('install', event => { event.waitUntil(self.skipWaiting()); });
+// The first worker activates normally. A replacement waits until the existing
+// study windows close, so it cannot take over an in-flight download or draft.
 self.addEventListener('activate', event => { event.waitUntil(self.clients.claim()); });
 self.addEventListener('message', event => {
   const type = event.data && event.data.type, port = event.ports && event.ports[0];
   if (!port || !['excel-offline-status', 'excel-offline-download', 'excel-offline-pause'].includes(type)) return;
   event.waitUntil((async () => {
     try {
-      // This also pins pages that loaded online just before the worker claimed
-      // them. Do not overwrite a pin when a newer pack becomes complete.
-      if (event.source && event.source.id && type !== 'excel-offline-pause') {
-        const revision = await pinnedRevision(event.source.id);
-        if (!revision) {
-          const complete = await readManifest(COMPLETE_KEY, true);
-          if (complete) await pinRevision(event.source.id, complete.revision);
-        }
-      }
+      // Only a navigation served from a saved manifest can establish a page
+      // revision. A just-claimed online page may predate the current release.
       if (type === 'excel-offline-pause') {
         if (activeDownload) { activeDownload.paused = true; if (activeDownload.controller) activeDownload.controller.abort(); }
         post(port, { paused: true }); return;

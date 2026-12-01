@@ -332,6 +332,7 @@
   // installed app share storage, and never unlock without the email allow-list.
   function resumeSignIn() {
     if (!root.classList.contains('cp-locked')) return;
+    if (returning) return; // A callback must finish through getSession, even after its URL is cleaned.
     if (/[#&](access_token|error|error_description)=/.test(location.hash) ||
         /[?&](code|error|error_description)=/.test(location.search)) return;
     var savedEmail = sessionEmail();
