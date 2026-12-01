@@ -475,3 +475,20 @@ test("General_apps review package preserves separate auth storage and marks the 
     await rm(output, { recursive: true, force: true });
   }
 });
+
+test("Review 3 selector distinguishes A-B-A and lock/reopen, but stable same-owner refresh keeps its generation", () => {
+  const storage=memoryStorage(), saved=createSavedOwner(storage,projectNamespace(config));
+  const a="original-owner",b="other-owner";
+  storage.setItem(saved.key,JSON.stringify({owner:a,unlocked:true}));
+  const legacy=saved.stamp(), lock=saved.lockId();
+  assert.equal(saved.select(a,lock,legacy),legacy);
+  const second=saved.select(b,lock,legacy);
+  const third=saved.select(a,lock,second);
+  assert.notEqual(third,legacy);
+  assert.throws(()=>saved.select(a,lock,legacy),/Account changed/);
+  assert.equal(saved.select(a,lock,third),third);
+  saved.lock();
+  assert.equal(saved.read(),null);
+  assert.notEqual(saved.select(a,saved.lockId(),saved.stamp()),third);
+  assert.throws(()=>saved.select(a,lock,third),/Account changed/);
+});

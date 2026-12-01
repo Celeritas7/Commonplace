@@ -46,11 +46,13 @@ export function createSyncStore({
   store,
   namespace,
   online = () => navigator.onLine,
+  validateContext = () => {},
   notify = () => {},
   denied = () => {},
 }) {
   const inflight = new Map();
   const check = (c) => {
+    validateContext(c);
     const t = store.ticket();
     if (
       t.owner !== c.userId ||
