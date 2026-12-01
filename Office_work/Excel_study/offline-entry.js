@@ -1,4 +1,4 @@
-/* Standalone Excel offline RPC foundation. O2 supplies learner controls.
+/* Standalone Excel offline RPC foundation. excel-offline.js supplies controls.
  * No automatic download; no changes to login or study records. */
 (() => {
   'use strict';
