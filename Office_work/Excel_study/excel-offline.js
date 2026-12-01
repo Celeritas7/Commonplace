@@ -8,6 +8,7 @@
   const status = byId('status'), message = byId('message'), metrics = byId('metrics');
   const progress = byId('progress'), download = byId('download'), pause = byId('pause');
   const check = byId('check'), reload = byId('reload'), connection = byId('connection');
+  const workerUpdate = byId('worker-update');
   const api = window.ExcelOffline;
   let active = null, known = null, lastResult = null;
 
@@ -73,7 +74,7 @@
     if (operation.pauseRequested) {
       heading('pausing', 'Pausing…', 'Waiting for the current check or file to stop. Completed files will be kept.');
     } else if (operation.action === 'status') {
-      heading('checking', 'Checking saved files…', 'Checking this device before reporting whether the lessons are ready offline.');
+      heading('checking', 'Checking…', 'Checking saved lessons on this device.');
     } else if (value?.checking || finalCheck) {
       heading('downloading', 'Verifying saved files…', finalCheck
         ? 'All files have been saved. Checking them once more before marking the download ready.'
@@ -97,10 +98,12 @@
     const canReload = (ready || previous) && result.reloadRecommended === true;
     actions({ready, canReload});
     text(download, primaryLabel(result));
-    text(reload, ready ? 'Reload to use update' : 'Reload saved version');
+    text(reload, !result?.pageRevision ? 'Reload saved lessons' : ready ? 'Reload to use update' : 'Reload saved version');
     if (ready) {
       heading('ready', 'Ready offline', canReload
-        ? 'The updated lessons are saved and verified. Reload when you are ready to use the update.'
+        ? result.pageRevision
+          ? 'The updated lessons are saved and verified. Reload when you are ready to use the update.'
+          : 'Your lessons are saved and verified. Reload when you are ready to open this page from the saved pack.'
         : 'All 6 sections are saved and verified on this device. You can reopen Excel Study without a connection.');
     } else if (result?.paused) {
       heading('paused', 'Download paused', previous
@@ -111,7 +114,7 @@
     } else if (known?.done > 0 || result?.completeRevision) {
       heading('incomplete', 'Download incomplete', 'Some files are missing or could not be verified. Resume or repair the download before relying on offline study.');
     } else {
-      heading('available', 'Not downloaded', 'Save all 6 sections, practice tools and workbook generators on this device.');
+      heading('available', 'Not downloaded', 'Save all 6 sections for offline study.');
     }
   }
   function errorMessage(error) {
@@ -189,6 +192,9 @@
   });
   window.addEventListener('online', connectivity);
   window.addEventListener('offline', connectivity);
+  window.addEventListener('excel-offline-worker-update', event => {
+    if (workerUpdate) workerUpdate.hidden = event.detail?.waiting !== true;
+  });
   window.addEventListener('pageshow', event => { if (event.persisted && !active) run('status'); });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && !active) run('status');

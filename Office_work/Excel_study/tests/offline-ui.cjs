@@ -274,6 +274,30 @@ async function contractStates(browser, root) {
     pass('an available older pack is distinguished from an incomplete update, with an explicit reload after completion');
   } finally { await fixture.context.close(); }
 
+  fixture = await mockPage(browser, root, status());
+  try {
+    const { page } = fixture;
+    const originalURL = page.url();
+    await page.evaluate(() => dispatchEvent(new CustomEvent('excel-offline-worker-update', {detail:{waiting:true}})));
+    assert.equal(await page.locator(selector('worker-update')).isVisible(), true);
+    assert.match(await page.locator(selector('worker-update')).innerText(), /close all Excel Study windows/);
+    await noReady(page);
+    assert.equal(await page.evaluate(() => window.__offlineTest.downloads), 0);
+    assert.equal(page.url(), originalURL, 'waiting worker does not navigate or reload the page');
+    await page.evaluate(() => dispatchEvent(new CustomEvent('excel-offline-worker-update', {detail:{waiting:false}})));
+    assert.equal(await page.locator(selector('worker-update')).isVisible(), false);
+    await page.locator('#excel-offline-ipad-help summary').click();
+    assert.match(await page.locator('#excel-offline-ipad-help').innerText(), /separate sign-ins and downloads/);
+    await page.locator(selector('download')).click();
+    await page.evaluate(state => window.__offlineTest.resolve(state), status({ready:true, completeReady:true,
+      completeRevision:inventory.revision, done:inventory.files.length, remainingBytes:0, reloadRecommended:true}));
+    await waitState(page, 'ready');
+    assert.equal(await page.locator(selector('reload')).innerText(), 'Reload saved lessons');
+    assert.match(await page.locator(selector('message')).innerText(), /open this page from the saved pack/);
+    assert.equal(page.url(), originalURL, 'first saved pack waits for a deliberate reload');
+    pass('waiting app updates stay separate from pack readiness, and a first saved pack offers a deliberate reload');
+  } finally { await fixture.context.close(); }
+
   fixture = await mockPage(browser, root, status(), 'Offline storage did not respond. Completed files are kept. Retry.');
   try {
     const { page } = fixture;

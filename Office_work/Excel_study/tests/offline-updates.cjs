@@ -1,0 +1,285 @@
+/* O4: real release transitions, interrupted updates and document revision pins.
+ * Only isolated browser profiles and local synthetic release markers are used. */
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const os = require('node:os');
+const path = require('node:path');
+const { createHash } = require('node:crypto');
+const { createRequire } = require('node:module');
+const repo = path.resolve(__dirname, '../../..');
+const app = path.resolve(__dirname, '..');
+const { chromium } = createRequire(path.join(repo, 'platform/package.json'))('playwright');
+const inventory = JSON.parse(fs.readFileSync(path.join(app, 'offline-assets.json'), 'utf8'));
+const appPath = '/Office_work/Excel_study/';
+const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+const types = {'.html':'text/html', '.js':'application/javascript', '.css':'text/css', '.json':'application/json', '.png':'image/png'};
+const pass = label => console.log('PASS ' + label);
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'excel-o4-updates-'));
+const workerSource = fs.readFileSync(path.join(app, 'sw.js'), 'utf8');
+
+// Each release contains the entire real study pack. Only inert, test-local
+// HTML/JavaScript markers differ; all descriptors and revisions are recomputed.
+function release(label) {
+  const bodies = new Map();
+  const files = inventory.files.map(entry => {
+    let bytes = fs.readFileSync(path.resolve(app, entry.url));
+    if (['index.html', 'Section_2_Study.html'].includes(entry.url))
+      bytes = Buffer.from(bytes.toString().replace('<html ', '<html data-o4-release="' + label + '" '));
+    if (entry.url === 'excel-offline.js')
+      bytes = Buffer.concat([bytes, Buffer.from('\nwindow.__excelO4PageScript = "' + label + '";\n')]);
+    if (entry.url === 'excel-curriculum.js')
+      bytes = Buffer.concat([bytes, Buffer.from('\nwindow.__excelO4LessonScript = "' + label + '";\n')]);
+    bodies.set(new URL(entry.url, 'http://example.test' + appPath).pathname, bytes);
+    return {url:entry.url, bytes:bytes.length, sha256:hash(bytes)};
+  });
+  return {label, bodies, manifest:{version:1, revision:hash(JSON.stringify(files)),
+    bytes:files.reduce((sum, file) => sum + file.bytes, 0), files}};
+}
+const releases = Object.fromEntries(['A','B','C'].map(label => [label, release(label)]));
+const controls = {release:'A', worker:'A', workerRequests:0, holdNextManifest:false, heldManifest:null, holdFile:null, heldFiles:0, wrongFile:null};
+const held = new Set();
+const server = http.createServer((request, response) => {
+  let pathname;
+  try { pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname); }
+  catch (_) { response.writeHead(400).end(); return; }
+  if (pathname === appPath) pathname += 'index.html';
+  const current = releases[controls.release];
+  const send = (body, type = types[path.extname(pathname)] || 'application/octet-stream') =>
+    response.writeHead(200, {'Content-Type':type, 'Cache-Control':'no-store'}).end(body);
+  if (pathname === appPath + 'offline-assets.json') {
+    const body = Buffer.from(JSON.stringify(current.manifest));
+    if (controls.holdNextManifest) {
+      controls.holdNextManifest = false;
+      controls.heldManifest = {response, started:Date.now(), revision:current.manifest.revision,
+        release:() => send(body, 'application/json')};
+      held.add(response); response.on('close', () => held.delete(response));
+      return;
+    }
+    send(body, 'application/json'); return;
+  }
+  if (pathname === appPath + 'sw.js') {
+    controls.workerRequests++;
+    send(workerSource + '\nself.__excelO4WorkerGeneration = "' + controls.worker + '";\n', 'application/javascript'); return;
+  }
+  if (pathname === controls.holdFile) {
+    controls.heldFiles++;
+    held.add(response); response.on('close', () => held.delete(response));
+    return;
+  }
+  const body = current.bodies.get(pathname);
+  if (!body) { response.writeHead(404).end(); return; }
+  send(pathname === controls.wrongFile ? Buffer.concat([body, Buffer.from('invalid release bytes')]) : body);
+});
+async function stopServer() {
+  for (const response of held) response.destroy();
+  if (!server.listening) return;
+  await new Promise(resolve => { server.close(resolve); server.closeAllConnections(); });
+}
+async function until(condition, label) {
+  const deadline = Date.now() + 15000;
+  while (!condition() && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 20));
+  assert.ok(condition(), label);
+}
+async function state(page, expected) {
+  await page.waitForFunction(value => document.getElementById('excel-offline')?.dataset.state === value, expected);
+}
+async function meta(page, name) {
+  return page.evaluate(async name => {
+    const cache = await caches.open('cp-excel-study-offline-v1');
+    const response = await cache.match(new URL('__offline/' + name + '.json', location.href));
+    return response ? response.json() : null;
+  }, name);
+}
+async function fetched(page, file) {
+  return page.evaluate(async file => {
+    const response = await fetch(file, {cache:'no-store'});
+    const bytes = await response.arrayBuffer();
+    const digest = await crypto.subtle.digest('SHA-256', bytes);
+    return {status:response.status, hash:Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')};
+  }, file);
+}
+function expectedHash(label, file) {
+  return releases[label].manifest.files.find(entry => entry.url === file).sha256;
+}
+async function homeVersion(page, label) {
+  assert.equal(await page.locator('html').getAttribute('data-o4-release'), label);
+  assert.equal(await page.evaluate(() => window.__excelO4PageScript), label);
+}
+async function preserve(page) {
+  assert.equal(await page.evaluate(async () =>
+    localStorage.getItem('cp-excel-o4-study-record') === 'keep' &&
+    await (await (await caches.open('cp-excel-o4-unrelated')).match(new URL('o4-sentinel', location.href))).text() === 'keep'), true);
+}
+async function launch() {
+  return chromium.launchPersistentContext(profile, {headless:true, viewport:{width:820,height:1180},
+    ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? {executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH} : {})});
+}
+
+(async () => {
+  let context;
+  const errors = [];
+  const watch = page => { page.setDefaultTimeout(15000); page.on('pageerror', error => errors.push(error.message)); };
+  try {
+    await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
+    const port = server.address().port;
+    const root = 'http://127.0.0.1:' + port + appPath;
+    context = await launch();
+    let page = context.pages()[0] || await context.newPage(); watch(page);
+    await page.goto(root);
+    await state(page, 'available');
+    await page.evaluate(async () => {
+      localStorage.setItem('cp-excel-o4-study-record', 'keep');
+      await (await caches.open('cp-excel-o4-unrelated')).put(new URL('o4-sentinel', location.href), new Response('keep'));
+    });
+    await page.locator('#excel-offline-download').click();
+    await state(page, 'ready');
+    assert.equal(await page.locator('#excel-offline-reload').isVisible(), true,
+      'the first online document has no verified revision and must offer a reload');
+    assert.equal((await fetched(page, 'excel-curriculum.js')).status, 503,
+      'an unpinned online document must not silently adopt newly saved dependencies');
+    await page.locator('#excel-offline-reload').click();
+    await state(page, 'ready');
+    await homeVersion(page, 'A');
+    assert.equal((await meta(page, 'complete')).revision, releases.A.manifest.revision);
+    pass('first download offers an explicit reload and only the saved navigation establishes its document revision');
+
+    const lesson = await context.newPage(); watch(lesson);
+    await lesson.goto(root + 'Section_2_Study.html');
+    assert.equal(await lesson.evaluate(() => window.__excelO4LessonScript), 'A');
+    await lesson.getByRole('tab', {name:'Practice', exact:true}).click();
+    await lesson.locator('#f1-value-1').fill('9876');
+    const late = await context.newPage(); watch(late);
+    await late.goto(root);
+    await state(late, 'ready');
+    controls.release = 'B';
+    await page.locator('#excel-offline-check').click();
+    await state(page, 'update');
+    await homeVersion(page, 'A');
+    assert.equal((await meta(page, 'complete')).revision, releases.A.manifest.revision);
+    controls.holdFile = appPath + 'excel-curriculum.js';
+    await page.locator('#excel-offline-download').click();
+    await until(() => controls.heldFiles > 0, 'the changed release B dependency is held');
+    await page.locator('#excel-offline-pause').click();
+    await state(page, 'paused');
+    assert.match(await page.locator('#excel-offline-message').innerText(), /saved version.*ready offline/i);
+    assert.equal((await meta(page, 'complete')).revision, releases.A.manifest.revision);
+    assert.deepEqual(await fetched(lesson, 'excel-curriculum.js'), {status:200, hash:expectedHash('A', 'excel-curriculum.js')});
+    controls.holdFile = null;
+    controls.wrongFile = appPath + 'excel-offline.js';
+    await page.locator('#excel-offline-download').click();
+    await state(page, 'error');
+    assert.equal((await meta(page, 'complete')).revision, releases.A.manifest.revision);
+    assert.match(await page.locator('#excel-offline-message').innerText(), /previous saved version.*ready offline/i);
+    pass('paused transfers and wrong release bytes retain a verified release A and never promote incomplete B');
+
+    // Hold A only across B's final successful resume. Starting this request
+    // before the pause/error cases could let the 25-second worker timeout turn
+    // the intended late-response regression into an unrelated fallback pass.
+    controls.release = 'A';
+    controls.holdNextManifest = true;
+    await late.locator('#excel-offline-check').click();
+    await until(() => !!controls.heldManifest, 'old release A response is held before the newer download request');
+    assert.equal(controls.heldManifest.revision, releases.A.manifest.revision);
+    controls.release = 'B';
+    controls.wrongFile = null;
+    await page.locator('#excel-offline-download').click();
+    await state(page, 'ready');
+    assert.equal((await meta(page, 'complete')).revision, releases.B.manifest.revision);
+    await homeVersion(page, 'A');
+    assert.equal(await page.locator('#excel-offline-reload').isVisible(), true);
+    assert.equal(await lesson.locator('#f1-value-1').inputValue(), '9876');
+    assert.deepEqual(await fetched(page, 'excel-offline.js'), {status:200, hash:expectedHash('A', 'excel-offline.js')});
+    assert.deepEqual(await fetched(lesson, 'excel-curriculum.js'), {status:200, hash:expectedHash('A', 'excel-curriculum.js')});
+    pass('complete B waits for an explicit reload while both open A documents retain their exact dependencies and draft');
+
+    assert.equal(await late.locator('#excel-offline').getAttribute('data-state'), 'checking',
+      'the older check must still be waiting when its response is released');
+    assert.ok(!controls.heldManifest.response.destroyed && !controls.heldManifest.response.writableEnded,
+      'the held A response must still have a live connection');
+    assert.ok(Date.now() - controls.heldManifest.started < 20000,
+      'release the held response with a margin before the 25-second worker timeout');
+    controls.heldManifest.release();
+    await state(late, 'ready');
+    assert.equal((await meta(page, 'complete')).revision, releases.B.manifest.revision,
+      'a late check of complete A must not roll the saved pack back from B');
+    assert.equal((await meta(page, 'candidate')).revision, releases.B.manifest.revision,
+      'an older request that arrives late must not replace the newer candidate');
+    pass('an out-of-order older manifest response cannot roll candidate or complete pointers back');
+
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('ServiceWorker.enable');
+    await cdp.send('ServiceWorker.stopAllWorkers');
+    assert.deepEqual(await fetched(lesson, 'excel-curriculum.js'), {status:200, hash:expectedHash('A', 'excel-curriculum.js')});
+    assert.equal((await meta(page, 'complete')).revision, releases.B.manifest.revision);
+    pass('document revision pins survive an actual service-worker process stop and restart');
+    await page.locator('#excel-offline-reload').click();
+    await state(page, 'ready');
+    await homeVersion(page, 'B');
+    await lesson.close(); await late.close();
+
+    // A changed worker must wait while study windows are open. A partial C pack
+    // remains distinct from the complete B release when that worker activates.
+    const workerRequestsBefore = controls.workerRequests;
+    controls.release = 'C'; controls.worker = 'B';
+    await page.locator('#excel-offline-check').click();
+    await state(page, 'update');
+    await until(() => controls.workerRequests > workerRequestsBefore, 'Check saved files discovers an updated worker without a reload');
+    await page.waitForFunction(async () => (await navigator.serviceWorker.getRegistration(location.href)).waiting?.state === 'installed');
+    await page.locator('#excel-offline-worker-update').waitFor({state:'visible'});
+    const heldBefore = controls.heldFiles;
+    controls.holdFile = appPath + 'excel-curriculum.js';
+    await page.locator('#excel-offline-download').click();
+    await until(() => controls.heldFiles > heldBefore, 'release C is interrupted with the new worker waiting');
+    await page.locator('#excel-offline-pause').click();
+    await state(page, 'paused');
+    assert.equal(await page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration(location.href)).waiting), true);
+    await homeVersion(page, 'B');
+    assert.equal((await meta(page, 'complete')).revision, releases.B.manifest.revision);
+    await preserve(page);
+    const cdpClear = await context.newCDPSession(page);
+    await cdpClear.send('Network.enable');
+    await cdpClear.send('Network.clearBrowserCache');
+    await context.close(); context = null;
+    controls.holdFile = null;
+    await stopServer();
+    pass('a changed worker waits for open study windows and preserves complete B through an interrupted C update');
+
+    context = await launch();
+    await context.setOffline(true);
+    page = context.pages()[0] || await context.newPage(); watch(page);
+    const response = await page.goto(root);
+    assert.ok(response.ok() && response.fromServiceWorker(), 'fresh browser startup is served by the saved worker');
+    await state(page, 'update');
+    await homeVersion(page, 'B');
+    assert.equal(await page.evaluate(() => navigator.onLine), false);
+    assert.equal((await meta(page, 'complete')).revision, releases.B.manifest.revision);
+    assert.equal(await context.serviceWorkers().find(worker => worker.url() === root + 'sw.js')
+      .evaluate(() => self.__excelO4WorkerGeneration), 'B', 'the replacement worker really activated after the old windows closed');
+    await preserve(page);
+    assert.equal(await page.evaluate(() => fetch('/__o4_uncached_probe').then(() => false, () => true)), true);
+    pass('a full browser restart with network off and source server stopped reopens complete B under the replacement worker');
+
+    await new Promise((resolve, reject) => { server.once('error', reject); server.listen(port, '127.0.0.1', resolve); });
+    await context.setOffline(false);
+    await page.locator('#excel-offline-check').click();
+    await state(page, 'update');
+    await page.locator('#excel-offline-download').click();
+    await state(page, 'ready');
+    await homeVersion(page, 'B');
+    assert.equal((await meta(page, 'complete')).revision, releases.C.manifest.revision);
+    await page.locator('#excel-offline-reload').click();
+    await state(page, 'ready');
+    await homeVersion(page, 'C');
+    assert.equal((await meta(page, 'revisions/' + releases.A.manifest.revision)).revision, releases.A.manifest.revision);
+    assert.equal((await meta(page, 'revisions/' + releases.B.manifest.revision)).revision, releases.B.manifest.revision);
+    await preserve(page);
+    pass('the replacement worker resumes C after reconnecting, promotes only complete bytes and retains earlier packs and study data');
+    assert.deepEqual(errors, [], 'no uncaught errors across release transitions');
+  } finally {
+    if (context) await context.close();
+    await stopServer();
+    fs.rmSync(profile, {recursive:true, force:true});
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });

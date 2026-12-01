@@ -114,9 +114,9 @@ study pack.
 ## Acceptance limits and remaining work
 
 This is automated acceptance of the current standalone learning functionality
-and workbook downloads. It does not establish physical Safari/iPad acceptance,
-Home Screen sign-in behavior, account changes or safe release updates; those
-remain O4. Validating native workbook structures and published bytes does not
+and workbook downloads. [O4](O4-OFFLINE-READINESS.md) adds safe-update and saved
+sign-in checks; physical Safari/iPad and Home Screen acceptance remain pending.
+Validating native workbook structures and published bytes does not
 replace opening and editing the workbooks in native Excel; that application
 acceptance remains separate.
 
