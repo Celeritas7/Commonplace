@@ -211,7 +211,33 @@
     choices:['123, because codes are numbers','00123, with the leading zeroes intact','A formula that recreates the code'],answer:1,
     explanation:'Importing as text preserves the source value 00123. This preview does not evaluate formulas or convert cell types.',
     goal:{headers:true,rows:6,columns:4,preserve_records:true}};
+  const transformColumns=['Code','Description','Group','Units','Amount'];
+  const transformLessons=[
+    {id:'clean-imported-text',capability:'clean-text',title:'Clean data — Trim text and remove blank rows',
+      concept:'Keep the imported source intact and transform a separate result. Trim removes whitespace only at the beginning and end of selected text values; it preserves spaces inside a description. Remove a row only when every value is empty after the selected trimming. A row with a missing quantity or amount still represents a record.',
+      task:'Trim Description and Group, then remove the wholly blank row. Keep all five columns and every remaining value as Text. The six real records, including the record with missing numbers, must remain.',
+      question:'A row has a code and description, but Units and Amount are empty. Should Remove blank rows delete it?',
+      choices:['Yes, because two cells are empty','No, because the row still contains a record','Only if its amount is zero'],answer:1,
+      explanation:'Remove blank rows removes a row only when every value is empty. Missing numbers and zero values do not make a whole record blank.',typed:false,shaped:false},
+    {id:'convert-imported-types',capability:'convert-types',title:'Data types — Convert numbers explicitly',
+      concept:'A type describes the stored value. Keep identifying codes as Text to preserve leading zeros. Convert Units to Whole number and Amount to Decimal number only after cleaning. This practice uses a decimal point with no thousands separators, accepts at most 15 significant digits within the safe numeric range, and reports conversion errors rather than guessing. Empty numeric cells become null (missing), while zero remains a number. Real Power Query also offers locale settings.',
+      task:'Trim Description and Group and remove the wholly blank row. Keep Code, Description and Group as Text; convert Units to Whole number and Amount to Decimal number. Keep all five columns and six records. Inspect the missing values and the separate zero values.',
+      question:'After an empty Amount cell is converted to Decimal number, what should it represent?',
+      choices:['Zero, because the cell is blank','The previous row’s amount','Null, meaning a missing value'],answer:2,
+      explanation:'A missing value becomes null. It must remain distinguishable from a recorded numeric zero.',typed:true,shaped:false},
+    {id:'shape-imported-table',capability:'shape-table',title:'Transform a table — Filter rows and choose columns',
+      concept:'Transformations run in a fixed order here: trim selected text, remove wholly blank rows, assign types, filter exact text, then keep columns. Filtering narrows the result without rewriting the source. Type conversion happens before filtering and column selection, so an invalid number cannot be hidden by excluding its row or column. Each result row retains its source row number.',
+      task:'Apply the cleaning and numeric types from the previous lessons. Filter Group to the stated target group and keep Code, Description and Amount in that order. The result should contain three records in three columns, with the source unchanged.',
+      question:'An invalid Amount belongs to a group you plan to filter out. What happens when this practice converts types before filtering?',
+      choices:['Conversion reports the error before the filter can exclude the row','The invalid amount silently becomes zero','Filtering always hides conversion errors'],answer:0,
+      explanation:'The fixed order converts every remaining source record before filtering. Correct the source or the type choice explicitly; the error is not silently discarded.',typed:true,shaped:true},
+  ].map(item=>({...item,goal:{headers:true,sourceRows:7,sourceColumns:transformColumns,
+    trimColumns:['Description','Group'],removeBlankRows:true,
+    types:transformColumns.map(column=>({column,type:item.typed&&column==='Units'?'whole':item.typed&&column==='Amount'?'decimal':'text'})),
+    filter:item.shaped?'first-group':'none',keepColumns:item.shaped?['Code','Description','Amount']:transformColumns}}));
   const capabilities = freeze([
+    ...transformLessons.map(item=>({id:'excel.transform.'+item.capability+'.v1',version:1,
+      kind:'data-transformation',engine:'bounded-data-transforms.v1'})),
     {id:'excel.import.preview-delimited-data.v1',version:1,kind:'data-import-preview',engine:'bounded-delimited-import.v1'},
     ...chartLessons.map(l=>({id:'excel.chart.'+l.id+'.v1',version:1,kind:'business-chart',engine:'bounded-business-chart.v1',worksheet:chartWorksheet})),
     ...pivotLessons.map(lesson=>({id:'excel.pivot.'+lesson.id+'.v1',version:1,
@@ -245,6 +271,11 @@
       table_name_max_length: 32 },
   ]);
   const runtimes = freeze([
+    {id:'personal-data-transforms',version:1,engine:'bounded-data-transforms.v1',input_policy:'explicit-text-and-number-types',
+      import_runtime:{id:'personal-data-import',version:1},types:['text','whole','decimal'],
+      steps:['trim','remove-blank-rows','convert-types','filter','keep-columns'],significant_digits:15,
+      capabilities:['explanation.text.v1',...transformLessons.map(item=>'excel.transform.'+item.capability+'.v1')],
+      lessons:transformLessons.map(item=>({id:item.id,version:1}))},
     {id:'personal-data-import',version:1,engine:'bounded-delimited-import.v1',input_policy:'exact-text',
       delimiters:[',',';','\t'],limits:{bytes:65536,rows:100,columns:20,cell_characters:1000},
       capabilities:['explanation.text.v1','excel.import.preview-delimited-data.v1'],
@@ -316,6 +347,8 @@
         { id: 'validate-entry', version: 2 }] },
   ]);
   const rubrics = freeze([
+    {id:'data-transform-foundations',version:1,engine:'data-transform-foundations.v1',
+      runtime:{id:'personal-data-transforms',version:1},criteria:['source-records','cleaning','types','shape','fresh-result']},
     {id:'data-import-foundations',version:1,engine:'data-import-foundations.v1',
       runtime:{id:'personal-data-import',version:1},criteria:['delimiter','headers','fresh-preview','source-records']},
     {id:'chart-foundations',version:1,engine:'chart-foundations.v1',runtime:{id:'personal-charts',version:1},
@@ -368,7 +401,9 @@
     {id:"min",fn:"MIN",title:"MIN — Find the smallest value",concept:"MIN returns the smallest numeric value in a range. It ignores blank cells. It does not tell you the corresponding product name; that requires a lookup or another method.",task:"Find the smallest recorded value",question:"Which formula finds the smallest numeric value in B2:B4?",choices:["=MIN(B2:B4)","=MAX(B2:B4)","=AVERAGE(B2:B4)"],answer:0,explanation:"MIN returns the smallest of the numeric entries."},
     {id:"max",fn:"MAX",title:"MAX — Find the largest value",concept:"MAX returns the largest numeric value in a range. It ignores blanks, and it works with negative numbers too. Use it to identify the highest quantity or cost.",task:"Find the largest recorded value",question:"The three recorded values are -7, -2 and -5. Which is MAX?",choices:["-7","-2","0"],answer:1,explanation:"-2 is the greatest number, even though all entries are negative."}
   ];
-  const lessons = freeze([{...importLesson,version:1,capability_id:'excel.import.preview-delimited-data.v1',
+  const lessons = freeze([...transformLessons.map(item=>({...item,version:1,
+    capability_id:'excel.transform.'+item.capability+'.v1',runtime:{id:'personal-data-transforms',version:1},
+    rubric:{id:'data-transform-foundations',version:1}})),{...importLesson,version:1,capability_id:'excel.import.preview-delimited-data.v1',
     runtime:{id:'personal-data-import',version:1},rubric:{id:'data-import-foundations',version:1}},
     ...chartLessons.map(item=>({...item,version:1,worksheet:chartWorksheet,
     capability_id:'excel.chart.'+item.id+'.v1',runtime:{id:'personal-charts',version:1},
@@ -1235,6 +1270,156 @@
     ]);
   }
 
+  // F6B transforms a validated, text-preserving import without mutating it.
+  // These reviewed operations are deliberately fixed; source text is never code.
+  function transformRecord(value,keys){
+    return plain(value)&&Reflect.ownKeys(value).length===keys.length&&
+      keys.every(key=>{
+        const descriptor=Object.getOwnPropertyDescriptor(value,key);
+        return descriptor&&descriptor.enumerable&&Object.hasOwn(descriptor,'value');
+      });
+  }
+  function transformArray(value,length){
+    return Array.isArray(value)&&Object.getPrototypeOf(value)===Array.prototype&&value.length===length&&
+      Reflect.ownKeys(value).length===length+1&&Array.from({length},(_,index)=>{
+        const descriptor=Object.getOwnPropertyDescriptor(value,String(index));
+        return descriptor&&descriptor.enumerable&&Object.hasOwn(descriptor,'value');
+      }).every(Boolean);
+  }
+  function transformMatches(value,expected){
+    if(expected===null||typeof expected!=='object')return Object.is(value,expected);
+    if(Array.isArray(expected))return transformArray(value,expected.length)&&
+      expected.every((item,index)=>transformMatches(value[index],item));
+    const keys=Object.keys(expected);
+    return transformRecord(value,keys)&&keys.every(key=>transformMatches(value[key],expected[key]));
+  }
+  function transformRuntime(ref){
+    if(!transformRecord(ref,['id','version']))throw Error('An exact transformation runtime ID and version are required.');
+    const runtime=resolveRuntime(ref);
+    if(runtime.engine!=='bounded-data-transforms.v1')throw Error('A data-transformation runtime is required.');
+    return runtime;
+  }
+  function transformSource(runtime,snapshot){
+    if(!transformRecord(snapshot,['source','settings','columns','rows','rowCount','columnCount','byteLength'])||
+        !transformRecord(snapshot.settings,['delimiter','headers'])||snapshot.settings.headers!==true)
+      throw Error('Import the current source with its first row as headers before transforming it.');
+    const source=previewDelimitedData(runtime.import_runtime,snapshot.source,snapshot.settings);
+    if(!transformMatches(snapshot,source)||!importPreviewMatches(snapshot,source))
+      throw Error('The imported source snapshot does not match its text and settings. Import the current source again.');
+    return source;
+  }
+  function transformConfig(runtime,columns,config){
+    const fail=()=>{throw Error('Choose valid, explicit trim, blank-row, type, filter and kept-column settings.');};
+    if(!transformRecord(config,['trimColumns','removeBlankRows','types','filter','keepColumns'])||
+        typeof config.removeBlankRows!=='boolean')fail();
+    function columnList(value,minimum){
+      if(!Array.isArray(value)||value.length<minimum||value.length>columns.length||
+          !transformArray(value,value.length)||value.some(column=>!columns.includes(column))||
+          new Set(value).size!==value.length)fail();
+      return value.slice();
+    }
+    const trim=columnList(config.trimColumns,0),keepColumns=columnList(config.keepColumns,1);
+    if(!transformArray(config.types,columns.length)||config.types.some(item=>
+      !transformRecord(item,['column','type'])||!columns.includes(item.column)||!runtime.types.includes(item.type))||
+      new Set(config.types.map(item=>item.column)).size!==columns.length)fail();
+    const types=columns.map(column=>({column,type:config.types.find(item=>item.column===column).type}));
+    let filter=null;
+    if(config.filter!==null){
+      if(!transformRecord(config.filter,['column','value'])||!columns.includes(config.filter.column)||
+          types.find(item=>item.column===config.filter.column).type!=='text'||
+          typeof config.filter.value!=='string'||Array.from(config.filter.value).length>1000||
+          Array.from(config.filter.value).some(char=>{
+            const code=char.codePointAt(0);
+            return (code<=0x1F&&!['\t','\r','\n'].includes(char))||(code>=0x7F&&code<=0x9F)||
+              (code>=0xD800&&code<=0xDFFF);
+          }))fail();
+      filter={column:config.filter.column,value:config.filter.value};
+    }
+    return {trimColumns:columns.filter(column=>trim.includes(column)),removeBlankRows:config.removeBlankRows,
+      types,filter,keepColumns};
+  }
+  // A compact decimal identity also detects underflow and rounded subnormal
+  // values. Exponents occur only in Number's own output, never user syntax.
+  function transformDecimalIdentity(value){
+    const negative=value.startsWith('-'),unsigned=value.replace(/^[+-]/,'');
+    const [coefficient,power='0']=unsigned.split(/[eE]/),[integer,fraction='']=coefficient.split('.');
+    let digits=(integer+fraction).replace(/^0+/,''),exponent=Number(power)-fraction.length;
+    if(!digits)return {key:'0',digits:1};
+    const trailing=digits.length-digits.replace(/0+$/,'').length;
+    digits=digits.slice(0,digits.length-trailing);exponent+=trailing;
+    return {key:(negative?'-':'')+digits+'e'+exponent,digits:digits.length};
+  }
+  function transformNumber(runtime,value,type,sourceRow,column){
+    if(value==='')return null;
+    const fail=reason=>{throw Error('Source row '+sourceRow+', column '+column+': '+reason);};
+    if(!(type==='whole'?/^[+-]?\d+$/:/^[+-]?\d+(?:\.\d+)?$/).test(value))
+      fail(type==='whole'
+        ?'enter a whole number with no spaces, fraction, grouping separators or exponent.'
+        :'enter a decimal number using a point for fractions and no spaces, grouping separators or exponent.');
+    const identity=transformDecimalIdentity(value),number=Number(value);
+    if(identity.digits>runtime.significant_digits||!Number.isFinite(number)||
+        Math.abs(number)>Number.MAX_SAFE_INTEGER||
+        (type==='whole'&&!Number.isSafeInteger(number))||
+        transformDecimalIdentity(String(number)).key!==identity.key)
+      fail('the value exceeds the safe numeric range or 15-significant-digit precision limit. Keep it as Text or correct the source.');
+    return Object.is(number,-0)?0:number;
+  }
+  function transformImportedData(runtimeRef,snapshot,config){
+    const runtime=transformRuntime(runtimeRef),input=transformSource(runtime,snapshot);
+    const options=transformConfig(runtime,input.columns,config),trim=new Set(options.trimColumns);
+    let records=input.rows.map((row,index)=>({sourceRow:index+2,
+      values:row.map((value,column)=>trim.has(input.columns[column])?value.trim():value)}));
+    if(options.removeBlankRows)records=records.filter(record=>!record.values.every(value=>value===''));
+    // Convert every retained source value before any filtering/projection.
+    records=records.map(record=>({...record,values:record.values.map((value,index)=>
+      options.types[index].type==='text'?value:transformNumber(runtime,value,options.types[index].type,
+        record.sourceRow,input.columns[index]))}));
+    if(options.filter){
+      const index=input.columns.indexOf(options.filter.column);
+      records=records.filter(record=>record.values[index]===options.filter.value);
+    }
+    const indexes=options.keepColumns.map(column=>input.columns.indexOf(column));
+    return {input,config:options,columns:options.keepColumns.slice(),
+      columnTypes:indexes.map(index=>({...options.types[index]})),
+      rows:records.map(record=>indexes.map(index=>record.values[index])),
+      rowCount:records.length,columnCount:indexes.length,sourceRows:records.map(record=>record.sourceRow)};
+  }
+  function gradeTransform(rubricRef,exercise,snapshot,currentText,settings,config){
+    const rubric=resolveRubric(rubricRef);
+    if(rubric.engine!=='data-transform-foundations.v1')throw Error('A data-transformation rubric is required.');
+    const lesson=resolveLesson({id:exercise?.lesson?.id,version:exercise?.lesson?.version});
+    const runtime=transformRuntime(rubric.runtime),goal=lesson.goal;
+    if(lesson.rubric.id!==rubric.id||lesson.rubric.version!==rubric.version||
+        !runtime.lessons.some(ref=>ref.id===lesson.id&&ref.version===lesson.version)||
+        !runtime.capabilities.includes(lesson.capability_id)||!['guided','independent'].includes(exercise.mode))
+      throw Error('Transformation lesson and rubric do not match.');
+    const baseline=previewDelimitedData(runtime.import_runtime,exercise.source,{delimiter:exercise.delimiter,headers:true});
+    if(baseline.rowCount!==goal.sourceRows||!transformMatches(baseline.columns,goal.sourceColumns))
+      throw Error('The sample source does not match the registered transformation lesson.');
+    const expectedConfig={trimColumns:goal.trimColumns,removeBlankRows:goal.removeBlankRows,types:goal.types,
+      filter:goal.filter==='first-group'?{column:'Group',value:baseline.rows[0][baseline.columns.indexOf('Group')].trim()}:null,
+      keepColumns:goal.keepColumns};
+    let current=null,options=null,expected=null;
+    try{
+      if(!transformRecord(settings,['delimiter','headers'])||settings.headers!==true)throw Error('Headers are required.');
+      current=previewDelimitedData(runtime.import_runtime,currentText,settings);
+      options=transformConfig(runtime,current.columns,config);
+      expected=transformImportedData(rubric.runtime,current,options);
+    }catch{}
+    const preserved=!!current&&transformMatches(current.columns,baseline.columns)&&transformMatches(current.rows,baseline.rows);
+    return result([
+      {id:'source-records',label:'The current imported text preserves all seven source rows and five headers',passed:preserved},
+      {id:'cleaning',label:'Trim Description and Group and remove only wholly blank rows',
+        passed:!!options&&transformMatches(options.trimColumns,expectedConfig.trimColumns)&&options.removeBlankRows===expectedConfig.removeBlankRows},
+      {id:'types',label:'Use the requested explicit type for every source column',
+        passed:!!options&&transformMatches(options.types,expectedConfig.types)},
+      {id:'shape',label:'Use the requested exact filter and keep columns in the requested order',
+        passed:!!options&&transformMatches(options.filter,expectedConfig.filter)&&transformMatches(options.keepColumns,expectedConfig.keepColumns)},
+      {id:'fresh-result',label:'The result matches the current valid source, settings and transformations',
+        passed:!!expected&&transformMatches(snapshot,expected)},
+    ]);
+  }
+
   // F3 keeps typed records separate from order, formatting and hidden rows.
   // Every operation is pure, and rules never rewrite already-entered values.
   function tableRuntime(ref) {
@@ -1617,7 +1802,7 @@
     parseSummaryFormula, evaluateSummaryFormula, gradeSummary,
     validatePivotLayout, capturePivotSource, pivotView, gradePivot,
     validateChartConfig, captureChartSource, chartView, gradeChart,
-    previewDelimitedData, gradeImport,
+    previewDelimitedData, gradeImport, transformImportedData, gradeTransform,
     createTableState, applyTableAction, tableView, inspectTableValidation, formatTableValue, gradeTables,
   });
 })(typeof window === 'undefined' ? globalThis : window);

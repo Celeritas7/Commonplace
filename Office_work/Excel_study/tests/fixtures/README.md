@@ -1,4 +1,6 @@
-# Historical six-section offline pack
+# Historical offline packs
+
+## O4: complete six-section snapshot
 
 `o4-six-section-release.json.gz.b64` contains the exact Excel Study O4 worker,
 manifest and all 58 manifest-listed file bodies from commit
@@ -18,15 +20,40 @@ manifest URL. Each body has exactly one `text` or `base64` field.
   `e81e7cc5b124e50c53ffc6d857782a31096501030faf6b418a71351989742750`
 - Compressed bytes: 252,755; uncompressed JSON bytes: 1,157,334.
 
-`offline-updates.cjs` checks these identities and every file's byte count and
-SHA-256 before serving the fixture. The regression starts with the unchanged
-O4 worker and pack, discovers the replacement through the real home control,
-closes the browser, reopens the old pack offline under the new worker, then
-downloads the seven-section pack while old documents remain pinned. This is
-a replay of the historical source, distinct from the separately retained
-synthetic A/B/C update cases.
+## F6A: exact seven-section delta
 
-The fixture was captured using `git show <source-commit>:<path>` and verified
-against the original manifest during capture. Test execution uses this local
-fixture only; it needs neither git history nor a network connection to GitHub.
-Do not regenerate it from a newer release.
+`f6a-seven-section-release-delta.json.gz.b64` contains the exact F6A worker,
+manifest and eight changed or added file bodies from merge commit
+`afbe5db3b10a979dbb9dcde0a67d733f3f7e710d`. It uses the same JSON, gzip and
+base64 conventions as the O4 snapshot. Unchanged bodies come from the verified
+O4 snapshot rather than duplicating them.
+
+The F6A manifest revision is
+`c650902527884960b5fdcfc0afedc149f0af7485d4f23be9039c308fedac3773`:
+manifest version 2, seven sections, eleven lesson pages, 62 files and 1,139,084
+saved bytes. Its `baseSourceCommit` and `baseRevision` bind it to the exact O4
+snapshot above. The delta contains `Section_6_Charts.html`, `Section_7_Study.html`,
+`excel-curriculum.js`, the three import assets, `excel-offline.js` and `index.html`.
+
+- Compressed payload SHA-256:
+  `39bc89e5e082c4820e4f41cfb59f446ec013a16be2db6fead2bfc62218463d39`
+- Original F6A worker SHA-256:
+  `0a4ee8984366020a01a5d0bcc50ea305c01b9ad67189fd16187be9a40fe70516`
+- Compressed bytes: 73,456; uncompressed JSON bytes: 285,290.
+
+## Regression use
+
+`offline-updates.cjs` checks both release identities and every reconstructed
+file's byte count and SHA-256 before serving either fixture. Each regression
+starts with the unchanged historical worker and pack, discovers the replacement
+through the real home control, closes the browser and reopens the old pack
+offline under the F6B worker. Paused and corrupt updates retain that exact
+complete pack. A successful update preserves old document pins and file bodies,
+then cold-opens the new Transform lesson with the source server stopped.
+The historical replays are distinct from the separately retained synthetic
+A/B/C update cases.
+
+Both fixtures were captured using `git show <source-commit>:<path>` and verified
+against their original manifests during capture. Test execution uses these
+local fixtures only; it needs neither git history nor a network connection to
+GitHub. Do not regenerate them from a newer release.

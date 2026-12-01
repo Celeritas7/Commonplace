@@ -413,3 +413,62 @@ names, complete-pack promotion and document revision pins remain compatible.
 [F6A readiness](F6A-IMPORT-READINESS.md) records the prior-release upgrade proof and
 its limits. The public assigned-learning shell manifest is regenerated because it
 also pins the shared curriculum core; its publication scope is unchanged.
+
+## F6B — cleaning, types and transformations
+
+Three new exact lessons, `clean-imported-text@1`, `convert-imported-types@1` and
+`shape-imported-table@1`, pin `personal-data-transforms@1` and
+`data-transform-foundations@1`. Their capability IDs are
+`excel.transform.clean-text.v1`, `excel.transform.convert-types.v1` and
+`excel.transform.shape-table.v1`. Earlier lesson, runtime and capability sets
+remain unchanged; central publication does not inherit the new personal lessons.
+
+The pure `transformImportedData` operation reparses the complete source snapshot
+with `personal-data-import@1`, requiring first-row headers, and checks every
+derived field against that import. It validates an exact configuration containing
+selected trim columns, a blank-row flag, one explicit type for every column, an
+optional exact text filter and an ordered list of kept columns. It rejects unknown
+columns, duplicate choices, unsupported types and malformed configurations.
+
+Operations always run in this order: trim selected cells; remove wholly blank
+rows; convert all retained source columns; filter exact text values; keep/reorder
+columns. Conversion precedes filtering and projection so a rejected value cannot
+be silently hidden. Text remains text. Whole and decimal numbers use explicit
+signed-digit/decimal-point syntax with no grouping separators, exponent notation,
+locale inference, truncation or rounding. Empty numeric strings become null;
+whitespace must first be trimmed. Finite values must stay within the safe numeric
+range and 15 significant digits, with a decimal-identity check for underflow or
+precision loss. Errors name the original logical table row and column.
+
+The detached result contains the validated input and canonical configuration,
+output columns/types, typed rows, counts and original source-row numbers. Source
+row 1 denotes the header; a quoted line break is part of its field. Neither source
+nor previous result is mutated. `gradeTransform` reconstructs a current result
+and checks exact freshness alongside the registered cleaning/type/shape goals and
+original sample records. Its stable criterion IDs are `source-records`, `cleaning`,
+`types`, `shape` and `fresh-result`.
+
+The adapter reconstructs each of 30 exercise identities from the exact lesson,
+version-1 scenario, mode and dataset reference. The five contexts each have a
+guided comma sample and a distinct independent semicolon sample. Each contains
+six real records and one whitespace-only row, padded text, leading-zero codes,
+missing numeric values and a separate zero record. Grading and CSV downloads use
+that canonical reconstruction rather than caller-modified source or goal fields.
+
+`Section_7_Transform.html` and its controller provide Study, Practice, Quiz and
+Files views. Import and Apply are explicit actions. Editing source or delimiter
+requires a fresh import before applying a recipe; editing a recipe makes the
+result stale. Valid reimports preserve choices for columns with matching names;
+new columns start as untrimmed Text and are kept. Load/reset restores the selected
+sample and clears current previews. All imported content uses text nodes. Session
+history is bounded to 100 submissions, the latest ten are shown, and independent
+progress is scoped to the exact lesson/context. Files downloads only canonical
+fictional CSV sources. Source text, results and history are not persisted.
+
+The standalone pack now uses manifest version 3, requiring the F6A dependency
+closure plus the Transform page, adapter, controller and stylesheet. Versions 1
+and 2 retain their historical requirements and cannot claim the Transform page.
+Exact O4 and F6A worker/pack fixtures prove both upgrade paths, while the existing
+synthetic update cases retain corruption, interruption and document-pin coverage.
+See [F6B readiness](F6B-TRANSFORM-READINESS.md) for verification and pending native
+acceptance. Merge/append, saved query refresh and output export remain F6C–F6E.

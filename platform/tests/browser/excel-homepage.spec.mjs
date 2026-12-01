@@ -19,7 +19,7 @@ test("Excel homepage separates existing learning, practice, workbooks and planne
 
   await expect(pane("learn").getByRole("link", { name: /05 · Decisions and lookups/ })).toHaveAttribute("href", "Section_5_Study.html");
   await expect(pane("learn").getByRole("link", { name: /06 · Summarize and report/ })).toHaveAttribute("href", "Section_6_Study.html");
-  await expect(pane("learn").getByRole("link", { name: /07 · Data import and preview/ })).toHaveAttribute("href", "Section_7_Study.html");
+  await expect(pane("learn").getByRole("link", { name: /07 · Data import and preparation/ })).toHaveAttribute("href", "Section_7_Study.html");
   await tab("Practice").click();
   await expect(pane("practice")).toBeVisible();
   await expect(pane("learn")).toBeHidden();
@@ -34,6 +34,8 @@ test("Excel homepage separates existing learning, practice, workbooks and planne
   await expect(pane("practice").getByRole("link", { name: "Open summary practice" })).toHaveAttribute("href", "Section_6_Study.html#f5a-practice");
   await expect(pane("practice").getByRole("link", { name: "Open import practice" })).toHaveAttribute("href", "Section_7_Study.html#f6a-practice-view");
   await expect(pane("practice").getByRole("link", { name: "Open CSV samples" })).toHaveAttribute("href", "Section_7_Study.html#f6a-files");
+  await expect(pane("practice").getByRole("link", { name: "Open cleaning and transformation practice" })).toHaveAttribute("href", "Section_7_Transform.html#f6b-practice-view");
+  await expect(pane("practice").getByRole("link", { name: "Open transformation samples" })).toHaveAttribute("href", "Section_7_Transform.html#f6b-files");
   await tab("Practice").press("ArrowRight");
   await expect(tab("Workbooks")).toBeFocused();
   await expect(pane("workbooks")).toBeVisible();
@@ -42,11 +44,14 @@ test("Excel homepage separates existing learning, practice, workbooks and planne
   await expect(pane("workbooks").getByRole("link", { name: "Open Section 3 tutorial files" })).toHaveAttribute("href", "Section_3_Study.html#f2-workbook-title");
   await expect(pane("workbooks").getByRole("link", { name: "Open Section 4 tutorial files" })).toHaveAttribute("href", "Section_4_Study.html#f3-workbook-title");
   await expect(pane("workbooks").getByRole("link", { name: "Open Section 5 tutorial files" })).toHaveAttribute("href", "Section_5_Study.html#f4-workbook-title");
+  await expect(pane("workbooks").getByRole("link", { name: "Section 7 CSV import samples" })).toHaveAttribute("href", "Section_7_Study.html#f6a-files");
+  await expect(pane("workbooks").getByRole("link", { name: "cleaning and transformation samples" })).toHaveAttribute("href", "Section_7_Transform.html#f6b-files");
   await tab("Workbooks").press("End");
   await expect(tab("Roadmap")).toBeFocused();
   await expect(pane("roadmap")).toBeVisible();
   await expect(pane("roadmap").locator(".count")).toHaveText("Next in Section 7");
   await expect(pane("roadmap").locator(".planned-item")).toHaveCount(1);
+  await expect(pane("roadmap").locator(".planned-item p")).toHaveText("Combine sources · repeat queries · refresh · export");
   await expect(pane("roadmap").getByRole("heading", { name: "References and business calculations" })).toHaveCount(0);
   await expect(pane("roadmap").getByRole("heading", { name: "Working with business tables" })).toHaveCount(0);
   await expect(pane("roadmap").getByRole("link")).toHaveCount(0);

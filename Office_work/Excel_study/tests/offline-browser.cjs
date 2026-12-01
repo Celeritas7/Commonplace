@@ -28,8 +28,9 @@ const check = (condition, label) => { assert.ok(condition, label); console.log('
     await page.goto(root);
     await page.locator('#excel-modes').waitFor();
     check(await page.locator('link[rel="manifest"]').getAttribute('href') === 'pwa/manifest.json', 'actual home has Excel installation identity');
-    check(inventory.version === 2 && lessons.length === 11 && lessons.some(f => f.url === 'Section_7_Study.html') &&
-      inventory.files.every(f => !/VBA_macros|platform\//.test(f.url)), 'seven-section inventory includes 11 lesson pages and excludes VBA and G0');
+    check(inventory.version === 3 && lessons.length === 12 &&
+      ['Section_7_Study.html', 'Section_7_Transform.html'].every(name => lessons.some(f => f.url === name)) &&
+      inventory.files.every(f => !/VBA_macros|platform\//.test(f.url)), 'seven-section inventory includes 12 lesson pages and excludes VBA and G0');
     const initial = await page.evaluate(() => ExcelOffline.status());
     check(!initial.ready && initial.done === 0 && initial.bytes === inventory.bytes, 'fresh install has no false readiness');
     check(await page.evaluate(async () => {
