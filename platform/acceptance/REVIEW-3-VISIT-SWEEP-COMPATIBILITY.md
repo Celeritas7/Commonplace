@@ -74,3 +74,16 @@ No independent app attestation is implied. Preserve existing receipts,
 source pins, offline data and deferred restoration.
 
 Review 3 remains open. N10 follows its closure; G0 and G1–G6 remain on hold.
+
+## Disposable acceptance output correction
+
+The initial exact-head run at `559439ec9848156998ba244bcb4c6f756c9988ac` passed isolated security,
+N9 installation and the real sweep's browser/definer-wrapper denial, committed
+heartbeat recheck, stale closure and unrelated-visit/ledger checks. The repeat
+under the retained service role returned the expected zero, but psql also
+printed its `SET` and `RESET` command tags. The assertion compared the whole
+multi-statement output to a bare scalar and failed. Stack cleanup passed.
+Require all three lines (`SET`, `0`, `RESET`) exactly; retain the subsequent
+no-mutation and unchanged-settings checks. No sweep SQL, privilege guard,
+source pin, or prior assertion is removed. The full exact-head CI and cleanup
+must pass before manual merge; the initial run did not complete all groups.

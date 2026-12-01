@@ -191,8 +191,11 @@ export async function legacyWriterClosureAcceptance({actors,sql,check,data,clien
   assert.equal(closed.until,closed.last_seen_at);assert.equal(closed.end_reason,'gap');
   await preserveNonVisit(allBefore,'Review 3 locked sweep');
   const after=await evidence();assert.equal(await sql("select public.akatsuki_visit_sweep()"),'0');
-  if(await sql("select has_function_privilege('service_role',"+lit(jobSig)+",'execute')")==='t')
-   assert.equal(await sql("set role service_role;select public.akatsuki_visit_sweep();reset role;"),'0');
+  if(await sql("select has_function_privilege('service_role',"+lit(jobSig)+",'execute')")==='t'){
+   // psql emits command tags for SET and RESET alongside the scalar result.
+   // Require all three lines exactly, including the no-op count and role reset.
+   assert.deepEqual((await sql("set role service_role;select public.akatsuki_visit_sweep();reset role;")).split(/\r?\n/),['SET','0','RESET']);
+  }
   await unchanged(after,'Review 3 no-op repeat sweep');
   assert.equal(await settings(),settingsBefore,'Review 3 sweep changed stop settings');
   // Retain the fixture rows and their history. No live scheduler is installed.
