@@ -17,6 +17,7 @@ import {legacyWriterClosureAcceptance} from './legacy-writer-closure-local.mjs';
 import {exactConsumerAcceptance} from './roadmap-exact-consumer-local.mjs';
 import {roadmapExactCallersAcceptance} from './roadmap-exact-callers-local.mjs';
 import {hubStreamPrivilegesAcceptance} from './hub-stream-privileges-local.mjs';
+import {costPurchaseReplyAcceptance} from './cost-purchase-reply-local.mjs';
 import {sharedTablePrivilegesAcceptance,sharedTablePrivilegesReapplyAcceptance} from './shared-table-privileges-local.mjs';
 import {roadmapCompletionAcceptance} from "./roadmap-completion-replies-local.mjs";
 import {roadmapStudyAcceptance} from "./roadmap-study-reports-local.mjs";
@@ -402,6 +403,7 @@ export async function sharedAccessAcceptance({
    for(const role of ['anon','service_role'])assert.equal(await sql("select has_function_privilege('"+role+"','public.ga_roadmap_study_status(bigint,jsonb)','execute')"),'f');
   });
   await hubStreamPrivilegesAcceptance({actors:reviewClosureActors,sql,check,data});
+  const costReplySample=await costPurchaseReplyAcceptance({actors:reviewClosureActors,sql,check,data,client,pause});
   const review3Sample=await roadmapExactCallersAcceptance({actors:exactCallerActors,local:reviewLocal,sql,check,data,client,withBlockedWriter,legacyActor:a});
   await check(
     "real Auth binds CP-only identity without legacy roles and preserves legacy viewer signup",
@@ -650,6 +652,7 @@ export async function sharedAccessAcceptance({
       const recoveryBefore=await recoveryEvidence();
       assert.equal(await sql("select count(*) from ga_private.state_recovery_access where enabled"),"1");
       const consumerBefore=await ackSample.evidence();
+      const costReplyBefore=await costReplySample.evidence();
       const stop=await candidate("90_containment.sql");
       // Exercise the actual full incident procedure before the successful
       // stop. A silently suppressed recovery approval UPDATE must not
@@ -686,6 +689,11 @@ export async function sharedAccessAcceptance({
       assert.ok(studyStatus.error&&studyStatus.data===null,'Contained evidence-bound study status was not denied');
       assert.equal(await sql("select has_function_privilege('authenticated','public.ga_roadmap_study_status(bigint,jsonb)','execute')"),'f','Review 3 containment status grant retained');
       assert.equal(await ackSample.evidence(),consumerBefore,'Containment changed C4-R or Review 3 consumer evidence');
+      for(const signature of ['public.ga_cost_purchase_reply_read(bigint)','public.ga_cost_purchase_reply_apply(bigint,jsonb,jsonb,uuid)'])
+       assert.equal(await sql("select has_function_privilege('authenticated',"+recoveryLiteral(signature)+",'execute')"),'f','Review 3 Cost containment grant retained');
+      const costReplyRetry=await costReplySample.actor.client.rpc('ga_cost_purchase_reply_apply',costReplySample.args);
+      assert.ok(costReplyRetry.error&&costReplyRetry.data===null,'Contained Cost reply replay was not denied');
+      assert.equal(await costReplySample.evidence(),costReplyBefore,'Containment changed Cost reply receipts');
       assert.equal(await sql("select count(*) from ga_private.state_recovery_access where enabled"),"0","Containment did not disable reviewed recovery approval");
       await assert.rejects(replayRecovery,/not explicitly approved and paused/);
       assert.equal(await recoveryEvidence(),recoveryBefore,"Containment or contained recovery replay changed state, snapshots, receipts or clocks");
