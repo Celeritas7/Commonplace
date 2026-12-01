@@ -38,6 +38,9 @@ async function enqueue(db,n,kind='audio.wanted'){
 }
 test('RM-A3B retains candidate 21 and exact R019 source, audio enqueue and ready-clip reuse',async()=>{
  assert.equal(blob(original),'bf55b37caa914928981e80ad927397743f032012');
+ // Prevent replacement-string dollar escaping from corrupting the helper.
+ assert.match(candidate,/as \$existing_pair\$\n[\s\S]*?end \$existing_pair\$;/);
+ assert.doesNotMatch(candidate,/\bas \$\s*\n|\bend \$;/);
  assert.equal(blob(audio),'7fa4477d9740ada271306e00ca8086f794da436d');
  const body=audio.split('create or replace function akatsuki_audio_enqueue() returns trigger\nlanguage plpgsql security definer set search_path = public, pg_temp as $$')[1].split('$$;')[0];
  assert.ok(candidate.includes('$r019body$'+body+'$r019body$'));

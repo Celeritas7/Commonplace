@@ -155,7 +155,7 @@ create trigger rm_a3b_cursor_truncate_fence before truncate on public.akatsuki_c
 
 -- A preexisting link without its exact reviewed pair holds before RECEIVE.
 create function ga_private.rm_a3b_require_existing_pair(p_actor uuid,p_address jsonb) returns void
-language plpgsql set search_path='' as $
+language plpgsql set search_path='' as $existing_pair$
 declare link public.akatsuki_links;pair ga_private.roadmap_mirror_pairs;
 begin
  select * into link from public.akatsuki_links where user_id=p_actor and a_app='wf' and a_addr=p_address and b_app='rm' for share;
@@ -166,7 +166,7 @@ begin
   or link.seq is null or link.seq not between 1 and 9007199254740991
   or link.seq>greatest(pair.last_seq,pair.effect_seq)
  then raise exception 'RM-A3B existing mirror link requires exact pair reconciliation' using errcode='40001';end if;
-end $;
+end $existing_pair$;
 revoke all on function ga_private.rm_a3b_require_existing_pair(uuid,jsonb) from public,anon,authenticated,service_role;
 
 -- Empty operator-only gate. Review original hub rows, links and pending receipts
