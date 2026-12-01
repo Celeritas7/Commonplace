@@ -235,7 +235,38 @@
     trimColumns:['Description','Group'],removeBlankRows:true,
     types:transformColumns.map(column=>({column,type:item.typed&&column==='Units'?'whole':item.typed&&column==='Amount'?'decimal':'text'})),
     filter:item.shaped?'first-group':'none',keepColumns:item.shaped?['Code','Description','Amount']:transformColumns}}));
+  const combineLessons=[
+    {id:'append-imported-tables',capability:'append',title:'Append tables — Add records by column name',
+      concept:'Append places records from one table after records from another. It aligns exact column names, even when columns appear in a different order. The result contains every column from both tables. A field absent from one source becomes null; an empty field that exists in that source stays empty text. Duplicate records remain unless you explicitly remove them in a separate operation.',
+      task:'Append the left source first, followed by the right source. Align fields by column name and preserve all six records, including the repeated right-source record. Inspect the five result columns and distinguish missing fields from empty text.',
+      hint:'Import both sources, choose Append, and choose Left first. Compare Code and Units across the reordered right-source headers. Amount is absent from the right source and Note is absent from the left source.',
+      question:'The right source has Code as its second column, while the left source has Code first. How should Append align the values?',
+      choices:['By their positions in each table','By the exact column names','By sorting the values first'],answer:1,
+      explanation:'Append aligns column names. Reordering a source column does not change which field its values belong to, and missing fields become null.',
+      goal:{leftRows:3,rightRows:3,leftColumns:['Code','Description','Units','Amount'],rightColumns:['Description','Code','Note','Units'],
+        config:{operation:'append',order:'left-first'}}},
+    {id:'merge-left-outer',capability:'left-outer',title:'Merge tables — Keep every left record',
+      concept:'A left outer merge keeps every record from the left table and brings in every matching right-table record. Select compatible key columns; their names can differ. This practice compares exact text, including case, spaces and empty text. Expanding two right matches repeats the left record twice. An unmatched left record remains, with null in each expanded field.',
+      task:'Merge Code from the left source with ReferenceCode from the right source using Left outer. Expand Category and Location in that order. Keep both unmatched left records and every duplicate match; the result has eight rows and six columns.',
+      hint:'Import both sources, choose Merge and Left outer, pair Code with ReferenceCode, then select Category and Location. The matching summary should show four matched left records, two unmatched left records and six matching pairs.',
+      question:'One left record matches two right records. After expanding the merge, how many result rows represent that left record?',
+      choices:['One, using the first right match','Zero, because the key is duplicated','Two, one for each right match'],answer:2,
+      explanation:'Expansion preserves every match. It produces two result rows for that left record rather than silently choosing a single right record.',
+      goal:{leftRows:6,rightRows:5,leftColumns:['Code','Description','Units','Amount'],rightColumns:['ReferenceCode','Category','Location'],
+        config:{operation:'merge',join:'left',leftKey:'Code',rightKey:'ReferenceCode',expandColumns:['Category','Location']}}},
+    {id:'merge-inner-matches',capability:'inner',title:'Merge tables — Keep matching records',
+      concept:'An inner merge keeps matching pairs from the two tables. Unmatched records remain in the original source previews but do not appear in the result. Duplicate keys can create several matching pairs, so an inner result is not necessarily one row per left record. Check the matching summary and source-row trace before relying on the result.',
+      task:'Merge Code with ReferenceCode using Inner. Expand Category and Location in that order. Keep all six matching pairs, including duplicate matches, and exclude the two unmatched left records from the result.',
+      hint:'Choose Merge and Inner, pair Code with ReferenceCode, and expand Category and Location. Four left records match, but expansion produces six result rows. The unmatched right record is also excluded.',
+      question:'Which records appear in an Inner merge after matching rows are expanded?',
+      choices:['Every matching pair, including repeated-key matches','Every left record, whether it matches or not','Only the first matching record for each distinct key'],answer:0,
+      explanation:'Inner keeps every matching pair. Unmatched records are excluded from the result, while duplicate matches still produce separate rows.',
+      goal:{leftRows:6,rightRows:5,leftColumns:['Code','Description','Units','Amount'],rightColumns:['ReferenceCode','Category','Location'],
+        config:{operation:'merge',join:'inner',leftKey:'Code',rightKey:'ReferenceCode',expandColumns:['Category','Location']}}},
+  ];
   const capabilities = freeze([
+    ...combineLessons.map(item=>({id:'excel.combine.'+item.capability+'.v1',version:1,
+      kind:'data-combination',engine:'bounded-data-combine.v1'})),
     ...transformLessons.map(item=>({id:'excel.transform.'+item.capability+'.v1',version:1,
       kind:'data-transformation',engine:'bounded-data-transforms.v1'})),
     {id:'excel.import.preview-delimited-data.v1',version:1,kind:'data-import-preview',engine:'bounded-delimited-import.v1'},
@@ -271,6 +302,11 @@
       table_name_max_length: 32 },
   ]);
   const runtimes = freeze([
+    {id:'personal-data-combine',version:1,engine:'bounded-data-combine.v1',input_policy:'exact-text-tables',
+      import_runtime:{id:'personal-data-import',version:1},operations:['append','merge'],joins:['left','inner'],
+      limits:{rows:200,columns:40,bytes:262144},
+      capabilities:['explanation.text.v1',...combineLessons.map(item=>'excel.combine.'+item.capability+'.v1')],
+      lessons:combineLessons.map(item=>({id:item.id,version:1}))},
     {id:'personal-data-transforms',version:1,engine:'bounded-data-transforms.v1',input_policy:'explicit-text-and-number-types',
       import_runtime:{id:'personal-data-import',version:1},types:['text','whole','decimal'],
       steps:['trim','remove-blank-rows','convert-types','filter','keep-columns'],significant_digits:15,
@@ -347,6 +383,8 @@
         { id: 'validate-entry', version: 2 }] },
   ]);
   const rubrics = freeze([
+    {id:'data-combine-foundations',version:1,engine:'data-combine-foundations.v1',
+      runtime:{id:'personal-data-combine',version:1},criteria:['source-records','operation','settings','fresh-result']},
     {id:'data-transform-foundations',version:1,engine:'data-transform-foundations.v1',
       runtime:{id:'personal-data-transforms',version:1},criteria:['source-records','cleaning','types','shape','fresh-result']},
     {id:'data-import-foundations',version:1,engine:'data-import-foundations.v1',
@@ -401,7 +439,9 @@
     {id:"min",fn:"MIN",title:"MIN — Find the smallest value",concept:"MIN returns the smallest numeric value in a range. It ignores blank cells. It does not tell you the corresponding product name; that requires a lookup or another method.",task:"Find the smallest recorded value",question:"Which formula finds the smallest numeric value in B2:B4?",choices:["=MIN(B2:B4)","=MAX(B2:B4)","=AVERAGE(B2:B4)"],answer:0,explanation:"MIN returns the smallest of the numeric entries."},
     {id:"max",fn:"MAX",title:"MAX — Find the largest value",concept:"MAX returns the largest numeric value in a range. It ignores blanks, and it works with negative numbers too. Use it to identify the highest quantity or cost.",task:"Find the largest recorded value",question:"The three recorded values are -7, -2 and -5. Which is MAX?",choices:["-7","-2","0"],answer:1,explanation:"-2 is the greatest number, even though all entries are negative."}
   ];
-  const lessons = freeze([...transformLessons.map(item=>({...item,version:1,
+  const lessons = freeze([...combineLessons.map(item=>({...item,version:1,
+    capability_id:'excel.combine.'+item.capability+'.v1',runtime:{id:'personal-data-combine',version:1},
+    rubric:{id:'data-combine-foundations',version:1}})),...transformLessons.map(item=>({...item,version:1,
     capability_id:'excel.transform.'+item.capability+'.v1',runtime:{id:'personal-data-transforms',version:1},
     rubric:{id:'data-transform-foundations',version:1}})),{...importLesson,version:1,capability_id:'excel.import.preview-delimited-data.v1',
     runtime:{id:'personal-data-import',version:1},rubric:{id:'data-import-foundations',version:1}},
@@ -1420,6 +1460,139 @@
     ]);
   }
 
+  // F6C combines two independently validated text tables. No source is edited,
+  // no match is discarded implicitly, and a failed operation returns no result.
+  function combineRuntime(ref){
+    if(!transformRecord(ref,['id','version']))throw Error('An exact combination runtime ID and version are required.');
+    const runtime=resolveRuntime(ref);
+    if(runtime.engine!=='bounded-data-combine.v1')throw Error('A data-combination runtime is required.');
+    return runtime;
+  }
+  function combineSource(runtime,snapshot,side){
+    if(!transformRecord(snapshot,['source','settings','columns','rows','rowCount','columnCount','byteLength'])||
+        !transformRecord(snapshot.settings,['delimiter','headers'])||snapshot.settings.headers!==true)
+      throw Error('Import the '+side+' source with its first row as headers before combining tables.');
+    const source=previewDelimitedData(runtime.import_runtime,snapshot.source,snapshot.settings);
+    if(!transformMatches(snapshot,source))
+      throw Error('The '+side+' source snapshot does not match its text and settings. Import that source again.');
+    return source;
+  }
+  function combineConfig(runtime,leftColumns,rightColumns,config){
+    const fail=()=>{throw Error('Choose Append with an explicit source order, or Merge with a join kind, valid keys and at least one right column to expand.');};
+    if(!plain(config))fail();
+    const operation=Object.getOwnPropertyDescriptor(config,'operation');
+    if(!operation||!operation.enumerable||!Object.hasOwn(operation,'value'))fail();
+    if(operation.value==='append'){
+      if(!transformRecord(config,['operation','order'])||!['left-first','right-first'].includes(config.order))fail();
+      return {operation:'append',order:config.order};
+    }
+    if(operation.value!=='merge'||!transformRecord(config,['operation','join','leftKey','rightKey','expandColumns'])||
+        !runtime.joins.includes(config.join)||!leftColumns.includes(config.leftKey)||!rightColumns.includes(config.rightKey)||
+        !Array.isArray(config.expandColumns)||!config.expandColumns.length||config.expandColumns.length>rightColumns.length||
+        !transformArray(config.expandColumns,config.expandColumns.length)||
+        config.expandColumns.some(column=>!rightColumns.includes(column))||new Set(config.expandColumns).size!==config.expandColumns.length)fail();
+    return {operation:'merge',join:config.join,leftKey:config.leftKey,rightKey:config.rightKey,expandColumns:config.expandColumns.slice()};
+  }
+  function combineImportedData(runtimeRef,leftSnapshot,rightSnapshot,config){
+    const runtime=combineRuntime(runtimeRef),left=combineSource(runtime,leftSnapshot,'left'),right=combineSource(runtime,rightSnapshot,'right');
+    const options=combineConfig(runtime,left.columns,right.columns,config),rows=[],provenance=[];
+    let columns,diagnostics,plan;
+    if(options.operation==='append'){
+      const leftOnlyColumns=left.columns.filter(column=>!right.columns.includes(column));
+      const rightOnlyColumns=right.columns.filter(column=>!left.columns.includes(column));
+      columns=[...left.columns,...rightOnlyColumns];
+      diagnostics={leftOnlyColumns,rightOnlyColumns};
+      if(left.rowCount+right.rowCount>runtime.limits.rows)
+        throw Error('The combined result exceeds the '+runtime.limits.rows+'-row limit. Reduce the source rows.');
+    }else{
+      columns=[...left.columns,...options.expandColumns.map(column=>'Right.'+column)];
+      if(new Set(columns).size!==columns.length)
+        throw Error('An expanded Right. column name already exists in the left source. Rename that source column before merging.');
+      const leftKey=left.columns.indexOf(options.leftKey),rightKey=right.columns.indexOf(options.rightKey),index=new Map();
+      right.rows.forEach((row,rowIndex)=>{
+        const value=row[rightKey];if(!index.has(value))index.set(value,[]);index.get(value).push(rowIndex);
+      });
+      plan=left.rows.map(row=>index.get(row[leftKey])||[]);
+      const leftMatchCounts=plan.map(matches=>matches.length),matchedPairs=leftMatchCounts.reduce((total,count)=>total+count,0);
+      const unmatchedLeftRows=leftMatchCounts.filter(count=>count===0).length;
+      if(matchedPairs+(options.join==='left'?unmatchedLeftRows:0)>runtime.limits.rows)
+        throw Error('The combined result exceeds the '+runtime.limits.rows+'-row limit. Reduce the source rows or duplicate-key matches.');
+      const matchedRight=new Set(plan.flat());
+      diagnostics={matchedLeftRows:left.rowCount-unmatchedLeftRows,unmatchedLeftRows,
+        unmatchedRightRows:right.rowCount-matchedRight.size,multipleMatchLeftRows:leftMatchCounts.filter(count=>count>1).length,
+        matchedPairs,leftMatchCounts};
+    }
+    if(columns.length>runtime.limits.columns)
+      throw Error('The combined result exceeds the '+runtime.limits.columns+'-column limit. Select fewer expanded columns.');
+    const encoder=new TextEncoder(),sizes=new Map();
+    function size(value){if(value===null)return 0;if(!sizes.has(value))sizes.set(value,encoder.encode(value).length);return sizes.get(value);}
+    let bytes=columns.reduce((total,column)=>total+size(column),0);
+    function append(values,leftRow,rightRow){
+      bytes+=values.reduce((total,value)=>total+size(value),0);
+      if(bytes>runtime.limits.bytes)
+        throw Error('The combined result exceeds the '+runtime.limits.bytes+'-byte limit for headers and cell text. Reduce source rows or expanded columns.');
+      rows.push(values);provenance.push({leftRow,rightRow});
+    }
+    if(bytes>runtime.limits.bytes)throw Error('The combined result headers exceed the '+runtime.limits.bytes+'-byte limit.');
+    if(options.operation==='append'){
+      for(const side of options.order==='left-first'?['left','right']:['right','left']){
+        const source=side==='left'?left:right,positions=columns.map(column=>source.columns.indexOf(column));
+        source.rows.forEach((row,index)=>append(positions.map(position=>position<0?null:row[position]),
+          side==='left'?index+2:null,side==='right'?index+2:null));
+      }
+    }else{
+      const expanded=options.expandColumns.map(column=>right.columns.indexOf(column));
+      left.rows.forEach((row,index)=>{
+        if(plan[index].length)for(const rightIndex of plan[index])
+          append([...row,...expanded.map(column=>right.rows[rightIndex][column])],index+2,rightIndex+2);
+        else if(options.join==='left')append([...row,...expanded.map(()=>null)],index+2,null);
+      });
+    }
+    return {inputs:{left,right},config:options,columns,rows,rowCount:rows.length,columnCount:columns.length,provenance,diagnostics};
+  }
+  function gradeCombine(rubricRef,exercise,snapshot,currentSources,config){
+    if(!transformRecord(rubricRef,['id','version']))throw Error('An exact combination rubric ID and version are required.');
+    const rubric=resolveRubric(rubricRef);
+    if(rubric.engine!=='data-combine-foundations.v1')throw Error('A data-combination rubric is required.');
+    const lesson=resolveLesson({id:exercise?.lesson?.id,version:exercise?.lesson?.version});
+    const runtime=combineRuntime(rubric.runtime),goal=lesson.goal;
+    if(lesson.rubric.id!==rubric.id||lesson.rubric.version!==rubric.version||
+        !runtime.lessons.some(ref=>ref.id===lesson.id&&ref.version===lesson.version)||
+        !runtime.capabilities.includes(lesson.capability_id)||!['guided','independent'].includes(exercise.mode))
+      throw Error('Combination lesson and rubric do not match.');
+    const baseline={};
+    for(const side of ['left','right']){
+      const source=exercise.sources?.[side];
+      baseline[side]=previewDelimitedData(runtime.import_runtime,source?.source,{delimiter:source?.delimiter,headers:true});
+      if(baseline[side].rowCount!==goal[side+'Rows']||!transformMatches(baseline[side].columns,goal[side+'Columns']))
+        throw Error('The sample sources do not match the registered combination lesson.');
+    }
+    let current=null,options=null,expected=null;
+    try{
+      if(!transformRecord(currentSources,['left','right']))throw Error('Both current sources are required.');
+      const parsed={};
+      for(const side of ['left','right']){
+        const source=currentSources[side];
+        if(!transformRecord(source,['text','settings'])||!transformRecord(source.settings,['delimiter','headers'])||source.settings.headers!==true)
+          throw Error('Both sources require explicit first-row headers.');
+        parsed[side]=previewDelimitedData(runtime.import_runtime,source.text,source.settings);
+      }
+      current=parsed;
+      options=combineConfig(runtime,current.left.columns,current.right.columns,config);
+      expected=combineImportedData(rubric.runtime,current.left,current.right,options);
+    }catch{}
+    const preserved=!!current&&['left','right'].every(side=>
+      transformMatches(current[side].columns,baseline[side].columns)&&transformMatches(current[side].rows,baseline[side].rows));
+    return result([
+      {id:'source-records',label:'Both current sources preserve the original sample records and headers',passed:preserved},
+      {id:'operation',label:'Choose the requested Append or Merge operation',passed:!!options&&options.operation===goal.config.operation},
+      {id:'settings',label:goal.config.operation==='append'?'Append left-source records before right-source records':
+        'Use Code with ReferenceCode, the requested join kind, and expand Category then Location',passed:!!options&&transformMatches(options,goal.config)},
+      {id:'fresh-result',label:'The result and source-row trace match both current sources and the current settings',
+        passed:!!expected&&transformMatches(snapshot,expected)},
+    ]);
+  }
+
   // F3 keeps typed records separate from order, formatting and hidden rows.
   // Every operation is pure, and rules never rewrite already-entered values.
   function tableRuntime(ref) {
@@ -1802,7 +1975,7 @@
     parseSummaryFormula, evaluateSummaryFormula, gradeSummary,
     validatePivotLayout, capturePivotSource, pivotView, gradePivot,
     validateChartConfig, captureChartSource, chartView, gradeChart,
-    previewDelimitedData, gradeImport, transformImportedData, gradeTransform,
+    previewDelimitedData, gradeImport, transformImportedData, gradeTransform, combineImportedData, gradeCombine,
     createTableState, applyTableAction, tableView, inspectTableValidation, formatTableValue, gradeTables,
   });
 })(typeof window === 'undefined' ? globalThis : window);

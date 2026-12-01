@@ -36,6 +36,8 @@ test("Excel homepage separates existing learning, practice, workbooks and planne
   await expect(pane("practice").getByRole("link", { name: "Open CSV samples" })).toHaveAttribute("href", "Section_7_Study.html#f6a-files");
   await expect(pane("practice").getByRole("link", { name: "Open cleaning and transformation practice" })).toHaveAttribute("href", "Section_7_Transform.html#f6b-practice-view");
   await expect(pane("practice").getByRole("link", { name: "Open transformation samples" })).toHaveAttribute("href", "Section_7_Transform.html#f6b-files");
+  await expect(pane("practice").getByRole("link", { name: "Open merge and append practice" })).toHaveAttribute("href", "Section_7_Combine.html#f6c-practice-view");
+  await expect(pane("practice").getByRole("link", { name: "Open merge and append samples" })).toHaveAttribute("href", "Section_7_Combine.html#f6c-files");
   await tab("Practice").press("ArrowRight");
   await expect(tab("Workbooks")).toBeFocused();
   await expect(pane("workbooks")).toBeVisible();
@@ -46,12 +48,13 @@ test("Excel homepage separates existing learning, practice, workbooks and planne
   await expect(pane("workbooks").getByRole("link", { name: "Open Section 5 tutorial files" })).toHaveAttribute("href", "Section_5_Study.html#f4-workbook-title");
   await expect(pane("workbooks").getByRole("link", { name: "Section 7 CSV import samples" })).toHaveAttribute("href", "Section_7_Study.html#f6a-files");
   await expect(pane("workbooks").getByRole("link", { name: "cleaning and transformation samples" })).toHaveAttribute("href", "Section_7_Transform.html#f6b-files");
+  await expect(pane("workbooks").getByRole("link", { name: "merge and append samples" })).toHaveAttribute("href", "Section_7_Combine.html#f6c-files");
   await tab("Workbooks").press("End");
   await expect(tab("Roadmap")).toBeFocused();
   await expect(pane("roadmap")).toBeVisible();
   await expect(pane("roadmap").locator(".count")).toHaveText("Next in Section 7");
   await expect(pane("roadmap").locator(".planned-item")).toHaveCount(1);
-  await expect(pane("roadmap").locator(".planned-item p")).toHaveText("Combine sources · repeat queries · refresh · export");
+  await expect(pane("roadmap").locator(".planned-item p")).toHaveText("Repeat queries · refresh · export");
   await expect(pane("roadmap").getByRole("heading", { name: "References and business calculations" })).toHaveCount(0);
   await expect(pane("roadmap").getByRole("heading", { name: "Working with business tables" })).toHaveCount(0);
   await expect(pane("roadmap").getByRole("link")).toHaveCount(0);

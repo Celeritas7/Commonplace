@@ -472,3 +472,65 @@ Exact O4 and F6A worker/pack fixtures prove both upgrade paths, while the existi
 synthetic update cases retain corruption, interruption and document-pin coverage.
 See [F6B readiness](F6B-TRANSFORM-READINESS.md) for verification and pending native
 acceptance. Merge/append, saved query refresh and output export remain F6C–F6E.
+
+## F6C — merge and append
+
+`append-imported-tables@1`, `merge-left-outer@1` and `merge-inner-matches@1` pin
+`personal-data-combine@1` and `data-combine-foundations@1`. Their capabilities are
+`excel.combine.append.v1`, `excel.combine.left-outer.v1` and
+`excel.combine.inner.v1`. Every earlier runtime, rubric and capability set remains
+unchanged; the central publication contract does not inherit these personal lessons.
+
+`combineImportedData` takes two exact F6A import snapshots and a tagged configuration.
+It reparses both original sources and compares every derived field before using
+them. First-row headers are required and values remain text. Append accepts only
+an explicit source-row order. Merge accepts only a left/inner join kind, one left
+key, one right key and at least one selected right-hand column. Unknown fields,
+duplicate expansion choices and invalid references fail before a result is returned.
+
+Append uses exact header names to align values. Output columns follow the left
+source order, then previously absent right-source headers. Row order follows the
+chosen left-first/right-first setting. Absent fields become null; present empty
+strings and duplicate rows are retained. The runtime does not infer types or
+deduplicate records.
+
+Merge uses exact, case-sensitive text equality, including whitespace and empty
+text. Identifying codes keep their leading zeros. A map of right-side keys retains
+every matching source-row index, and each left record expands all those matches
+in right-source order. Left outer merges also retain unmatched left records with
+null expansion values; inner merges omit those left records. Right columns use a
+`Right.` prefix. A collision with an existing left column is rejected explicitly.
+Composite keys, fuzzy matching, other join kinds and aggregation are outside this
+bounded runtime.
+
+Both operations return detached inputs, canonical settings, output columns/rows,
+counts and original row provenance. Merge diagnostics distinguish matched left
+records from matching pairs and identify unmatched sources and left records with
+multiple matches. Output is limited to 200 rows, 40 columns and 262,144 UTF-8 bytes
+of headers plus non-null cell text. Source limits remain the unchanged F6A limits.
+Limits and collision errors preserve input snapshots and the caller's previous
+result; no partial result or silent truncation is returned.
+
+`gradeCombine` uses registered goals and recomputes the complete current result,
+including provenance and diagnostics. Its four criterion IDs are `source-records`,
+`operation`, `settings` and `fresh-result`. The adapter reconstructs each canonical
+exercise from exact lesson/scenario/dataset/mode identities. Caller-supplied sources,
+goals or result counts cannot change the reference task. The adapter supplies 30
+exercise identities across the existing five contexts and both practice modes;
+its two CSV downloads always reconstruct the selected fictional source.
+
+The page provides separate left/right Import actions and an explicit Combine
+action. Source/delimiter edits invalidate that capture; configuration edits invalidate
+the result. Errors keep previous previews visible. Reimports preserve applicable
+column choices and clear choices whose columns disappear. Load/reset clears current
+previews, configuration and quiz answers while retaining bounded session history.
+Values and headers use text nodes, with empty text distinguished from generated
+null. Independent progress remains scoped to each exact lesson and context.
+
+Manifest version 4 requires the F6A/F6B closures plus `Section_7_Combine.html`,
+`excel-combine-foundations.js`, `excel-combine-page.js` and `excel-combine.css`.
+Versions 1–3 retain their original requirements and cannot advertise the Combine
+page. Exact O4, F6A and F6B worker/pack fixtures exercise all three upgrade paths,
+in addition to the existing synthetic interruption/corruption and revision-pin
+cases. See [F6C readiness](F6C-COMBINE-READINESS.md). Repeatable queries/refresh and
+output export remain F6D/F6E; native Excel and physical iPad acceptance are separate.
