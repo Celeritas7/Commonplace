@@ -294,3 +294,5 @@ theme and installable-PWA proposals remain separately tracked. Final-head CI and
 manual merge precede Review 3 and N10; G0 and hosted activation remain held.
 
 **Review 3 preparation — 2026-12-01:** [Original study-event status binding](REVIEW-3-STUDY-STATUS.md) prepares a separate evidence-bound status candidate and paired sender. Review 3 remains open; N10 follows its closure. No hosted SQL, caller cutover, enrollment, restoration or G0 clearance is authorized.
+
+**Review 3 recovery/containment preparation — 2026-12-01:** [Recovery-safe incident containment](REVIEW-3-CONTAINMENT-RECOVERY.md) closes a failure path in candidate 90 without changing candidate 34 or restarting restoration. Review 3 remains open; paired Roadmap #44 merge and all existing hosted/device gates remain required. No hosted execution or activation is authorized.

@@ -645,7 +645,35 @@ export async function sharedAccessAcceptance({
       const recoveryBefore=await recoveryEvidence();
       assert.equal(await sql("select count(*) from ga_private.state_recovery_access where enabled"),"1");
       const consumerBefore=await ackSample.evidence();
-      await sql(await candidate("90_containment.sql"));
+      const stop=await candidate("90_containment.sql");
+      // Exercise the actual full incident procedure before the successful
+      // stop. A silently suppressed recovery approval UPDATE must not
+      // activate the maintenance/recovery gate, even as other stops commit.
+      assert.equal(await sql("select paused from ga_private.roadmap_control where id"),"f");
+      const approvalBefore=await sql("select coalesce(jsonb_agg(to_jsonb(r) order by auth_user_id,doc,path),'[]') from ga_private.state_recovery_access r");
+      const recoveryLiteral=x=>"'"+String(x).replaceAll("'","''")+"'";
+      const replayRecovery=()=>sql("select ga_private.state_recovery_apply("+[recoverySample.target.owner,recoverySample.target.day,recoverySample.target.doc,recoverySample.target.path,recoverySample.revision,recoverySample.req].map(recoveryLiteral).join(',')+")");
+      await sql(await readFile(new URL("../tests/containment-recovery-suppress.sql",import.meta.url),"utf8"));
+      try{
+       await assert.rejects(()=>sql(stop),/Containment incomplete:.*roadmap pause.*recovery approval stop failed/);
+       assert.equal(await sql("select paused from ga_private.roadmap_control where id"),"f","Failed recovery approval stop opened the maintenance gate");
+       assert.equal(await sql("select coalesce(jsonb_agg(to_jsonb(r) order by auth_user_id,doc,path),'[]') from ga_private.state_recovery_access r"),approvalBefore);
+       assert.equal(await sql("select enabled from cp_private.signup_control where id"),"f");
+       assert.equal(await sql("select count(*) from ga_private.edge_routes where function_name in ('claude-proxy','code-exec') and paused"),"2");
+       for(const signature of ['public.ga_roadmap_study_status(bigint,jsonb)','public.ga_calendar_shared_write(jsonb,text,jsonb,uuid)','public.ga_place_visit_write(jsonb,text,jsonb,uuid)'])
+        assert.equal(await sql("select has_function_privilege('authenticated',"+recoveryLiteral(signature)+",'execute')"),"f","Independent containment RPC stop failed");
+       await assert.rejects(replayRecovery,/not explicitly approved and paused/);
+       assert.equal(await recoveryEvidence(),recoveryBefore,"Incomplete containment changed recovery evidence");
+       assert.equal(await ackSample.evidence(),consumerBefore,"Incomplete containment changed consumer evidence");
+       assert.equal(await currentEvidence(),preservedCurrent,"Incomplete containment changed shared caller evidence");
+      }finally{
+       await sql(await readFile(new URL("../tests/containment-recovery-suppress-cleanup.sql",import.meta.url),"utf8"));
+      }
+      // No regrant or unpause: repeat only the same containment procedure
+      // after removing the disposable fault. All historical assertions remain.
+      await sql(stop);
+      assert.equal(await sql("select paused from ga_private.roadmap_control where id"),"t");
+      console.log("PASS Review 3 failed recovery approval stop holds pause, independent containment commits, successful retry preserves evidence");
       for(const name of ['ga_roadmap_consumer_status','ga_roadmap_ack_consumer_event']){
        const r=await ackSample.actor.client.rpc(name,{p_seq:ackSample.seq});assert.ok(r.error&&r.data===null,'Contained C4-R exact acknowledgement not denied');
       }
@@ -654,8 +682,7 @@ export async function sharedAccessAcceptance({
       assert.equal(await sql("select has_function_privilege('authenticated','public.ga_roadmap_study_status(bigint,jsonb)','execute')"),'f','Review 3 containment status grant retained');
       assert.equal(await ackSample.evidence(),consumerBefore,'Containment changed C4-R or Review 3 consumer evidence');
       assert.equal(await sql("select count(*) from ga_private.state_recovery_access where enabled"),"0","Containment did not disable reviewed recovery approval");
-      const recoveryLiteral=x=>"'"+String(x).replaceAll("'","''")+"'";
-      await assert.rejects(()=>sql("select ga_private.state_recovery_apply("+[recoverySample.target.owner,recoverySample.target.day,recoverySample.target.doc,recoverySample.target.path,recoverySample.revision,recoverySample.req].map(recoveryLiteral).join(',')+")"),/not explicitly approved and paused/);
+      await assert.rejects(replayRecovery,/not explicitly approved and paused/);
       assert.equal(await recoveryEvidence(),recoveryBefore,"Containment or contained recovery replay changed state, snapshots, receipts or clocks");
       const placeRetry=await review2Actors[0].client.rpc('ga_place_visit_write',{p_target:placeSample.target,p_expected_revision:placeSample.expected_revision,p_change:placeSample.change,p_request_id:placeSample.request_id});
       assert.ok(placeRetry.error&&placeRetry.data===null,'Contained N7A replay was not denied');
