@@ -90,3 +90,7 @@ The initial combined post-closure positive-control run reached N9 and passed ins
 ### Review 3 hub-wide privilege containment
 
 [Candidate 41 review](REVIEW-3-HUB-STREAM-PRIVILEGES.md) addresses the separate request/link/cursor whole-table and direct shared-clock reset boundary without retiring legacy row-level callers. Source-specific exact acknowledgements and their paired callers remain tested; same-owner legacy mutation and current hosted dependencies remain holds.
+
+### Review 3 Cost caller reconciliation
+
+[Cost legacy caller preparation](REVIEW-3-COST-LEGACY-CALLERS.md) constrains the reviewed dormant generic SDK document writers only in a pinned test preparation. Active address replies and legacy acknowledgements/publication are explicit release holds; no production caller cutover, new SQL candidate, broader row grant retirement or activation.
