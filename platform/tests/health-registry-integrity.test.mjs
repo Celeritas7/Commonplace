@@ -100,7 +100,7 @@ test('Review 3 original R025 job still writes isolated owner counts after closur
 
 const jobCandidate=await readCandidate('40_health_report_processing.sql');
 const drain=()=> 'select ga_private.health_report_drain() r';
-const retainedJobAcl=db=>scalar(db,"select jsonb_agg(jsonb_build_array(p.oid,p.proowner,p.proacl,p.proargdefaults::text,p.proargnames) order by p.oid) r from pg_proc p where p.oid in ('public.akatsuki_health_check()'::regprocedure,'public.akatsuki_health_flag(uuid,text,text,text,text,jsonb,jsonb,interval)'::regprocedure)");
+const retainedJobAcl=db=>scalar(db,"select jsonb_agg(jsonb_build_array(p.oid,p.proowner,p.proacl,pg_get_function_arguments(p.oid),p.proargnames) order by p.oid) r from pg_proc p where p.oid in ('public.akatsuki_health_check()'::regprocedure,'public.akatsuki_health_flag(uuid,text,text,text,text,jsonb,jsonb,interval)'::regprocedure)");
 const eventRows=db=>scalar(db,"select coalesce(jsonb_agg(to_jsonb(q) order by seq),'[]') r from public.akatsuki_requests q");
 const findings=db=>scalar(db,"select coalesce(jsonb_agg(to_jsonb(v) order by seq),'[]') r from public.akatsuki_violations v");
 async function installJob(db){
