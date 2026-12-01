@@ -204,7 +204,15 @@
   ];
   const chartWorksheet={range:'A1:D7',fields:['record','status','group','amount']};
   const pivotWorksheet={range:'A1:D7',fields:['record','status','group','amount']};
+  const importLesson={id:'preview-delimited-data',title:'Data import — Preview delimited text',
+    concept:'Choose the delimiter and whether the first row contains headers, then preview the records before using them. This bounded preview keeps every cell as text, including leading-zero codes, spaces and numeric-looking values. Quoted fields can contain delimiters, line breaks and doubled quotation marks. Editing the source or settings makes an earlier preview stale.',
+    task:'Preview the six original sample records in four columns. Choose the sample delimiter, use the first row as headers and create a fresh preview without changing any record values.',
+    question:'A code is written as 00123 in the source. What should this text-preserving preview show?',
+    choices:['123, because codes are numbers','00123, with the leading zeroes intact','A formula that recreates the code'],answer:1,
+    explanation:'Importing as text preserves the source value 00123. This preview does not evaluate formulas or convert cell types.',
+    goal:{headers:true,rows:6,columns:4,preserve_records:true}};
   const capabilities = freeze([
+    {id:'excel.import.preview-delimited-data.v1',version:1,kind:'data-import-preview',engine:'bounded-delimited-import.v1'},
     ...chartLessons.map(l=>({id:'excel.chart.'+l.id+'.v1',version:1,kind:'business-chart',engine:'bounded-business-chart.v1',worksheet:chartWorksheet})),
     ...pivotLessons.map(lesson=>({id:'excel.pivot.'+lesson.id+'.v1',version:1,
       kind:'pivot-table',engine:'bounded-pivot.v1',worksheet:pivotWorksheet})),
@@ -237,6 +245,10 @@
       table_name_max_length: 32 },
   ]);
   const runtimes = freeze([
+    {id:'personal-data-import',version:1,engine:'bounded-delimited-import.v1',input_policy:'exact-text',
+      delimiters:[',',';','\t'],limits:{bytes:65536,rows:100,columns:20,cell_characters:1000},
+      capabilities:['explanation.text.v1','excel.import.preview-delimited-data.v1'],
+      lessons:[{id:'preview-delimited-data',version:1}]},
     {id:'personal-charts',version:1,engine:'bounded-business-chart.v1',
       capabilities:['explanation.text.v1',...chartLessons.map(l=>'excel.chart.'+l.id+'.v1')],
       lessons:chartLessons.map(l=>({id:l.id,version:1}))},
@@ -304,6 +316,8 @@
         { id: 'validate-entry', version: 2 }] },
   ]);
   const rubrics = freeze([
+    {id:'data-import-foundations',version:1,engine:'data-import-foundations.v1',
+      runtime:{id:'personal-data-import',version:1},criteria:['delimiter','headers','fresh-preview','source-records']},
     {id:'chart-foundations',version:1,engine:'chart-foundations.v1',runtime:{id:'personal-charts',version:1},
       criteria:['chart-type','category-field','measure','report-filter','chart-data','fresh-source','report-insight'],
       independent_criteria:['original-records']},
@@ -354,7 +368,9 @@
     {id:"min",fn:"MIN",title:"MIN — Find the smallest value",concept:"MIN returns the smallest numeric value in a range. It ignores blank cells. It does not tell you the corresponding product name; that requires a lookup or another method.",task:"Find the smallest recorded value",question:"Which formula finds the smallest numeric value in B2:B4?",choices:["=MIN(B2:B4)","=MAX(B2:B4)","=AVERAGE(B2:B4)"],answer:0,explanation:"MIN returns the smallest of the numeric entries."},
     {id:"max",fn:"MAX",title:"MAX — Find the largest value",concept:"MAX returns the largest numeric value in a range. It ignores blanks, and it works with negative numbers too. Use it to identify the highest quantity or cost.",task:"Find the largest recorded value",question:"The three recorded values are -7, -2 and -5. Which is MAX?",choices:["-7","-2","0"],answer:1,explanation:"-2 is the greatest number, even though all entries are negative."}
   ];
-  const lessons = freeze([...chartLessons.map(item=>({...item,version:1,worksheet:chartWorksheet,
+  const lessons = freeze([{...importLesson,version:1,capability_id:'excel.import.preview-delimited-data.v1',
+    runtime:{id:'personal-data-import',version:1},rubric:{id:'data-import-foundations',version:1}},
+    ...chartLessons.map(item=>({...item,version:1,worksheet:chartWorksheet,
     capability_id:'excel.chart.'+item.id+'.v1',runtime:{id:'personal-charts',version:1},
     rubric:{id:'chart-foundations',version:1}})), ...pivotLessons.map(item=>({...item,version:1,worksheet:pivotWorksheet,
     capability_id:'excel.pivot.'+item.id+'.v1',runtime:{id:'personal-pivots',version:1},
@@ -1094,6 +1110,131 @@
     return {...result(criteria),view};
   }
 
+  // F6A parses bounded delimited text without cleaning, coercion or evaluation.
+  function importRuntime(ref){
+    const runtime=resolveRuntime(ref);
+    if(runtime.engine!=='bounded-delimited-import.v1')throw Error('A delimited-data import runtime is required.');
+    return runtime;
+  }
+  function importSettings(runtime,settings){
+    if(!plain(settings)||Object.keys(settings).sort().join()!=='delimiter,headers'||
+        Object.getOwnPropertySymbols(settings).length||!runtime.delimiters.includes(settings.delimiter)||
+        typeof settings.headers!=='boolean')
+      throw Error('Choose comma, semicolon or tab as the delimiter, and a true or false headers setting.');
+    return {delimiter:settings.delimiter,headers:settings.headers};
+  }
+  function previewDelimitedData(ref,text,settings){
+    const runtime=importRuntime(ref),options=importSettings(runtime,settings),limits=runtime.limits;
+    if(typeof text!=='string')throw Error('The import source must be text.');
+    // UTF-16 length is a safe early lower bound; count actual UTF-8 bytes next.
+    if(text.length>limits.bytes)throw Error('The source exceeds the 64 KiB (65536-byte) UTF-8 limit.');
+    const byteLength=new TextEncoder().encode(text).length;
+    if(byteLength>limits.bytes)throw Error('The source exceeds the 64 KiB (65536-byte) UTF-8 limit.');
+    const chars=Array.from(text.charCodeAt(0)===0xFEFF?text.slice(1):text);
+    if(!chars.length)throw Error('Enter delimited text before creating a preview.');
+    const records=[];
+    let row=[],field='',characters=0,state='start',pending=false;
+    const rowNumber=()=>records.length+1;
+    function append(char){
+      characters+=1;
+      if(characters>limits.cell_characters)
+        throw Error('Row '+rowNumber()+', column '+(row.length+1)+' exceeds the 1000-character cell limit.');
+      field+=char;
+    }
+    function finishField(){
+      if(row.length>=limits.columns)throw Error('Row '+rowNumber()+' exceeds the 20-column limit.');
+      row.push(field);field='';characters=0;state='start';
+    }
+    function finishRow(){
+      if(records.length>=limits.rows+(options.headers?1:0))
+        throw Error('Row '+rowNumber()+' exceeds the 100-data-row limit.');
+      if(records.length&&row.length!==records[0].length)
+        throw Error('Row '+rowNumber()+' has '+row.length+' columns; expected '+records[0].length+'. Choose the correct delimiter or fix the source.');
+      records.push(row);row=[];pending=false;
+    }
+    for(let i=0;i<chars.length;i+=1){
+      const char=chars[i],code=char.codePointAt(0);
+      if((code<=0x1F&&!['\t','\r','\n'].includes(char))||(code>=0x7F&&code<=0x9F))
+        throw Error('Row '+rowNumber()+' contains an unsupported control character (U+'+code.toString(16).toUpperCase().padStart(4,'0')+').');
+      if(code>=0xD800&&code<=0xDFFF)
+        throw Error('Row '+rowNumber()+' contains invalid Unicode text. Use valid UTF-8 text.');
+      if(state==='quoted'){
+        if(char==='"')state='after-quote';else append(char);
+        pending=true;
+      }else if(state==='after-quote'&&char==='"'){
+        append('"');state='quoted';pending=true;
+      }else if(char===options.delimiter){
+        finishField();pending=true;
+      }else if(char==='\r'||char==='\n'){
+        finishField();finishRow();
+        if(char==='\r'&&chars[i+1]==='\n')i+=1;
+      }else if(state==='after-quote'){
+        throw Error('Row '+rowNumber()+', column '+(row.length+1)+': a closing quote must be followed by the delimiter or a line ending.');
+      }else if(char==='"'){
+        if(state!=='start')throw Error('Row '+rowNumber()+', column '+(row.length+1)+': a quote must begin the field; use doubled quotes inside a quoted field.');
+        state='quoted';pending=true;
+      }else{
+        append(char);state='unquoted';pending=true;
+      }
+    }
+    if(state==='quoted')throw Error('Row '+rowNumber()+', column '+(row.length+1)+' has an unclosed quoted field.');
+    // A final record separator ends the last record; it does not add another.
+    if(pending){finishField();finishRow();}
+    const columnCount=records[0].length;
+    let columns;
+    if(options.headers){
+      columns=records[0].slice();
+      const names=new Set();
+      columns.forEach((name,index)=>{
+        if(!name.trim())throw Error('Header column '+(index+1)+' is empty. Supply a header or turn off first-row headers.');
+        if(names.has(name))throw Error('Header column '+(index+1)+' duplicates an earlier header. Use unique exact header names or turn off first-row headers.');
+        names.add(name);
+      });
+    }else columns=Array.from({length:columnCount},(_,index)=>'Column'+(index+1));
+    const rows=records.slice(options.headers?1:0).map(record=>record.slice());
+    return {source:text,settings:options,columns,rows,rowCount:rows.length,columnCount,byteLength};
+  }
+  function importPreviewMatches(snapshot,current){
+    if(!plain(snapshot)||Object.keys(snapshot).sort().join()!=='byteLength,columnCount,columns,rowCount,rows,settings,source'||
+        Object.getOwnPropertySymbols(snapshot).length)return false;
+    const dense=(value,length)=>Array.isArray(value)&&value.length===length&&
+      Object.keys(value).length===length&&!Object.getOwnPropertySymbols(value).length&&
+      Array.from({length},(_,index)=>Object.hasOwn(value,index)).every(Boolean);
+    if(!plain(snapshot.settings)||Object.keys(snapshot.settings).sort().join()!=='delimiter,headers'||
+        Object.getOwnPropertySymbols(snapshot.settings).length||
+        snapshot.source!==current.source||snapshot.settings.delimiter!==current.settings.delimiter||
+        snapshot.settings.headers!==current.settings.headers||snapshot.rowCount!==current.rowCount||
+        snapshot.columnCount!==current.columnCount||snapshot.byteLength!==current.byteLength||
+        !dense(snapshot.columns,current.columnCount)||!dense(snapshot.rows,current.rowCount))return false;
+    return snapshot.columns.every((value,index)=>value===current.columns[index])&&
+      snapshot.rows.every((row,index)=>dense(row,current.columnCount)&&row.every((value,column)=>value===current.rows[index][column]));
+  }
+  function gradeImport(rubricRef,exercise,snapshot,currentText,settings){
+    const rubric=resolveRubric(rubricRef);
+    if(rubric.engine!=='data-import-foundations.v1')throw Error('A data-import rubric is required.');
+    const lesson=resolveLesson({id:exercise?.lesson?.id,version:exercise?.lesson?.version});
+    const runtime=importRuntime(rubric.runtime),goal=lesson.goal;
+    if(lesson.rubric.id!==rubric.id||lesson.rubric.version!==rubric.version||
+        !runtime.lessons.some(ref=>ref.id===lesson.id&&ref.version===lesson.version)||
+        !runtime.capabilities.includes(lesson.capability_id)||!['guided','independent'].includes(exercise.mode))
+      throw Error('Import lesson and rubric do not match.');
+    const baseline=previewDelimitedData(rubric.runtime,exercise.source,{delimiter:exercise.delimiter,headers:goal.headers});
+    if(baseline.rowCount!==goal.rows||baseline.columnCount!==goal.columns)
+      throw Error('The sample source does not match the registered import lesson.');
+    let options=null,current=null;
+    try{options=importSettings(runtime,settings);current=previewDelimitedData(rubric.runtime,currentText,options);}catch{}
+    const fresh=!!current&&importPreviewMatches(snapshot,current);
+    const preserved=fresh&&current.rowCount===goal.rows&&current.columnCount===goal.columns&&
+      JSON.stringify(current.columns)===JSON.stringify(baseline.columns)&&
+      JSON.stringify(current.rows)===JSON.stringify(baseline.rows);
+    return result([
+      {id:'delimiter',label:'Choose the sample delimiter',passed:options?.delimiter===exercise.delimiter},
+      {id:'headers',label:'Use the first row as headers',passed:options?.headers===goal.headers},
+      {id:'fresh-preview',label:'Preview matches the current valid source and settings',passed:fresh},
+      {id:'source-records',label:'All six original records and four column headers are preserved as text',passed:preserved},
+    ]);
+  }
+
   // F3 keeps typed records separate from order, formatting and hidden rows.
   // Every operation is pure, and rules never rewrite already-entered values.
   function tableRuntime(ref) {
@@ -1476,6 +1617,7 @@
     parseSummaryFormula, evaluateSummaryFormula, gradeSummary,
     validatePivotLayout, capturePivotSource, pivotView, gradePivot,
     validateChartConfig, captureChartSource, chartView, gradeChart,
+    previewDelimitedData, gradeImport,
     createTableState, applyTableAction, tableView, inspectTableValidation, formatTableValue, gradeTables,
   });
 })(typeof window === 'undefined' ? globalThis : window);

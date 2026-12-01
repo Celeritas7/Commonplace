@@ -13,15 +13,17 @@ const inventory = JSON.parse(fs.readFileSync(path.join(app, 'offline-assets.json
 const lessons = inventory.files.filter(file => /^Section_.*\.html$/.test(file.url));
 const selected = process.argv.slice(2);
 assert.ok(selected.length === 0 || selected.length === 2 && selected[0] === '--suite' &&
-  ['core', 'advanced', 'workbooks'].includes(selected[1]), 'Usage: node offline-learning.cjs [--suite core|advanced|workbooks]');
-const suites = selected.length ? [selected[1]] : ['core', 'advanced', 'workbooks'];
+  ['core', 'advanced', 'imports', 'workbooks'].includes(selected[1]), 'Usage: node offline-learning.cjs [--suite core|advanced|imports|workbooks]');
+const suites = selected.length ? [selected[1]] : ['core', 'advanced', 'imports', 'workbooks'];
 const mime = {'.html':'text/html', '.js':'application/javascript', '.css':'text/css', '.json':'application/json', '.png':'image/png'};
 const check = (condition, label) => { assert.ok(condition, label); console.log('PASS ' + label); };
 function workbookCoverage(records, mode) {
   assert.equal(records.length, 94, mode + ': workbook download count');
   assert.equal(new Set(records.map(file => file.filename)).size, 90, mode + ': unique workbook releases');
   const entrypoints = [...new Set(records.map(file => file.key.split('/')[0]))].sort();
-  assert.deepEqual(entrypoints, lessons.map(file => file.url).sort(), mode + ': every lesson workbook panel is exercised');
+  const workbookLessons = lessons.filter(file => file.url !== 'Section_7_Study.html');
+  assert.equal(workbookLessons.length, 10, mode + ': preserved workbook lesson count');
+  assert.deepEqual(entrypoints, workbookLessons.map(file => file.url).sort(), mode + ': every existing workbook panel is exercised');
 }
 const server = http.createServer((request, response) => {
   let pathname, filename;
@@ -85,7 +87,7 @@ function dependencies(filename, root) {
         };
         baseline = await require('./offline-workbooks.cjs')({page, root, navigate, check, offline:false});
         workbookCoverage(baseline, 'online');
-        check(true, 'online reference covers 90 released workbooks and all 10 lesson entry points');
+        check(true, 'online reference covers 90 released workbooks and all 10 workbook lesson entry points');
       } finally { await online.close(); }
     }
 
@@ -144,9 +146,10 @@ function dependencies(filename, root) {
 
     if (suites.includes('core')) await require('./offline-core.cjs')({page, root, navigate, check});
     if (suites.includes('advanced')) await require('./offline-advanced.cjs')({page, root, navigate, check});
-    if (suites.includes('core') && suites.includes('advanced')) {
+    if (suites.includes('imports')) await require('./offline-import.cjs')({page, root, navigate, check});
+    if (suites.includes('core') && suites.includes('advanced') && suites.includes('imports')) {
       // Workbook navigation must not fill a gap in interactive coverage.
-      check(lessons.length === 10 && lessons.every(file => visited.has(file.url)), 'all 10 interactive lesson pages exercised after a cold offline reopen');
+      check(lessons.length === 11 && lessons.every(file => visited.has(file.url)), 'all 11 interactive lesson pages exercised after a cold offline reopen');
     }
     if (suites.includes('workbooks')) {
       const offline = await require('./offline-workbooks.cjs')({page, root, navigate, check, offline:true});
