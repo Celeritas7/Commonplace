@@ -71,6 +71,7 @@ above. The final candidate's CI is recorded separately in its pull request.
 | Full platform Node/PGlite suite | 820 passed, including 15 new import-engine tests |
 | New Section 7 browser tests | 6 passed |
 | Existing homepage / responsive browser checks | 10 passed |
+| Expanded launcher / complete lesson path / all 11 workspaces at five viewports | 20 passed |
 | Existing standalone guided / assessment / scenarios / workbooks | 15 / 27 / 90 / 121 checks passed |
 | O1 offline foundations | 33 checks passed, including all 11 lesson pages |
 | O2 download controls | 14 groups passed |
@@ -79,8 +80,8 @@ above. The final candidate's CI is recorded separately in its pull request.
 | Sign-in regressions | 12 groups passed |
 | Generated inventories | Both freshness checks passed |
 
-The tested standalone version-2 pack contains **62 files / 1,139,021 bytes**,
-revision `72f7d33ba1af6e049eee67bbc702af30a2882269b131802e84da4d9a9240a170`.
+The tested standalone version-2 pack contains **62 files / 1,139,084 bytes**,
+revision `c650902527884960b5fdcfc0afedc149f0af7485d4f23be9039c308fedac3773`.
 The shared assigned-learning shell is `ae900f8925ee7fa3`.
 
 An independent review reproduced two issues before publication: missing standard
@@ -97,6 +98,12 @@ scripts finished loading. All lesson interactions and workbook hashes passed,
 but the final request audit correctly recorded the aborted script requests. The
 harness now waits for document load and the initialized Practice tab before
 continuing. The request-failure audit remains unchanged.
+
+The broader browser gate also found four historical launcher assertions that
+still expected six sections. Those exact inventories now include Section 7 and
+its Practice/Files links. The complete cross-lesson workspace matrix covers all
+eleven pages, including the Files tab and offline source-draft retention. A next
+link from Section 6 charts completes the adjacent-lesson path into Section 7.
 
 Coverage includes:
 

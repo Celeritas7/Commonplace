@@ -85,7 +85,8 @@ async function exactNumber(locator,value){
 test("Review 3 complete learner journey from launcher through Study, Practice, Quiz and offline workbook",async ({page,context})=>{
   await page.setViewportSize({width:390,height:844});
   await page.goto(home);
-  await expect(page.locator("#learn .lesson")).toHaveCount(6);
+  await expect(page.locator("#learn .lesson")).toHaveCount(7);
+  await expect(page.getByRole("link",{name:"07 · Data import and preview",exact:true})).toHaveAttribute("href","Section_7_Study.html");
   await tab(page,"Workbooks").click();
   await expect(page.locator("#workbooks .task")).toHaveCount(8);
   await tab(page,"Learn").click();

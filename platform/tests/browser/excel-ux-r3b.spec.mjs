@@ -186,7 +186,11 @@ test.describe("Native launcher fallback",()=>{
     await page.locator("#mode-workbooks").press("Enter");
     await expect(page).toHaveURL(/#workbooks$/);
     await expect(page.locator("#workbooks .task")).toHaveCount(8);
-    await expect(page.locator("#learn .lesson")).toHaveCount(6);
+    await expect(page.locator("#learn .lesson")).toHaveCount(7);
+    await expect(page.locator('#learn a[href="Section_7_Study.html"]')).toBeVisible();
+    await expect(page.locator('#practice a[href="Section_7_Study.html#f6a-practice-view"]')).toBeVisible();
+    await expect(page.locator('#practice a[href="Section_7_Study.html#f6a-files"]')).toBeVisible();
+    await expect(page.locator('#workbooks a[href="Section_7_Study.html#f6a-files"]')).toBeVisible();
     for(const name of names)await expect(page.locator("#"+name.toLowerCase())).toBeVisible();
   });
 });
