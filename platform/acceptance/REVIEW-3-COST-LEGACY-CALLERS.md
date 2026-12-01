@@ -96,3 +96,7 @@ other unresolved shared stream callers against the already reviewed contracts,
 then the separately defined pending/rejected work and integrated reviews.
 The Cost generic document preparation closes only that source-copy gap,
 not the active stream dependencies or Review 3 itself. N10 remains held.
+
+### Subsequent bounded preparation
+
+[Candidate 42](REVIEW-3-COST-PURCHASE-REPLY.md) prepares the exact reply server contract only. Actual Cost UI, expense creation/recovery, order, publication, and hosted/deployed caller acceptance remain held. Preserve the original defect witness above.
