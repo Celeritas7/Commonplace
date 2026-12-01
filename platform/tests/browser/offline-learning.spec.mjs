@@ -665,3 +665,43 @@ test("storage failure reports unsaved changes and preserves the last durable not
     "Device storage is full",
   );
 });
+
+test("Review 3 delayed notification after same-owner lock/reopen invalidates the old private workspace", async ({page}) => {
+  await fixture(page);
+  await pack(page);
+  await page.getByLabel("Your notes",{exact:true}).fill("Keep the original saved note");
+  await expect(page.locator(".learn-save-status")).toContainText("Saved on this device");
+  const outcome=await page.evaluate(async()=>{
+    const {createSavedOwner}=await import("/platform/offline/saved-owner.mjs");
+    const saved=createSavedOwner(localStorage,u8.namespace),owner=u8.state.userId;
+    const ticket=u8.store.ticket(),before=saved.lockId();
+    saved.lock();saved.select(owner,saved.lockId(),saved.stamp());
+    window.dispatchEvent(new StorageEvent("storage",{key:saved.lockKey,oldValue:before,newValue:saved.lockId(),storageArea:localStorage}));
+    return {aborted:ticket.signal.aborted,owner:saved.read().owner};
+  });
+  expect(outcome).toEqual({aborted:true,owner:"10000000-0000-4000-8000-000000000002"});
+  await expect(page.locator("[data-private]")).toBeEmpty();
+  await expect(page.getByText("Account changed. Refresh access to continue.",{exact:true})).toBeVisible();
+  expect(await page.evaluate(async()=>({
+    documents:(await u8.db.all("documents")).length,
+    files:(await u8.db.all("files")).length,
+    note:(await u8.db.all("study")).find(r=>r.data.value?.text==="Keep the original saved note")?.data.value.text,
+  }))).toEqual({documents:3,files:1,note:"Keep the original saved note"});
+  await page.getByRole("button",{name:"Refresh online access",exact:true}).click();
+  await expect(page.getByLabel("Your notes",{exact:true})).toHaveValue("Keep the original saved note");
+});
+
+test("Review 3 stale sync ticket cannot read summaries before delayed account notification",async({page})=>{
+  await fixture(page);
+  const outcome=await page.evaluate(async()=>{
+    const {createSavedOwner}=await import("/platform/offline/saved-owner.mjs");
+    const saved=createSavedOwner(localStorage,u8.namespace),owner=u8.state.userId;
+    const c={userId:owner,ticket:u8.store.ticket()},lock=saved.lockId();
+    saved.select("10000000-0000-4000-8000-000000000003",lock,saved.stamp());
+    saved.select(owner,lock,saved.stamp());
+    try {await u8.host.sync.summary(c);return {accepted:true};}
+    catch(e){return {accepted:false,aborted:c.ticket.signal.aborted,message:e.message};}
+  });
+  expect(outcome).toEqual({accepted:false,aborted:true,message:"Account changed"});
+  await expect(page.locator("[data-private]")).toBeEmpty();
+});

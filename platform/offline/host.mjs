@@ -161,6 +161,7 @@ export async function mountOfflineLearning(
     store,
     namespace,
     online,
+    validateContext: (c) => session.check(c),
     notify: () => update(),
     denied: () => session.deny(),
   });

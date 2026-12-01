@@ -19,6 +19,12 @@ export function createSavedOwner(storage, namespace) {
     }
     return null;
   }
+  // The generation includes the selection, not only the lock and UUID.
+  // Old markers without a selectionId remain readable.
+  const stamp = () => {
+    const lock = lockId(), marker = read();
+    return JSON.stringify([lock, marker?.owner ?? null, marker?.selectionId ?? null]);
+  };
   function lock() {
     // Shrinking the old marker can free space on a nearly full device. Try
     // both writes so either successful invalidation protects the new reader.
@@ -28,12 +34,22 @@ export function createSavedOwner(storage, namespace) {
       storage.setItem(lockKey, crypto.randomUUID());
     }
   }
-  function select(owner, verifiedUnder) {
-    if (lockId() !== verifiedUnder) throw Error("Account changed");
+  function select(owner, verifiedUnder, verifiedSelection = stamp()) {
+    if (lockId() !== verifiedUnder || stamp() !== verifiedSelection)
+      throw Error("Account changed");
+    const prior = read();
+    const selectionId = prior?.owner === owner
+      ? prior.selectionId ?? null
+      : crypto.randomUUID();
+    if (lockId() !== verifiedUnder || stamp() !== verifiedSelection)
+      throw Error("Account changed");
     storage.setItem(
       key,
-      JSON.stringify({ owner, unlocked: true, lockId: verifiedUnder }),
+      JSON.stringify({ owner, unlocked: true, lockId: verifiedUnder, selectionId }),
     );
+    const expected = JSON.stringify([verifiedUnder, owner, selectionId]);
+    if (stamp() !== expected) throw Error("Account changed");
+    return expected;
   }
-  return { key, lockKey, lockId, read, lock, select };
+  return { key, lockKey, lockId, read, stamp, lock, select };
 }
