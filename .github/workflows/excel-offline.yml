@@ -1,10 +1,26 @@
 name: Excel standalone offline
 on:
   pull_request:
-    paths: ['Office_work/Excel_study/**', '_lib/gate.js', '_lib/supabase.js', '.github/workflows/excel-offline.yml']
+    paths:
+      - 'Office_work/Excel_study/**'
+      - '_lib/gate.js'
+      - '_lib/supabase.js'
+      - 'platform/package.json'
+      - 'platform/package-lock.json'
+      - 'platform/tests/fixtures/excel-workbook-release-v1.json'
+      - 'platform/tests/fixtures/excel-chart-workbook-release-v2.json'
+      - '.github/workflows/excel-offline.yml'
   push:
     branches: [main]
-    paths: ['Office_work/Excel_study/**', '_lib/gate.js', '_lib/supabase.js', '.github/workflows/excel-offline.yml']
+    paths:
+      - 'Office_work/Excel_study/**'
+      - '_lib/gate.js'
+      - '_lib/supabase.js'
+      - 'platform/package.json'
+      - 'platform/package-lock.json'
+      - 'platform/tests/fixtures/excel-workbook-release-v1.json'
+      - 'platform/tests/fixtures/excel-chart-workbook-release-v2.json'
+      - '.github/workflows/excel-offline.yml'
 permissions:
   contents: read
 jobs:
@@ -25,9 +41,14 @@ jobs:
           node --check Office_work/Excel_study/excel-offline.js
           node --check Office_work/Excel_study/tests/offline-browser.cjs
           node --check Office_work/Excel_study/tests/offline-ui.cjs
+          node --check Office_work/Excel_study/tests/offline-learning.cjs
+          node --check Office_work/Excel_study/tests/offline-core.cjs
+          node --check Office_work/Excel_study/tests/offline-advanced.cjs
+          node --check Office_work/Excel_study/tests/offline-workbooks.cjs
       - run: npm ci --ignore-scripts
         working-directory: platform
       - run: npx playwright install --with-deps chromium
         working-directory: platform
       - run: node Office_work/Excel_study/tests/offline-browser.cjs
       - run: node Office_work/Excel_study/tests/offline-ui.cjs
+      - run: node Office_work/Excel_study/tests/offline-learning.cjs
