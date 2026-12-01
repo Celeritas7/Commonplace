@@ -280,8 +280,9 @@ declare r record; v_other bigint; n int := 0;
 begin
   -- A browser-role definer wrapper must not acquire the global job's authority.
   -- Keep the direct postgres scheduler and any already granted service role.
-  if not ((session_user='postgres' and current_setting('role',true) in ('none','postgres'))
-    or current_setting('role',true)='service_role') then
+  if ((session_user='postgres' and current_setting('role',true) in ('none','postgres'))
+    or (current_setting('role',true)='service_role'
+      and has_function_privilege('service_role','public.akatsuki_visit_sweep()','execute'))) is not true then
     raise exception 'Privileged visit sweep required' using errcode='42501';
   end if;
   -- Re-read after any preceding heartbeat/place assignment commits. A bounded
@@ -312,7 +313,7 @@ $body$;
  $sweep$;
  if not exists(select from pg_proc q where q.oid=f and q.proacl is not distinct from prior_acl
   and pg_get_userbyid(q.proowner)='postgres' and q.prosecdef and q.proconfig=array['search_path=""','lock_timeout=5s']
-  and md5(replace(q.prosrc,chr(13),''))='d38ef9b1c65c6a6470af834cc116e6ab')
+  and md5(replace(q.prosrc,chr(13),''))='6076c90b669188310837bfb9b668df37')
   or has_function_privilege('anon',f,'execute') or has_function_privilege('authenticated',f,'execute')
  then raise exception 'review N9 resulting visit sweep definition or authority';end if;
 end $$;

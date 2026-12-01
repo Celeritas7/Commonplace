@@ -51,10 +51,12 @@ A timeout aborts; it is not a success or permission to close old state.
 Native acceptance uses the exact R018 source bodies and synthetic settings.
 Check drift, browser/owner-wrapper denial, unchanged rows and clock at
 installation, preserved function identity and ACL, valid stale closure,
-untouched fresh row and no-op repeat. The real disposable stack installs
+untouched fresh row, same-owner merge (never a foreign overlap) and no-op repeat
+through each retained privileged role. The real disposable stack installs
 the reviewed optional source fixture before candidate 36 while the native
 no-sweep witnesses remain. Verify the real job after N9: one transaction
-renews a stale visit while the sweep waits, the renewed visit stays open,
+uses the source-derived heartbeat with synthetic SQL role/JWT claims to renew
+a stale visit while the sweep waits, the renewed visit stays open,
 the other stale visit closes, unrelated visits and other ledger fingerprints
 remain intact, and repeat consumes no new clock. Earlier fixture owners use
 synthetic long readopt thresholds to isolate this global-job test. No pg_cron

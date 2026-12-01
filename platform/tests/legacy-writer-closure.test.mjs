@@ -84,9 +84,10 @@ test('Review 3 optional exact scheduled sweep is guarded, retains privileged ACL
   assert.deepEqual(await routine(),authority);assert.deepEqual(await evidence(db),before);await db.exec(cleanup);
  }
  await db.exec(candidate);const installed=await routine();
- assert.equal(installed.body,'d38ef9b1c65c6a6470af834cc116e6ab');assert.equal(installed.oid,prior.oid);assert.deepEqual(installed.acl,prior.acl);
+ assert.equal(installed.body,'6076c90b669188310837bfb9b668df37');assert.equal(installed.oid,prior.oid);assert.deepEqual(installed.acl,prior.acl);
  assert.deepEqual(await evidence(db),before);
  await db.query("insert into public.akatsuki_visits(user_id,device,since,last_seen_at,lat,lng,source_app) values($1,'stale',now()-interval '1 hour',now()-interval '20 minutes',35,139,'fixture'),($2,'fresh',now()-interval '1 hour',now(),35,139,'fixture')",[users.a,users.b]);
+ await db.query("insert into public.akatsuki_visits(user_id,device,since,until,last_seen_at,lat,lng,source_app) values($1,'overlap',now()-interval '2 hours',now()-interval '30 minutes',now()-interval '30 minutes',35,139,'fixture'),($2,'foreign-overlap',now()-interval '3 hours',now()-interval '30 minutes',now()-interval '30 minutes',35,139,'fixture')",[users.a,users.b]);
  const pending=await evidence(db),{as}=access(db);
  await deny(()=>as(users.a,'select public.akatsuki_visit_sweep()'));
  await db.exec('reset role');
@@ -97,7 +98,11 @@ test('Review 3 optional exact scheduled sweep is guarded, retains privileged ACL
  assert.equal((await db.query('select public.akatsuki_visit_sweep() n')).rows[0].n,1);
  const closed=await evidence(db),row=closed.visits.find(x=>x.device==='stale');
  assert.equal(row.until,row.last_seen_at);assert.equal(row.end_reason,'gap');
+ assert.equal(row.merged_into,pending.visits.find(x=>x.device==='overlap').seq);
+ for(const device of ['overlap','foreign-overlap'])assert.deepEqual(closed.visits.find(x=>x.device===device),pending.visits.find(x=>x.device===device));
  assert.deepEqual(closed.visits.find(x=>x.device==='fresh'),pending.visits.find(x=>x.device==='fresh'));
  assert.equal((await db.query('select public.akatsuki_visit_sweep() n')).rows[0].n,0);
+ const granted=(await db.query("select has_function_privilege('service_role',$1,'execute') ok",[sig])).rows[0].ok;
+ if(granted){await db.exec('set role service_role');assert.equal((await db.query('select public.akatsuki_visit_sweep() n')).rows[0].n,0);await db.exec('reset role');}
  assert.deepEqual(await evidence(db),closed);
 }));
