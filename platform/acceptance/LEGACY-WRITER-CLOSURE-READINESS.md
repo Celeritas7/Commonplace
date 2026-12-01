@@ -86,3 +86,7 @@ The initial combined post-closure positive-control run reached N9 and passed ins
 ### Review 3 optional scheduled visit-sweep correction
 
 [The bounded visit-sweep review](REVIEW-3-VISIT-SWEEP-COMPATIBILITY.md) reconciles the R018 B2 privileged job with candidate 36's existing strict writer guard. The exact source, settings and privilege checks are mandatory when present; no new grant, scheduler change, live execution or blind writer reopening. Preserve the original no-job test path and prior N9 evidence.
+
+### Review 3 hub-wide privilege containment
+
+[Candidate 41 review](REVIEW-3-HUB-STREAM-PRIVILEGES.md) addresses the separate request/link/cursor whole-table and direct shared-clock reset boundary without retiring legacy row-level callers. Source-specific exact acknowledgements and their paired callers remain tested; same-owner legacy mutation and current hosted dependencies remain holds.

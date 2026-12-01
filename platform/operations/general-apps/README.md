@@ -423,3 +423,7 @@ Candidate 37 prepares [C4-R-A exact no-reply acknowledgements](../../acceptance/
 ## Review 3 R025 pending report processing
 
 [Candidate 40](40_health_report_processing.sql) follows the exact reviewed candidate 39 and requires the original R025 routines. See [review record](../../acceptance/REVIEW-3-HEALTH-REPORT-PROCESSING.md). Do not rerun candidate 39's original-body guard after 40. No scheduled job, installation, backup, recovery or hosted cutover is authorized by preparation.
+
+## Review 3 shared hub stream privilege boundary
+
+[Candidate 41](41_hub_stream_privileges.sql) is a separately reviewed operation using the original candidate-21/37/38 catalog pins, not an automatic migration. See [review record](../../acceptance/REVIEW-3-HUB-STREAM-PRIVILEGES.md). It preserves legacy row-level grants, shared clock allocation, receipts and privileged custody; it is not the global legacy caller cutover and does not reset the clock or authorize hosted execution.
