@@ -9,6 +9,7 @@
 <link rel="apple-touch-icon" href="pwa/icon-192.png">
 <meta name="theme-color" content="#1b6742">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="excel-offline.css">
 <style>
 :root{color-scheme:light;--paper:#f3eee2;--card:#fcfaf4;--ink:#252a22;--muted:#626b60;--line:#dad4c5;--green:#1b6742;--deep:#143e2d;--mint:#e5eee5;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace;--sans:system-ui,-apple-system,"Segoe UI",sans-serif}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.45 var(--sans)}a{color:var(--green)}a:focus-visible,button:focus-visible{outline:3px solid #259962;outline-offset:3px}svg{display:block}[hidden]{display:none!important}
@@ -124,6 +125,27 @@
       <div class="demo-note">Illustration · open a lesson to edit a worksheet.</div>
     </div>
   </header>
+
+  <section class="excel-offline" id="excel-offline" aria-labelledby="excel-offline-title" data-state="checking">
+    <div class="excel-offline-heading">
+      <h2 id="excel-offline-title"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v11m-4-4 4 4 4-4M5 14v6h14v-6"/></svg>Study offline</h2>
+      <p id="excel-offline-status" class="excel-offline-status" role="status" aria-live="polite" aria-atomic="true">Not checked</p>
+    </div>
+    <p id="excel-offline-message" class="excel-offline-message">Save the available Excel lessons and practice tools on this device.</p>
+    <div id="excel-offline-controls" hidden>
+      <p id="excel-offline-metrics" class="excel-offline-metrics">Checking download size and saved files…</p>
+      <progress id="excel-offline-progress" max="100" value="0" aria-label="Offline download progress" aria-describedby="excel-offline-metrics" hidden></progress>
+      <div class="excel-offline-actions">
+        <button id="excel-offline-download" class="excel-offline-primary" type="button" disabled>Download for offline</button>
+        <button id="excel-offline-pause" type="button" hidden>Pause download</button>
+        <button id="excel-offline-check" type="button">Check saved files</button>
+        <button id="excel-offline-reload" type="button" hidden>Reload to use update</button>
+      </div>
+      <p id="excel-offline-connection" class="excel-offline-connection" hidden>No connection detected. You can still check saved files; reconnect to finish a download.</p>
+    </div>
+    <details class="excel-offline-help"><summary>What is saved?</summary><p>All 6 available sections: 10 lesson pages, browser practice tools and the generators for Excel workbooks. Download while connected and keep this page open until it finishes. Reopen this same Excel Study app to use the saved lessons. VBA &amp; Macros is a separate app.</p><p>This download saves the study materials. It does not back up your learning records.</p></details>
+    <noscript><p class="excel-offline-message">Enable JavaScript to check and download offline study materials.</p></noscript>
+  </section>
 
   <nav class="modes" id="excel-modes" aria-label="Excel study modes">
     <a id="mode-learn" class="mode" href="#learn"><svg aria-hidden="true" focusable="false"><use href="#i-learn"/></svg>Learn</a>
@@ -297,5 +319,6 @@
 })();
 </script>
 <script src="offline-entry.js"></script>
+<script src="excel-offline.js"></script>
 </body>
 </html>

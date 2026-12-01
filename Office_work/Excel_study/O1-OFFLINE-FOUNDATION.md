@@ -3,7 +3,8 @@
 This is the actual Office_work/Excel_study application, not platform/learn/offline-preview.html.
 It has its own installation identity (the distinct manifest start URL) and
 narrowly scoped worker. The existing home layout and four tabs are unchanged.
-No download starts automatically. O2 connects learner controls to this API.
+No download starts automatically. [O2](O2-OFFLINE-CONTROLS.md) connects learner
+controls to this API on the homepage.
 
 ## Pack boundary
 All ten lesson pages, home, local curriculum scripts/styles, workbook generators
@@ -25,8 +26,8 @@ Old packs remain until a future explicitly reviewed cleanup policy.
 ## Foundation API (for O2 and automated tests)
 The homepage loads offline-entry.js. window.ExcelOffline.status(progress),
 download(progress), and pause() communicate with the exact scoped worker.
-Status verifies saved bytes; no localStorage success flag is used. The new
-homepage does not advertise Ready offline or request physical testing in O1.
+Status verifies saved bytes; no localStorage success flag is used. O1 supplied
+the mechanism; O2 supplies the visible verified status and download controls.
 
 ## Maintenance
 From the repository root run:
