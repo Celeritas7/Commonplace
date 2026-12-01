@@ -89,7 +89,8 @@ export async function sharedAccessAcceptance({
         if (!locked) await pause(50);
       }
       requireThat(locked,"Concurrent test did not acquire its lock");
-      await assert.rejects(() => sql(`set application_name='${name}'; ${waiting}`),expectedError);
+      if (expectedError===null) await sql(`set application_name='${name}'; ${waiting}`);
+      else await assert.rejects(() => sql(`set application_name='${name}'; ${waiting}`),expectedError);
     };
     const results = await Promise.allSettled([holder,waiter()]);
     for (const result of results) if (result.status === "rejected") throw result.reason;
@@ -385,7 +386,7 @@ export async function sharedAccessAcceptance({
   await placeVisitAcceptance({actors:reviewActors,sql,check,data,denied,client,withBlockedWriter,pause});
   await sharedRenderedReview2({actors:review2Actors,local:reviewLocal,sql,check,data,denied,pause});
   const recoverySample=await stateRecoveryAcceptance({actors:review2Actors,sql,check,denied,client,withBlockedWriter});
-  await legacyWriterClosureAcceptance({actors:reviewClosureActors,sql,check,data,client,pause});
+  await legacyWriterClosureAcceptance({actors:reviewClosureActors,sql,check,data,client,pause,withBlockedWriter});
   const ackSample=await exactConsumerAcceptance({actors:reviewClosureActors,legacyActor:a,sql,check,data,client,withBlockedWriter});
   await check('Review 3 additive original-study status installation preserves candidate-37 evidence and legacy authority',async()=>{
    const before=await ackSample.evidence();

@@ -7,7 +7,7 @@ const lit=x=>"'"+String(typeof x==='object'?JSON.stringify(x):x).replaceAll("'",
 const tables=['akatsuki_state','akatsuki_places','calendar_app_sukkiri','akatsuki_visits'];
 const legacy=["public.akatsuki_place_add(text,text,text)","public.akatsuki_place_edit(text,jsonb,text)","public.akatsuki_place_retire(text,text)","public.akatsuki_place_here(text,timestamptz,text,text,text,boolean,text)","public.akatsuki_place_restore(text,text)"];
 const put=value=>({op:'put',value});
-export async function legacyWriterClosureAcceptance({actors,sql,check,data,client,pause}){
+export async function legacyWriterClosureAcceptance({actors,sql,check,data,client,pause,withBlockedWriter}){
  const [a,b]=actors;
  const tag={kind:'document',doc:'task_tags',path:'rm',key:'n9-legacy-boundary'};
  const place={kind:'place',id:'n9-reviewed-place'};
@@ -35,6 +35,10 @@ export async function legacyWriterClosureAcceptance({actors,sql,check,data,clien
  let previous,previousArgs,since,purchase,visitTarget;
  await check('N9 prepares exact legacy signatures and authentic pre-closure baseline without replacing earlier evidence',async()=>{
   await sql(await readFile(new URL('../tests/legacy-writer-closure-fixture.sql',import.meta.url),'utf8'));
+  await sql(await readFile(new URL('../tests/visit-sweep-source-fixture.sql',import.meta.url),'utf8'));
+  // Synthetic stop settings shield every earlier fixture owner from the global
+  // scheduled sweep. These rows exist only in the disposable acceptance stack.
+  await sql("insert into public.akatsuki_stop_settings(user_id,readopt_s) select distinct user_id,2147483647 from public.akatsuki_visits");
   for(const actor of actors){
    await sql("insert into ga_private.roadmap_shared_access values("+lit(actor.id)+",'document','task_tags','rm',true,'Disposable N9'),("+lit(actor.id)+",'place','','',true,'Disposable N9'),("+lit(actor.id)+",'document','roadmap_now','suggestion',true,'Disposable N9');"+
     "insert into ga_private.roadmap_publication_access values("+lit(actor.id)+",true,'Disposable N9');"+
@@ -53,6 +57,7 @@ export async function legacyWriterClosureAcceptance({actors,sql,check,data,clien
   since=await sql("select to_char((now()-interval '3 minutes') at time zone 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"')");
   for(const actor of actors)await sql("insert into akatsuki_visits(user_id,device,since,last_seen_at,lat,lng,source_app) values("+[lit(actor.id),lit('n9-device'),lit(since)+"::timestamptz",lit(since)+"::timestamptz",35,139,lit('akatsuki')].join(',')+")");
   visitTarget={device:'n9-device',since,place_id:'n9-visit-place'};
+  await sql("insert into public.akatsuki_stop_settings(user_id,readopt_s) values "+actors.map(x=>"("+lit(x.id)+",2147483647)").join(',')+" on conflict(user_id) do nothing");
   const key='sukkiri:n9-buy';
   const seq=await sql("with i as (insert into akatsuki_requests(user_id,from_app,to_app,kind,src_addr,payload,idempotency_key) values("+[lit(a.id),lit('sukkiri'),lit('cost'),lit('purchase_request'),lit({id:'n9-buy'}),lit({id:'n9-buy',items:[{name:'Paper',qty:1,price:100}]}),lit('n9:'+randomUUID())].join(',')+") returning seq) select seq from i");
   purchase={seq:Number(seq),key};
@@ -64,8 +69,11 @@ export async function legacyWriterClosureAcceptance({actors,sql,check,data,clien
  });
  await check('N9 guarded installation atomically preserves full state, ledgers, clocks and existing reads',async()=>{
   const before=await evidence();
+  const job=()=>sql("select jsonb_build_object('oid',oid,'acl',proacl,'body',md5(replace(prosrc,chr(13),''))) from pg_proc where oid='public.akatsuki_visit_sweep()'::regprocedure").then(JSON.parse);
+  const originalJob=await job();assert.equal(originalJob.body,'ca334f56018e231ca297314d668796df');
   await sql(await readFile(new URL('../operations/general-apps/36_legacy_writer_closure.sql',import.meta.url),'utf8'));
   await unchanged(before,'N9 install');
+  const correctedJob=await job();assert.equal(correctedJob.body,'d38ef9b1c65c6a6470af834cc116e6ab');assert.equal(correctedJob.oid,originalJob.oid);assert.deepEqual(correctedJob.acl,originalJob.acl);
   for(const t of tables)for(const role of ['anon','authenticated']){
    assert.equal(await sql("select has_table_privilege("+lit(role)+","+lit('public.'+t)+",'INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER,REFERENCES,MAINTAIN') or has_any_column_privilege("+lit(role)+","+lit('public.'+t)+",'INSERT,UPDATE,REFERENCES')"),'f');
   }
@@ -144,6 +152,43 @@ export async function legacyWriterClosureAcceptance({actors,sql,check,data,clien
   assert.ok(ready,'Source-derived detector heartbeat failed after ACL closure');
   const newer=await read(a,'ga_place_visit_read',{p_target:visitTarget});assert.equal(newer.visit.place_id,visitTarget.place_id);assert.equal(newer.visit.acc_m,20);
   assert.deepEqual((await read(b,'ga_place_visit_read',{p_target:visitTarget})).visit,before);
+ });
+
+ await check('Review 3 real scheduled visit sweep preserves privileged authority, rechecks committed heartbeat and retains unrelated visits and ledgers',async()=>{
+  const jobSig='public.akatsuki_visit_sweep()';
+  for(const role of ['anon','authenticated'])assert.equal(await sql("select has_function_privilege("+lit(role)+","+lit(jobSig)+",'execute')"),'f');
+  // Keep the original N9 actors' other visits out of this time-based fixture.
+  // Use separate synthetic owner UUIDs; no hosted accounts or schedules.
+  const freshOwner=randomUUID(),staleOwner=randomUUID();
+  const fixtures=[freshOwner,staleOwner];
+  await sql("insert into public.akatsuki_stop_settings(user_id,readopt_s) values("+lit(freshOwner)+",600),("+lit(staleOwner)+",600)");
+  for(const owner of fixtures)await sql("insert into public.akatsuki_visits(user_id,device,since,last_seen_at,lat,lng,source_app) values("+lit(owner)+",'review3-sweep',now()-interval '1 hour',now()-interval '20 minutes',35,139,'fixture')");
+  const others=()=>sql("select jsonb_build_array(count(*),md5(coalesce(jsonb_agg(to_jsonb(v) order by user_id,device,since),'[]')::text)) from public.akatsuki_visits v where user_id not in ("+fixtures.map(lit).join(',')+")");
+  const row=owner=>sql("select to_jsonb(v) from public.akatsuki_visits v where user_id="+lit(owner)+" and device='review3-sweep'").then(JSON.parse);
+  const allBefore=JSON.parse(await evidence()),otherBefore=await others();
+  const preserveNonVisit=async(before,label)=>{
+   const after=JSON.parse(await evidence());
+   for(const key of Object.keys(before))if(!['public.akatsuki_visits','clock'].includes(key))assert.deepEqual(after[key],before[key],label+': '+key);
+   assert.equal(await others(),otherBefore,label+' changed unrelated visits');
+  };
+  // Direct browser execution and an owner-powered wrapper both fail.
+  const claim="set local role authenticated;select set_config('request.jwt.claim.sub',"+lit(a.id)+",true);";
+  await assert.rejects(()=>sql('begin;'+claim+'select public.akatsuki_visit_sweep();commit;'),/permission denied/);
+  await sql("create function public.fixture_sweep_wrapper() returns int language sql security definer set search_path='' as $wrapper$select public.akatsuki_visit_sweep()$wrapper$;grant execute on function public.fixture_sweep_wrapper() to authenticated");
+  try{await assert.rejects(()=>sql('begin;'+claim+'select public.fixture_sweep_wrapper();commit;'),/Privileged visit sweep required/);}
+  finally{await sql('drop function public.fixture_sweep_wrapper()');}
+  await unchanged(JSON.stringify(allBefore),'Review 3 sweep caller denials');
+  // Holder renews the previously stale visit; the real job waits on that
+  // transaction. The original row must be rechecked after the commit.
+  await withBlockedWriter(191,"update public.akatsuki_visits set last_seen_at=now() where user_id="+lit(freshOwner)+" and device='review3-sweep'",
+   "select public.akatsuki_visit_sweep();",null);
+  const refreshed=await row(freshOwner),closed=await row(staleOwner);
+  assert.equal(refreshed.until,null);assert.equal(refreshed.end_reason,null);
+  assert.equal(closed.until,closed.last_seen_at);assert.equal(closed.end_reason,'gap');
+  await preserveNonVisit(allBefore,'Review 3 locked sweep');
+  const after=await evidence();assert.equal(await sql("select public.akatsuki_visit_sweep()"),'0');
+  await unchanged(after,'Review 3 no-op repeat sweep');
+  // Retain the fixture rows and their history. No live scheduler is installed.
  });
  await check('N9 reviewed capability revocation retains all receipts; candidate 34 recovery remains private and blind restore stays disabled',async()=>{
   await sql("update ga_private.roadmap_shared_access set enabled=false where auth_user_id in ("+[a,b].map(x=>lit(x.id)).join(',')+")");

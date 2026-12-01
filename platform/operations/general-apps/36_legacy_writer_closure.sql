@@ -182,6 +182,44 @@ do $$ declare p record; f regprocedure; role_name text; rel regclass:='public.ak
    and q.prosecdef and md5(replace(q.prosrc,chr(13),''))=p.body_hash)
   then raise exception 'review N9 detector definition %',p.signature;end if;
  end loop;
+
+ -- Review 3: optional source-derived R018 B2 scheduled visit sweep.
+ -- It is a privileged global job, not a browser mutation contract.
+ f:=to_regprocedure('public.akatsuki_visit_sweep()');
+ if exists(select from pg_proc q join pg_namespace n on n.oid=q.pronamespace
+  where n.nspname='public' and q.proname='akatsuki_visit_sweep' and q.oid is distinct from f)
+ then raise exception 'review N9 visit sweep overload';end if;
+ if f is not null then
+  if not exists(select from pg_proc q where q.oid=f and pg_get_userbyid(q.proowner)='postgres'
+   and q.prokind='f' and q.prolang=(select oid from pg_language where lanname='plpgsql')
+   and q.prosecdef and q.provolatile='v' and not q.proretset and q.prorettype='integer'::regtype
+   and q.proconfig=array['search_path=public'] and md5(replace(q.prosrc,chr(13),''))='ca334f56018e231ca297314d668796df')
+   or has_function_privilege('anon',f,'execute') or has_function_privilege('authenticated',f,'execute')
+   or exists(select from pg_proc q cross join lateral aclexplode(coalesce(q.proacl,acldefault('f',q.proowner))) x
+    where q.oid=f and (x.grantor<>q.proowner or (x.grantee<>q.proowner and (x.grantee<>'service_role'::regrole or x.is_grantable))))
+   or has_function_privilege('service_role',f,'execute') is distinct from exists(
+    select from pg_proc q cross join lateral aclexplode(coalesce(q.proacl,acldefault('f',q.proowner))) x
+     where q.oid=f and x.grantee='service_role'::regrole and x.privilege_type='EXECUTE')
+  then raise exception 'review N9 exact visit sweep definition or ACL';end if;
+  lock table public.akatsuki_stop_settings in share mode;
+  if not exists(select from pg_class where oid='public.akatsuki_stop_settings'::regclass and relkind='r' and not relispartition
+   and relrowsecurity and not relforcerowsecurity and pg_get_userbyid(relowner)='postgres')
+   or exists(select from pg_inherits where inhrelid='public.akatsuki_stop_settings'::regclass or inhparent='public.akatsuki_stop_settings'::regclass)
+   or (select string_agg(attname||':'||format_type(atttypid,atttypmod)||':'||attnotnull::text,'|' order by attnum)
+    from pg_attribute where attrelid='public.akatsuki_stop_settings'::regclass and attnum>0 and not attisdropped) is distinct from
+    'user_id:uuid:true|enabled:boolean:true|radius_m:integer:true|dwell_s:integer:true|accuracy_max_m:integer:true|stale_s:integer:true|heartbeat_s:integer:true|readopt_s:integer:true|tick_s:integer:true|updated_at:timestamp with time zone:true'
+   or not exists(select from pg_constraint where conrelid='public.akatsuki_stop_settings'::regclass and contype='p'
+    and convalidated and not condeferrable and pg_get_constraintdef(oid)='PRIMARY KEY (user_id)')
+   or (select count(*) from pg_policy where polrelid='public.akatsuki_stop_settings'::regclass)<>1
+   or not exists(select from pg_policies where schemaname='public' and tablename='akatsuki_stop_settings'
+    and cmd='ALL' and roles='{authenticated}' and permissive='PERMISSIVE' and qual='(user_id = auth.uid())' and with_check=qual)
+  then raise exception 'review N9 visit sweep settings catalog';end if;
+  if not exists(select from pg_proc q where q.oid=to_regprocedure('public.akatsuki_distance_m(double precision,double precision,double precision,double precision)')
+   and pg_get_userbyid(q.proowner)='postgres' and not q.prosecdef and q.provolatile='i' and not q.proretset
+   and q.prolang=(select oid from pg_language where lanname='sql') and q.prorettype='double precision'::regtype
+   and q.proconfig is null and md5(replace(q.prosrc,chr(13),''))='bbf492279ddad1bf230ba498efa020ba')
+  then raise exception 'review N9 visit sweep distance dependency';end if;
+ end if;
  -- Reject unclassified direct writer bodies (including private wrappers).
  -- This lexical/catalog guard is not proof against dynamic SQL or external jobs.
  for p in select q.oid::regprocedure as routine from pg_proc q join pg_namespace n on n.oid=q.pronamespace
@@ -213,6 +251,7 @@ do $$ declare p record; f regprocedure; role_name text; rel regclass:='public.ak
    to_regprocedure('public.akatsuki_visit_seen(text,timestamptz,timestamptz,integer)'),
    to_regprocedure('public.akatsuki_visit_close(text,timestamptz,timestamptz,text)'),
    to_regprocedure('public.akatsuki_ping(text,double precision,double precision,integer,timestamptz)'),
+   to_regprocedure('public.akatsuki_visit_sweep()'),
    to_regprocedure('public.akatsuki_sukkiri_shred()')])) is not true
   then raise exception 'review N9 unclassified writer %',p.routine;end if;
  end loop;
@@ -226,6 +265,56 @@ do $$ declare p record; f regprocedure; role_name text; rel regclass:='public.ak
   and exists(select from unnest(array['anon','authenticated']) r(role_name) where
    has_table_privilege(r.role_name,v.oid,'INSERT,UPDATE,DELETE') or has_any_column_privilege(r.role_name,v.oid,'INSERT,UPDATE')))
  then raise exception 'review N9 writable dependent view';end if;
+end $$;
+
+
+-- Correct only the exact optional job qualified above. CREATE OR REPLACE
+-- preserves the function identity and ACL. No cron job is created or run.
+do $$ declare f regprocedure:=to_regprocedure('public.akatsuki_visit_sweep()'); prior_acl aclitem[]; begin
+ if f is null then return;end if;
+ select proacl into prior_acl from pg_proc where oid=f;
+ execute $sweep$
+ create or replace function public.akatsuki_visit_sweep() returns int
+ language plpgsql security definer set search_path='' set lock_timeout='5s' as $body$
+declare r record; v_other bigint; n int := 0;
+begin
+  -- A browser-role definer wrapper must not acquire the global job's authority.
+  -- Keep the direct postgres scheduler and any already granted service role.
+  if not ((session_user='postgres' and current_setting('role',true) in ('none','postgres'))
+    or current_setting('role',true)='service_role') then
+    raise exception 'Privileged visit sweep required' using errcode='42501';
+  end if;
+  -- Re-read after any preceding heartbeat/place assignment commits. A bounded
+  -- lock failure is an explicit job failure, never permission to close stale rows.
+  lock table public.akatsuki_visits in share row exclusive mode;
+  lock table public.akatsuki_stop_settings in share mode;
+  for r in
+    update public.akatsuki_visits v
+       set until=greatest(v.since,v.last_seen_at),end_reason='gap',updated_seq=nextval('public.akatsuki_seq')
+     where v.until is null
+       and v.last_seen_at < now()-make_interval(secs=>coalesce((select s.readopt_s from public.akatsuki_stop_settings s where s.user_id=v.user_id),600))
+    returning v.user_id,v.device,v.since,v.until,v.lat,v.lng
+  loop
+    n:=n+1;
+    select o.seq into v_other from public.akatsuki_visits o
+     where o.user_id=r.user_id and o.device<>r.device and o.merged_into is null
+       and o.since<=r.since and coalesce(o.until,o.last_seen_at)>=r.since
+       and public.akatsuki_distance_m(o.lat,o.lng,r.lat,r.lng)<=100
+     order by o.since limit 1;
+    if v_other is not null then
+      update public.akatsuki_visits set merged_into=v_other
+       where user_id=r.user_id and device=r.device and since=r.since;
+    end if;
+  end loop;
+  return n;
+end
+$body$;
+ $sweep$;
+ if not exists(select from pg_proc q where q.oid=f and q.proacl is not distinct from prior_acl
+  and pg_get_userbyid(q.proowner)='postgres' and q.prosecdef and q.proconfig=array['search_path=""','lock_timeout=5s']
+  and md5(replace(q.prosrc,chr(13),''))='d38ef9b1c65c6a6470af834cc116e6ab')
+  or has_function_privilege('anon',f,'execute') or has_function_privilege('authenticated',f,'execute')
+ then raise exception 'review N9 resulting visit sweep definition or authority';end if;
 end $$;
 
 -- Remove only browser mutation authority; preserve existing SELECT,
