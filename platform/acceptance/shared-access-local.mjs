@@ -15,6 +15,7 @@ import {sharedRenderedReview2} from './review-2-local.mjs';
 import {stateRecoveryAcceptance} from './state-recovery-local.mjs';
 import {legacyWriterClosureAcceptance} from './legacy-writer-closure-local.mjs';
 import {exactConsumerAcceptance} from './roadmap-exact-consumer-local.mjs';
+import {roadmapExactCallersAcceptance} from './roadmap-exact-callers-local.mjs';
 import {sharedTablePrivilegesAcceptance,sharedTablePrivilegesReapplyAcceptance} from './shared-table-privileges-local.mjs';
 import {roadmapCompletionAcceptance} from "./roadmap-completion-replies-local.mjs";
 import {roadmapStudyAcceptance} from "./roadmap-study-reports-local.mjs";
@@ -42,7 +43,7 @@ import { healthlogArchiveAcceptance } from "./healthlog-archive-local.mjs";
 export async function sharedAccessAcceptance({
   edge,
   a, b, unregistered,
-  reviewActors,reviewCurrentActors,review2Actors,reviewCapacityActors,reviewClosureActors,reviewLocal,
+  reviewActors,reviewCurrentActors,review2Actors,reviewCapacityActors,reviewClosureActors,exactCallerActors,reviewLocal,
   sql,
   check,
   client,
@@ -386,6 +387,7 @@ export async function sharedAccessAcceptance({
   const recoverySample=await stateRecoveryAcceptance({actors:review2Actors,sql,check,denied,client,withBlockedWriter});
   await legacyWriterClosureAcceptance({actors:reviewClosureActors,sql,check,data,client,pause});
   const ackSample=await exactConsumerAcceptance({actors:reviewClosureActors,legacyActor:a,sql,check,data,client,withBlockedWriter});
+  await roadmapExactCallersAcceptance({actors:exactCallerActors,local:reviewLocal,sql,check,data,client,withBlockedWriter,legacyActor:a});
   await check(
     "real Auth binds CP-only identity without legacy roles and preserves legacy viewer signup",
     async () => {

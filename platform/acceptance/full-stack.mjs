@@ -171,7 +171,7 @@ async function main() {
     "Local platform is not empty; refusing to seed",
   );
   await check("real Auth users and signed sessions", async () => {
-    for (const name of ["owner", "a", "b", "unregistered", "reviewA", "reviewB", "reviewCurrentA", "reviewCurrentB", "review2A", "review2B", "reviewCapacityA", "reviewCapacityB", "reviewClosureA", "reviewClosureB"]) {
+    for (const name of ["owner", "a", "b", "unregistered", "reviewA", "reviewB", "reviewCurrentA", "reviewCurrentB", "review2A", "review2B", "reviewCapacityA", "reviewCapacityB", "reviewClosureA", "reviewClosureB", "reviewExactA", "reviewExactB"]) {
       const password = randomBytes(24).toString("base64url"),
         email = `${name}-${randomBytes(6).toString("hex")}@example.invalid`;
       secrets.push(password, email);
@@ -727,7 +727,7 @@ async function main() {
   await sharedAccessAcceptance({
     edge,
     a, b, unregistered,
-    reviewActors:[accounts.reviewA,accounts.reviewB],reviewCurrentActors:[accounts.reviewCurrentA,accounts.reviewCurrentB],review2Actors:[accounts.review2A,accounts.review2B],reviewCapacityActors:[accounts.reviewCapacityA,accounts.reviewCapacityB],reviewClosureActors:[accounts.reviewClosureA,accounts.reviewClosureB],reviewLocal:{url,anon},
+    reviewActors:[accounts.reviewA,accounts.reviewB],reviewCurrentActors:[accounts.reviewCurrentA,accounts.reviewCurrentB],review2Actors:[accounts.review2A,accounts.review2B],reviewCapacityActors:[accounts.reviewCapacityA,accounts.reviewCapacityB],reviewClosureActors:[accounts.reviewClosureA,accounts.reviewClosureB],exactCallerActors:[accounts.reviewExactA,accounts.reviewExactB],reviewLocal:{url,anon},
     sql,
     check,
     client,
