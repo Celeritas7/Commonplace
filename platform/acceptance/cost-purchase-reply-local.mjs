@@ -13,7 +13,15 @@ export async function costPurchaseReplyAcceptance({actors,sql,check,data,client,
  const effects=()=>sql("select jsonb_build_object('expenses',(select coalesce(jsonb_agg(to_jsonb(r) order by id),'[]') from cost_management_expenses r),'links',(select coalesce(jsonb_agg(to_jsonb(r) order by id),'[]') from akatsuki_links r),'cursors',(select coalesce(jsonb_agg(to_jsonb(r) order by user_id,app),'[]') from akatsuki_cursors r),'plans',(select coalesce(jsonb_agg(to_jsonb(r) order by user_id,doc,path,item_key),'[]') from akatsuki_state r))");
  const evidence=()=>sql("select coalesce(jsonb_agg(to_jsonb(r) order by auth_user_id,request_id),'[]') from ga_private.cost_purchase_reply_receipts r");
  const clock=()=>sql("select jsonb_build_object('last_value',last_value,'is_called',is_called) from akatsuki_seq");
- const put=async(owner,id,to='cost')=>Number(await sql("insert into akatsuki_requests(user_id,from_app,to_app,kind,src_addr,payload,idempotency_key) values("+[lit(owner.id),"'sukkiri'",lit(to),"'purchase_request'",lit(JSON.stringify({id,opaque:{keep:'日本語'}}))+'::jsonb',lit(JSON.stringify({id,items:[{name:'Synthetic'}]}))+'::jsonb',lit(randomUUID())].join(',')+") returning seq"));
+ const put=async(owner,id,to='cost')=>{
+  // SELECT-only output: psql -t -A still emits an INSERT command tag for
+  // INSERT ... RETURNING. Never pass Number(multi-line output) as an RPC seq.
+  const raw=await sql("with inserted as (insert into akatsuki_requests(user_id,from_app,to_app,kind,src_addr,payload,idempotency_key) values("+[lit(owner.id),"'sukkiri'",lit(to),"'purchase_request'",lit(JSON.stringify({id,opaque:{keep:'日本語'}}))+'::jsonb',lit(JSON.stringify({id,items:[{name:'Synthetic'}]}))+'::jsonb',lit(randomUUID())].join(',')+") returning seq) select seq::text from inserted");
+  assert.match(raw,/^[1-9][0-9]*$/,'Cost fixture must return exactly one positive sequence');
+  const seq=Number(raw);
+  assert.ok(Number.isSafeInteger(seq),'Cost fixture sequence must be a safe integer');
+  return seq;
+ };
  let n,foreign,wrong,reviewed,approvalArgs,approval,logArgs;
  await check('Review 3 Cost reply candidate preserves rows and default-denies signed/unsigned access',async()=>{
   await sql(await readFile(new URL('../tests/cost-purchase-reply-fixture.sql',import.meta.url),'utf8'));

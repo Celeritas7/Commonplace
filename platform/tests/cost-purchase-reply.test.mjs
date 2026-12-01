@@ -14,7 +14,7 @@ const owned=async(db,owner,q,args=[])=>Object.values((await access(db).as(owner,
 const read=(db,seq,owner=users.a)=>owned(db,owner,'select public.ga_cost_purchase_reply_read($1) r',[seq]);
 const apply=(db,seq,expected,change,request_id=randomUUID(),owner=users.a)=>owned(db,owner,'select public.ga_cost_purchase_reply_apply($1,$2,$3,$4) r',[seq,expected,change,request_id]);
 const root=async(db,q,args=[])=>{await db.exec('reset role');return scalar(db,q,args)};
-const snapshot=db=>root(db,"select jsonb_build_object('events',(select coalesce(jsonb_agg(to_jsonb(t) order by seq),'[]') from akatsuki_requests t),'expenses',(select coalesce(jsonb_agg(to_jsonb(t) order by id),'[]') from cost_management_expenses t),'links',(select coalesce(jsonb_agg(to_jsonb(t) order by id),'[]') from akatsuki_links t),'cursors',(select coalesce(jsonb_agg(to_jsonb(t) order by user_id,app),'[]') from akatsuki_cursors t),'clock',(select to_jsonb(t) from akatsuki_seq t))");
+const snapshot=db=>root(db,"select jsonb_build_object('events',(select coalesce(jsonb_agg(to_jsonb(t) order by seq),'[]') from akatsuki_requests t),'expenses',(select coalesce(jsonb_agg(to_jsonb(t) order by id),'[]') from cost_management_expenses t),'links',(select coalesce(jsonb_agg(to_jsonb(t) order by id),'[]') from akatsuki_links t),'cursors',(select coalesce(jsonb_agg(to_jsonb(t) order by user_id,app),'[]') from akatsuki_cursors t),'clock',(select jsonb_build_object('last_value',last_value,'is_called',is_called) from akatsuki_seq))");
 const receipts=db=>root(db,"select coalesce(jsonb_agg(to_jsonb(t) order by auth_user_id,request_id),'[]') from ga_private.cost_purchase_reply_receipts t");
 async function put(db,owner,id,sender='sukkiri',target='cost'){
  await db.exec('reset role');
