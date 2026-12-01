@@ -1,33 +1,40 @@
 # Excel curriculum — Phase F
 
-## F6A development checkpoint — 2026-12-01 (Japan)
+## F6B development checkpoint — after F6A #231
 
-F6A adds **Section 7 — Data import and preview** after the merged O4 offline
-work. The development base is `be5b4651341152bc7fdfd109825be7c31c1f0a91`;
-the concurrent G0 changes on that base remain separate from this curriculum work.
-The user has directed development to continue. Native Excel and physical iPad
-acceptance have not been reported and remain **NOT TESTED**.
+F6A merged at `afbe5db3b10a979dbb9dcde0a67d733f3f7e710d`. F6B adds
+**Section 7 — Clean and transform data**, a companion to the released import
+lesson. Native Excel and physical iPad acceptance have not been reported and
+remain **NOT TESTED**.
 
-The new lesson uses fictional examples in all five existing professional
-contexts. Learners choose comma, semicolon or tab, choose whether the first row
-contains headers, then explicitly preview records as text. Guided and independent
-practice, a separate concept quiz, local UTF-8 file selection and downloadable CSV
-samples are included. Source edits and setting changes make earlier previews
-stale; invalid input retains the last valid preview. Local source text and attempts
-remain in the current page only.
+Three versioned lessons teach cleaning text, assigning explicit column types,
+and shaping an imported table. Each has guided and independent examples in all
+five professional contexts. Learners explicitly import their source, choose
+transformations, then apply them. The original table and last successful result
+remain available for comparison. Invalid input retains both; source, delimiter
+or transformation changes mark earlier results stale.
 
-The standalone download now includes seven sections and eleven lesson pages.
-Its version-2 manifest requires every new Section 7 dependency. The worker also
-accepts complete version-1 six-section packs, preserves open-page revision pins,
-and retains the old pack while an update is incomplete. All 90 previously released
-XLSX files keep their release identities and bytes; F6A adds CSV source examples.
-See [F6A scope, tests and acceptance](F6A-IMPORT-READINESS.md).
+The fixed operation order is trim, remove wholly blank rows, convert types,
+filter exact text values, then keep columns. Codes stay text; missing numeric
+values become null and stay distinct from zero. Invalid numeric values identify
+their source row and column before filtering or projection can hide the problem.
+Five feedback criteria inspect the original sample, cleaning, types, table shape
+and freshness. Quiz answers and practice submissions remain separate, and work
+stays in the current page only.
+
+The standalone download includes seven sections and twelve lesson pages. Its
+version-3 manifest requires the complete import and transformation dependencies.
+The worker continues to accept complete version-1 O4 and version-2 F6A packs,
+preserve document revision pins and retain the old pack during incomplete
+updates. All 90 previously released XLSX files keep their release identities and
+bytes; F6A and F6B supply canonical fictional CSV sources.
+See [F6B scope, tests and acceptance](F6B-TRANSFORM-READINESS.md) and the
+historical [F6A release evidence](F6A-IMPORT-READINESS.md).
 
 Pending work remains explicit:
 
 - **A1–A4 / O4 device checks:** native Excel open/edit/recalculate/save/reopen,
   broader context workbooks and physical iPad Safari/Home Screen acceptance.
-- **F6B:** cleaning, data types and transformations.
 - **F6C:** merge and append; **F6D:** repeatable queries and refresh;
   **F6E:** query export/integration and its native acceptance.
 - **R4:** the six planned durable-learning-record units; **G/H:** assignments
@@ -129,7 +136,7 @@ The standalone personal-study path is expanded in small reviewable modules. F1 i
 | F3 | Number formats, tables, sorting, filtering, validation | #132 merged into F2, then combined #128 merged to main; R5 below corrects table naming |
 | F4 | IF, conditional formatting, lookup functions | F4A #137, F4B #139, F4C #140 and F4D #141 merged |
 | F5 | SUMIF/SUMIFS, COUNTIF, PivotTables, charts and business reports | F5A merged in #143; F5B merged in #144; F5C merged in #152; F5D-1/2/3/4 merged in #156/#158/#159/#161; F5D-R1 merged in #163; native/device acceptance separate |
-| F6 | Data import and preview, followed by cleaning, combining sources, refresh and export | F6A implemented for review; F6B–E separate |
+| F6 | Data import, cleaning, explicit types and transformations, followed by combining sources, refresh and export | F6A merged; F6B implemented for review; F6C–E separate |
 | G/H | Review and extend central published capability contracts, personalized assignment and performance reporting | Separate |
 
 ## Correction sequence before F2

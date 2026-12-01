@@ -16,11 +16,14 @@ LESSONS = {
     "Section_1_Study.html", "Section_2_Study.html", "Section_3_Study.html",
     "Section_4_Study.html", "Section_5_Study.html", "Section_5_Conditional_Formatting.html",
     "Section_5_Lookups.html", "Section_6_Study.html", "Section_6_PivotTables.html",
-    "Section_6_Charts.html", "Section_7_Study.html",
+    "Section_6_Charts.html", "Section_7_Study.html", "Section_7_Transform.html",
 }
 IMPORT_DEPENDENCIES = {
     "excel-curriculum.js", "excel-scenarios.js", "formula-syntax.js", "excel-curriculum.css",
     "excel-import-foundations.js", "excel-import-page.js", "excel-import.css",
+}
+TRANSFORM_DEPENDENCIES = {
+    "excel-transform-foundations.js", "excel-transform-page.js", "excel-transform.css",
 }
 SHARED = {REPO / "_lib/gate.js", REPO / "_lib/supabase.js"}
 # gate.js derives supabase.js from its own URL; the SDK is not an external CDN.
@@ -44,7 +47,7 @@ class Resources(HTMLParser):
 
 def build():
     paths = {p for p in ROOT.rglob("*") if p.is_file() and LOCAL.fullmatch(p.relative_to(ROOT).as_posix())} | SHARED
-    expected = {ROOT / x for x in LESSONS | IMPORT_DEPENDENCIES | {"index.html", "formula-syntax.js", "offline-entry.js", "pwa/manifest.json", "pwa/icon-192.png", "pwa/icon-512.png"}} | SHARED
+    expected = {ROOT / x for x in LESSONS | IMPORT_DEPENDENCIES | TRANSFORM_DEPENDENCIES | {"index.html", "formula-syntax.js", "offline-entry.js", "pwa/manifest.json", "pwa/icon-192.png", "pwa/icon-512.png"}} | SHARED
     if not expected <= paths or not all(p.is_file() for p in expected):
         raise ValueError("Required Excel lesson or dependency is missing")
     actual = {p.name for p in paths if p.parent == ROOT and p.name.startswith("Section_")}
@@ -82,9 +85,9 @@ def build():
         files.append({"url": os.path.relpath(p, ROOT).replace(os.sep, "/"), "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()})
     files.sort(key=lambda f: f["url"])
     canonical = json.dumps(files, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-    # Version 1 remains the six-section contract used by previously saved packs.
-    # The worker validates version 2's additional lesson and runtime files.
-    return {"version": 2, "revision": hashlib.sha256(canonical).hexdigest(), "bytes": sum(f["bytes"] for f in files), "files": files}
+    # Versions 1 (O4) and 2 (F6A) stay readable under the replacement worker.
+    # Version 3 requires the import and transform lesson dependency closures.
+    return {"version": 3, "revision": hashlib.sha256(canonical).hexdigest(), "bytes": sum(f["bytes"] for f in files), "files": files}
 
 def main():
     pack = build()
