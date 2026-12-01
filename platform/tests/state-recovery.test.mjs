@@ -181,3 +181,89 @@ test('N8 rejects namespace and private control privilege drift without revoking 
   },false);
  }
 });
+
+const containment=await readCandidate('90_containment.sql');
+const legacyStop=await readFile(new URL('./containment-recovery-legacy.sql',import.meta.url),'utf8');
+const resultTable='create temporary table ga_containment_result(component text primary key,outcome text not null)';
+const outcomes=db=>query(db,"select jsonb_object_agg(component,outcome) r from pg_temp.ga_containment_result");
+const enabled=db=>query(db,'select count(*)::int r from ga_private.state_recovery_access where enabled');
+const paused=db=>query(db,'select paused r from ga_private.roadmap_control where id');
+const approvals=db=>query(db,"select coalesce(jsonb_agg(to_jsonb(r)-'enabled' order by auth_user_id,doc,path),'[]') r from ga_private.state_recovery_access r");
+const browserGrant=db=>query(db,"select has_function_privilege('authenticated','public.ga_roadmap_shared_write(jsonb,text,jsonb,uuid)','execute') r");
+const failApproval=async(db,body)=>db.exec("create function fixture_stop_recovery() returns trigger language plpgsql as $$begin "+body+" end$$;create trigger fixture_stop_recovery before update on ga_private.state_recovery_access for each row execute function fixture_stop_recovery()");
+const dropApproval=db=>db.exec('drop trigger fixture_stop_recovery on ga_private.state_recovery_access;drop function fixture_stop_recovery()');
+const incomplete=async db=>{await assert.rejects(()=>db.exec(containment),/Containment incomplete/);await db.exec('rollback')};
+const signupFixture=db=>db.exec('create table cp_private.signup_control(id boolean primary key,enabled boolean);insert into cp_private.signup_control values(true,true)');
+test('Review 3 historical containment can pause while an approved recovery remains enabled; corrected procedure holds pause and commits independent revocations',()=>run(async db=>{
+ await approve(db);assert.equal((await preview(db)).availability,'pause_required');
+ const before=await evidence(db),approvalEvidence=await approvals(db);
+ await failApproval(db,"raise exception 'Synthetic approval update failure';");
+ await db.exec(resultTable+';'+legacyStop);
+ assert.equal(await enabled(db),1);assert.equal(await paused(db),true);
+ assert.equal((await preview(db)).availability,'ready');
+ assert.match((await outcomes(db))['state recovery approvals'],/^check required:/);
+ assert.equal((await outcomes(db))['roadmap pause'],'stopped');
+ // Restore only synthetic controls before exercising the corrected candidate.
+ await pause(db,false);await signupFixture(db);
+ assert.equal(await browserGrant(db),true);
+ await incomplete(db);
+ const failed=await outcomes(db);assert.match(failed['state recovery approvals'],/^check required:/);
+ assert.equal(failed['roadmap pause'],'check required: recovery approval stop failed');
+ assert.equal(await enabled(db),1);assert.equal(await paused(db),false);
+ assert.equal(await browserGrant(db),false);
+ assert.equal(await query(db,'select enabled r from cp_private.signup_control where id'),false);
+ const held=await preview(db);assert.equal(held.availability,'pause_required');await deny(()=>apply(db,held));
+ assert.equal(await evidence(db),before);assert.deepEqual(await approvals(db),approvalEvidence);
+ await dropApproval(db);await db.exec(containment);
+ assert.equal(await paused(db),true);assert.equal(await enabled(db),0);
+ assert.equal((await preview(db)).availability,'review_required');await deny(()=>apply(db,held));
+ assert.equal((await outcomes(db))['state recovery approvals'],'stopped');assert.equal((await outcomes(db))['roadmap pause'],'stopped');
+ assert.equal(await browserGrant(db),false);assert.equal(await evidence(db),before);assert.deepEqual(await approvals(db),approvalEvidence);
+}));
+test('Review 3 detects silently suppressed approval updates and preserves previously paused state on incomplete containment',()=>run(async db=>{
+ await approve(db);await signupFixture(db);const before=await evidence(db);
+ await failApproval(db,'return null;');
+ await incomplete(db);
+ assert.equal(await enabled(db),1);assert.equal(await paused(db),false);
+ assert.match((await outcomes(db))['state recovery approvals'],/^check required:/);
+ assert.equal((await outcomes(db))['roadmap pause'],'check required: recovery approval stop failed');
+ assert.equal(await browserGrant(db),false);
+ // A preexisting pause is not automatically removed during an incident.
+ await pause(db,true);await incomplete(db);
+ assert.equal(await paused(db),true);assert.equal(await enabled(db),1);
+ assert.match((await outcomes(db))['roadmap pause'],/^check required:/);
+ await dropApproval(db);await db.exec(containment);
+ assert.equal(await enabled(db),0);assert.equal(await paused(db),true);assert.equal(await evidence(db),before);
+}));
+test('Review 3 rechecks inter-transaction reapproval and rolls back a pause that reenables recovery',()=>run(async db=>{
+ await approve(db);const before=await evidence(db),approvalEvidence=await approvals(db);
+ const start=containment.indexOf('-- Candidate 34 is optional.'),mid=containment.indexOf('-- Recheck recovery under locks'),end=containment.indexOf('begin;\ndo $$ declare signature',mid);
+ assert.ok(start>=0&&mid>start&&end>mid);
+ const disable=containment.slice(start,mid),hold=containment.slice(mid,end);
+ await db.exec(resultTable+';'+disable);
+ assert.equal(await enabled(db),0);
+ await db.exec('update ga_private.state_recovery_access set enabled=true');
+ await db.exec(hold);
+ assert.equal(await paused(db),false);assert.equal(await enabled(db),1);
+ assert.equal((await outcomes(db))['roadmap pause'],'check required: recovery approvals not stopped');
+ await db.exec('truncate pg_temp.ga_containment_result;'+disable);
+ // Unexpected effects of the pause UPDATE must roll back with that UPDATE.
+ await db.exec("create function fixture_pause_reapproves() returns trigger language plpgsql as $$begin update ga_private.state_recovery_access set enabled=true;return new;end$$;create trigger fixture_pause_reapproves after update on ga_private.roadmap_control for each row execute function fixture_pause_reapproves()");
+ await db.exec(hold);assert.equal(await paused(db),false);assert.equal(await enabled(db),0);
+ assert.match((await outcomes(db))['roadmap pause'],/^check required:/);
+ await db.exec('drop trigger fixture_pause_reapproves on ga_private.roadmap_control;drop function fixture_pause_reapproves()');
+ await db.exec("delete from pg_temp.ga_containment_result where component='roadmap pause';"+hold);
+ assert.equal(await paused(db),true);assert.equal(await enabled(db),0);
+ assert.equal((await outcomes(db))['roadmap pause'],'stopped');
+ assert.equal(await evidence(db),before);assert.deepEqual(await approvals(db),approvalEvidence);
+}));
+test('Review 3 distinguishes an absent optional recovery candidate from a missing registry in a partial installation',()=>run(async db=>{
+ await signupFixture(db);const before=await evidence(db);
+ await db.exec('alter table ga_private.state_recovery_access rename to fixture_missing_recovery_access');
+ await incomplete(db);
+ assert.equal(await paused(db),false);assert.equal(await browserGrant(db),false);
+ assert.match((await outcomes(db))['state recovery approvals'],/^check required:/);
+ assert.equal((await outcomes(db))['roadmap pause'],'check required: recovery approval stop failed');
+ await db.exec('alter table ga_private.fixture_missing_recovery_access rename to state_recovery_access');
+ await db.exec(containment);assert.equal(await paused(db),true);assert.equal(await evidence(db),before);
+}));

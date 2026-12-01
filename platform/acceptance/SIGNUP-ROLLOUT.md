@@ -171,6 +171,9 @@ Use [component containment](../operations/general-apps/README.md#signup-behavior
 for a scoped incident. Candidate 90 is for a full shared incident and must run
 standalone without an outer transaction; inspect each committed outcome and any
 final incomplete-containment error. Missing components are not successful stops.
+If candidate 34 is present, [recovery-safe containment](REVIEW-3-CONTAINMENT-RECOVERY.md) requires verified
+approval shutdown under locks before a new maintenance pause. A failed approval
+stop holds the pause while other containment components continue.
 Do not use broad containment as a routine migration rollback.
 
 For an application rollback, disable the new route/configuration while retaining

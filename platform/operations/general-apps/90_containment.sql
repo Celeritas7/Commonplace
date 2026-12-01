@@ -29,21 +29,67 @@ commit;
 
 -- Candidate 34 is optional. Close operator recovery approvals BEFORE
 -- the shared maintenance pause; a pause must never activate recovery.
+-- Commit this stop independently even if the pause control is unavailable.
 begin;
+set local lock_timeout='5s';
 do $$ begin
  if to_regclass('ga_private.state_recovery_access') is not null then
+  lock table ga_private.state_recovery_access in share row exclusive mode;
   update ga_private.state_recovery_access set enabled=false where enabled;
+  -- A suppressed UPDATE is not a successful stop.
+  if exists(select from ga_private.state_recovery_access where enabled) then
+   raise exception 'recovery approvals remain enabled';
+  end if;
   insert into pg_temp.ga_containment_result values('state recovery approvals','stopped');
+ elsif to_regclass('ga_private.state_recovery_receipts') is not null
+   or to_regprocedure('ga_private.state_recovery_snapshot(uuid,date,text,text,boolean)') is not null
+   or to_regprocedure('ga_private.state_recovery_preview(uuid,date,text,text)') is not null
+   or to_regprocedure('ga_private.state_recovery_apply(uuid,date,text,text,text,uuid)') is not null then
+  raise exception 'partial recovery installation: missing approval registry';
  end if;
 exception when others then
  insert into pg_temp.ga_containment_result values('state recovery approvals','check required: '||sqlstate);
 end $$;
 commit;
 
+-- Recheck recovery under locks before changing the pause. Candidate 34 takes
+-- the control row lock before the approval table; use the same lock order.
+-- A failed earlier stop, or a reapproval between commits, holds the pause
+-- while the independent RPC revocation section below still runs.
 begin;
-do $$ begin
+set local lock_timeout='5s';
+do $$ declare recovery_present boolean;begin
+ perform from ga_private.roadmap_control where id for update;
+ if not found then raise exception 'missing Roadmap control';end if;
+ recovery_present:=to_regclass('ga_private.state_recovery_access') is not null;
+ if exists(select from pg_temp.ga_containment_result where component='state recovery approvals' and outcome<>'stopped') then
+  insert into pg_temp.ga_containment_result values('roadmap pause','check required: recovery approval stop failed');
+  return;
+ end if;
+ if recovery_present then
+  lock table ga_private.state_recovery_access in share mode;
+  if not exists(select from pg_temp.ga_containment_result where component='state recovery approvals' and outcome='stopped')
+   or exists(select from ga_private.state_recovery_access where enabled) then
+   insert into pg_temp.ga_containment_result values('roadmap pause','check required: recovery approvals not stopped');
+   return;
+  end if;
+ elsif to_regclass('ga_private.state_recovery_receipts') is not null
+   or to_regprocedure('ga_private.state_recovery_snapshot(uuid,date,text,text,boolean)') is not null
+   or to_regprocedure('ga_private.state_recovery_preview(uuid,date,text,text)') is not null
+   or to_regprocedure('ga_private.state_recovery_apply(uuid,date,text,text,text,uuid)') is not null then
+  insert into pg_temp.ga_containment_result values('roadmap pause','check required: partial recovery installation');
+  return;
+ end if;
  update ga_private.roadmap_control set paused=true where id;
- if not found then raise exception 'missing Roadmap control'; end if;
+ if not found or not exists(select from ga_private.roadmap_control where id and paused) then
+  raise exception 'Roadmap pause not saved';
+ end if;
+ if recovery_present then
+  -- Also catch an unexpected same-transaction side effect of the pause update.
+  if exists(select from ga_private.state_recovery_access where enabled) then
+   raise exception 'Roadmap pause would enable recovery';
+  end if;
+ end if;
  insert into pg_temp.ga_containment_result values('roadmap pause','stopped');
 exception when others then
  insert into pg_temp.ga_containment_result values('roadmap pause','check required: '||sqlstate);

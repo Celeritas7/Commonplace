@@ -158,6 +158,10 @@ a single Edge route by setting `ga_private.edge_routes.paused` for its exact
 function name. Check that one row changed, that its previously entitled fixture
 is denied, and that the unaffected route still works with a mock provider.
 Pause Roadmap through its singleton and review all installed prepared routine ACLs.
+If candidate 34 is present, first close recovery approvals and use the recovery/pause
+lock ordering and postconditions in candidate 90; never set the maintenance pause
+while a recovery approval may remain enabled. Treat a failed stop or partial
+installation as incomplete and retain the existing pause state.
 Candidate 90 also revokes the optional daily/comparison APIs (08/10/11/12/13/14/15); it does not
 freeze legacy direct writes or the unchanged comparison importer. Preserve the
 underlying grants, identities, saved work, queues and packs. Existing admissions
@@ -166,7 +170,9 @@ and memberships can be withdrawn or suspended individually through Admin Studio.
 For a full incident, execute candidate 90 standalone in one database session
 with no outer transaction. Each component reports its outcome. If a control,
 routine or privilege has drifted, the runner reports incomplete containment
-after committing successful stops. Capture the component results and final error
+after committing successful stops. The [Review 3 recovery guard](../../acceptance/REVIEW-3-CONTAINMENT-RECOVERY.md)
+holds the pause if approvals were not stopped or have changed between transactions;
+independent RPC revocations still proceed. Capture the component results and final error
 in the private incident record. Verify effective access with representative
 roles. Inherited routine privileges need review even when the runtime pause
 blocks the caller. For a pre-candidate function still serving traffic, use the
