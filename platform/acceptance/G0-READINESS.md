@@ -300,3 +300,5 @@ manual merge precede Review 3 and N10; G0 and hosted activation remain held.
 **Review 3 offline owner transition preparation — 2026-12-01:** [Saved-owner transition boundary](REVIEW-3-OFFLINE-OWNER-BOUNDARY.md) retains original study data and binds local tickets to selector generations. Hosted/device acceptance and the paired Roadmap #44 merge remain required.
 
 **Review 3 scheduled visit-sweep preparation — 2026-12-01:** Commonplace #225 and Roadmap #44 are confirmed merged. [Scheduled visit-sweep compatibility](REVIEW-3-VISIT-SWEEP-COMPATIBILITY.md) prepares the exact optional R018 job within candidate 36 without a hosted install or scheduler change. Review 3 remains open and G0 remains NO-GO.
+
+**Review 3 health registry preparation — 2026-12-01:** Commonplace #227 is merged; 802 native tests, 346 browser tests and 200 disposable integration groups passed with cleanup. [R025 health registry integrity](REVIEW-3-HEALTH-REGISTRY.md) prepares guarded browser mutation closure for two monitoring tables without changing existing job definitions or deferred restoration. Hosted reconciliation and Review 3 closure remain on hold.
