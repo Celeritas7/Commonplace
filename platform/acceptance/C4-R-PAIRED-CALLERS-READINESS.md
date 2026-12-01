@@ -1,5 +1,10 @@
 # C4-R-B — paired exact consumer and study sender acceptance
 
+**Subsequent reference review:** [C4-R-C](C4-R-REFERENCE-RECONCILIATION.md)
+classifies the protected Calendar/Sukkiri feature branches, corrects two current
+regressions in their owning repositories and preserves this phase's exact pins
+and backend evidence. Its separate notification/theme/PWA proposals remain open.
+
 **1 December 2026 (Japan). Prepared callers and disposable acceptance only.**
 Commonplace #217 is merged at `067f6cb1681b1b7665e79e1650b5b2144c126f8c`.
 Its final server change passed 781 native tests, 344 browser tests and 187 real

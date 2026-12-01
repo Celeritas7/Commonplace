@@ -283,3 +283,12 @@ candidate 37. Exact source pins, real disposable publication and preserved
 owner/journal/immutable-outcome checks complement Roadmap's rendered recovery
 tests. Calendar/Sukkiri reference-specific review, Review 3 and N10 remain;
 this preparation does not clear G0 or authorize hosted installation or activation.
+
+**C4-R-C reference reconciliation — 2026-12-01 (Japan):** the
+[Calendar/Sukkiri reference review](C4-R-REFERENCE-RECONCILIATION.md) identifies
+two bounded corrections: preserve other apps' caches during Calendar worker
+activation, and clear previous-visit feedback in Sukkiri's prepared runtime while
+retaining exact saved work. Existing shared contracts, source pins, acceptance
+groups and the four protected reference PRs are preserved. Broader notification,
+theme and installable-PWA proposals remain separately tracked. Final-head CI and
+manual merge precede Review 3 and N10; G0 and hosted activation remain held.
