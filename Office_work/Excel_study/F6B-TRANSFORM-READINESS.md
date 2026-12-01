@@ -101,7 +101,7 @@ above. The pull request records CI for its exact final candidate separately.
 | Full platform Node/PGlite suite | 840 passed, including 15 new F6B tests |
 | All Excel engine/workbook Node tests | 144 passed, included in the full suite |
 | New F6B browser cases | 6 passed, including all 15 independent lesson/context combinations |
-| Expanded launcher, adjacent lesson path and 12-page workspace matrix | 20 passed; five viewport sizes |
+| Expanded homepage, launcher, adjacent lesson path and 12-page workspace matrix | 22 passed; five viewport sizes |
 | O1 offline foundations | 35 PASS groups, including all 12 lesson pages |
 | O2 offline download controls | 14 PASS groups |
 | O3 complete cold-offline learning/workbooks | 71 PASS groups; all 12 interactive pages; 188 online/offline downloads matching 90 unique XLSX release pins |
@@ -132,6 +132,13 @@ the textarea's standard line-ending normalization. Both test assumptions were
 corrected, then all six cases passed. Historical upgrade assertions now use the
 actual ready-message wording of each verified release. No production behavior was
 changed to satisfy those test assumptions.
+
+The first candidate's full CI passed 843 Node/PGlite tests and 357 of 358 browser
+tests. The remaining homepage test still expected the former Section 7 launcher
+title. It now checks the current title, both F6B destinations and the remaining
+planned work, and both homepage tests pass locally. The final-head CI result is
+recorded in the pull request. This correction changes test expectations and this
+readiness note only; the tested runtime and offline pack bytes are unchanged.
 
 ## Acceptance still pending
 
