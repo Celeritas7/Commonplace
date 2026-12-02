@@ -11,10 +11,10 @@ test("F6D guided refresh preserves the successful result on each error and recov
   await c("refresh").click();await expect(c("counts")).toContainText("last successful: 4 rows");
   const good=await c("last-result").innerText();
   await c("missing-source").click();await c("refresh").click();await expect(c("error")).toContainText("Missing columns: Amount");
-  await expect(c("last-result")).toHaveText(good);
+  await expect(c("last-result")).toHaveText(good,{useInnerText:true});
   await c("updated-source").click();await c("refresh").click();
   await c("invalid-source").click();await c("refresh").click();await expect(c("error")).toContainText("column Amount");
-  await expect(c("last-result")).toHaveText(good);
+  await expect(c("last-result")).toHaveText(good,{useInnerText:true});
   await c("updated-source").click();await c("refresh").click();
   await c("comparison").selectOption("1");await c("submit").click();await expect(c("feedback")).toContainText("6/6");
   await page.getByRole("tab",{name:"Quiz"}).click();
