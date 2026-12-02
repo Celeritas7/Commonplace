@@ -128,3 +128,22 @@ jobs:
       # No production target, hosted credentials, Google requests or deployment.
       - run: node acceptance/full-stack.mjs --ea-4-fixture
         working-directory: platform
+  rm-a4d2c3a-disposable-concurrency:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: platform/package-lock.json
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
+        with:
+          version: 3.3.0
+      - run: npm ci --ignore-scripts
+        working-directory: platform
+      # All SQL is routed through the newly generated local-only stack ID.
+      # No remote connection, stored credentials or production deployment.
+      - run: node acceptance/full-stack.mjs --rm-a4d2c3a-fixture
+        working-directory: platform
