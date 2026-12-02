@@ -18,7 +18,7 @@
     if(typeof value!=='string'||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/u.test(value)||
        Array.from(value).some(c=>{const n=c.codePointAt(0);return n>=0xd800&&n<=0xdfff;}))
       throw Error('Output contains text that cannot be represented safely in an Excel worksheet. Correct the source and refresh.');
-    return value.replace(/_x[0-9a-f]{4}_/gi,token=>'_x005F_'+token.slice(1)).replace(/\r/g,'_x000D_');
+    return value.replace(/_(?=x[0-9a-f]{4}_)/gi,'_x005F_').replace(/\r/g,'_x000D_');
   }
   function valueCell(value,kind){
     if(kind==='text'&&typeof value==='string')return P.cell(textCell(value));
@@ -45,7 +45,7 @@
       ['Rows',result.rowCount],['Columns',result.columnCount],
       ['Source delimiter',result.recipe.delimiter===','?'Comma':result.recipe.delimiter===';'?'Semicolon':'Tab'],
       ['Applied steps','Trim: '+(q.trim?'Description, Group':'skipped')+'; remove blank rows: '+(q.removeBlank?'yes':'no')+
-        '; types: '+result.columnTypes.map(c=>c.column+' = '+c.type).join(', ')+'; filter: '+(q.group===null?'all groups':q.group)+'; keep: '+result.columns.join(', ')],
+        '; types: '+result.recipe.steps[2].types.map(c=>c.column+' = '+c.type).join(', ')+'; filter: '+(q.group===null?'all groups':q.group)+'; keep: '+result.columns.join(', ')],
       ['Text and numbers','Codes and text remain literal text. Numeric values use General format; missing numeric values are blank cells.'],
       ['Empty text','Stored as an empty inline string; native Excel may normalize it after saving.'],
       ['Use in Excel','Open the result sheet, inspect the row count and types, then select the header and result range to insert a table or create a report.'],

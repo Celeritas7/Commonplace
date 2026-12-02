@@ -1,7 +1,7 @@
 /* F6D: session-only query workspace and separate concept quiz. */
 (function(){
   'use strict';
-  const A=window.CommonplaceExcelQueryFoundations,S=window.CommonplaceExcelScenarios;
+  const A=window.CommonplaceExcelQueryFoundations,S=window.CommonplaceExcelScenarios,E=window.CommonplaceExcelQueryOutput;
   const $=id=>document.getElementById('f6d-'+id),make=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n;};
   const scenarios=S.list(),attempts=[],passed=new Set();
   const quiz=[
@@ -9,7 +9,8 @@
     {q:'The Amount column is missing. What should this practice do?',choices:['Replace the last result with zeros','Keep the last successful result, mark it stale and report the error','Silently remove the Amount step'],correct:1,explanation:'A failed refresh must not masquerade as a successful result.'},
     {q:'Why does an invalid Amount in an excluded group still cause an error?',choices:['The filter changes the source','All source values are always Text','The saved type conversion runs before filtering'],correct:2,explanation:'The ordered conversion step checks retained source records before the filter.'}
   ];
-  let session,ex;
+  let session,ex,exportedSnapshot=null;
+  const exportAttempts=[],exportPassed=new Set(),out=id=>document.getElementById("f6e-"+id);
   function opt(select,value,label){const o=make('option',label);o.value=value;select.append(o);}
   scenarios.forEach(s=>opt($('scenario'),s.id,s.title));
   function draft(){return A.recipe($('delimiter').value,{trim:$('trim').value==='yes',removeBlank:$('blank').value==='yes',
@@ -37,7 +38,8 @@
       for(const value of row)tr.append(make('td',value===null?'blank (null)':value===''?'empty text':String(value)));
     });
   }
-  function clearGrade(){$('feedback').textContent='';$('criteria').replaceChildren();}
+  function clearExportGrade(){out('feedback').textContent='';out('criteria').replaceChildren();}
+  function clearGrade(){$('feedback').textContent='';$('criteria').replaceChildren();clearExportGrade();}
   function update(){
     const q=draft(),s=session.state($('source').value,q);
     steps($('draft-steps'),q);steps($('saved-steps'),s.saved);
@@ -48,10 +50,23 @@
     $('counts').textContent=s.last?'Original: '+s.original.rowCount+' rows · last successful: '+s.last.rowCount+' rows · difference: '+(s.rowDelta>0?'+':'')+s.rowDelta:'Create a query to see both result snapshots.';
     table($('original-result'),s.original);table($('last-result'),s.last);
     $('refresh').disabled=!s.saved;$('submit').disabled=!s.last||attempts.length>=100;
+    updateExport(s);
   }
   function history(){
     $('progress').textContent='Independent contexts passed: '+passed.size+' / 5 · '+attempts.length+' / 100 session submissions'+(attempts.length>=100?' (history full; no earlier attempts removed)':'');
     $('history').replaceChildren(...attempts.slice().reverse().map(a=>make('li',a.context+' · '+a.mode+' · '+a.score+'/'+a.maxScore)));
+  }
+  function exportHistory(){
+    out('progress').textContent='Independent export contexts passed: '+exportPassed.size+' / 5 · '+exportAttempts.length+' / 100 session submissions'+(exportAttempts.length>=100?' (history full; no earlier submissions removed)':'');
+    out('history').replaceChildren(...exportAttempts.slice().reverse().map(a=>make('li',a.context+' · '+a.mode+' · '+a.score+'/'+a.maxScore)));
+  }
+  function updateExport(s){
+    const ready=E.readiness(s);
+    out('readiness').textContent=ready.reason;out('readiness').classList.toggle('review',!ready.ready);
+    out('download').disabled=!ready.ready;
+    out('preview').textContent=s.last?'Last successful output: '+s.last.rowCount+' rows · '+s.last.columnCount+' columns ('+s.last.columns.join(', ')+').':'';
+    if(!ready.ready||exportedSnapshot!==s.last){exportedSnapshot=null;out('download-status').textContent='';}
+    out('check').disabled=!s.last||exportAttempts.length>=100;
   }
   function resetQuiz(){for(const input of $('questions').querySelectorAll('input'))input.checked=false;$('quiz-feedback').textContent='';}
   function load(){
@@ -66,7 +81,7 @@
     $('units').value=guided?'whole':'text';$('amount').value=guided?'decimal':'text';
     $('group').replaceChildren();opt($('group'),'all','All groups');opt($('group'),'target',ex.group);
     $('group').value=guided?'target':'all';$('projection').value=guided?'report':'all';
-    $('comparison').value='';$('file-status').textContent='';clearGrade();resetQuiz();update();history();
+    $('comparison').value='';$('file-status').textContent='';exportedSnapshot=null;out('answer').value='';out('download-status').textContent='';clearGrade();resetQuiz();update();history();exportHistory();
   }
   $('load').addEventListener('click',load);
   for(const key of ['original','updated','missing','invalid'])$(''+key+'-source').addEventListener('click',()=>{$('source').value=ex[key];clearGrade();update();});
@@ -101,6 +116,28 @@
     const a=document.createElement('a');a.href=url;a.download='Commonplace-Excel-'+ex.scenario.id+'-v1-F6D-'+ex.mode+'-'+key+'.csv';
     document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
     $('file-status').textContent='Requested fictional '+key+' source CSV.';
+  });
+  out('answer').addEventListener('change',clearExportGrade);
+  out('download').addEventListener('click',()=>{
+    clearExportGrade();
+    const q=draft(),text=$('source').value,s=session.state(text,q);
+    try{
+      const file=E.createWorkbook(s,text,q,ex.scenario.id,ex.scenario.version,ex.mode);
+      const url=URL.createObjectURL(new Blob([file.bytes],{type:file.mime}));
+      const a=document.createElement('a');a.href=url;a.download=file.filename;document.body.append(a);
+      try{a.click();}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
+      exportedSnapshot=s.last;out('download-status').textContent='Requested '+file.filename+' · '+file.rowCount+' rows. Check your browser downloads.';
+    }catch(error){exportedSnapshot=null;out('download-status').textContent='Could not prepare export. '+error.message;}
+  });
+  out('check').addEventListener('click',()=>{
+    if(exportAttempts.length>=100)return;
+    const q=draft(),text=$('source').value,s=session.state(text,q);
+    const grade=E.grade(s,text,q,ex.scenario.id,ex.scenario.version,ex.mode,exportedSnapshot,out('answer').value);
+    exportAttempts.push({context:ex.scenario.title,mode:ex.mode,score:grade.score,maxScore:grade.maxScore});
+    if(ex.mode==='independent'&&grade.passed)exportPassed.add(ex.scenario.id);
+    out('feedback').textContent=grade.score+'/'+grade.maxScore+(grade.passed?' · All export criteria passed.':' · Review the checks below.');
+    out('criteria').replaceChildren(...grade.criteria.map(item=>make('li',(item.passed?'PASS · ':'Review · ')+item.label)));
+    out('check').disabled=exportAttempts.length>=100;exportHistory();
   });
   const tabs=['study','practice','quiz','files'].map(id=>$('tab-'+id));
   const panes=['study','practice-view','quiz-view','files'].map(id=>$(id));
