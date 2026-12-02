@@ -12,6 +12,7 @@ import { rmA3bCompatibilityAcceptance } from "./rm-a3b-compatibility-local.mjs";
 import { rmA3cPairEvidenceAcceptance } from "./rm-a3c-pair-evidence-local.mjs";
 import { rmA3dOwnerInventoryAcceptance } from "./rm-a3d-owner-inventory-local.mjs";
 import { rmA4d2c3aAcceptance } from "./rm-a4d2c3a-concurrency-local.mjs";
+import { rmA4d2c3b1Acceptance } from "./rm-a4d2c3b1-stream-local.mjs";
 import { ea2IsolatedAdmissionAcceptance } from "./ea-2-isolated-admission-local.mjs";
 import { ea4CombinedAcceptance } from "./ea-4-combined-local.mjs";
 import { captureUtf8 } from "./acceptance-evidence.mjs";
@@ -113,8 +114,8 @@ const denied = (r, label, code = "42501") =>
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function main() {
   requireThat(
-    ["--local-fixture","--rm-a3b-fixture","--rm-a3c-fixture","--rm-a3d-fixture","--rm-a4d2c3a-fixture","--ea-2-fixture","--ea-4-fixture"].includes(process.argv[2]) && process.argv.length === 3,
-    "Use --local-fixture, --rm-a3b-fixture, --rm-a3c-fixture, --rm-a3d-fixture, --rm-a4d2c3a-fixture, --ea-2-fixture or --ea-4-fixture; disposable synthetic data only.",
+    ["--local-fixture","--rm-a3b-fixture","--rm-a3c-fixture","--rm-a3d-fixture","--rm-a4d2c3a-fixture","--rm-a4d2c3b1-fixture","--ea-2-fixture","--ea-4-fixture"].includes(process.argv[2]) && process.argv.length === 3,
+    "Use --local-fixture, --rm-a3b-fixture, --rm-a3c-fixture, --rm-a3d-fixture, --rm-a4d2c3a-fixture, --rm-a4d2c3b1-fixture, --ea-2-fixture or --ea-4-fixture; disposable synthetic data only.",
   );
   requireThat(
     !process.env.SUPABASE_ACCESS_TOKEN &&
@@ -216,6 +217,11 @@ async function main() {
       accounts[name] = actor;
     }
   });
+  if(process.argv[2]==="--rm-a4d2c3b1-fixture"){
+    await rmA4d2c3b1Acceptance({actors:[accounts.reviewClosureA,accounts.reviewClosureB],sql,check,client,data,pause});
+    console.log(`PASS ${passed} RM-A4D2C3B1 disposable stream compatibility groups; no hosted approval.`);
+    return;
+  }
   if(process.argv[2]==="--rm-a4d2c3a-fixture"){
     await rmA4d2c3aAcceptance({actors:[accounts.reviewClosureA,accounts.reviewClosureB],sql,check,client,data,pause});
     console.log(`PASS ${passed} RM-A4D2C3A disposable PostgreSQL concurrency groups; no hosted approval.`);

@@ -12,7 +12,10 @@ export function prepareLocalServerShutdown(
       resolve();
     });
   });
-  const running = () => server.exitCode === null && server.signalCode === null;
+  // A failed spawn can have null exit/signal codes but no OS process.
+  // Never signal that child; wait for its original error/close lifecycle.
+  const running = () => Number.isInteger(server.pid) && server.pid > 0 &&
+    server.exitCode === null && server.signalCode === null;
   const waitForClose = async (timeoutMs) => {
     if (closed) return true;
     let timer;
