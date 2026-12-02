@@ -26,7 +26,7 @@ permissions:
 jobs:
   excel-offline:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 16
     steps:
       - uses: actions/checkout@v4
       - run: python3 Office_work/Excel_study/tools/build-offline.py --check
@@ -45,12 +45,15 @@ jobs:
           node --check Office_work/Excel_study/excel-transform-page.js
           node --check Office_work/Excel_study/excel-combine-foundations.js
           node --check Office_work/Excel_study/excel-combine-page.js
+          node --check Office_work/Excel_study/excel-query-foundations.js
+          node --check Office_work/Excel_study/excel-query-page.js
           node --check Office_work/Excel_study/tests/offline-browser.cjs
           node --check Office_work/Excel_study/tests/offline-ui.cjs
           node --check Office_work/Excel_study/tests/offline-learning.cjs
           node --check Office_work/Excel_study/tests/offline-import.cjs
           node --check Office_work/Excel_study/tests/offline-transform.cjs
           node --check Office_work/Excel_study/tests/offline-combine.cjs
+          node --check Office_work/Excel_study/tests/offline-query.cjs
           node --check Office_work/Excel_study/tests/offline-core.cjs
           node --check Office_work/Excel_study/tests/offline-advanced.cjs
           node --check Office_work/Excel_study/tests/offline-workbooks.cjs
@@ -60,6 +63,7 @@ jobs:
         working-directory: platform
       - run: npx playwright install --with-deps chromium
         working-directory: platform
+      - run: node --test platform/tests/excel-query-engine.test.mjs
       - run: node Office_work/Excel_study/tests/offline-browser.cjs
       - run: node Office_work/Excel_study/tests/offline-ui.cjs
       - run: node Office_work/Excel_study/tests/offline-learning.cjs

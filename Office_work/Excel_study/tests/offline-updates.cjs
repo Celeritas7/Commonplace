@@ -119,6 +119,31 @@ function transformRelease(base) {
   return {label:'F6B', worker:snapshot.worker, bodies, manifest};
 }
 
+// Exact F6C delta, stored as UTF-8 JSON because each changed asset is text.
+function combineRelease(base) {
+  const raw=fs.readFileSync(path.join(__dirname,'fixtures/f6c-seven-section-release-delta.json'));
+  assert.equal(hash(raw),'5938160b9f15c31a0f876d14637bd5ffa0c5c506cde28f9efb385f8efde1dca6','F6C fixture digest');
+  const snapshot=JSON.parse(raw);
+  assert.equal(snapshot.sourceCommit,'c0860c4fe075e37c9645ebde84d9efdfb338ed16');
+  assert.equal(snapshot.baseRevision,base.manifest.revision);
+  assert.equal(hash(snapshot.worker),'ad67a46672abd0b501f5a48e8d1bfd5e4e5dc07775f7503b9fd841d8834d1728','unchanged F6C worker source');
+  const manifest=snapshot.manifest;
+  assert.equal(manifest.version,4);assert.equal(manifest.revision,'69e4a3622fc42a2b15d33d513a3bc4a15997f7c718c99c3219207b61acbd9c49');
+  assert.equal(hash(JSON.stringify(manifest.files)),manifest.revision);
+  assert.equal(manifest.files.length,70);assert.equal(manifest.bytes,1296920);
+  const changed=manifest.files.filter(f=>!base.manifest.files.some(p=>p.url===f.url&&p.sha256===f.sha256));
+  assert.deepEqual(Object.keys(snapshot.bodies).sort(),changed.map(f=>f.url).sort());
+  const bodies=new Map();
+  for(const file of manifest.files){
+    const pathname=new URL(file.url,'http://example.test'+appPath).pathname;
+    const bytes=Object.hasOwn(snapshot.bodies,file.url)?Buffer.from(snapshot.bodies[file.url]):base.bodies.get(pathname);
+    assert.ok(bytes,'F6C exact asset '+file.url);assert.equal(bytes.length,file.bytes);assert.equal(hash(bytes),file.sha256);
+    bodies.set(pathname,bytes);
+  }
+  assert.equal(manifest.files.reduce((sum,file)=>sum+file.bytes,0),manifest.bytes);
+  return {label:'F6C',worker:snapshot.worker,bodies,manifest};
+}
+
 // Each release contains the entire real study pack. Only inert, test-local
 // HTML/JavaScript markers differ; all descriptors and revisions are recomputed.
 function release(label) {
@@ -139,7 +164,8 @@ function release(label) {
 }
 const o4 = historicalRelease();
 const f6a = importRelease(o4);
-const releases = {...Object.fromEntries(['A','B','C'].map(label => [label, release(label)])), O4:o4, F6A:f6a, F6B:transformRelease(f6a)};
+const f6b=transformRelease(f6a);
+const releases = {...Object.fromEntries(['A','B','C'].map(label => [label, release(label)])), O4:o4, F6A:f6a, F6B:f6b, F6C:combineRelease(f6b)};
 const controls = {release:'A', worker:'A', workerRequests:0, holdNextManifest:false, heldManifest:null, holdFile:null, heldFiles:0, wrongFile:null, manifestOverride:null};
 const held = new Set();
 const server = http.createServer((request, response) => {
@@ -224,14 +250,15 @@ async function manifestContracts(page, legacy) {
     'excel-curriculum.js', 'excel-scenarios.js', 'formula-syntax.js', 'excel-curriculum.css'];
   const transforms = ['Section_7_Transform.html', 'excel-transform-foundations.js', 'excel-transform-page.js', 'excel-transform.css'];
   const combines = ['Section_7_Combine.html', 'excel-combine-foundations.js', 'excel-combine-page.js', 'excel-combine.css'];
-  for (const [label, required] of [['F6A', imports], ['F6B', [...imports, ...transforms]], ['A', [...imports, ...transforms, ...combines]]]) {
+  const queries = ['Section_7_Refresh.html','excel-query-foundations.js','excel-query-page.js','excel-query.css'];
+  for (const [label, required] of [['F6A', imports], ['F6B', [...imports, ...transforms]], ['F6C', [...imports, ...transforms, ...combines]], ['A', [...imports, ...transforms, ...combines, ...queries]]]) {
     for (const omitted of required) {
       const manifest = releases[label].manifest;
       const files = manifest.files.filter(file => file.url !== omitted);
       controls.manifestOverride = {...manifest, files,
         bytes:files.reduce((sum, file) => sum + file.bytes, 0), revision:hash(JSON.stringify(files))};
       const error = await page.evaluate(() => ExcelOffline.status().then(() => null, error => error.message));
-      assert.match(error, /missing the data-(?:import|transform|combine) lesson or a required dependency/,
+      assert.match(error, /missing the data-(?:import|transform|combine|query) lesson or a required dependency/,
         'version ' + manifest.version + ' requires ' + omitted + ' even with a valid list digest');
       assert.deepEqual(await meta(page, 'candidate'), legacy);
       assert.deepEqual(await meta(page, 'complete'), legacy);
@@ -241,7 +268,7 @@ async function manifestContracts(page, legacy) {
   // v4 inventory under v1/v2 alone could stop at an earlier new page instead of
   // exercising the Combine guard itself.
   for (const [label, pageName] of [['O4', imports[0]], ['O4', transforms[0]], ['F6A', transforms[0]],
-    ['O4', combines[0]], ['F6A', combines[0]], ['F6B', combines[0]]]) {
+    ['O4', combines[0]], ['F6A', combines[0]], ['F6B', combines[0]], ['O4', queries[0]], ['F6A', queries[0]], ['F6B', queries[0]], ['F6C', queries[0]]]) {
     const manifest = releases[label].manifest;
     const files = [...manifest.files, releases.A.manifest.files.find(file => file.url === pageName)];
     controls.manifestOverride = {...manifest, files,
@@ -251,15 +278,15 @@ async function manifestContracts(page, legacy) {
     assert.deepEqual(await meta(page, 'complete'), legacy);
   }
   controls.manifestOverride = null;
-  pass('versions 2, 3 and 4 require each lesson dependency; newer pages cannot evade validation through an older manifest version');
+  pass('versions 2, 3, 4 and 5 require each lesson dependency; newer pages cannot evade validation through an older manifest version');
 }
 
 async function historicalTransition(root, port, watch, label) {
   const legacyProfile = fs.mkdtempSync(path.join(os.tmpdir(), 'excel-f6c-' + label.toLowerCase() + '-upgrade-'));
   const legacy = releases[label].manifest;
   const sectionCount = label === 'O4' ? 6 : 7;
-  const nextPage = label === 'O4' ? 'Section_7_Study.html' : label === 'F6A' ? 'Section_7_Transform.html' : 'Section_7_Combine.html';
-  const newDependency = label === 'O4' ? 'excel-import-foundations.js' : label === 'F6A' ? 'excel-transform-foundations.js' : 'excel-combine-foundations.js';
+  const nextPage = label === 'O4' ? 'Section_7_Study.html' : label === 'F6A' ? 'Section_7_Transform.html' : label === 'F6B' ? 'Section_7_Combine.html' : 'Section_7_Refresh.html';
+  const newDependency = label === 'O4' ? 'excel-import-foundations.js' : label === 'F6A' ? 'excel-transform-foundations.js' : label === 'F6B' ? 'excel-combine-foundations.js' : 'excel-query-foundations.js';
   let context;
   try {
     controls.release = controls.worker = label;
@@ -290,7 +317,7 @@ async function historicalTransition(root, port, watch, label) {
     await page.waitForFunction(async () => (await navigator.serviceWorker.getRegistration(location.href)).waiting?.state === 'installed');
     await page.locator('#excel-offline-worker-update').waitFor({state:'visible'});
     assert.deepEqual(await meta(page, 'complete'), legacy,
-      'the historical worker cannot understand version 4 and must retain the complete ' + label + ' pack');
+      'the historical worker cannot understand version 5 and must retain the complete ' + label + ' pack');
     assert.equal(await oldLesson.locator('#f1-value-1').inputValue(), '2468');
     assert.deepEqual(await fetched(oldLesson, 'excel-curriculum.js'), {status:200, hash:expectedHash(label, 'excel-curriculum.js')});
     await preserve(page);
@@ -299,7 +326,7 @@ async function historicalTransition(root, port, watch, label) {
     await cdp.send('Network.clearBrowserCache');
     await context.close(); context = null;
     await stopServer();
-    pass('the exact ' + label + ' worker retains its complete pack and open draft while the version-4 replacement waits');
+    pass('the exact ' + label + ' worker retains its complete pack and open draft while the version-5 replacement waits');
 
     context = await launch(legacyProfile);
     await context.setOffline(true);
@@ -310,7 +337,7 @@ async function historicalTransition(root, port, watch, label) {
     assert.equal(await page.evaluate(() => navigator.onLine), false);
     assert.deepEqual(await meta(page, 'complete'), legacy);
     assert.equal(await context.serviceWorkers().find(worker => worker.url() === root + 'sw.js')
-      .evaluate(() => self.__excelO4WorkerGeneration), 'A', 'the F6C worker activated after all historical windows closed');
+      .evaluate(() => self.__excelO4WorkerGeneration), 'A', 'the F6D worker activated after all historical windows closed');
     assert.match(await page.locator('#excel-offline-message').innerText(),
       label === 'O4' ? /all 6 sections/i : /saved lessons are verified.*reopen Excel Study/i);
     const legacyStatus = await page.evaluate(() => ExcelOffline.status());
@@ -323,36 +350,36 @@ async function historicalTransition(root, port, watch, label) {
     await lesson.getByRole('tab', {name:'Practice', exact:true}).click();
     await lesson.locator('#f1-value-1').fill('9876');
     assert.deepEqual(await fetched(lesson, 'excel-curriculum.js'), {status:200, hash:expectedHash(label, 'excel-curriculum.js')});
-    pass('a fresh offline browser verifies all ' + legacy.files.length + ' historical ' + label + ' files under the F6C worker');
+    pass('a fresh offline browser verifies all ' + legacy.files.length + ' historical ' + label + ' files under the F6D worker');
 
     await new Promise((resolve, reject) => { server.once('error', reject); server.listen(port, '127.0.0.1', resolve); });
     await context.setOffline(false);
-    if (label === 'F6B') await manifestContracts(page, legacy);
+    if (label === 'F6C') await manifestContracts(page, legacy);
     await page.locator('#excel-offline-check').click();
     await state(page, 'update');
     const heldBefore = controls.heldFiles;
-    // Pause before any new Combine controller can enter the verified cache;
+    // Pause before any new query controller can enter the verified cache;
     // it must still be fetched during the corrupt-byte resume below.
-    controls.holdFile = appPath + 'excel-combine-foundations.js';
+    controls.holdFile = appPath + 'excel-query-foundations.js';
     await page.locator('#excel-offline-download').click();
-    await until(() => controls.heldFiles > heldBefore, 'the new runtime is interrupted before F6C promotion');
+    await until(() => controls.heldFiles > heldBefore, 'the new runtime is interrupted before F6D promotion');
     await page.locator('#excel-offline-pause').click();
     await state(page, 'paused');
     assert.deepEqual(await meta(page, 'complete'), legacy);
     assert.match(await page.locator('#excel-offline-message').innerText(), /saved version.*ready offline/i);
     controls.holdFile = null;
-    controls.wrongFile = appPath + 'excel-combine-page.js';
+    controls.wrongFile = appPath + 'excel-query-page.js';
     await page.locator('#excel-offline-download').click();
     await state(page, 'error');
     assert.deepEqual(await meta(page, 'complete'), legacy);
     assert.match(await page.locator('#excel-offline-message').innerText(), /previous saved version.*ready offline/i);
     controls.wrongFile = null;
-    pass('paused transfers and corrupt Combine bytes retain the exact complete ' + label + ' pack');
+    pass('paused transfers and corrupt query bytes retain the exact complete ' + label + ' pack');
 
     await page.locator('#excel-offline-download').click();
     await state(page, 'ready');
     assert.equal((await meta(page, 'complete')).revision, releases.A.manifest.revision);
-    assert.equal((await meta(page, 'complete')).version, 4);
+    assert.equal((await meta(page, 'complete')).version, 5);
     assert.equal(await page.locator('a[href="' + nextPage + '"]').count(), 0, 'the open historical home document is unchanged');
     assert.equal(await page.locator('#excel-offline-reload').isVisible(), true);
     assert.equal(await lesson.locator('#f1-value-1').inputValue(), '9876');
@@ -373,9 +400,9 @@ async function historicalTransition(root, port, watch, label) {
     await state(page, 'ready');
     await homeVersion(page, 'A');
     assert.ok(await page.locator('a[href="Section_7_Study.html"]').count() > 0);
-    assert.equal(releases.A.manifest.files.filter(file => /^Section_.*\.html$/.test(file.url)).length, 13);
+    assert.equal(releases.A.manifest.files.filter(file => /^Section_.*\.html$/.test(file.url)).length, 14);
     await preserve(page);
-    pass('the ' + label + ' upgrade promotes only complete F6C bytes while historical document pins, draft and all old files survive');
+    pass('the ' + label + ' upgrade promotes only complete F6D bytes while historical document pins, draft and all old files survive');
 
     const clear = await context.newCDPSession(page);
     await clear.send('Network.enable');
@@ -385,16 +412,18 @@ async function historicalTransition(root, port, watch, label) {
     context = await launch(legacyProfile);
     await context.setOffline(true);
     page = context.pages()[0] || await context.newPage(); watch(page);
-    const combineResponse = await page.goto(root + 'Section_7_Combine.html');
-    assert.ok(combineResponse.ok() && combineResponse.fromServiceWorker());
+    const queryResponse = await page.goto(root + 'Section_7_Refresh.html');
+    assert.ok(queryResponse.ok() && queryResponse.fromServiceWorker());
     await page.getByRole('tab', {name:'Practice', exact:true}).click();
-    assert.ok((await page.locator('#f6c-left-source').inputValue()).length > 0);
-    assert.equal(await page.evaluate(() => CommonplaceExcelCombineFoundations.list().length), 3);
-    assert.deepEqual(await fetched(page, 'excel-combine-foundations.js'), {status:200, hash:expectedHash('A', 'excel-combine-foundations.js')});
+    assert.ok((await page.locator('#f6d-source').inputValue()).length > 0);
+    await page.locator('#f6d-create').click();
+    assert.match(await page.locator('#f6d-counts').innerText(),/Original: 3 rows/);
+    assert.equal(await page.evaluate(() => CommonplaceExcelQueryFoundations.runtime.version), 1);
+    assert.deepEqual(await fetched(page, 'excel-query-foundations.js'), {status:200, hash:expectedHash('A', 'excel-query-foundations.js')});
     assert.deepEqual(await fetched(page, 'excel-curriculum.js'), {status:200, hash:expectedHash('A', 'excel-curriculum.js')});
     assert.equal(await page.evaluate(() => fetch('/__f6c_uncached_probe').then(() => false, () => true)), true);
     await preserve(page);
-    pass('the ' + label + ' upgrade cold-opens the new Combine lesson with network off and source server stopped');
+    pass('the ' + label + ' upgrade cold-opens the new query lesson with network off and source server stopped');
     await context.close(); context = null;
     await new Promise((resolve, reject) => { server.once('error', reject); server.listen(port, '127.0.0.1', resolve); });
   } finally {
@@ -413,10 +442,11 @@ async function historicalTransition(root, port, watch, label) {
     await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
     const port = server.address().port;
     const root = 'http://127.0.0.1:' + port + appPath;
-    assert.equal(inventory.version, 4, 'the current seven-section pack uses manifest version 4');
+    assert.equal(inventory.version, 5, 'the current seven-section pack uses manifest version 5');
     await historicalTransition(root, port, watch, 'O4');
     await historicalTransition(root, port, watch, 'F6A');
     await historicalTransition(root, port, watch, 'F6B');
+    await historicalTransition(root, port, watch, 'F6C');
     context = await launch();
     let page = context.pages()[0] || await context.newPage(); watch(page);
     await page.goto(root);

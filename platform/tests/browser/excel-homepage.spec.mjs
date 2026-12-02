@@ -38,6 +38,8 @@ test("Excel homepage separates existing learning, practice, workbooks and planne
   await expect(pane("practice").getByRole("link", { name: "Open transformation samples" })).toHaveAttribute("href", "Section_7_Transform.html#f6b-files");
   await expect(pane("practice").getByRole("link", { name: "Open merge and append practice" })).toHaveAttribute("href", "Section_7_Combine.html#f6c-practice-view");
   await expect(pane("practice").getByRole("link", { name: "Open merge and append samples" })).toHaveAttribute("href", "Section_7_Combine.html#f6c-files");
+  await expect(pane("practice").getByRole("link", { name: "Open repeatable query practice" })).toHaveAttribute("href", "Section_7_Refresh.html#f6d-practice-view");
+  await expect(pane("practice").getByRole("link", { name: "Open query source samples" })).toHaveAttribute("href", "Section_7_Refresh.html#f6d-files");
   await tab("Practice").press("ArrowRight");
   await expect(tab("Workbooks")).toBeFocused();
   await expect(pane("workbooks")).toBeVisible();
@@ -49,6 +51,7 @@ test("Excel homepage separates existing learning, practice, workbooks and planne
   await expect(pane("workbooks").getByRole("link", { name: "Section 7 CSV import samples" })).toHaveAttribute("href", "Section_7_Study.html#f6a-files");
   await expect(pane("workbooks").getByRole("link", { name: "cleaning and transformation samples" })).toHaveAttribute("href", "Section_7_Transform.html#f6b-files");
   await expect(pane("workbooks").getByRole("link", { name: "merge and append samples" })).toHaveAttribute("href", "Section_7_Combine.html#f6c-files");
+  await expect(pane("workbooks").getByRole("link", { name: "query source samples" })).toHaveAttribute("href", "Section_7_Refresh.html#f6d-files");
   await tab("Workbooks").press("End");
   await expect(tab("Roadmap")).toBeFocused();
   await expect(pane("roadmap")).toBeVisible();

@@ -534,3 +534,8 @@ page. Exact O4, F6A and F6B worker/pack fixtures exercise all three upgrade path
 in addition to the existing synthetic interruption/corruption and revision-pin
 cases. See [F6C readiness](F6C-COMBINE-READINESS.md). Repeatable queries/refresh and
 output export remain F6D/F6E; native Excel and physical iPad acceptance are separate.
+
+
+## F6D — repeatable queries and refresh
+
+The standalone version-1 query adapter pins the F6A import and F6B transform runtime references and uses the exact existing F6B shape sample to build ten distinct version-1 F6D examples. It does not change the central shared curriculum registry or published capabilities; query definitions are deliberately session-only and separate from assignments. The bounded recipe contains import delimiter/header settings and fixed ordered trim, blank-row, type, filter and kept-column steps. The expected five exact field names may be reordered; missing/extra headers fail. Original and last successful snapshots are immutable. Save/replace or refresh calculates fully before committing success; failed runs preserve the last successful result and expose stale/error state. Grading reconstructs the canonical original and revised results and checks actual failed refresh evidence. No arbitrary M, persistent learning records or output export. Manifest v5 requires the import, transform, combine and new query asset closures, with exact historical v1–v4 update tests. Central EA-3 protected delivery must include the new dependency closure before a learner release.

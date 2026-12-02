@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="../../_lib/gate.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Repeatable queries and refresh · Excel Study · Commonplace</title>
+  <link rel="stylesheet" href="excel-curriculum.css">
+  <link rel="stylesheet" href="excel-combine.css">
+  <link rel="stylesheet" href="excel-query.css">
+</head>
+<body class="excel-combine excel-query">
+<main class="wrap">
+  <nav class="crumb" aria-label="Breadcrumb"><a href="../../index.html">Commonplace</a><span aria-hidden="true">/</span><a href="../index.html">Office Work</a><span aria-hidden="true">/</span><a href="index.html#learn">Excel Study</a><span aria-hidden="true">/</span><span aria-current="page">Section 7 · Refresh</span></nav>
+  <nav class="lesson-neighbors" aria-label="Adjacent lessons"><a href="Section_7_Combine.html">← Section 7 · Merge and append</a></nav>
+  <header class="hero"><div class="kicker">Section 7 · Repeatable preparation</div><h1>Repeatable queries and refresh</h1><p>Save instructions once. Replace the source, rerun the same applied steps, and inspect what changed. Keep the last successful result if the new source is invalid.</p></header>
+  <noscript><p class="panel">Enable JavaScript for interactive practice. The study notes remain readable.</p></noscript>
+  <nav id="f6d-workspace-modes" class="combine-workspace-modes" aria-label="Lesson workspace">
+    <a id="f6d-tab-study" href="#f6d-study">Study</a><a id="f6d-tab-practice" href="#f6d-practice-view">Practice</a><a id="f6d-tab-quiz" href="#f6d-quiz-view">Quiz</a><a id="f6d-tab-files" href="#f6d-files">Files</a>
+  </nav>
+  <section class="panel">
+    <h2>Choose a professional example</h2>
+    <div class="query-controls"><label>Context<select id="f6d-scenario"></select></label>
+      <label>Practice mode<select id="f6d-mode"><option value="guided">Guided</option><option value="independent">Independent</option></select></label>
+      <button id="f6d-load" type="button">Load example</button></div>
+    <p id="f6d-context" class="muted" role="status"></p>
+    <small>Loading another example resets its query, source and quiz selection. Earlier submitted practice attempts remain in this session.</small>
+  </section>
+  <section id="f6d-study" class="combine-workspace">
+    <article class="panel combine-reading">
+      <h2>Three things that must stay separate</h2>
+      <div class="combine-concepts">
+        <article><span class="combine-step">1</span><h3>Source data</h3><p>The current register contains records. Adding or correcting a record does not change your query instructions.</p></article>
+        <article><span class="combine-step">2</span><h3>Saved query</h3><p>A query describes how to import and transform records. Applied steps run in order: trim, remove wholly blank rows, assign types, filter and choose columns.</p></article>
+        <article><span class="combine-step">3</span><h3>Generated output</h3><p>The last successful output is a snapshot, not a live view of edited text. Refresh reruns the saved steps. It does not automatically save edited instructions.</p></article>
+      </div>
+      <h3>Order matters</h3><p>Trimming before a text filter can change which rows match. Converting numeric values before filtering catches an invalid number even in a row you intend to exclude. In this bounded practice the order is fixed; optional stages show as skipped. Codes always remain Text.</p>
+      <h3>When refresh fails</h3><p>If the expected Amount column disappears or a number becomes incompatible, stop and inspect the error. This simulation retains the last successful output, labels it out of date, and allows you to restore the source and refresh again. A stale result is not a successful new result.</p>
+      <h3>Where this fits in Excel</h3><p>In a supported desktop version of Excel, create a query with Get Data, inspect Applied Steps in Power Query Editor, then use Refresh or Refresh All to update its output. Source connectors, privacy levels, credentials and native Excel error behavior vary. This browser simulation neither executes native Power Query/M nor connects to a workbook or remote data source.</p>
+      <p><a href="#f6d-practice-view" data-f6d-view="1">Open practice →</a></p>
+    </article>
+  </section>
+  <section id="f6d-practice-view" class="combine-workspace">
+    <section class="panel">
+      <h2>Practice task</h2>
+      <p id="f6d-task"></p>
+      <aside id="f6d-hint" class="combine-note"><h3>Guided sequence</h3><p>Inspect the prepared settings, create the query, load the revised source and refresh. Try both error samples without changing the saved steps. Restore the revised sample and refresh after each failure. Compare the two successful tables and submit.</p></aside>
+      <p id="f6d-mode-note" class="muted"></p>
+    </section>
+    <section class="panel">
+      <div class="kicker">1 · Source data</div><h2>Current source</h2>
+      <label for="f6d-source">Delimited source text</label><textarea class="combine-source-text" id="f6d-source" spellcheck="false" rows="9"></textarea>
+      <div class="actions query-actions"><button id="f6d-original-source" type="button" class="secondary">Load original</button><button id="f6d-updated-source" type="button">Load revised</button><button id="f6d-missing-source" type="button" class="secondary">Load missing column</button><button id="f6d-invalid-source" type="button" class="secondary">Load invalid number</button></div>
+      <p class="muted">Loading a source does not rerun the query. Text stays on this page. Loading a sample replaces the text editor only.</p>
+    </section>
+    <section class="panel">
+      <div class="kicker">2 · Query instructions</div><h2>Draft settings and applied steps</h2>
+      <div class="query-controls">
+        <label>Delimiter<select id="f6d-delimiter"><option value=",">Comma</option><option value=";">Semicolon</option><option value="&#9;">Tab</option></select></label>
+        <label>Trim Description and Group<select id="f6d-trim"><option value="yes">Trim</option><option value="no">Skip</option></select></label>
+        <label>Remove wholly blank rows<select id="f6d-blank"><option value="yes">Remove</option><option value="no">Keep</option></select></label>
+        <label>Units type<select id="f6d-units"><option value="text">Text</option><option value="whole">Whole number</option></select></label>
+        <label>Amount type<select id="f6d-amount"><option value="text">Text</option><option value="decimal">Decimal number</option></select></label>
+        <label>Group filter<select id="f6d-group"></select></label>
+        <label>Output columns<select id="f6d-projection"><option value="all">All five columns</option><option value="report">Code, Description, Amount</option></select></label>
+      </div>
+      <div class="combine-source-grid">
+        <section class="query-step-box"><h3>Draft steps</h3><ol id="f6d-draft-steps"></ol></section>
+        <section class="query-step-box"><h3>Saved steps</h3><ol id="f6d-saved-steps"></ol></section>
+      </div>
+      <p id="f6d-draft-status" role="status"></p>
+      <div class="actions query-actions"><button id="f6d-create" type="button">Create / replace query</button><button id="f6d-refresh" type="button" class="secondary">Refresh saved query</button></div>
+      <small>Creating a replacement starts a new comparison baseline only if it succeeds. Refresh always uses the last saved instructions, even if the draft controls have changed.</small>
+    </section>
+    <section class="panel">
+      <div class="kicker">3 · Generated output</div><h2>Compare successful results</h2>
+      <p id="f6d-freshness" class="combine-freshness" role="status" aria-live="polite"></p><p id="f6d-error" class="feedback review" role="alert"></p>
+      <p id="f6d-counts"></p>
+      <div class="combine-source-grid">
+        <section class="query-step-box"><h3>Original successful result</h3><div class="combine-table-scroll" tabindex="0" role="region" aria-label="Original result table"><table id="f6d-original-result" class="combine-data-table"></table></div></section>
+        <section class="query-step-box"><h3>Last successful result</h3><div class="combine-table-scroll" tabindex="0" role="region" aria-label="Last successful result table"><table id="f6d-last-result" class="combine-data-table"></table></div></section>
+      </div>
+      <label for="f6d-comparison">How did the row count change (last minus original)?</label>
+      <select id="f6d-comparison"><option value="">Choose a comparison</option><option value="-1">Decreased by one</option><option value="0">No change</option><option value="1">Increased by one</option><option value="2">Increased by two</option></select>
+      <div class="actions"><button id="f6d-submit" type="button">Check practice</button></div>
+      <p id="f6d-feedback" class="feedback" role="status"></p><ul id="f6d-criteria"></ul>
+      <details><summary>Session practice history</summary><p id="f6d-progress"></p><ol id="f6d-history"></ol></details>
+    </section>
+  </section>
+  <section id="f6d-quiz-view" class="combine-workspace">
+    <section class="panel">
+      <h2>Concept quiz — query instructions and refresh</h2><p>Quiz answers are checked separately from the practical exercise.</p>
+      <div id="f6d-questions"></div><div class="actions"><button id="f6d-quiz-check" type="button">Check quiz</button></div><p id="f6d-quiz-feedback" role="status" class="feedback"></p>
+    </section>
+  </section>
+  <section id="f6d-files" class="combine-workspace">
+    <section class="panel">
+      <h2>Fictional source files</h2><p>These source CSV samples are reconstructed from the active example. Your edited text and generated query results are not exported. Query output export belongs to F6E.</p>
+      <div class="actions query-actions"><button id="f6d-file-original" type="button">Original CSV</button><button id="f6d-file-updated" type="button">Revised CSV</button><button id="f6d-file-missing" type="button" class="secondary">Missing-column CSV</button><button id="f6d-file-invalid" type="button" class="secondary">Invalid-number CSV</button></div>
+      <p id="f6d-file-status" role="status"></p>
+    </section>
+  </section>
+  <footer><p><a href="Section_7_Combine.html">Back to merge and append</a> · <a href="index.html#learn">Back to Excel learning path</a> · <a href="index.html#practice">Return to Practice</a></p><p>Commonplace · Excel Study · Query instructions, results and practice history are session-only.</p></footer>
+</main>
+<script src="formula-syntax.js"></script>
+<script src="excel-curriculum.js"></script>
+<script src="excel-scenarios.js"></script>
+<script src="excel-transform-foundations.js"></script>
+<script src="excel-query-foundations.js"></script>
+<script src="excel-query-page.js"></script>
+</body>
+</html>

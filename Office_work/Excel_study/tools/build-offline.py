@@ -16,7 +16,7 @@ LESSONS = {
     "Section_1_Study.html", "Section_2_Study.html", "Section_3_Study.html",
     "Section_4_Study.html", "Section_5_Study.html", "Section_5_Conditional_Formatting.html",
     "Section_5_Lookups.html", "Section_6_Study.html", "Section_6_PivotTables.html",
-    "Section_6_Charts.html", "Section_7_Study.html", "Section_7_Transform.html", "Section_7_Combine.html",
+    "Section_6_Charts.html", "Section_7_Study.html", "Section_7_Transform.html", "Section_7_Combine.html", "Section_7_Refresh.html",
 }
 IMPORT_DEPENDENCIES = {
     "excel-curriculum.js", "excel-scenarios.js", "formula-syntax.js", "excel-curriculum.css",
@@ -27,6 +27,9 @@ TRANSFORM_DEPENDENCIES = {
 }
 COMBINE_DEPENDENCIES = {
     "excel-combine-foundations.js", "excel-combine-page.js", "excel-combine.css",
+}
+QUERY_DEPENDENCIES = {
+    "excel-query-foundations.js", "excel-query-page.js", "excel-query.css",
 }
 SHARED = {REPO / "_lib/gate.js", REPO / "_lib/supabase.js"}
 # gate.js derives supabase.js from its own URL; the SDK is not an external CDN.
@@ -50,7 +53,7 @@ class Resources(HTMLParser):
 
 def build():
     paths = {p for p in ROOT.rglob("*") if p.is_file() and LOCAL.fullmatch(p.relative_to(ROOT).as_posix())} | SHARED
-    expected = {ROOT / x for x in LESSONS | IMPORT_DEPENDENCIES | TRANSFORM_DEPENDENCIES | COMBINE_DEPENDENCIES | {"index.html", "formula-syntax.js", "offline-entry.js", "pwa/manifest.json", "pwa/icon-192.png", "pwa/icon-512.png"}} | SHARED
+    expected = {ROOT / x for x in LESSONS | IMPORT_DEPENDENCIES | TRANSFORM_DEPENDENCIES | COMBINE_DEPENDENCIES | QUERY_DEPENDENCIES | {"index.html", "formula-syntax.js", "offline-entry.js", "pwa/manifest.json", "pwa/icon-192.png", "pwa/icon-512.png"}} | SHARED
     if not expected <= paths or not all(p.is_file() for p in expected):
         raise ValueError("Required Excel lesson or dependency is missing")
     actual = {p.name for p in paths if p.parent == ROOT and p.name.startswith("Section_")}
@@ -89,8 +92,8 @@ def build():
     files.sort(key=lambda f: f["url"])
     canonical = json.dumps(files, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     # Versions 1 (O4), 2 (F6A) and 3 (F6B) stay readable under the replacement worker.
-    # Version 4 adds the combine lesson to the existing dependency closures.
-    return {"version": 4, "revision": hashlib.sha256(canonical).hexdigest(), "bytes": sum(f["bytes"] for f in files), "files": files}
+    # Version 4 adds combine; version 5 adds repeatable queries to the existing closures.
+    return {"version": 5, "revision": hashlib.sha256(canonical).hexdigest(), "bytes": sum(f["bytes"] for f in files), "files": files}
 
 def main():
     pack = build()

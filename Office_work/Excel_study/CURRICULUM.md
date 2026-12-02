@@ -1,5 +1,9 @@
 # Excel curriculum — Phase F
 
+## F6D development candidate — after F6C #237
+
+F6D adds the Section 7 Repeatable queries and refresh companion with a fixed ordered transformation pipeline, separate source/draft/saved recipe and original/last successful output, recovery after schema and numeric errors, ten guided/independent context exercises, six practical grading criteria, and a separate concept quiz. The candidate includes seven sections and fourteen lesson pages; standalone manifest v5 adds the complete query dependency closure while preserving historical v1–v4 packs. No previous lesson definitions or XLSX releases change. F6E remains pending. See [F6D readiness](F6D-QUERY-READINESS.md). Native Excel and physical iPad: NOT TESTED. CI verification is separate from development.
+
 ## F6C development checkpoint — after F6B #234
 
 F6B merged at `79ac41d0466b0d6713a334b54ca1b73387ddbd9a`. F6C adds

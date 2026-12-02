@@ -197,6 +197,9 @@ test.describe("Native launcher fallback",()=>{
     await expect(page.locator('#practice a[href="Section_7_Combine.html#f6c-practice-view"]')).toBeVisible();
     await expect(page.locator('#practice a[href="Section_7_Combine.html#f6c-files"]')).toBeVisible();
     await expect(page.locator('#workbooks a[href="Section_7_Combine.html#f6c-files"]')).toBeVisible();
+    await expect(page.locator('#practice a[href="Section_7_Refresh.html#f6d-practice-view"]')).toBeVisible();
+    await expect(page.locator('#practice a[href="Section_7_Refresh.html#f6d-files"]')).toBeVisible();
+    await expect(page.locator('#workbooks a[href="Section_7_Refresh.html#f6d-files"]')).toBeVisible();
     for(const name of names)await expect(page.locator("#"+name.toLowerCase())).toBeVisible();
   });
 });
