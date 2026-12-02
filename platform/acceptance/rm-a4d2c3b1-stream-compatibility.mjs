@@ -38,7 +38,12 @@ export function exactStreamGuard(mirror,audio){
  checkedBlob(mirror,pins['21b_roadmap_mirror_audio_compatibility.sql'],'21B');
  checkedBlob(audio,'7fa4477d9740ada271306e00ca8086f794da436d','R019');
  const fenceHash=md5(exactBody(mirror,'as $fence$','$fence$;').replaceAll('\r',''));
- const audioHash=md5(exactBody(audio,'create or replace function akatsuki_audio_enqueue() returns trigger\nlanguage plpgsql security definer set search_path = public, pg_temp as $','$;').replaceAll('\r',''));
+ // Build the delimiter explicitly; a JS replacement string can collapse "$$".
+ const dollarQuote='$'.repeat(2);
+ const audioBody=exactBody(audio,'create or replace function akatsuki_audio_enqueue() returns trigger\nlanguage plpgsql security definer set search_path = public, pg_temp as '+dollarQuote,dollarQuote+';').replaceAll('\r','');
+ const reviewedAudioBody=exactBody(mirror,'=$r019body$','$r019body$').replaceAll('\r','');
+ assert.equal(audioBody,reviewedAudioBody,'R019 fixture and 21B reviewed routine must be byte-identical');
+ const audioHash=md5(reviewedAudioBody);
  return "lock table public.roadmap_tasks in access exclusive mode;\n"+ // runner-local DDL only
  String.raw`do $rm_c3b_catalog$
 declare e record;r regclass;f regprocedure:='ga_private.rm_a3b_legacy_fence()'::regprocedure;
