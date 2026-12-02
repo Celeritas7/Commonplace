@@ -4,7 +4,7 @@ import {buildOnlineBundle,publicRoutes} from '../excel-online/build.mjs';
 import {validateBundle,makeSupabaseVerifier} from '../excel-online/gateway.mjs';
 import {createDeliveryBridge} from '../excel-online/session-bridge.mjs';
 import {config,fixtureCommit,a,b,base,fixtureToken,getBundle,startFixture} from './ea-3-fixture.mjs';
-test('EA-3 private bundle includes exactly fifteen actual lesson pages, pinned original code and no public curriculum',async()=>{
+test('EA-3 private bundle includes homepage and fourteen actual lesson pages, pinned original code and no public curriculum',async()=>{
  const bundle=await getBundle(),{routes}=validateBundle(bundle);
  assert.equal([...routes].filter(([p])=>p.startsWith('/excel/')&&p.endsWith('.html')).length,15);
  assert.deepEqual([...routes].filter(([,v])=>v.scope==='public').map(([p])=>p).sort(),[...publicRoutes].sort());
@@ -20,6 +20,11 @@ test('EA-3 private bundle includes exactly fifteen actual lesson pages, pinned o
  assert.match(routes.get('/excel/Section_1_Study.html').buffer.toString(),/function save\(\)\{\}/);
  assert.doesNotMatch(routes.get('/excel/Section_1_Study.html').buffer.toString(),/commonplace_excel_preview_v1|localStorage\.getItem/);
  assert.ok(routes.has('/excel/Section_7_Transform.html')&&routes.has('/excel/Section_7_Combine.html')&&routes.has('/excel/Section_7_Refresh.html'));
+ assert.equal(bundle.manifestRevision,'f7d205ba90c6026176e22ded905f1a293c3565b7465892f8be6caafaab7a4b34');
+ assert.equal(bundle.sourceCommit,fixtureCommit);
+ assert.equal(routes.get('/excel/excel-query-export.js').scope,'excel');
+ assert.match(routes.get('/excel/Section_7_Refresh.html').buffer.toString(),/id="f6e-download"/);
+ assert.match(routes.get('/excel/Section_7_Refresh.html').buffer.toString(),/src="excel-query-export\.js"/);
  assert.equal(routes.get('/platform/admin/entry.mjs').scope,'admin');
  assert.match(routes.get('/platform/admin/deployment.mjs').buffer.toString(),/"enabled":false/);
  const mutated=structuredClone(bundle);mutated.entries.find(e=>e.route==='/excel/index.html').scope='public';
@@ -49,7 +54,7 @@ test('EA-3 HTTP gateway denies direct protected URLs, cross-origin POST, stale p
  const bundle=await getBundle(),learner=fixtureToken(a),admin=fixtureToken(b),enabled=new Set([learner,admin]);let count=0;
  const f=await startFixture(bundle,async token=>{count++;return enabled.has(token)?{state:'ready',user_id:token===admin?b:a,role:token===admin?'administrator':'learner',section:'office.excel',expiresAt:Date.now()+300000}:null;});
  t.after(f.close);
- for(const path of ['/excel/index.html','/excel/Section_7_Combine.html','/excel/excel-curriculum.js','/platform/admin/index.html','/platform/admin/studio.mjs']){
+ for(const path of ['/excel/index.html','/excel/Section_7_Combine.html','/excel/excel-curriculum.js','/excel/excel-query-export.js','/platform/admin/index.html','/platform/admin/studio.mjs']){
   const denied=await f.call(path);assert.equal(denied.status,401);assert.doesNotMatch(denied.text,/CommonplaceExcel|Section_7_Study/);
  }
  for(const path of ['/private-bundle.json','/review.json','/platform/learn/index.html','/Office_work/Excel_study/Section_1_Study.html','/excel/sw.js','/excel/%69ndex.html','/excel/../platform/auth/index.html','/excel//index.html','/excel/index.html?token=anything']){
@@ -67,19 +72,20 @@ test('EA-3 HTTP gateway denies direct protected URLs, cross-origin POST, stale p
  assert.equal((await f.open(current,admin)).status,403,'a login challenge cannot replace an active identity');
  const context=JSON.parse(opened.text).context;assert.match(context,/^[a-f0-9]{64}$/);
  const before=count;
- for(const path of ['/excel/index.html','/excel/Section_7_Combine.html','/excel/excel-curriculum.js']){
+ for(const path of ['/excel/index.html','/excel/Section_7_Combine.html','/excel/excel-curriculum.js','/excel/excel-query-export.js']){
   const result=await f.call(path,{cookie:current.cookie});assert.equal(result.status,200);
   assert.match(result.headers['cache-control'],/no-store/);assert.match(result.headers['content-security-policy'],/worker-src 'none'/);
   assert.doesNotMatch(result.headers['content-security-policy'],/script-src[^;]*unsafe-inline/);
   assert.doesNotMatch(result.text,/__EA_CONTEXT__/);
  }
- assert.equal(count,before+3,'fresh authorization for each asset');
+ assert.equal(count,before+4,'fresh authorization for each asset');
  assert.equal((await f.call('/platform/admin/index.html',{cookie:current.cookie})).status,403);
  assert.equal((await f.call('/platform/admin/studio.mjs',{cookie:current.cookie})).status,403);
  assert.equal((await f.call('/excel/index.html',{cookie:current.cookie,headers:{'Sec-Fetch-Site':'cross-site'}})).status,403);
  assert.equal(JSON.parse((await f.call('/ea/session/check',{cookie:current.cookie})).text).context,context);
  enabled.delete(learner);
  assert.equal((await f.call('/excel/excel-curriculum.js',{cookie:current.cookie})).status,401);
+ assert.equal((await f.call('/excel/excel-query-export.js',{cookie:current.cookie})).status,401);
  assert.equal((await f.call('/ea/session/check',{cookie:current.cookie})).status,401);
  const s2=await f.login(current.cookie);assert.equal((await f.open(s2,admin)).status,200);
  assert.equal((await f.call('/platform/admin/index.html',{cookie:s2.cookie})).status,200);

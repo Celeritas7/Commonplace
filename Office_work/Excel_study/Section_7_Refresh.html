@@ -37,7 +37,8 @@
       <h3>Order matters</h3><p>Trimming before a text filter can change which rows match. Converting numeric values before filtering catches an invalid number even in a row you intend to exclude. In this bounded practice the order is fixed; optional stages show as skipped. Codes always remain Text.</p>
       <h3>When refresh fails</h3><p>If the expected Amount column disappears or a number becomes incompatible, stop and inspect the error. This simulation retains the last successful output, labels it out of date, and allows you to restore the source and refresh again. A stale result is not a successful new result.</p>
       <h3>Where this fits in Excel</h3><p>In a supported desktop version of Excel, create a query with Get Data, inspect Applied Steps in Power Query Editor, then use Refresh or Refresh All to update its output. Source connectors, privacy levels, credentials and native Excel error behavior vary. This browser simulation neither executes native Power Query/M nor connects to a workbook or remote data source.</p>
-      <p><a href="#f6d-practice-view" data-f6d-view="1">Open practice →</a></p>
+      <h3>Load a finished result for reporting</h3><p>In native Power Query, Close &amp; Load can send the query output to a worksheet table or another supported destination. In this browser lesson, prepare and refresh the query, then download a typed XLSX snapshot. Open the Query result sheet in Excel, inspect the headers and cell types, and use Insert → Table or a report from the result range. This file has static values, not a live query or data connection. Refresh in the browser and export again to update it.</p>
+      <p><a href="#f6d-practice-view" data-f6d-view="1">Open practice →</a> · <a href="#f6e-export">Continue to query output export →</a></p>
     </article>
   </section>
   <section id="f6d-practice-view" class="combine-workspace">
@@ -85,6 +86,7 @@
       <div class="actions"><button id="f6d-submit" type="button">Check practice</button></div>
       <p id="f6d-feedback" class="feedback" role="status"></p><ul id="f6d-criteria"></ul>
       <details><summary>Session practice history</summary><p id="f6d-progress"></p><ol id="f6d-history"></ol></details>
+      <p><a href="#f6e-export">Continue to export the current query result →</a></p>
     </section>
   </section>
   <section id="f6d-quiz-view" class="combine-workspace">
@@ -95,9 +97,27 @@
   </section>
   <section id="f6d-files" class="combine-workspace">
     <section class="panel">
-      <h2>Fictional source files</h2><p>These source CSV samples are reconstructed from the active example. Your edited text and generated query results are not exported. Query output export belongs to F6E.</p>
+      <h2>Fictional source files</h2><p>These source CSV samples are reconstructed from the active example. These four buttons always download the fictional source samples, not your edited text or generated result. Use the separate query-output panel below for an explicit XLSX export of your current successful result.</p>
       <div class="actions query-actions"><button id="f6d-file-original" type="button">Original CSV</button><button id="f6d-file-updated" type="button">Revised CSV</button><button id="f6d-file-missing" type="button" class="secondary">Missing-column CSV</button><button id="f6d-file-invalid" type="button" class="secondary">Invalid-number CSV</button></div>
       <p id="f6d-file-status" role="status"></p>
+    </section>
+    <section id="f6e-export" class="panel" aria-labelledby="f6e-title">
+      <div class="kicker">F6E · Load and integrate</div><h2 id="f6e-title">Export query output</h2>
+      <p>Finish the revised query in Practice. The export contains only the current successful result and a Read me sheet with the query settings. Codes are literal text, numbers remain numeric, and missing numeric values are blank cells. Source-row trace numbers are not extra result columns.</p>
+      <p>Export is available only when the source has been successfully refreshed and the draft matches the saved instructions. A failed or stale refresh cannot silently export an earlier result as current.</p>
+      <p id="f6e-readiness" class="combine-freshness" role="status"></p>
+      <p id="f6e-preview"></p>
+      <div class="actions query-actions"><button id="f6e-download" type="button" disabled>Download current query output (XLSX)</button><a href="#f6d-practice-view">Return to query practice</a></div>
+      <p id="f6e-download-status" class="feedback" role="status"></p>
+      <small>Only request this local file when you intend to export the result. It may contain values from your edited source. No upload or automatic save takes place. The browser can request a download but cannot verify that you saved or opened it.</small>
+      <aside class="combine-note"><h3>Use the snapshot in Excel</h3><p>Open Query result, verify its row count and leading-zero codes, then select the output range with headers. Insert a table or build a report as appropriate. The Read me sheet describes the snapshot. There are no native query connections or formulas in this export. Excel may normalize empty text after a native save; check blanks before relying on them.</p></aside>
+      <h3>Export practice — separate from the F6D grade</h3>
+      <p>Use the selected professional example and the requested F6D settings. Refresh the revised source, export its four-row report, and answer the question.</p>
+      <label for="f6e-answer">After replacing the source again, how do you update the exported workbook?</label>
+      <select id="f6e-answer"><option value="">Choose an answer</option><option value="live">The downloaded workbook updates automatically</option><option value="new-export">Refresh in the browser and export a new snapshot</option><option value="edit">Edit the old file without refreshing the query</option></select>
+      <div class="actions"><button id="f6e-check" type="button">Check export practice</button></div>
+      <p id="f6e-feedback" class="feedback" role="status"></p><ul id="f6e-criteria"></ul>
+      <details><summary>Export practice history</summary><p id="f6e-progress"></p><ol id="f6e-history"></ol></details>
     </section>
   </section>
   <footer><p><a href="Section_7_Combine.html">Back to merge and append</a> · <a href="index.html#learn">Back to Excel learning path</a> · <a href="index.html#practice">Return to Practice</a></p><p>Commonplace · Excel Study · Query instructions, results and practice history are session-only.</p></footer>
@@ -107,6 +127,8 @@
 <script src="excel-scenarios.js"></script>
 <script src="excel-transform-foundations.js"></script>
 <script src="excel-query-foundations.js"></script>
+<script src="excel-tutorial-workbooks.js"></script>
+<script src="excel-query-export.js"></script>
 <script src="excel-query-page.js"></script>
 </body>
 </html>

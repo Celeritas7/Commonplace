@@ -83,3 +83,7 @@ GitHub. Do not regenerate them from a newer release.
 ## F6C seven-section release (manifest v4)
 
 `f6c-seven-section-release-delta.json` is an exact text-only delta from the verified F6B fixture, captured at main `c0860c4fe075e37c9645ebde84d9efdfb338ed16`. The unchanged F6C inventory contains 70 files / 1,296,920 bytes, revision `69e4a3622fc42a2b15d33d513a3bc4a15997f7c718c99c3219207b61acbd9c49`. The delta contains only the eight changed or new text assets; the replacement-worker tests reconstruct each original file using its byte length and SHA-256. Fixture SHA-256: `5938160b9f15c31a0f876d14637bd5ffa0c5c506cde28f9efb385f8efde1dca6`. F6C worker SHA-256: `ad67a46672abd0b501f5a48e8d1bfd5e4e5dc07775f7503b9fd841d8834d1728`. No hosted or learner data.
+
+## F6D seven-section release (manifest v5)
+
+`f6d-seven-section-release-delta.json` is the exact text-only delta against the verified F6C fixture, captured at F6D merge `4f50d53827cd44031b857b6e92d0076f47dba8a3`. The original inventory contains 74 files / 1,328,930 bytes, revision `2971a72d0d35c2f05bd148f87d45a1856d4e37340a15d0f1452d1dae2b9ae340`. The 6 changed/new assets match their original sizes and SHA-256. Fixture SHA-256: `8f14a59a690e7ab7b2c481ca9983752f41c42895086641c78820387c92233c3e`; F6D worker SHA-256: `eafd1a553083f9fd0efa4d9ac23c58c4cb17d93afd4db8978f65bdb309589f72`. Historical reconstruction verifies every retained asset. No learner data or hosted state.

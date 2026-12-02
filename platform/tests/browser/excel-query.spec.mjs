@@ -1,4 +1,6 @@
 import {test,expect} from "@playwright/test";
+import {readFile} from "node:fs/promises";
+import {unzipSync,strFromU8} from "fflate";
 const root="/Office_work/Excel_study/";
 test.beforeEach(async({page})=>{await page.route("**/*",r=>r.request().url().startsWith("http://127.0.0.1:4173/")?r.continue():r.abort());});
 const controls=(page,id)=>page.locator("#f6d-"+id);
@@ -45,4 +47,64 @@ test("F6D independent exercise, unsaved settings and responsive touch controls",
     expect((await c("refresh").boundingBox()).height).toBeGreaterThanOrEqual(44);
   }
   await expect(c("progress")).toContainText("5 / 5");
+});
+
+test("F6E current output export blocks stale and unapplied inputs, preserves F6D and downloads the revised typed result",async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  const errors=[];page.on("pageerror",e=>errors.push(e.message));
+  await page.goto(root+"index.html#practice");
+  await page.getByRole("link",{name:"Open query output export",exact:true}).click();
+  const c=id=>controls(page,id),out=id=>page.locator("#f6e-"+id);
+  const tab=async name=>page.getByRole("tab",{name,exact:true}).click();
+  await expect(out("download")).toBeDisabled();
+  await expect(out("readiness")).toContainText("Create a query");
+  await tab("Practice");
+  await c("create").click();
+  await c("updated-source").click();
+  await tab("Files");await expect(out("download")).toBeDisabled();
+  await tab("Practice");await c("refresh").click();
+  await c("projection").selectOption("all");
+  await tab("Files");await expect(out("download")).toBeDisabled();
+  await expect(out("readiness")).toContainText("Draft instructions differ");
+  await tab("Practice");await c("projection").selectOption("report");
+  for(const source of ["missing","invalid"]){
+    await c(source+"-source").click();await c("refresh").click();
+    await tab("Files");await expect(out("download")).toBeDisabled();
+    await expect(out("readiness")).toContainText("out of date");
+    await tab("Practice");await c("updated-source").click();await c("refresh").click();
+  }
+  await c("comparison").selectOption("1");await c("submit").click();await expect(c("feedback")).toContainText("6/6");
+  await tab("Files");await expect(out("download")).toBeEnabled();
+  await out("answer").selectOption("new-export");await out("check").click();await expect(out("feedback")).toContainText("2/3");
+  const received=page.waitForEvent("download");await out("download").click();const file=await received;
+  expect(file.suggestedFilename()).toBe("Commonplace-Excel-general-office-v1-F6E-guided-query-output.xlsx");
+  const zip=unzipSync(await readFile(await file.path()));
+  const sheet=strFromU8(zip["xl/worksheets/sheet1.xml"]);
+  expect(sheet).toContain('t="inlineStr"');expect(sheet).toContain('>00101<');
+  expect(sheet).toContain('<row r="5"');expect(sheet).not.toContain('<row r="6"');
+  expect(sheet).not.toMatch(/<f(?:\s|>)/);expect(zip["xl/worksheets/sheet2.xml"]).toBeTruthy();
+  await expect(out("download-status")).toContainText("Requested");
+  await out("check").click();await expect(out("feedback")).toContainText("3/3");
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  expect((await out("download").boundingBox()).height).toBeGreaterThanOrEqual(44);
+  await tab("Practice");await expect(c("feedback")).toContainText("6/6");
+  await c("refresh").click();await tab("Files");await out("check").click();await expect(out("feedback")).toContainText("2/3");
+  expect(errors).toEqual([]);
+});
+test("F6E independent export evidence is separate and resets with the example",async({page})=>{
+  await page.goto(root+"Section_7_Refresh.html#f6d-practice-view");
+  const c=id=>controls(page,id),out=id=>page.locator("#f6e-"+id);
+  await c("scenario").selectOption("mechanical-engineering");await c("mode").selectOption("independent");await c("load").click();
+  await c("delimiter").selectOption(";");await c("trim").selectOption("yes");await c("blank").selectOption("yes");
+  await c("units").selectOption("whole");await c("amount").selectOption("decimal");
+  await c("group").selectOption("target");await c("projection").selectOption("report");await c("create").click();
+  await c("updated-source").click();await c("refresh").click();
+  await page.getByRole("tab",{name:"Files",exact:true}).click();
+  const received=page.waitForEvent("download");await out("download").click();
+  expect((await received).suggestedFilename()).toBe("Commonplace-Excel-mechanical-engineering-v1-F6E-independent-query-output.xlsx");
+  await out("answer").selectOption("new-export");await out("check").click();await expect(out("feedback")).toContainText("3/3");
+  await expect(out("progress")).toContainText("1 / 5");
+  await page.getByRole("tab",{name:"Practice",exact:true}).click();await expect(c("progress")).toContainText("0 / 5");
+  await c("load").click();await page.getByRole("tab",{name:"Files",exact:true}).click();
+  await expect(out("download")).toBeDisabled();await expect(out("feedback")).toBeEmpty();await expect(out("progress")).toContainText("1 / 5");
 });
