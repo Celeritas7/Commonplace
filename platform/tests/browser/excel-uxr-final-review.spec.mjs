@@ -159,3 +159,25 @@ test("Final UI review — PivotTable workbook disclosure remains keyboard operab
   await page.keyboard.press("Space");await expect(page.locator("#f5d2-solution")).toBeHidden();
   await expect(disclosure).toBeFocused();await noOverflow(page);
 });
+
+test("Integrated Power Query guidance reflects the complete Section 7 path and links to the real export",async({page})=>{
+  const errors=[];page.on("pageerror",e=>errors.push(e.message));
+  await page.setViewportSize({width:320,height:568});
+  await page.goto(home+"#roadmap");
+  await expect(page.locator("#roadmap")).toContainText("repeatable queries, refresh and typed XLSX output");
+  await expect(page.locator("#roadmap")).not.toContainText("query export follow in later phases");
+  for(const [path,study] of [[pages[10],"f6a-study"],[pages[11],"f6b-study"]]){
+    await page.goto(root+path);
+    await selected(page,"Study");
+    const reading=page.locator("#"+study);
+    await expect(reading).not.toContainText(/refresh (?:follow in later phases|are later topics)/);
+    const link=reading.locator('a[href="Section_7_Refresh.html#f6e-export"]');
+    await expect(link).toBeVisible();await link.click();
+    await expect(page).toHaveURL("http://127.0.0.1:4173"+root+pages[13]+"#f6e-export");
+    await selected(page,"Files");
+    await expect(page.locator("#f6e-export")).toBeVisible();
+    await expect(page.locator("#f6e-download")).toBeDisabled();
+    await noOverflow(page);
+  }
+  expect(errors).toEqual([]);
+});

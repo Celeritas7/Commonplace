@@ -16,7 +16,7 @@ const require=createRequire(import.meta.url);
 const lessonTests='../../Office_work/Excel_study/tests/';
 const fakeBackend='https://abcdefghijklmnopqrst.supabase.co';
 const localBackend='http://127.0.0.1:54321';
-const sourceCommit='a3f16a6806536c47913e7dbea397c2de20d3a6ba';
+const sourceCommit='de5d7c7cea78e0595846318d21a08550a91d37e5';
 const listen=server=>new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
 const stop=server=>server?.listening?new Promise(resolve=>{server.close(resolve);server.closeAllConnections();}):Promise.resolve();
 const must=async(response,status,label)=>assert.equal((await response).status(),status,label);

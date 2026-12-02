@@ -38,7 +38,13 @@ module.exports=async ({page,navigate,check})=>{
   assert.equal(output.suggestedFilename(),'Commonplace-Excel-general-office-v1-F6E-guided-query-output.xlsx');
   const {createRequire}=require('node:module');
   const {unzipSync,strFromU8}=createRequire(require('node:path').resolve(__dirname,'../../../platform/package.json'))('fflate');
-  const zip=unzipSync(await fs.readFile(await output.path()));
+  const bytes=await fs.readFile(await output.path());
+  const pins=require('../../../platform/tests/fixtures/excel-query-output-release-v1.json');
+  const pin=pins.files[output.suggestedFilename()];
+  assert.ok(pin,'exact F6E canonical output pin');
+  assert.equal(bytes.length,pin.bytes);
+  assert.equal(require('node:crypto').createHash('sha256').update(bytes).digest('hex'),pin.sha256);
+  const zip=unzipSync(bytes);
   const sheet=strFromU8(zip['xl/worksheets/sheet1.xml']);
   assert.match(sheet,/<c r="A2" s="0" t="inlineStr"><is><t xml:space="preserve">00101<\/t>/);
   assert.match(sheet,/<row r="5"/);
@@ -46,7 +52,7 @@ module.exports=async ({page,navigate,check})=>{
   assert.ok(zip['xl/worksheets/sheet2.xml']);
   await out('answer').selectOption('new-export');await out('check').click();
   assert.match(await out('feedback').innerText(),/3\/3/);
-  check(true,'offline F6E exports a typed four-row result workbook and grades the current export separately');
+  check(true,'offline F6E exports the byte-pinned typed four-row result workbook and grades the current export separately');
   await page.getByRole('tab',{name:'Practice',exact:true}).click();
   await c('missing-source').click();await c('refresh').click();
   await page.getByRole('tab',{name:'Files',exact:true}).click();

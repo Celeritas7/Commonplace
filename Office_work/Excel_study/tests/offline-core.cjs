@@ -381,6 +381,10 @@ module.exports = async function core({page, root, navigate, check,onlineOnly=fal
   const returnLink = page.locator('a[href="index.html#workbooks"]').first();
   await returnLink.click();
   await expect(page).toHaveURL(root + 'index.html#workbooks');
+  // The launcher tab is selected before its deferred offline scripts finish.
+  // Settle the real document before the next test navigates away; never ignore failed requests.
+  await page.waitForLoadState('load');
+  if (!onlineOnly) await page.waitForFunction(() => typeof window.ExcelOffline?.status === 'function' && document.getElementById('excel-offline')?.dataset.state === 'ready');
   await expect(page.locator('#workbooks')).toBeVisible();
   check(true, 'core lesson return link opens the workbook launcher offline');
 };

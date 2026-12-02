@@ -3,7 +3,7 @@ import {request} from 'node:http';
 import {buildOnlineBundle} from '../excel-online/build.mjs';
 import {createGateway} from '../excel-online/gateway.mjs';
 export const config={version:1,environment:'excel-online',origin:'https://learner.example.invalid',project_ref:'abcdefghijklmnopqrst',publishable_key:'sb_publishable_fixture_only_12345'};
-export const fixtureCommit='a3f16a6806536c47913e7dbea397c2de20d3a6ba';
+export const fixtureCommit='de5d7c7cea78e0595846318d21a08550a91d37e5';
 export const a='00000000-0000-4000-8000-000000000001',b='00000000-0000-4000-8000-000000000002';
 export const base='https://'+config.project_ref+'.supabase.co';
 const expires=()=>Math.floor(Date.now()/1000)+3600;
