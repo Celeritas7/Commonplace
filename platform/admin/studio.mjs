@@ -1,4 +1,4 @@
-import {mountSignupRequests} from './signup-requests.mjs';
+import {mountSignupRequests,describeAuthSignIn} from './signup-requests.mjs';
 import {mountPromptStudio} from './prompt-studio.mjs';
 import {mountMaterialLibrary} from './material-library.mjs';
 import {mountProfileEditor} from './profile-editor.mjs';
@@ -14,6 +14,7 @@ export function mountAdminStudio(root,api,{preview=false}={}) {
  root.querySelector('.mode').textContent=preview?'PREVIEW · NOTHING IS SAVED':'ADMINISTRATOR · ONLINE ONLY';
  if(!api.signups)root.querySelector('[data-workspace-tab="signups"]').remove();
  const workspace=root.querySelector('#workspace'),notice=root.querySelector('#notice');
+ const accessOnly=()=>data?.mode==='excel-online-v1';
  const message=(text,error=false)=>{notice.textContent=text;notice.className=error?'notice error':'notice';};
  function invalidate(){clearProfile();epoch++;data=null;draft=null;dirty=false;blocked=true;busy=false;root.querySelector('#reload').disabled=false;workspace.replaceChildren();message('Account changed. Reload to verify administrator access.',true);}
  const unsubscribe=api.onInvalidate(invalidate);
@@ -31,10 +32,13 @@ export function mountAdminStudio(root,api,{preview=false}={}) {
   for(const row of workspace.querySelectorAll('[data-user]'))row.classList.toggle('selected',row.dataset.user===selected);
  }
  function render(){
+  const materialTab=root.querySelector('[data-workspace-tab="materials"]');
+  materialTab.hidden=accessOnly();
+  if(accessOnly()){if(workspacePage==='materials')workspacePage='people';editorMode='access';}
   for(const n of root.querySelectorAll('[data-workspace-tab]')){const active=n.dataset.workspaceTab===workspacePage;n.setAttribute('aria-pressed',String(active));n.classList.toggle('secondary',!active);}
   if(workspacePage==='signups'){
    clearProfile();workspace.replaceChildren();const panel=el('section',undefined,'panel');workspace.append(panel);
-   disposeProfile=mountSignupRequests(panel,api,{onBusy:value=>{busy=value;lock();},onDenied:invalidate});
+   disposeProfile=mountSignupRequests(panel,api,{onBusy:value=>{busy=value;lock();},onDenied:invalidate,accessOnly:accessOnly()});
    return;
   }
   if(workspacePage==='materials'){clearProfile();workspace.replaceChildren();const panel=el('section',undefined,'panel');panel.dataset.managedEditor='';workspace.append(panel);disposeProfile=mountMaterialLibrary(panel,api,data,{onDirty:value=>{profileDirty=value;},onBusy:value=>{busy=value;lock();},onDenied:invalidate});return;}
@@ -47,6 +51,9 @@ export function mountAdminStudio(root,api,{preview=false}={}) {
     button.append(el('strong',m.display_name||'Unnamed learner'),el('span',m.email||'No login email'),el('small',m.role==='administrator'?'Designated administrator':m.status,m.status));button.onclick=()=>choose(m);list.append(button);
   }if(!list.childElementCount)list.append(el('p','No matching accounts.','muted'));}
   search.oninput=listPeople;listPeople();
+  if(accessOnly()){
+   side.append(el('p','Use Signup requests to approve and register a verified Google account. New learners begin suspended with no section access.','muted'));
+  }else{
   const form=el('form',undefined,'register');form.append(el('h3','Register a learner'),el('p','Use the email of an existing verified login. New learners start suspended with no section access.','muted'));
   const emailLabel=el('label','Login email'),email=el('input');email.type='email';email.required=true;email.maxLength=320;email.autocomplete='off';emailLabel.append(email);
   const nameLabel=el('label','Display name'),name=el('input');name.required=true;name.maxLength=120;nameLabel.append(name);
@@ -56,6 +63,7 @@ export function mountAdminStudio(root,api,{preview=false}={}) {
    catch(error){if(request===epoch){message(error.message,true);if(error.code==='42501')invalidate();}}
    finally{if(request===epoch){busy=false;lock();}}
   };
+  }
   layout.append(side,el('section',undefined,'panel editor'));workspace.append(layout);
   const member=data.members.find(m=>m.user_id===selected);if(member){draft=structuredClone(member);renderEditor();}else workspace.querySelector('.editor').append(el('h2','Choose a learner'),el('p','Review their account status and choose the sections they can study.','muted'));
   lock();
@@ -64,9 +72,14 @@ export function mountAdminStudio(root,api,{preview=false}={}) {
   clearProfile();const editor=workspace.querySelector('.editor');editor.replaceChildren();
   if(!draft)return;
   editor.append(el('p','ACCOUNT & ACCESS','eyebrow'),el('h2',draft.display_name||'Unnamed learner'),el('p',draft.email||'No login email','muted'));
+  if(accessOnly()){
+   const signIn=describeAuthSignIn(draft);
+   if(signIn)editor.append(el('p',signIn,'muted'));
+   editor.append(el('p',draft.identity_verified===true?'Original Google identity verified':'Original Google identity not verified; access unavailable','muted'));
+  }
   if(draft.role==='administrator'){editor.append(el('p','Designated administrator','badge'),el('p','This account manages Commonplace. Its role and access cannot be changed here.'));return;}
   const tabs=el('div',undefined,'profile-toolbar');
-  for(const [mode,label] of [['access','Study access'],['profile','Professional profile'],['prompts','Tutorial prompts']]){const button=el('button',label,mode===editorMode?'':'secondary');button.type='button';button.setAttribute('aria-pressed',String(mode===editorMode));button.onclick=()=>{if(busy)return;if((dirty||profileDirty)&&!window.confirm('Discard unsaved changes and switch views?'))return;dirty=false;draft=structuredClone(data.members.find(m=>m.user_id===selected));editorMode=mode;renderEditor();};tabs.append(button);}editor.append(tabs);
+  for(const [mode,label] of (accessOnly()?[['access','Study access']]:[['access','Study access'],['profile','Professional profile'],['prompts','Tutorial prompts']])){const button=el('button',label,mode===editorMode?'':'secondary');button.type='button';button.setAttribute('aria-pressed',String(mode===editorMode));button.onclick=()=>{if(busy)return;if((dirty||profileDirty)&&!window.confirm('Discard unsaved changes and switch views?'))return;dirty=false;draft=structuredClone(data.members.find(m=>m.user_id===selected));editorMode=mode;renderEditor();};tabs.append(button);}editor.append(tabs);
   if(editorMode==='profile'){
    const panel=el('div');panel.dataset.managedEditor='';editor.append(panel);
    disposeProfile=mountProfileEditor(panel,api,draft.user_id,{onDirty:value=>{profileDirty=value;},onBusy:value=>{busy=value;lock();},onDenied:invalidate});return;
@@ -95,7 +108,7 @@ export function mountAdminStudio(root,api,{preview=false}={}) {
   const actions=el('div',undefined,'actions'),save=el('button','Review & save access');save.id='save';save.type='submit';actions.append(save);form.append(actions);editor.append(form);
   form.onsubmit=async event=>{event.preventDefault();if(busy||blocked)return;
    const view=accessPreview(draft,data.sections);
-   if(!window.confirm(`Save access for ${draft.display_name}?\nStatus: ${draft.status}\nAvailable study sections: ${view.sections.length}\n${draft.status==='active'?'Unselected sections will be hidden.':'Online study access will be blocked. Downloaded copies cannot be recalled.'}`))return;
+   if(!window.confirm(`Save access for ${draft.display_name}?\nStatus: ${draft.status}\nAvailable study sections: ${view.sections.length}\n${draft.status==='active'?(accessOnly()?'Unselected sections will not be granted.':'Unselected sections will be hidden.'):'Online study access will be blocked. Downloaded copies cannot be recalled.'}`))return;
    const submitted=structuredClone(draft),request=epoch;busy=true;lock();message('Saving access…');
    try{await api.save(submitted);if(disposed||request!==epoch)return;dirty=false;const loaded=await load();if(loaded)message('Access saved. The learner’s next online request uses these permissions.');}
    catch(error){if(request===epoch){message(error.message,true);blocked=true;if(error.code==='42501')invalidate();}}

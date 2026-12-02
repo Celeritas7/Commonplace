@@ -15,7 +15,14 @@ function element(tag, text) {
   return node;
 }
 
-export function mountSignupRequests(panel, api, { onBusy, onDenied }) {
+// Optional fields appear only on the isolated directory response. This is
+// trusted Auth sign-in evidence, not proof the learner opened a lesson.
+export function describeAuthSignIn(row) {
+  if(!Object.hasOwn(row,"last_sign_in_at"))return null;
+  const time=typeof row.last_sign_in_at==="string"?Date.parse(row.last_sign_in_at):NaN;
+  return Number.isFinite(time)?"Last successful Auth sign-in: "+new Date(time).toLocaleString():"Last successful Auth sign-in: not recorded";
+}
+export function mountSignupRequests(panel, api, { onBusy, onDenied, accessOnly=false }) {
   let disposed = false;
   let busy = false;
   const status = element("p");
@@ -48,7 +55,7 @@ export function mountSignupRequests(panel, api, { onBusy, onDenied }) {
       ],
       enabled: [
         "Signup enabled",
-        "At the last check, new Commonplace-only accounts could sign up with an approved, unexpired request. Email confirmation and separate learning access are still required.",
+        accessOnly?"At the last check, approved Google accounts could sign up during the limited enrollment window. Verified registration and separate Excel access are required.":"At the last check, new Commonplace-only accounts could sign up with an approved, unexpired request. Email confirmation and separate learning access are still required.",
       ],
       paused: [
         "Signup paused",
@@ -142,6 +149,11 @@ export function mountSignupRequests(panel, api, { onBusy, onDenied }) {
         element("h3", row.email),
         element("p", labels[row.state] || "Reload to check status"),
       );
+      if(accessOnly){
+        const signIn=describeAuthSignIn(row);
+        if(signIn)section.append(element("p",signIn));
+        if(row.claimed_user_id)section.append(element("p",row.identity_verified===true?"Original Google identity verified":"Original Google identity not verified"));
+      }
       if (row.claimed_user_id)
         section.append(
           element("p", "Reserved Auth ID: " + row.claimed_user_id),
@@ -176,7 +188,7 @@ export function mountSignupRequests(panel, api, { onBusy, onDenied }) {
               ? "Resume this Auth ID for 24 hours"
               : "Renew for 24 hours",
           );
-          if (!row.claimed_user_id)
+          if (!accessOnly && !row.claimed_user_id)
             action("release", "Release unused request for legacy approval");
         }
       }
