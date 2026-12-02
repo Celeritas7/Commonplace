@@ -6,6 +6,7 @@ import {legacyFixture} from '../tests/shared-access-fixture.mjs';
 import {pinnedCandidate,pinnedAudio,checkedBlob,disposableSuccessor,successors} from './rm-a4d2c3b1-stream-compatibility.mjs';
 const read=p=>readFile(new URL(p,import.meta.url),'utf8');
 const lit=x=>"'"+String(x).replaceAll("'","''")+"'";
+const ident=x=>'"'+String(x).replaceAll('"','""')+'"';
 const json=x=>lit(JSON.stringify(x))+'::jsonb';
 const extraPins={
  '08_roadmap_daily_actions.sql':'4372a14e9614a604c1bb96191bba89416bcb16e5',
@@ -60,7 +61,7 @@ export async function rmA4d2c3b2Acceptance({actors,sql,check,client,data,pause})
   assert.equal(await audioEvidence(),binding);
   assert.equal(await sql("select count(*) from pg_constraint where confrelid='public.roadmap_tasks'::regclass and contype='f';"),'9');
   await sql("notify pgrst,'reload schema';");
-  let result;for(let i=0;i<50;i++){result=await a.client.rpc('ga_roadmap_publication_read');if(result.error?.code==='42501')break;await pause(100)}
+  let result;for(let i=0;i<50;i++){result=await a.client.rpc('ga_roadmap_publication_read');if(result.error?.code!=='PGRST202')break;await pause(100)}
   deny(result,'42501');
   for(const actor of [a,b]){
    await sql("insert into ga_private.roadmap_publication_access values("+lit(actor.id)+",true,'synthetic');insert into ga_private.roadmap_shared_access(auth_user_id,kind,doc,path,enabled,review_ref) values("+lit(actor.id)+",'document','roadmap_now','suggestion',true,'synthetic'),("+lit(actor.id)+",'document','task_tags','rm',true,'synthetic');");
@@ -75,7 +76,7 @@ export async function rmA4d2c3b2Acceptance({actors,sql,check,client,data,pause})
   const before=await evidence();
   await guarded(checkedBlob(await read('./rm-a4d2c1-hold-prototype.sql'),'83064b758bd81eb1c73e1b21a8efcca279d8d3e9','C1'));
   await guarded(checkedBlob(await read('./rm-a4d2c2-indirect-prototype.sql'),'a8a55943ba8eaea6fb9df2ff1183de7a90985473','C2'));
-  assert.equal(await sql("select ga_private.rm_hold_c2_unknown_fk();"),'t','08 FK was not previously qualified');
+  assert.equal(await sql("select ga_private.rm_hold_c2_unknown_fk();"),'t','08/10 receipt FKs were not previously qualified');
   const extension=await read('./rm-a4d2c3b2-history-prototype.sql');
   await assert.rejects(()=>sql(extension),/requires disposable C2 fixture/);
   await guarded(extension);
@@ -84,12 +85,31 @@ export async function rmA4d2c3b2Acceptance({actors,sql,check,client,data,pause})
   const catalog=JSON.parse(await sql("select ga_private.rm_hold_c2_catalog();"));
   assert.equal(catalog.length,19);assert.ok(catalog.every(r=>r.present&&r.row_guard&&r.truncate_guard));
   assert.equal(await sql("select count(*) from pg_trigger t join pg_proc p on p.oid=t.tgfoid where p.oid='ga_private.rm_hold_c3b2_history_guard()'::regprocedure and not t.tgisinternal and t.tgenabled='O';"),'21');
-  await sql("alter table public.roadmap_daily_logs add constraint fixture_unreviewed_task_ref foreign key(id) references public.roadmap_tasks(id) not valid;");
-  try{
-   assert.equal(await sql("select ga_private.rm_hold_c2_unknown_fk();"),'t');
-   await assert.rejects(()=>preserve(ids.held),/RM_HOLD_REVIEW_STALE_OR_CONFLICT/);
-  }finally{await sql("alter table public.roadmap_daily_logs drop constraint fixture_unreviewed_task_ref;")}
-  assert.equal(await sql("select ga_private.rm_hold_c2_unknown_fk();"),'f');
+  const comparisonFKs=JSON.parse(await sql("select jsonb_agg(jsonb_build_object('name',conname,'definition',pg_get_constraintdef(oid))) from pg_constraint where contype='f' and conrelid='ga_private.roadmap_comparison_receipts'::regclass and confrelid='public.roadmap_comparisons'::regclass;"));
+  assert.equal(comparisonFKs.length,1,'candidate 10 installs exactly one comparison receipt FK');
+  const comparisonFK=comparisonFKs[0],receiptTable='ga_private.roadmap_comparison_receipts';
+  assert.equal(comparisonFK.definition.replace('REFERENCES public.','REFERENCES '),'FOREIGN KEY (comparison_id, auth_user_id) REFERENCES roadmap_comparisons(id, user_id) ON DELETE CASCADE');
+  const restoreComparisonFK='alter table '+receiptTable+' add constraint '+ident(comparisonFK.name)+' '+comparisonFK.definition+';';
+  const dropComparisonFK='alter table '+receiptTable+' drop constraint '+ident(comparisonFK.name)+';';
+  const rejectCatalog=async(label,change,restore)=>{
+   await sql(change);
+   try{
+    assert.equal(await sql("select ga_private.rm_hold_c2_unknown_fk();"),'t',label);
+    await assert.rejects(()=>preserve(ids.held),/RM_HOLD_REVIEW_STALE_OR_CONFLICT/,label);
+   }finally{await sql(restore)}
+   assert.equal(await sql("select ga_private.rm_hold_c2_unknown_fk();"),'f',label+' restored');
+   assert.equal(await evidence(),before,label+' preserves rows');
+  };
+  await rejectCatalog('unexpected task FK',
+   'alter table public.roadmap_daily_logs add constraint fixture_unreviewed_task_ref foreign key(id) references public.roadmap_tasks(id) not valid;',
+   'alter table public.roadmap_daily_logs drop constraint fixture_unreviewed_task_ref;');
+  await rejectCatalog('duplicate candidate 10 FK',
+   'alter table '+receiptTable+' add constraint fixture_duplicate_comparison_ref '+comparisonFK.definition+';',
+   'alter table '+receiptTable+' drop constraint fixture_duplicate_comparison_ref;');
+  await rejectCatalog('missing candidate 10 FK',dropComparisonFK,restoreComparisonFK);
+  await rejectCatalog('changed candidate 10 delete action',
+   dropComparisonFK+restoreComparisonFK.replace('ON DELETE CASCADE','ON DELETE RESTRICT'),
+   dropComparisonFK+restoreComparisonFK);
   await assert.rejects(()=>preserve(ids.history),/RM_HOLD_REVIEW_STALE_OR_CONFLICT/);
   await assert.rejects(()=>preserve(ids.tagHistory),/RM_HOLD_REVIEW_STALE_OR_CONFLICT/);
   await preserve(ids.held);
@@ -97,6 +117,13 @@ export async function rmA4d2c3b2Acceptance({actors,sql,check,client,data,pause})
   assert.equal(await sql("select count(*) from ga_private.rm_recovery_hold_decisions where release_id is null;"),'1');
   for(const role of ['anon','authenticated','service_role'])
    assert.equal(await sql("select has_function_privilege("+lit(role)+",'ga_private.rm_hold_c3b2_history_guard()','EXECUTE');"),'f');
+  // C1 created this RPC after the earlier publication schema refresh.
+  await sql("notify pgrst,'reload schema';");
+  let result;for(let i=0;i<50;i++){result=await a.client.rpc('ga_roadmap_recovery_hold_projection');if(result.error?.code!=='PGRST202')break;await pause(100)}
+  const projection=data(result,'Fresh hold projection');
+  assert.equal(projection.owner_id,a.id);assert.equal(projection.qualified,false);
+  assert.ok(Array.isArray(projection.records));
+  assert.equal(projection.records.find(r=>r.task_id===ids.held)?.state,'held');
  });
  await check('C3B2 actual native RPC denial, atomic mixed edits, foreign denial and unprotected task retries',async()=>{
   const before=await evidence();
@@ -131,11 +158,14 @@ export async function rmA4d2c3b2Acceptance({actors,sql,check,client,data,pause})
   assert.equal(accepted.status,'saved');assert.equal(accepted.replayed,false);
   const replay=data(await write(a,before.revision,original,request),'Native publication retry');
   assert.equal(replay.replayed,true);assert.equal(replay.current.suggestion.rm_task_id,ids.ordinary);
-  assert.equal((await read(b)).data?.suggestion,null);
-  assert.ok((await client().rpc('ga_roadmap_publication_read')).error);
+  assert.equal(data(await read(b),'Other owner publication').suggestion,null);
+  deny(await client().rpc('ga_roadmap_publication_read'),'42501');
+  deny(await client().rpc('ga_roadmap_recovery_hold_projection'),'42501');
   const projection=data(await a.client.rpc('ga_roadmap_recovery_hold_projection'),'Hold projection');
   assert.equal(projection.qualified,false);
+  assert.equal(projection.owner_id,a.id);assert.ok(Array.isArray(projection.records));
   assert.equal(projection.records.find(r=>r.task_id===ids.held).state,'held');
+  assert.ok(!projection.records.some(r=>r.task_id===ids.other));
   assert.equal(await audioEvidence(),binding);
   await sql("update ga_private.roadmap_publication_access set enabled=false;update ga_private.roadmap_shared_access set enabled=false;");
   deny(await read(a),'42501');

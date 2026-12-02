@@ -9,7 +9,7 @@ do $$ begin
 end $$;
 
 -- Exact inbound relation/constraint definition multiset, including the two
--- retained single-column FKs and the real 08 daily-receipt composite FK.
+-- retained single-column FKs and the real 08/10 receipt composite FKs.
 -- Compare from the empty search_path so the referenced schema is explicit.
 create or replace function ga_private.rm_hold_c2_unknown_fk() returns boolean
 language sql stable set search_path='' as $$
@@ -24,6 +24,7 @@ language sql stable set search_path='' as $$
  ('public.roadmap_task_resources','public.roadmap_tasks','FOREIGN KEY (task_id, user_id) REFERENCES public.roadmap_tasks(id, user_id) ON DELETE CASCADE'),
  ('ga_private.roadmap_daily_receipts','public.roadmap_tasks','FOREIGN KEY (task_id, auth_user_id) REFERENCES public.roadmap_tasks(id, user_id) ON DELETE CASCADE'),
  ('public.roadmap_comparison_items','public.roadmap_comparisons','FOREIGN KEY (comparison_id, user_id) REFERENCES public.roadmap_comparisons(id, user_id) ON DELETE CASCADE'),
+ ('ga_private.roadmap_comparison_receipts','public.roadmap_comparisons','FOREIGN KEY (comparison_id, auth_user_id) REFERENCES public.roadmap_comparisons(id, user_id) ON DELETE CASCADE'),
  ('public.roadmap_comparisons','public.roadmap_comparison_items','FOREIGN KEY (chosen_item, id, user_id) REFERENCES public.roadmap_comparison_items(id, comparison_id, user_id) ON DELETE SET NULL (chosen_item)'),
  ('public.akatsuki_broadcasts','public.akatsuki_tasks','FOREIGN KEY (user_id, task_id) REFERENCES public.akatsuki_tasks(user_id, id)'),
  ('public.akatsuki_broadcast_rules','public.akatsuki_tasks','FOREIGN KEY (user_id, task_id) REFERENCES public.akatsuki_tasks(user_id, id)'),
