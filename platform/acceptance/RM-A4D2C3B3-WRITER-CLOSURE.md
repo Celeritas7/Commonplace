@@ -169,6 +169,11 @@ container ID and HTTP origin, refreshes the schema cache explicitly, and removes
 the disposable stack afterward. The new CI job is
 `rm-a4d2c3b3-disposable-writer-closure`.
 
+Both existing platform test workflows also accept pushes to the exact branch
+`rm-a4d2c3b3-shared-writer-closure`. This supplies final-commit CI when GitHub
+does not create the PR-triggered runs; the same jobs and checks execute. It
+does not expand workflow permissions or add a production deployment path.
+
 ## Recorded local verification
 
 The implementation in commit `0910ee07d04da06fd350c8d55b08a324620938d4` passed
