@@ -16,7 +16,8 @@ with supplied as (
  and (j->>'linked_task_id')~'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
  and (j->>'other_task_id')~'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
  and j->>'linked_task_id'<>j->>'other_task_id'
- and jsonb_typeof(j->'expected_count')='number' and (j->>'expected_count')~'^[1-9][0-9]{0,2}
+ and jsonb_typeof(j->'expected_count')='number' and (j->>'expected_count')~'^[1-9][0-9]{0,2}$'
+ and jsonb_typeof(j->'source_seq')='number'
  and (j->>'source_seq')~'^[1-9][0-9]{0,15}$'
  and jsonb_typeof(j->'address')='object' and octet_length((j->'address')::text)<=4096
  and jsonb_typeof(j->'address'->'board_id')='string' and (j->'address'->>'board_id')~'[^[:space:]]'
@@ -33,25 +34,6 @@ with supplied as (
   (t.address->>'board_id')||'/'||(t.address->>'item_key')||'/'||(t.address->>'sub_id') tag_key
  from typed t where (t.j->>'expected_count')::int between 1 and 200 and t.source_seq between 1 and 9007199254740991
  and exists(select from auth.users u where u.id=t.owner_id and u.email_confirmed_at is not null and u.is_anonymous is false)
-
- and jsonb_typeof(j->'source_seq')='number'
- and (j->>'source_seq')~'^[1-9][0-9]{0,15}$'
- and jsonb_typeof(j->'address')='object' and octet_length((j->'address')::text)<=4096
- and jsonb_typeof(j->'address'->'board_id')='string' and (j->'address'->>'board_id')~'[^[:space:]]'
- and jsonb_typeof(j->'address'->'item_key')='string' and (j->'address'->>'item_key')~'[^[:space:]]'
- and jsonb_typeof(j->'address'->'sub_id')='string' and (j->'address'->>'sub_id')~'[^[:space:]]'
-), typed as materialized (
- select j,(j->>'owner_id')::uuid owner_id,(j->>'link_id')::uuid link_id,
- (j->>'linked_task_id')::uuid linked_id,(j->>'other_task_id')::uuid other_id,
- (j->>'source_seq')::bigint source_seq,j->'address' address
- from validated
-), p as materialized (
- select t.*,
-  '['||to_json(t.address->>'board_id')::text||','||to_json(t.address->>'item_key')::text||','||to_json(t.address->>'sub_id')::text||']' wf_reminder_id,
-  (t.address->>'board_id')||'/'||(t.address->>'item_key')||'/'||(t.address->>'sub_id') tag_key
- from typed t where t.source_seq between 1 and 9007199254740991
- and exists(select from auth.users u where u.id=t.owner_id and u.email_confirmed_at is not null and u.is_anonymous is false)
-
 ), anchor as materialized (
  select p.* from p
  join public.roadmap_tasks t on t.user_id=p.owner_id and t.id=p.linked_id
@@ -246,7 +228,7 @@ with supplied as (
 ), classified as (
  select t.*,
  case
- when t.kind<>'task' or not t.wf_tag or t.other_target_links>0 or t.foreign_target_links>0
+ when t.kind<>'task' or (not t.wf_tag and not t.orphan_tag) or t.other_target_links>0 or t.foreign_target_links>0
   or t.address_count>1 or t.invalid_or_native_suggestions>0
   or exists(select from source_facts f where f.side=t.side and (f.tuple_variants>0 or f.links>1 or f.pending>0))
   then 'AMBIGUOUS_REVIEW'
