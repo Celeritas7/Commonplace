@@ -47,9 +47,11 @@ function compileLesson(original,path,known){
   const persistence="  try {\n    const saved=JSON.parse(localStorage.getItem(key)||'{}');\n    for(const k of Object.keys(state)) if(Array.isArray(saved[k])) state[k]=saved[k];\n  } catch(e) {}\n  function save(){try{localStorage.setItem(key,JSON.stringify(state));}catch(e){}}";
   html=exact(html,persistence,'  function save(){} // Online-only: current page memory.');
  }
- // Every page starts locked for lifecycle checks; the HTTP gateway is the actual boundary.
+ // Every page starts locked even if a later protected CSS request is denied.
+ // The HTTP gateway remains the actual security boundary.
+ const initialLock='<style>html[data-ea-locked] body > :not(#ea-gate-status){visibility:hidden!important;pointer-events:none!important}</style>';
  html=html.replace(/<html\b/, '<html data-ea-locked');
- html=exact(html,'</head>','<meta name="cp-ea-context" content="__EA_CONTEXT__"><link rel="stylesheet" href="/excel/_access.css"><script src="/excel/_access.js" defer></script></head>');
+ html=exact(html,'</head>','<meta name="cp-ea-context" content="__EA_CONTEXT__">'+initialLock+'<link rel="stylesheet" href="/excel/_access.css"><script src="/excel/_access.js" defer></script></head>');
  const bodyTag=html.match(/<body\b[^>]*>/i)?.[0];
  if(!bodyTag)throw Error('Missing body');
  html=exact(html,bodyTag,bodyTag+'<aside id="ea-gate-status" role="status">Checking your online access… <a href="/platform/auth/index.html?account">Account / reconnect</a></aside><nav id="ea-account"><a href="/platform/auth/index.html?account">Account</a><span> · Online study</span></nav>');
@@ -91,7 +93,7 @@ export async function buildOnlineBundle({configuration,sourceCommit}){
  if(manifest.revision!==pin.manifest_revision||manifest.files.length!==pin.assets.length+pin.excluded.length)throw Error('Curriculum release changed; review a new pin');
  const expected=new Map(manifest.files.map(x=>[x.url,x]));
  const known=new Set(pin.assets.map(x=>x.path));
- if(known.size!==pin.assets.length||pin.assets.filter(x=>x.path.endsWith('.html')).length!==14)throw Error('Incomplete seven-section source inventory');
+ if(known.size!==pin.assets.length||pin.assets.filter(x=>x.path.endsWith('.html')).length!==15)throw Error('Incomplete seven-section source inventory');
  for(const p of pin.excluded)if(!expected.has(p))throw Error('Excluded source changed');
  for(const f of pin.assets){
   if(!/^[A-Za-z0-9_.-]+\.(?:html|js|css)$/.test(f.path)||f.path.startsWith('.')||!expected.has(f.path))throw Error('Unsafe curriculum path');
@@ -121,7 +123,7 @@ export async function buildOnlineBundle({configuration,sourceCommit}){
  add('/platform/auth/entry.mjs',await source('platform/excel-online/auth-entry.mjs'),'public');
  add('/platform/vendor/supabase.mjs',sdk.replace(/\/\/# sourceMappingURL=.*$/m,'')+'\nexport const createClient = supabase.createClient;\n','public');
  for(const route of publicRoutes)if(!entries.has(route))add(route,await source(route.slice(1)),'public');
- const adminPage='<!doctype html><html lang="en" data-ea-locked><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="cp-ea-context" content="__EA_CONTEXT__"><title>Admin Studio · Excel Study</title><link rel="stylesheet" href="/platform/admin/studio.css"><link rel="stylesheet" href="/excel/_access.css"><script src="/excel/_access.js" defer></script></head><body><aside id="ea-gate-status" role="status">Checking your online access… <a href="/platform/auth/index.html?account">Account / reconnect</a></aside><nav id="ea-account"><a href="/platform/auth/index.html?account">Account</a> · <a href="/excel/index.html">Excel Study</a></nav><div id="app"></div><script type="module" src="/platform/admin/entry.mjs"></script></body></html>';
+ const adminPage='<!doctype html><html lang="en" data-ea-locked><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="cp-ea-context" content="__EA_CONTEXT__"><style>html[data-ea-locked] body > :not(#ea-gate-status){visibility:hidden!important;pointer-events:none!important}</style><title>Admin Studio · Excel Study</title><link rel="stylesheet" href="/platform/admin/studio.css"><link rel="stylesheet" href="/excel/_access.css"><script src="/excel/_access.js" defer></script></head><body><aside id="ea-gate-status" role="status">Checking your online access… <a href="/platform/auth/index.html?account">Account / reconnect</a></aside><nav id="ea-account"><a href="/platform/auth/index.html?account">Account</a> · <a href="/excel/index.html">Excel Study</a></nav><div id="app"></div><script type="module" src="/platform/admin/entry.mjs"></script></body></html>';
  add('/platform/admin/index.html',adminPage,'admin');
  const deploy=(await source('platform/admin/deployment.mjs')).toString('utf8');
  add('/platform/admin/deployment.mjs',exact(deploy,'export const deployment = null;','export const deployment = '+JSON.stringify({projectNamespace:projectNamespace(config),clientModule:'../auth/client.mjs',offline:{enabled:false}})+';'),'admin');
