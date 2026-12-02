@@ -11,6 +11,7 @@ import { sharedAccessAcceptance } from "./shared-access-local.mjs";
 import { rmA3bCompatibilityAcceptance } from "./rm-a3b-compatibility-local.mjs";
 import { rmA3cPairEvidenceAcceptance } from "./rm-a3c-pair-evidence-local.mjs";
 import { rmA3dOwnerInventoryAcceptance } from "./rm-a3d-owner-inventory-local.mjs";
+import { ea2IsolatedAdmissionAcceptance } from "./ea-2-isolated-admission-local.mjs";
 import { captureUtf8 } from "./acceptance-evidence.mjs";
 import { prepareLocalServerShutdown } from "./local-stack-cleanup.mjs";
 import {
@@ -110,8 +111,8 @@ const denied = (r, label, code = "42501") =>
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function main() {
   requireThat(
-    ["--local-fixture","--rm-a3b-fixture","--rm-a3c-fixture","--rm-a3d-fixture"].includes(process.argv[2]) && process.argv.length === 3,
-    "Use --local-fixture, --rm-a3b-fixture, --rm-a3c-fixture or --rm-a3d-fixture; disposable synthetic data only.",
+    ["--local-fixture","--rm-a3b-fixture","--rm-a3c-fixture","--rm-a3d-fixture","--ea-2-fixture"].includes(process.argv[2]) && process.argv.length === 3,
+    "Use --local-fixture, --rm-a3b-fixture, --rm-a3c-fixture --rm-a3d-fixture or --ea-2-fixture; disposable synthetic data only.",
   );
   requireThat(
     !process.env.SUPABASE_ACCESS_TOKEN &&
@@ -128,7 +129,7 @@ async function main() {
   await run("docker", ["info", "--format", "{{.ServerVersion}}"]);
   id = "commonplace-u9-" + randomBytes(8).toString("hex");
   work = await mkdtemp(join(tmpdir(), "commonplace-stack-"));
-  await prepareLocalStack(work, id);
+  await prepareLocalStack(work, id,{excelOnline:process.argv[2]==='--ea-2-fixture'});
   console.log("Starting disposable local Supabase (no remote connection)…");
   await run(cli, [
     "start",
@@ -173,6 +174,11 @@ async function main() {
     (await sql("select count(*) from public.cp_memberships;")) === "0",
     "Local platform is not empty; refusing to seed",
   );
+  if(process.argv[2]==="--ea-2-fixture"){
+    await ea2IsolatedAdmissionAcceptance({sql,check,client,operator,data,jwtSecret:status.JWT_SECRET,rememberSecret:value=>secrets.push(value),anonymous});
+    console.log(`PASS ${passed} EA-2 disposable integration groups; synthetic Google identity only, no hosted approval.`);
+    return;
+  }
   await check("real Auth users and signed sessions", async () => {
     for (const name of ["owner", "a", "b", "unregistered", "reviewA", "reviewB", "reviewCurrentA", "reviewCurrentB", "review2A", "review2B", "reviewCapacityA", "reviewCapacityB", "reviewClosureA", "reviewClosureB", "reviewExactA", "reviewExactB"]) {
       const password = randomBytes(24).toString("base64url"),
