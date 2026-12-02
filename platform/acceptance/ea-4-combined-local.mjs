@@ -92,6 +92,7 @@ export async function ea4CombinedAcceptance({actors,sql,check,anon,fetchLocal,wo
   return ctx;
  }
  async function navigate(page,file){
+  await page.goto('about:blank');
   const res=await page.goto(origin+'/excel/'+file,{waitUntil:'load'});
   assert.ok(res?.ok()&&!res.fromServiceWorker(),'authorized protected navigation '+file);
   assert.match(res.headers()['cache-control'],/no-store/);
