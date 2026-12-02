@@ -101,6 +101,7 @@ export async function mountLogin(
     history,
     storage,
     online = () => navigator.onLine,
+    gateway = null,
   },
 ) {
   const onlineOnly=config.environment==="excel-online";
@@ -129,6 +130,7 @@ export async function mountLogin(
         );
       hideSavedStudy();
       savedOwner?.lock();
+      if(onlineOnly&&gateway)await gateway.close();
       status.textContent = "Opening Google…";
       const result = await client.auth.signInWithOAuth({
         provider: "google",
@@ -148,7 +150,12 @@ export async function mountLogin(
     out.disabled = true;
     hideSavedStudy();
     try {
-      await lockAndSignOut(client, config, storage);
+      if(onlineOnly&&gateway){
+        // Revoke the delivery session even if the Auth network request fails.
+        // Also try Auth sign-out when delivery-session invalidation fails.
+        const results=await Promise.allSettled([gateway.close(),lockAndSignOut(client,config,storage)]);
+        if(results.some(r=>r.status==='rejected'))throw Error('Sign-out could not be fully verified. Reconnect and retry.');
+      }else await lockAndSignOut(client, config, storage);
       root.querySelector("#open-workspace").hidden = true;
       status.textContent = "Signed out. Your saved work has been kept.";
     } catch (error) {
@@ -165,6 +172,7 @@ export async function mountLogin(
       return;
     }
     client.auth.onAuthStateChange((event, session) => {
+      if(onlineOnly&&gateway)gateway.observe(event,session);
       const previous = savedOwner?.read();
       if (
         event === "SIGNED_OUT" ||
@@ -181,6 +189,7 @@ export async function mountLogin(
       replace: (path) => history.replaceState(null, "", path),
     });
     if (result.state === "ready") {
+      if(onlineOnly&&gateway)await gateway.open(result.path);
       offerSavedStudy();
       if (!new URL(location.href).searchParams.has("account")) {
         location.replace(config.origin + result.path);
@@ -193,6 +202,7 @@ export async function mountLogin(
       out.disabled = false;
       return;
     }
+    if(onlineOnly&&gateway)await gateway.close();
     status.textContent =
       result.state === "unassigned"
         ? "You are signed in. Your administrator needs to activate your learning access."
@@ -200,6 +210,7 @@ export async function mountLogin(
     out.disabled = result.state !== "unassigned";
   } catch (error) {
     savedOwner?.lock();
+    if(onlineOnly&&gateway)await gateway.close().catch(()=>{});
     status.textContent = error.message;
     out.disabled = false;
   } finally {
