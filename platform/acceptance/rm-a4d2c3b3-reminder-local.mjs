@@ -92,9 +92,13 @@ export async function c3b3ReminderAcceptance({actors,sql,check,data,evidence,nat
    'delete from public.akatsuki_broadcast_rules where id='+lit(retained.rule)+';'
   ])await assert.rejects(()=>sql(statement),/RM_HOLD_/);
   assert.equal(await evidence(),before,'Denied reminder mutation changed retained rows or clocks');
-  const visible=await sql("begin;set local role authenticated;set local request.jwt.claim.sub="+lit(b.id)+
-   ";select count(*) from public.akatsuki_task_status where id="+lit(retained.root)+";rollback;");
-  assert.equal(visible,'0','Cross-owner reminder status leaked');
+  // psql emits BEGIN/SET/ROLLBACK command tags. Assert inside the authenticated
+  // transaction so both the signed stack and SQL adapter check the actual RLS
+  // result, with a positive owner control against a falsely empty view.
+  for(const [viewer,expected,message] of [[b,0,'Cross-owner reminder status leaked'],[a,1,'Owner reminder status unavailable']])
+   await sql("begin;set local role authenticated;set local request.jwt.claim.sub="+lit(viewer.id)+
+    ";do $visibility$ begin if (select count(*) from public.akatsuki_task_status where id="+lit(retained.root)+")<>"+expected+
+    " then raise exception "+lit(message)+";end if;end $visibility$;rollback;");
  });
 
  await check('C3B3 native reminder edit, pause, snooze, recurrence and cancellation keep one owner identity',async()=>{
