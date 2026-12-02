@@ -36,7 +36,8 @@ module.exports=async ({page,navigate,check})=>{
   const outputDownload=page.waitForEvent('download');await out('download').click();
   const output=await outputDownload;
   assert.equal(output.suggestedFilename(),'Commonplace-Excel-general-office-v1-F6E-guided-query-output.xlsx');
-  const {unzipSync,strFromU8}=require('fflate');
+  const {createRequire}=require('node:module');
+  const {unzipSync,strFromU8}=createRequire(require('node:path').resolve(__dirname,'../../../platform/package.json'))('fflate');
   const zip=unzipSync(await fs.readFile(await output.path()));
   const sheet=strFromU8(zip['xl/worksheets/sheet1.xml']);
   assert.match(sheet,/<c r="A2" s="0" t="inlineStr"><is><t xml:space="preserve">00101<\/t>/);

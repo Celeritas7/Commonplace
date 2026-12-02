@@ -15,12 +15,12 @@ const launcher={
     pages[4]+"#f4a-practice",pages[5]+"#f4b-practice",pages[6]+"#f4c-practice",
     pages[7]+"#f5a-practice",pages[8]+"#f5b-practice",pages[9]+"#f5c-practice",
     pages[10]+"#f6a-practice-view",pages[10]+"#f6a-files",pages[11]+"#f6b-practice-view",pages[11]+"#f6b-files",
-    pages[12]+"#f6c-practice-view",pages[12]+"#f6c-files",pages[13]+"#f6d-practice-view",pages[13]+"#f6d-files"
+    pages[12]+"#f6c-practice-view",pages[12]+"#f6c-files",pages[13]+"#f6d-practice-view",pages[13]+"#f6d-files",pages[13]+"#f6e-export"
   ],
   Workbooks:[
     pages[0]+"#excel-tutorials",pages[1]+"#f1-tutorial",pages[2]+"#f2-workbook-title",pages[3]+"#f3-workbook-title",
     pages[4]+"#f4-workbook-title",pages[7]+"#f5d1-workbook-title",pages[8]+"#f5d2-workbook-title",pages[9]+"#f5d3-workbook-title",
-    pages[10]+"#f6a-files",pages[11]+"#f6b-files",pages[12]+"#f6c-files",pages[13]+"#f6d-files"
+    pages[10]+"#f6a-files",pages[11]+"#f6b-files",pages[12]+"#f6c-files",pages[13]+"#f6d-files",pages[13]+"#f6e-export"
   ]
 };
 const nav=page=>page.locator('nav[id$="-workspace-modes"]');
@@ -62,7 +62,7 @@ test("Final UI review — every released launcher entry opens the intended works
       await page.goto(home+"#"+hash);
       await page.locator("#"+hash).locator('a[href="'+href+'"]').click();
       await expect(page).toHaveURL("http://127.0.0.1:4173"+root+href);
-      const workspace=[pages[10]+"#f6a-files",pages[11]+"#f6b-files",pages[12]+"#f6c-files",pages[13]+"#f6d-files"].includes(href)?"Files":mode==="Learn"?"Study":mode;
+      const workspace=[pages[10]+"#f6a-files",pages[11]+"#f6b-files",pages[12]+"#f6c-files",pages[13]+"#f6d-files",pages[13]+"#f6e-export"].includes(href)?"Files":mode==="Learn"?"Study":mode;
       await selected(page,workspace);
       const fragment=href.split("#")[1];
       if(fragment)await expect(page.locator("#"+fragment)).toBeVisible();
