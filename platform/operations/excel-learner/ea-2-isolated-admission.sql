@@ -27,6 +27,9 @@ begin
      where n.nspname='public' and c.relkind in ('r','p','v','m','f')
      and c.relname not in ('cp_memberships','cp_sections','cp_section_grants','cp_study_state','cp_audit',
        'cp_learning_profiles','cp_profile_groups','cp_profile_group_members','cp_materials','cp_material_versions','cp_material_assignments'))
+  or exists(select from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+   where n.nspname='public' and p.proname not in ('cp_set_learner','cp_set_section_grant','cp_admin_directory','cp_admin_register','cp_admin_save','cp_admin_profile','cp_admin_save_profile','cp_admin_save_profile_group','cp_admin_material_library','cp_admin_material_detail','cp_admin_material_save','cp_admin_material_copy','cp_admin_material_transition','cp_admin_material_assign','cp_learner_materials','cp_read_material','cp_admin_material_begin_upload','cp_service_material_finish_upload','cp_sync_read','cp_sync_write','cp_offline_snapshot'))
+  or (select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public')<>21
   or exists(select from storage.objects) or exists(select from storage.buckets where id<>'cp-materials')
   or not exists(select from storage.buckets where id='cp-materials' and not public)
   or not exists(select from public.cp_sections where id='office.excel' and parent_id='office' and kind='section')
@@ -434,6 +437,33 @@ grant execute on function public.cp_admin_directory(),public.cp_admin_register(t
 create policy ea_no_storage_objects on storage.objects as restrictive for all to anon,authenticated using(false) with check(false);
 create policy ea_no_storage_buckets on storage.buckets as restrictive for all to anon,authenticated using(false) with check(false);
 revoke all on storage.objects,storage.buckets from public,anon,authenticated;
+
+-- Verify effective privileges, including inherited/column grants. Abort the
+-- entire transaction if the actual target has unexpected privileges.
+do $acl$
+declare t record; actor text;
+begin
+ for actor in select unnest(array['anon','authenticated','service_role']) loop
+  for t in select c.oid,c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace
+   where n.nspname in ('public','cp_private') and c.relkind in ('r','p','v','m','f')
+  loop
+   if has_table_privilege(actor,t.oid,'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+    or has_any_column_privilege(actor,t.oid,'INSERT,UPDATE,REFERENCES')
+    or ((actor<>'authenticated' or t.relname not in ('cp_memberships','cp_sections','cp_section_grants'))
+      and (has_table_privilege(actor,t.oid,'SELECT') or has_any_column_privilege(actor,t.oid,'SELECT')))
+   then raise exception 'EA-2 effective table privilege drift' using errcode='55000';end if;
+  end loop;
+  for t in select p.oid,p.proname,n.nspname from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+   where n.nspname in ('public','cp_private')
+  loop
+   if has_function_privilege(actor,t.oid,'EXECUTE') and not(actor='authenticated' and (
+    (t.nspname='public' and t.proname in ('cp_admin_directory','cp_admin_register','cp_admin_save','cp_admin_prepare_signup',
+     'cp_admin_review_signup','cp_admin_complete_signup','cp_admin_signup_status','cp_admin_signup_directory','cp_ea_access'))
+    or (t.nspname='cp_private' and t.proname in ('is_admin','can_study','can_see_section','ea_self'))))
+   then raise exception 'EA-2 effective routine privilege drift' using errcode='55000';end if;
+  end loop;
+ end loop;
+end $acl$;
 commit;
 
   and expected_issuer not in ('https://wylxvmkcrexwfpjpbhyy.supabase.co/auth/v1','https://ulgrfumbwjovbjzjiems.supabase.co/auth/v1')))
