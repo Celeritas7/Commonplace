@@ -9,7 +9,7 @@ const callbackKeys = [
 ];
 // Process the callback once, before any routing or URL cleanup. Never use a
 // return-to query, email or user-editable role claim as the destination/authority.
-export async function finishLogin(client, { href, replace, savedOwner }) {
+export async function finishLogin(client, { href, replace, savedOwner, onlineOnly=false }) {
   const url = new URL(href),
     code = url.searchParams.get("code");
   const fragment = new URLSearchParams(url.hash.slice(1));
@@ -59,7 +59,17 @@ export async function finishLogin(client, { href, replace, savedOwner }) {
   if (verified.error || !verified.data?.user?.id)
     throw Error("Your sign-in could not be verified. Reconnect and retry.");
   const userId = verified.data.user.id;
-  if (savedOwner && savedOwner.read()?.owner !== userId) savedOwner.lock();
+  if (savedOwner && savedOwner.read()?.owner !== userId) savedOwner?.lock();
+  if (onlineOnly) {
+    const result=await client.rpc("cp_ea_access");
+    if(result.error)throw Error("Your access could not be checked. Reconnect and retry.");
+    const access=result.data;
+    if(access?.state==="unassigned")return {state:"unassigned"};
+    if(access?.state!=="ready"||access.user_id!==userId||access.section!=="office.excel"||
+       !["administrator","learner"].includes(access.role))
+      throw Error("Your authorized workspace could not be verified.");
+    return {state:"ready",path:access.role==="administrator"?"/platform/admin/index.html":"/excel/index.html"};
+  }
   const member = await client
     .from("cp_memberships")
     .select("role,status")
@@ -77,10 +87,10 @@ export async function finishLogin(client, { href, replace, savedOwner }) {
 }
 export async function lockAndSignOut(client, config, storage) {
   // Lock before the network request. Keep all saved lessons, notes and queues.
-  createSavedOwner(storage, projectNamespace(config)).lock();
+  if(config.environment!=="excel-online")createSavedOwner(storage, projectNamespace(config)).lock();
   const result = await client.auth.signOut({ scope: "local" });
   if (result.error)
-    throw Error("Saved study is locked. Reconnect to finish signing out.");
+    throw Error(config.environment==="excel-online"?"Reconnect to finish signing out.":"Saved study is locked. Reconnect to finish signing out.");
 }
 export async function mountLogin(
   root,
@@ -93,13 +103,21 @@ export async function mountLogin(
     online = () => navigator.onLine,
   },
 ) {
-  const savedOwner = createSavedOwner(storage, projectNamespace(config));
+  const onlineOnly=config.environment==="excel-online";
+  const savedOwner = onlineOnly ? null : createSavedOwner(storage, projectNamespace(config));
   root.innerHTML =
     '<main class="disabled-state panel"><p class="eyebrow">COMMONPLACE · STAGING</p><h1>Sign in to Commonplace</h1><p id="login-status" role="status">Checking your sign-in…</p><p><button id="google-login" type="button">Continue with Google</button> <button id="sign-out" type="button">Sign out</button></p><p><a id="open-workspace" hidden>Continue to your workspace</a></p><p><a id="open-saved-study" href="../learn/index.html" hidden>Open saved study</a></p><p>Prepare offline study in the same browser or Home Screen app you will use later.</p></main>';
   const status = root.querySelector("#login-status"),
     google = root.querySelector("#google-login"),
     out = root.querySelector("#sign-out"),
     savedStudy = root.querySelector("#open-saved-study");
+  if(onlineOnly){
+    root.querySelector(".eyebrow").textContent="COMMONPLACE · EXCEL STUDY";
+    savedStudy.closest("p").remove();
+    root.querySelector("main").lastElementChild.textContent="Connect to the internet and use your approved Google account.";
+  }
+  const hideSavedStudy=()=>{savedStudy.hidden=true;};
+  const offerSavedStudy=()=>{savedStudy.hidden=onlineOnly||!savedOwner?.read();};
   google.disabled = true;
   out.disabled = true;
   google.onclick = async () => {
@@ -107,10 +125,10 @@ export async function mountLogin(
     try {
       if (!online())
         throw Error(
-          "You are offline. Open saved study to continue downloaded lessons.",
+          onlineOnly?"Connect to the internet to sign in.":"You are offline. Open saved study to continue downloaded lessons.",
         );
-      savedStudy.hidden = true;
-      savedOwner.lock();
+      hideSavedStudy();
+      savedOwner?.lock();
       status.textContent = "Opening Google…";
       const result = await client.auth.signInWithOAuth({
         provider: "google",
@@ -128,7 +146,7 @@ export async function mountLogin(
   };
   out.onclick = async () => {
     out.disabled = true;
-    savedStudy.hidden = true;
+    hideSavedStudy();
     try {
       await lockAndSignOut(client, config, storage);
       root.querySelector("#open-workspace").hidden = true;
@@ -140,29 +158,30 @@ export async function mountLogin(
   };
   try {
     if (!online()) {
-      savedStudy.hidden = !savedOwner.read();
-      status.textContent = savedStudy.hidden
+      offerSavedStudy();
+      status.textContent = onlineOnly ? "Excel Study requires an internet connection." : savedStudy.hidden
         ? "Reconnect to verify your account before opening saved study."
         : "You are offline. Open saved study to continue downloaded lessons.";
       return;
     }
     client.auth.onAuthStateChange((event, session) => {
-      const previous = savedOwner.read();
+      const previous = savedOwner?.read();
       if (
         event === "SIGNED_OUT" ||
         (previous && session?.user?.id && previous.owner !== session.user.id)
       ) {
-        savedStudy.hidden = true;
-        savedOwner.lock();
+        hideSavedStudy();
+        savedOwner?.lock();
       }
     });
     const result = await finishLogin(client, {
       savedOwner,
+      onlineOnly,
       href: location.href,
       replace: (path) => history.replaceState(null, "", path),
     });
     if (result.state === "ready") {
-      savedStudy.hidden = !savedOwner.read();
+      offerSavedStudy();
       if (!new URL(location.href).searchParams.has("account")) {
         location.replace(config.origin + result.path);
         return;
@@ -180,7 +199,7 @@ export async function mountLogin(
         : "Use your authorized Google account to continue.";
     out.disabled = result.state !== "unassigned";
   } catch (error) {
-    savedOwner.lock();
+    savedOwner?.lock();
     status.textContent = error.message;
     out.disabled = false;
   } finally {
