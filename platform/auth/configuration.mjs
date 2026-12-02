@@ -57,8 +57,30 @@ export function validateStagingConfiguration(value) {
     throw Error("Supply only the public P-256 offline verification key.");
   return structuredClone(value);
 }
+// Separate reviewed online-only configuration. It never accepts either existing
+// shared project, an offline key, a route override, or a privileged key.
+export function validateOnlineConfiguration(value) {
+  const keys=["version","environment","origin","project_ref","publishable_key"];
+  if(!value||typeof value!=="object"||Array.isArray(value)||
+     Object.keys(value).length!==keys.length||keys.some(k=>!Object.hasOwn(value,k))||
+     value.version!==1||value.environment!=="excel-online")
+    throw Error("Explicit isolated Excel online configuration required.");
+  const url=new URL(value.origin);
+  if(url.protocol!=="https:"||url.origin!==value.origin||url.username||url.password||
+     ["celeritas7.github.io","commonplace-gamma.vercel.app"].includes(url.hostname)||
+     typeof value.project_ref!=="string"||!(/^[a-z]{20}$/).test(value.project_ref)||
+     ["wylxvmkcrexwfpjpbhyy","ulgrfumbwjovbjzjiems"].includes(value.project_ref)||
+     typeof value.publishable_key!=="string"||!(/^sb_publishable_[A-Za-z0-9_-]{10,200}$/).test(value.publishable_key))
+    throw Error("Use only the approved separate HTTPS origin and learner project publishable key.");
+  return structuredClone(value);
+}
+export function validateAuthConfiguration(value) {
+  return value?.environment==="excel-online"
+    ? validateOnlineConfiguration(value)
+    : validateStagingConfiguration(value);
+}
 export const projectNamespace = (config) =>
-  "commonplace-staging-" + config.project_ref;
+  (config.environment==="excel-online" ? "commonplace-excel-online-" : "commonplace-staging-") + config.project_ref;
 export function stagingClientOptions(config) {
   return {
     auth: {
