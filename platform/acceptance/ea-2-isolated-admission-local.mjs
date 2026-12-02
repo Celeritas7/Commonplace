@@ -20,7 +20,7 @@ function identitySql(a,{verified=true,provider='google',anonymous=false}={}){
   "commit;"
  ].join('\n');
 }
-export async function ea2IsolatedAdmissionAcceptance({sql,check,client,operator,data,jwtSecret,rememberSecret,anonymous}){
+export async function ea2IsolatedAdmissionAcceptance({sql,check,client,operator,data,jwtSecret,rememberSecret,anonymous,onRegistered}){
  assert.equal(typeof jwtSecret,'string','Local JWT fixture signing key required');
  assert.ok(jwtSecret.length>=32,'Local JWT fixture signing key required');
  const token=(a,patch={},secret=jwtSecret)=>{
@@ -97,6 +97,9 @@ export async function ea2IsolatedAdmissionAcceptance({sql,check,client,operator,
    assert.equal((await rpc(who,'cp_ea_access')).state,'unassigned');
   }
  });
+ // EA-4 uses the exact same verified, suspended test learners in its own job.
+ // The original EA-2 job still executes the full third group unchanged.
+ if(onRegistered){await onRegistered({owner,a,b,save,rpc,issueFixtureToken:token});return;}
  await check('EA-2 real REST/RPC exact leaf, owner isolation, forbidden API and signed session/issuer checks',async()=>{
   await deny(owner.client.rpc('cp_admin_save',{target:a.id,expected_revision:(await directory()).members.find(m=>m.user_id===a.id).revision,learner_name:'Synthetic',new_status:'active',allowed_sections:['office.excel','office.vba']}),'unconnected leaf');
   const revision=await save(a,'active',['office.excel']);

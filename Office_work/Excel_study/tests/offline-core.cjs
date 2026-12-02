@@ -22,7 +22,7 @@ async function workspaceRoundTrip(page, verify) {
   }
 }
 
-module.exports = async function core({page, root, navigate, check}) {
+module.exports = async function core({page, root, navigate, check,onlineOnly=false}) {
   await navigate('Section_1_Study.html');
   await tab(page, 'Practice').click();
   const preview = page.locator('#excel-preview');
@@ -115,14 +115,26 @@ module.exports = async function core({page, root, navigate, check}) {
   await tab(page, 'Practice').click();
   await page.locator('[data-task="locate"]').check();
   const reading = await page.evaluate(key => localStorage.getItem(key), readingKey);
-  const reloaded = await page.reload();
-  check(reloaded?.ok() && reloaded.fromServiceWorker(), 'Section 1 reload succeeds offline from the service worker');
-  await expect(page.locator('#ptext')).toHaveText('Reading progress 100%');
-  await tab(page, 'Practice').click();
-  await expect(page.locator('[data-task="locate"]')).toBeChecked();
-  await expect(page.locator('[data-assessment-history]')).toBeHidden();
-  assert.equal(await page.evaluate(key => localStorage.getItem(key), readingKey), reading);
-  check(true, 'Section 1 retains existing reading/checklist state across offline reload without persisting session grades');
+  if(onlineOnly){
+    assert.equal(reading,'ea-4-preserve-existing-personal-preview');
+    const response=await page.reload();
+    check(response?.ok()&&!response.fromServiceWorker(),'online Section 1 reload uses the protected gateway');
+    await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-ea-locked'));
+    await tab(page,'Practice').click();
+    await expect(page.locator('[data-task="locate"]')).not.toBeChecked();
+    await expect(page.locator('[data-assessment-history]')).toBeHidden();
+    assert.equal(await page.evaluate(key=>localStorage.getItem(key),readingKey),reading);
+    check(true,'online Section 1 page memory resets and personal preview bytes stay unchanged');
+  }else{
+    const reloaded = await page.reload();
+    check(reloaded?.ok() && reloaded.fromServiceWorker(), 'Section 1 reload succeeds offline from the service worker');
+    await expect(page.locator('#ptext')).toHaveText('Reading progress 100%');
+    await tab(page, 'Practice').click();
+    await expect(page.locator('[data-task="locate"]')).toBeChecked();
+    await expect(page.locator('[data-assessment-history]')).toBeHidden();
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), readingKey), reading);
+    check(true, 'Section 1 retains existing reading/checklist state across offline reload without persisting session grades');
+  }
 
   await navigate('Section_2_Study.html');
   await tab(page, 'Practice').click();

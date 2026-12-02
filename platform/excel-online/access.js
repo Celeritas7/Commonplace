@@ -45,7 +45,7 @@
  // All released workbook/sample buttons use these pinned IDs or attributes.
  // An online check precedes the generator; replay only this approved click,
  // once. Generated local Blob downloads are allowed by the browser.
- const downloads='button[id$="-download"],button[id$="-solution"],button[id$="-download-sample"],button[id$="-download-left"],button[id$="-download-right"],[data-tutorial-practice],[data-tutorial-solution]';
+ const downloads='button[id$="-download"],button[id$="-solution"],button[id$="-download-sample"],button[id$="-download-left"],button[id$="-download-right"],[data-tutorial-practice],[data-tutorial-solution],button[id="f6d-file-original"],button[id="f6d-file-updated"],button[id="f6d-file-missing"],button[id="f6d-file-invalid"]';
  let replay=null,downloading=false;
  document.addEventListener('click',event=>{
   const target=event.target instanceof Element?event.target:null;

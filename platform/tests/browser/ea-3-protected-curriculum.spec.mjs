@@ -38,7 +38,7 @@ test('EA-3 protected actual curriculum renders every page, practice and quiz, XL
    expect(await page.evaluate(()=>window.__ea3Csp)).toEqual([]);
   };
   const pages=bundle.entries.filter(e=>e.scope==='excel'&&e.route.endsWith('.html')).map(e=>e.route);
-  expect(pages).toHaveLength(14);
+  expect(pages).toHaveLength(15);
   for(const path of pages)await open(path);
   await open('/excel/index.html');
   await expect(page.getByText('Online study',{exact:true}).first()).toBeVisible();
