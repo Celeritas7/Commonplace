@@ -68,7 +68,9 @@ export async function prepareLocalStack(target, id, {excelOnline=false}={}) {
     // Runner-only profile: no Edge sources/functions or offline signer.
     // Email Auth stays enabled solely for the real forbidden-signup probes.
     config=config.replace("[edge_runtime]\nenabled = true","[edge_runtime]\nenabled = false");
-    config=config.slice(0,config.indexOf("[functions.material-files]"));
+    const edgeSections=config.indexOf("[functions.material-files]");
+    if(edgeSections<0)throw Error("EA-2 local config missing pinned Edge section");
+    config=config.slice(0,edgeSections);
     if(!config.includes("[edge_runtime]\nenabled = false")||config.includes("[functions."))throw Error("EA-2 local config drift");
   }
   await write("supabase/config.toml", config);
