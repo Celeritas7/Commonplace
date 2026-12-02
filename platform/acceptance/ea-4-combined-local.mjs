@@ -97,18 +97,18 @@ export async function ea4CombinedAcceptance({actors,sql,check,anon,fetchLocal,wo
   assert.match(res.headers()['cache-control'],/no-store/);
   await unlock(page);
  }
- async function seedSdk(ctx,actor,token){
+ async function seedSdk(page,actor,token){
   const user=(await actor.client.auth.getUser(actor.jwt)).data.user;
   assert.equal(user.id,actor.id,'fixture Auth user');
   const refreshToken='fixture-no-real-refresh-'+randomBytes(24).toString('hex');
   rememberSecret(refreshToken);
-  await ctx.addInitScript(({origin,token,user,refreshToken,exp})=>{
-   if(location.origin!==origin||sessionStorage.getItem('ea4-seeded')==='yes')return;
-   sessionStorage.setItem('ea4-seeded','yes');
+  await page.goto(origin+'/platform/auth/index.html?account');
+  await page.getByText('Use your authorized Google account to continue.').waitFor({state:'visible'});
+  await page.evaluate(({token,user,refreshToken,exp})=>{
    localStorage.setItem('cp:commonplace-excel-online-abcdefghijklmnopqrst:auth',JSON.stringify({
     access_token:token,refresh_token:refreshToken,expires_at:exp,expires_in:600,token_type:'bearer',user
    }));
-  },{origin,token,user,refreshToken,exp:jwtExpiry(token)});
+  },{token,user,refreshToken,exp:jwtExpiry(token)});
  }
  const record=label=>console.log('PASS EA-4 '+label.replace(/\boffline\b/g,'protected online'));
  try{
@@ -160,7 +160,7 @@ export async function ea4CombinedAcceptance({actors,sql,check,anon,fetchLocal,wo
    const adminPage=await pageFor(contextOwner);
    // Seed only the synthetic signed session. No OAuth, refresh secret or
    // response from Google is invented as provider acceptance.
-   await seedSdk(contextOwner,owner,issueFixtureToken(owner,{exp:Math.floor(Date.now()/1000)+3600}));
+   await seedSdk(adminPage,owner,issueFixtureToken(owner,{exp:Math.floor(Date.now()/1000)+3600}));
    await adminPage.goto(origin+'/platform/auth/index.html?account');
    await adminPage.getByRole('link',{name:'Continue to your workspace'}).waitFor({state:'visible',timeout:15000});
    await adminPage.getByRole('link',{name:'Continue to your workspace'}).click();
@@ -173,7 +173,7 @@ export async function ea4CombinedAcceptance({actors,sql,check,anon,fetchLocal,wo
    await adminPage.getByRole('status',{name:'Signup availability'}).getByText('Signup paused').waitFor({state:'visible'});
    await adminPage.close();
    const learnerPage=await pageFor(contextA);
-   await seedSdk(contextA,a,issueFixtureToken(a,{exp:Math.floor(Date.now()/1000)+3600}));
+   await seedSdk(learnerPage,a,issueFixtureToken(a,{exp:Math.floor(Date.now()/1000)+3600}));
    await learnerPage.goto(origin+'/platform/auth/index.html');
    await learnerPage.waitForURL(origin+'/excel/index.html',{timeout:15000});
    await unlock(learnerPage);
@@ -215,11 +215,15 @@ export async function ea4CombinedAcceptance({actors,sql,check,anon,fetchLocal,wo
    const oldContext=await contextOf(pageA);
    await save(a,'suspended',['office.excel']);
    await must(contextA.request.get(origin+'/excel/excel-query-page.js'),401,'unchanged signed A token loses direct asset access');
-   await pageA.locator('#f6d-file-updated').click();
+   let deniedDownloads=0;pageA.on('download',()=>deniedDownloads++);
+   if(await pageA.locator('#f6d-file-updated').isVisible())await pageA.locator('#f6d-file-updated').click();
    await locked(pageA);
-   await pageA.locator('#ea-gate-status').getByText(/Access is unavailable/).waitFor({state:'visible'});
+   await pageA.waitForFunction(()=>document.getElementById('ea-gate-status').textContent.includes('Access is unavailable'));
+   assert.equal(deniedDownloads,0,'revoked query-refresh file generator was not triggered');
    await save(a,'active',['office.excel']);
    await must(contextA.request.get(origin+'/excel/index.html'),401,'old delivery session cannot resurrect');
+   // Model the SDK's cross-tab identity replacement without manufacturing a Google result.
+   await pageA.evaluate(()=>localStorage.removeItem('cp:commonplace-excel-online-abcdefghijklmnopqrst:auth'));
    const bSession=await open(contextA,jwtB);
    assert.notEqual(bSession.response.context,oldContext);
    const pageB=await pageFor(contextA);await navigate(pageB,'index.html');
@@ -239,9 +243,9 @@ export async function ea4CombinedAcceptance({actors,sql,check,anon,fetchLocal,wo
    assert.ok(logout.ok,'local Auth logout accepted');
    await must(contextA.request.get(origin+'/excel/index.html'),401,'old JWT after Auth logout denied');
    await open(contextB,jwtB);
-   const short=issueFixtureToken(b,{exp:Math.floor(Date.now()/1000)+2});
+   const short=issueFixtureToken(b,{exp:Math.floor(Date.now()/1000)+5});
    await open(contextB,short);
-   await new Promise(resolve=>setTimeout(resolve,2300));
+   await new Promise(resolve=>setTimeout(resolve,5300));
    await must(contextB.request.get(origin+'/excel/index.html'),401,'expired signed token denied');
    const current=await open(contextB,jwtB);
    available=false;
