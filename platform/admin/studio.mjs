@@ -108,7 +108,7 @@ export function mountAdminStudio(root,api,{preview=false}={}) {
   const actions=el('div',undefined,'actions'),save=el('button','Review & save access');save.id='save';save.type='submit';actions.append(save);form.append(actions);editor.append(form);
   form.onsubmit=async event=>{event.preventDefault();if(busy||blocked)return;
    const view=accessPreview(draft,data.sections);
-   if(!window.confirm(`Save access for ${draft.display_name}?\nStatus: ${draft.status}\nAvailable study sections: ${view.sections.length}\n${draft.status==='active'?'Unselected sections will not be granted.':'Online study access will be blocked. Downloaded copies cannot be recalled.'}`))return;
+   if(!window.confirm(`Save access for ${draft.display_name}?\nStatus: ${draft.status}\nAvailable study sections: ${view.sections.length}\n${draft.status==='active'?(accessOnly()?'Unselected sections will not be granted.':'Unselected sections will be hidden.'):'Online study access will be blocked. Downloaded copies cannot be recalled.'}`))return;
    const submitted=structuredClone(draft),request=epoch;busy=true;lock();message('Saving access…');
    try{await api.save(submitted);if(disposed||request!==epoch)return;dirty=false;const loaded=await load();if(loaded)message('Access saved. The learner’s next online request uses these permissions.');}
    catch(error){if(request===epoch){message(error.message,true);blocked=true;if(error.code==='42501')invalidate();}}
