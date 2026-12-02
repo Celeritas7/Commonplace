@@ -72,7 +72,7 @@ async function digest(bytes) {
   return Array.from(new Uint8Array(value), b => b.toString(16).padStart(2, '0')).join('');
 }
 async function validateManifest(value) {
-  if (!value || ![1, 2, 3, 4, 5].includes(value.version) || !/^[a-f0-9]{64}$/.test(value.revision) || !Array.isArray(value.files) || !value.files.length || value.files.length > 500) throw new Error('The download list is invalid. Check for app updates and retry.');
+  if (!value || ![1, 2, 3, 4, 5, 6].includes(value.version) || !/^[a-f0-9]{64}$/.test(value.revision) || !Array.isArray(value.files) || !value.files.length || value.files.length > 500) throw new Error('The download list is invalid. Check for app updates and retry.');
   let bytes = 0; const seen = new Set(), files = [];
   for (const file of value.files) {
     if (!file || typeof file.url !== 'string' || /[?#\\%:]|^\//.test(file.url) || !Number.isSafeInteger(file.bytes) || file.bytes < 0 || file.bytes > 16 * 1024 * 1024 || !/^[a-f0-9]{64}$/.test(file.sha256)) throw new Error('The download list contains an invalid file.');
@@ -82,6 +82,7 @@ async function validateManifest(value) {
     if (value.version < 3 && url.href === new URL('Section_7_Transform.html', BASE).href) throw new Error('The download list has a lesson outside its app version. Check for app updates and retry.');
     if (value.version < 4 && url.href === new URL('Section_7_Combine.html', BASE).href) throw new Error('The download list has a lesson outside its app version. Check for app updates and retry.');
     if (value.version < 5 && url.href === new URL('Section_7_Refresh.html', BASE).href) throw new Error('The download list has a lesson outside its app version. Check for app updates and retry.');
+    if (value.version < 6 && url.href === new URL('excel-query-export.js', BASE).href) throw new Error('The download list has a lesson outside its app version. Check for app updates and retry.');
     seen.add(url.href); bytes += file.bytes;
     files.push({ url: file.url, bytes: file.bytes, sha256: file.sha256 });
   }
@@ -93,6 +94,7 @@ async function validateManifest(value) {
   if (value.version >= 3 && !["Section_7_Transform.html","excel-transform-foundations.js","excel-transform-page.js","excel-transform.css"].every(path => seen.has(new URL(path, BASE).href))) throw new Error('The download list is missing the data-transform lesson or a required dependency. Check for app updates and retry.');
   if (value.version >= 4 && !["Section_7_Combine.html","excel-combine-foundations.js","excel-combine-page.js","excel-combine.css"].every(path => seen.has(new URL(path, BASE).href))) throw new Error('The download list is missing the data-combine lesson or a required dependency. Check for app updates and retry.');
   if (value.version >= 5 && !["Section_7_Refresh.html","excel-query-foundations.js","excel-query-page.js","excel-query.css"].every(path => seen.has(new URL(path, BASE).href))) throw new Error('The download list is missing the data-query lesson or a required dependency. Check for app updates and retry.');
+  if (value.version >= 6 && !["excel-query-export.js","excel-tutorial-workbooks.js"].every(path => seen.has(new URL(path, BASE).href))) throw new Error('The download list is missing the query-output lesson or a required dependency. Check for app updates and retry.');
   if (await digest(new TextEncoder().encode(JSON.stringify(files))) !== value.revision) throw new Error('The download list failed its integrity check. Retry while connected.');
   return { version: value.version, revision: value.revision, bytes, files };
 }
