@@ -178,6 +178,7 @@ with supplied as (
  where not exists(select from buckets where row_count>1000)
  and not exists(select from addresses group by side having count(*)>20)
  and (select count(*) from addresses)<=400
+ and not exists(select from addresses a join route_links l on l.a_addr=a.address group by a.side,a.address having count(*)>20)
 ), source_facts as (
  select a.side,a.address,
  encode(sha256(convert_to(a.address::text,'UTF8')),'hex') address_sha256,
@@ -195,7 +196,7 @@ with supplied as (
  (select count(*) from route_links l join route_events q on q.seq=l.seq and q.src_addr=l.a_addr
    join public.roadmap_tasks t on t.user_id=p.owner_id and l.b_addr=jsonb_build_object('id',t.id)
    where l.a_addr=a.address and t.id::text<>a.side and t.kind='task' and 'wf'=any(t.tags)
-   and l.kind='task.upsert' and l.orphaned_at is null and q.status='delivered' and q.delivered_at is not null
+   and l.kind='task.upsert' and l.seq between 1 and 9007199254740991 and l.orphaned_at is null and q.status='delivered' and q.delivered_at is not null
    and q.reply is null and q.reply_seq is null and l.a_clock is not distinct from q.src_clock
    and jsonb_typeof(q.payload)='object' and not(q.payload?'deleted')
    and coalesce(q.payload->'del','false'::jsonb)='false'::jsonb
@@ -206,7 +207,7 @@ with supplied as (
    and q.src_addr->'item_key'=a.address->'item_key' and q.src_addr->'sub_id'=a.address->'sub_id')+
  (select count(*) from route_links l where l.a_addr<>a.address and l.a_addr->'board_id'=a.address->'board_id'
    and l.a_addr->'item_key'=a.address->'item_key' and l.a_addr->'sub_id'=a.address->'sub_id') tuple_variants,
- (select coalesce(jsonb_agg(jsonb_build_object('link_id',l.id,'sequence',l.seq,'orphaned',l.orphaned_at is not null,
+ (select coalesce(jsonb_agg(jsonb_build_object('link_id',l.id,'sequence',case when l.seq between 1 and 9007199254740991 then l.seq end,'sequence_text',l.seq::text,'orphaned',l.orphaned_at is not null,
    'owned_target_id',(select t.id from public.roadmap_tasks t where t.user_id=p.owner_id and l.b_addr=jsonb_build_object('id',t.id))) order by l.id),'[]')
    from route_links l where l.a_addr=a.address) link_evidence,
  (select count(*) from public.akatsuki_state st where st.user_id=p.owner_id and st.doc='task_tags' and st.path='rm'
@@ -237,7 +238,7 @@ with supplied as (
 ), classified as (
  select t.*,
  case
- when t.kind<>'task' or (not t.wf_tag and not t.orphan_tag) or t.other_target_links>0 or t.foreign_target_links>0
+ when t.kind is distinct from 'task' or (not t.wf_tag and not t.orphan_tag) or t.other_target_links>0 or t.foreign_target_links>0
   or t.foreign_dependency_count>0 or t.address_count>1 or t.invalid_or_native_suggestions>0
   or exists(select from source_facts f where f.side=t.side and (f.tuple_variants>0 or f.links>1 or f.pending>0 or f.malformed_events>0))
   then 'AMBIGUOUS_REVIEW'
@@ -276,11 +277,16 @@ select case
   'candidate_count',(select count(*) from classified),
   'original_anchor',jsonb_build_object('verified',true,'source_seq',p.source_seq,
    'source_address_sha256',encode(sha256(convert_to(p.address::text,'UTF8')),'hex'),
+   'owned_links_to_linked_task',(select count(*) from public.akatsuki_links l where l.user_id=p.owner_id and ((l.a_app='rm' and l.a_addr->>'id'=p.linked_id::text) or (l.b_app='rm' and l.b_addr->>'id'=p.linked_id::text))),
+   'shared_tag_lookup_count',(select count(*) from public.akatsuki_state st where st.user_id=p.owner_id and st.doc='task_tags' and st.path='rm' and st.item_key=p.tag_key),
+   'shared_reminder_count',(select count(*) from public.akatsuki_tasks t where t.user_id=p.owner_id and t.source_app='wf' and t.source_task_id=p.wf_reminder_id),
+   'shared_completion_count',(select count(*) from public.akatsuki_requests q where q.user_id=p.owner_id and q.from_app='rm' and q.to_app='wf' and q.kind in ('task.done','task.skipped') and q.src_addr=p.address),
    'newer_events',(select count(*) from route_events q where q.src_addr=p.address and q.seq>p.source_seq),
    'pending_events',(select count(*) from route_events q where q.src_addr=p.address and q.status='pending'),
    'tuple_variants',(select count(*) from route_events q where q.src_addr<>p.address and q.src_addr->'board_id'=p.address->'board_id' and q.src_addr->'item_key'=p.address->'item_key' and q.src_addr->'sub_id'=p.address->'sub_id')+
      (select count(*) from route_links l where l.a_addr<>p.address and l.a_addr->'board_id'=p.address->'board_id' and l.a_addr->'item_key'=p.address->'item_key' and l.a_addr->'sub_id'=p.address->'sub_id')),
-  'owner_route',jsonb_build_object('links',(select count(*) from route_links),'events',(select count(*) from route_events),
+  'owner_route',jsonb_build_object('tagged_rows_total',(select count(*) from public.roadmap_tasks t where t.user_id=p.owner_id and coalesce(t.tags,'{}')&&array['wf','orphaned','wf-orphan']),
+   'links',(select count(*) from route_links),'events',(select count(*) from route_events),
    'orphaned_links',(select count(*) from route_links where orphaned_at is not null),
    'pending_events',(select count(*) from route_events where status='pending'),
    'missing_or_invalid_targets',(select count(*) from route_links l where not exists(select from public.roadmap_tasks t where t.user_id=p.owner_id and l.b_addr=jsonb_build_object('id',t.id) and t.kind='task' and 'wf'=any(t.tags))),
