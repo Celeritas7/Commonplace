@@ -54,7 +54,7 @@
   }
   function csv(headers,rows,delimiter){
     const quote=value=>value.includes(delimiter)||/["\r\n]/.test(value)?'"'+value.replace(/"/g,'""')+'"':value;
-    return [headers,...rows].map(row=>row.map(quote).join(delimiter)).join('\r\n')+'\r\n';
+    return [headers,...rows].map(row=>row.map(quote).join(delimiter)).join('\n')+'\n';
   }
   function exercise(scenarioId,version,mode){
     if(version!==1||!['guided','independent'].includes(mode)||!S.list().some(x=>x.id===scenarioId&&x.version===version))
@@ -69,7 +69,7 @@
     const invalid=next.map(row=>row.slice());invalid[1][4]='not a number';
     const missing=next.map(row=>row.slice(0,4));
     return freeze({lesson:{...lesson},scenario:ex.scenario,mode,dataset:{id:'f6d-repeatable-query-refresh-'+scenarioId+'-'+mode,version:1},
-      delimiter:ex.delimiter,group,original:ex.source,updated:csv(columns,next,ex.delimiter),
+      delimiter:ex.delimiter,group,original:ex.source.replace(/\r\n/g,'\n'),updated:csv(columns,next,ex.delimiter),
       missing:csv(columns.slice(0,4),missing,ex.delimiter),invalid:csv(columns,invalid,ex.delimiter),
       expected:recipe(ex.delimiter,{trim:true,removeBlank:true,units:'whole',amount:'decimal',group,projection:'report'})});
   }
