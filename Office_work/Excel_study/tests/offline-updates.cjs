@@ -169,6 +169,42 @@ function queryRelease(base) {
   return {label:'F6D',worker:snapshot.worker,bodies,manifest};
 }
 
+// Exact F6E release, reconstructed against the verified F6D inventory.
+function outputRelease(base) {
+  const raw=fs.readFileSync(path.join(__dirname,'fixtures/f6e-seven-section-release-delta.json'));
+  assert.equal(hash(raw),'35b7fbf9f7b429e160186d06eedb84066d30f4c8d229b53dc2103ea8015efb1a','F6E fixture digest');
+  const snapshot=JSON.parse(raw);
+  assert.equal(snapshot.sourceCommit,'8f428cf00a3b532b9cb2d333a2c24c9ffe78ff12');
+  assert.equal(snapshot.baseRevision,base.manifest.revision);
+  assert.equal(hash(snapshot.worker),'2dc45553aee016ced652c895fcdcc8c11ee0f2b151cc146386a56d668df548c3','unchanged F6E worker');
+  const manifest=snapshot.manifest;
+  assert.equal(manifest.version,6);
+  assert.equal(manifest.revision,'f7d205ba90c6026176e22ded905f1a293c3565b7465892f8be6caafaab7a4b34');
+  assert.equal(hash(JSON.stringify(manifest.files)),manifest.revision);
+  assert.equal(manifest.files.length,75);assert.equal(manifest.bytes,1341962);
+  const changed=manifest.files.filter(f=>!base.manifest.files.some(p=>p.url===f.url&&p.sha256===f.sha256));
+  assert.deepEqual(Object.keys(snapshot.bodies).sort(),changed.map(f=>f.url).sort());
+  const bodies=new Map();
+  for(const file of manifest.files){
+    const pathname=new URL(file.url,'http://example.test'+appPath).pathname;
+    const bytes=Object.hasOwn(snapshot.bodies,file.url)?Buffer.from(snapshot.bodies[file.url]):base.bodies.get(pathname);
+    assert.ok(bytes,'F6E exact asset '+file.url);assert.equal(bytes.length,file.bytes);assert.equal(hash(bytes),file.sha256);
+    bodies.set(pathname,bytes);
+  }
+  assert.equal(manifest.files.reduce((sum,file)=>sum+file.bytes,0),manifest.bytes);
+  return {label:'F6E',worker:snapshot.worker,bodies,manifest};
+}
+function reviewedRelease() {
+  const bodies=new Map();
+  for(const file of inventory.files){
+    const bytes=fs.readFileSync(path.resolve(app,file.url));
+    assert.equal(bytes.length,file.bytes);assert.equal(hash(bytes),file.sha256);
+    bodies.set(new URL(file.url,'http://example.test'+appPath).pathname,bytes);
+  }
+  assert.equal(hash(JSON.stringify(inventory.files)),inventory.revision);
+  return {label:'Review',worker:workerSource,bodies,manifest:inventory};
+}
+
 // Each release contains the entire real study pack. Only inert, test-local
 // HTML/JavaScript markers differ; all descriptors and revisions are recomputed.
 function release(label) {
@@ -191,7 +227,8 @@ const o4 = historicalRelease();
 const f6a = importRelease(o4);
 const f6b=transformRelease(f6a);
 const f6c=combineRelease(f6b);
-const releases = {...Object.fromEntries(['A','B','C'].map(label => [label, release(label)])), O4:o4, F6A:f6a, F6B:f6b, F6C:f6c, F6D:queryRelease(f6c)};
+const f6d=queryRelease(f6c);
+const releases = {...Object.fromEntries(['A','B','C'].map(label => [label, release(label)])), O4:o4, F6A:f6a, F6B:f6b, F6C:f6c, F6D:f6d, F6E:outputRelease(f6d), Review:reviewedRelease()};
 const controls = {release:'A', worker:'A', workerRequests:0, holdNextManifest:false, heldManifest:null, holdFile:null, heldFiles:0, wrongFile:null, manifestOverride:null};
 const held = new Set();
 const server = http.createServer((request, response) => {
@@ -465,6 +502,85 @@ async function historicalTransition(root, port, watch, label) {
   }
 }
 
+// This is a content-only revision update, not a new worker/version contract.
+async function reviewTransition(root,port,watch){
+  const profilePath=fs.mkdtempSync(path.join(os.tmpdir(),'excel-pq-review-v6-'));
+  const legacy=releases.F6E.manifest,next=releases.Review.manifest;
+  let context;
+  try{
+    assert.equal(legacy.version,next.version);
+    assert.equal(releases.F6E.worker,releases.Review.worker,'review does not change the worker');
+    assert.deepEqual(next.files.filter(f=>!legacy.files.some(p=>p.url===f.url&&p.sha256===f.sha256)).map(f=>f.url),
+      ['Section_7_Study.html','Section_7_Transform.html','index.html']);
+    controls.release=controls.worker='F6E';
+    context=await launch(profilePath);
+    let page=context.pages()[0]||await context.newPage();watch(page);
+    await page.goto(root);await state(page,'available');
+    await page.evaluate(async()=>{
+      localStorage.setItem('cp-excel-o4-study-record','keep');
+      await (await caches.open('cp-excel-o4-unrelated')).put(new URL('o4-sentinel',location.href),new Response('keep'));
+    });
+    await page.locator('#excel-offline-download').click();await state(page,'ready');
+    await page.locator('#excel-offline-reload').click();await state(page,'ready');
+    assert.deepEqual(await meta(page,'complete'),legacy);
+    assert.match(await page.locator('body').textContent(),/Repeatable queries, refresh and query export follow in later phases/);
+    const lesson=await context.newPage();watch(lesson);
+    await lesson.goto(root+'Section_7_Study.html#f6a-practice-view');
+    const edited='Code,Description,Group,Amount\n00123,keep my open draft,Manila,0';
+    await lesson.locator('#f6a-source').fill(edited);
+    controls.release=controls.worker='Review';
+    await page.locator('#excel-offline-check').click();await state(page,'update');
+    const heldBefore=controls.heldFiles;
+    controls.holdFile=appPath+'Section_7_Transform.html';
+    await page.locator('#excel-offline-download').click();
+    await until(()=>controls.heldFiles>heldBefore,'hold a changed review page before promotion');
+    await page.locator('#excel-offline-pause').click();await state(page,'paused');
+    assert.deepEqual(await meta(page,'complete'),legacy);
+    controls.holdFile=null;controls.wrongFile=appPath+'index.html';
+    await page.locator('#excel-offline-download').click();await state(page,'error');
+    assert.deepEqual(await meta(page,'complete'),legacy);
+    assert.equal(await lesson.locator('#f6a-source').inputValue(),edited);
+    assert.deepEqual(await fetched(lesson,'Section_7_Study.html'),{status:200,hash:expectedHash('F6E','Section_7_Study.html')});
+    await preserve(page);
+    controls.wrongFile=null;
+    await page.locator('#excel-offline-download').click();await state(page,'ready');
+    assert.deepEqual(await meta(page,'complete'),next);
+    assert.deepEqual(await meta(page,'revisions/'+legacy.revision),legacy);
+    assert.equal(await lesson.locator('#f6a-source').inputValue(),edited);
+    assert.deepEqual(await fetched(lesson,'Section_7_Study.html'),{status:200,hash:expectedHash('F6E','Section_7_Study.html')});
+    assert.match(await page.locator('body').textContent(),/Repeatable queries, refresh and query export follow in later phases/);
+    await page.locator('#excel-offline-reload').click();await state(page,'ready');
+    assert.match(await page.locator('body').textContent(),/repeatable queries, refresh and typed XLSX output/);
+    await preserve(page);
+    pass('exact F6E same-version content update retains complete files, pinned open drafts and unrelated data through pause/corruption and successful promotion');
+    const cdp=await context.newCDPSession(page);
+    await cdp.send('Network.enable');await cdp.send('Network.clearBrowserCache');
+    await context.close();context=null;await stopServer();
+    context=await launch(profilePath);await context.setOffline(true);
+    page=context.pages()[0]||await context.newPage();watch(page);
+    const response=await page.goto(root);
+    assert.ok(response.ok()&&response.fromServiceWorker());await state(page,'ready');
+    assert.deepEqual(await meta(page,'complete'),next);
+    const importPage=await page.goto(root+'Section_7_Study.html');
+    assert.ok(importPage.ok()&&importPage.fromServiceWorker());
+    const link=page.locator('#f6a-study a[href="Section_7_Refresh.html#f6e-export"]');
+    assert.equal(await link.count(),1);await link.click();
+    await page.locator('#f6e-export').waitFor({state:'visible'});
+    await page.getByRole('tab',{name:'Practice',exact:true}).click();
+    await page.locator('#f6d-create').click();
+    await page.getByRole('tab',{name:'Files',exact:true}).click();
+    assert.equal(await page.locator('#f6e-download').isEnabled(),true);
+    await preserve(page);
+    pass('cold offline review pack follows the new import-to-output guidance and opens the actual export controls');
+    await context.close();context=null;
+    await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',resolve);});
+  }finally{
+    if(context)await context.close();
+    controls.release=controls.worker='A';controls.holdFile=controls.wrongFile=controls.manifestOverride=null;
+    fs.rmSync(profilePath,{recursive:true,force:true});
+  }
+}
+
 (async () => {
   let context;
   const errors = [];
@@ -479,6 +595,7 @@ async function historicalTransition(root, port, watch, label) {
     await historicalTransition(root, port, watch, 'F6B');
     await historicalTransition(root, port, watch, 'F6C');
     await historicalTransition(root, port, watch, 'F6D');
+    await reviewTransition(root,port,watch);
     context = await launch();
     let page = context.pages()[0] || await context.newPage(); watch(page);
     await page.goto(root);
