@@ -23,6 +23,15 @@ function validAccess(access){
 // the bearer; the isolated RPC independently checks live session and membership.
 export function makeSupabaseVerifier(configuration,{transport=fetch,now=Date.now}={}){
  const config=validateOnlineConfiguration(configuration),base='https://'+config.project_ref+'.supabase.co';
+ return verifierForExactTarget(base,config.publishable_key,transport,now);
+}
+// The only alternate target is the hard-coded runner-local Auth/API service.
+// No target override from configuration, URL, browser, environment or request.
+export function makeDisposableVerifier({anon,transport,now=Date.now}){
+ if(typeof anon!=='string'||!anon||typeof transport!=='function')throw Error('Guarded local fixture transport required');
+ return verifierForExactTarget('http://127.0.0.1:54321',anon,transport,now);
+}
+function verifierForExactTarget(base,apikey,transport,now){
  return async token=>{
   const claims=jwtClaims(token);
   if(!claims||claims.iss!==base+'/auth/v1'||claims.role!=='authenticated'||
@@ -30,7 +39,7 @@ export function makeSupabaseVerifier(configuration,{transport=fetch,now=Date.now
      claims.is_anonymous!==false||!uuid.test(claims.sub??'')||!uuid.test(claims.session_id??'')||
      !Array.isArray(claims.amr)||!claims.amr.some(x=>x?.method==='oauth')||
      !Number.isSafeInteger(claims.exp)||claims.exp*1000<=now())return null;
-  const headers={apikey:config.publishable_key,Authorization:'Bearer '+token,Accept:'application/json'};
+  const headers={apikey,Authorization:'Bearer '+token,Accept:'application/json'};
   async function call(path,options={}){
    const res=await transport(base+path,{...options,headers:{...headers,...options.headers},redirect:'error',cache:'no-store',signal:AbortSignal.timeout(6000)});
    if(res.status===401||res.status===403)return null;
