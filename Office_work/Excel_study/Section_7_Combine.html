@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="../../_lib/gate.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Merge and append tables · Excel Study · Commonplace</title>
+  <link rel="stylesheet" href="excel-curriculum.css">
+  <link rel="stylesheet" href="excel-combine.css">
+</head>
+<body class="excel-combine">
+<main class="wrap">
+  <nav class="crumb" aria-label="Breadcrumb"><a href="../../index.html">Commonplace</a><span aria-hidden="true">/</span><a href="../index.html">Office Work</a><span aria-hidden="true">/</span><a href="index.html#learn">Excel Study</a><span aria-hidden="true">/</span><span aria-current="page">Section 7 · Combine</span></nav>
+  <nav class="lesson-neighbors" aria-label="Adjacent lessons"><a href="Section_7_Transform.html">← Section 7 · Clean and transform</a></nav>
+  <header class="hero">
+    <div class="kicker">Section 7 · Combine prepared sources</div>
+    <h1>Merge and append tables</h1>
+    <p>Bring two sources together deliberately. Stack records by their column names, or match a key to add related information. Check which source rows produced the result.</p>
+  </header>
+  <noscript><p class="panel">Enable JavaScript to import and combine the samples. The study notes below remain readable.</p></noscript>
+
+  <nav id="f6c-workspace-modes" class="combine-workspace-modes" aria-label="Lesson workspace">
+    <a id="f6c-tab-study" href="#f6c-study">Study</a>
+    <a id="f6c-tab-practice" href="#f6c-practice-view">Practice</a>
+    <a id="f6c-tab-quiz" href="#f6c-quiz-view">Quiz</a>
+    <a id="f6c-tab-files" href="#f6c-files">Files</a>
+  </nav>
+
+  <section class="panel combine-picker" aria-labelledby="f6c-picker-title">
+    <h2 id="f6c-picker-title">Choose a lesson and example</h2>
+    <div class="combine-picker-controls">
+      <label for="f6c-lesson">Lesson<select id="f6c-lesson"></select></label>
+      <label for="f6c-scenario">Professional example<select id="f6c-scenario"></select></label>
+      <button id="f6c-load-example" type="button">Load example</button>
+    </div>
+    <p id="f6c-context" class="combine-context"></p>
+    <p id="f6c-selection-status" class="muted" role="status" aria-atomic="true"></p>
+    <small>Load example restores both sources and clears current settings, previews and the quiz answer. Earlier submissions stay in this session.</small>
+  </section>
+
+  <section id="f6c-study" class="combine-workspace">
+    <section class="panel combine-reading" aria-labelledby="f6c-study-title">
+      <div class="kicker">Two different ways to combine</div>
+      <h2 id="f6c-study-title">Choose the relationship between the tables</h2>
+      <div class="combine-concepts">
+        <article><span class="combine-step" aria-hidden="true">1</span><h3>Append records</h3><p>Put one table's records after the other's. Columns align by their exact header names, even when their positions differ. A column absent from a source receives null for that source's rows. Duplicate records remain.</p></article>
+        <article><span class="combine-step" aria-hidden="true">2</span><h3>Merge by a key</h3><p>Select a key column from each table. The column names can differ. A left outer merge retains every left row; an inner merge retains only rows with matches. Choose which right columns to expand into the result.</p></article>
+        <article><span class="combine-step" aria-hidden="true">3</span><h3>Inspect every match</h3><p>One left row can match several right rows. Expanding those matches repeats the left record in the result. Compare matched source rows, matching pairs and unmatched rows before trusting the combined table.</p></article>
+      </div>
+      <aside class="combine-note"><h3 id="f6c-concept-title">Current lesson</h3><p id="f6c-concept"></p></aside>
+      <h3>Keep the keys comparable</h3>
+      <p>All imported values in this practice remain Text, including codes such as <code>00201</code>. Matching is exact and case-sensitive: spaces and leading zeroes matter. Empty text matches other empty text. Prepare and inspect keys before merging; this page does not trim, infer types or make fuzzy matches.</p>
+      <p>In native Power Query, check that the selected key columns use compatible data types. The earlier <a href="Section_7_Transform.html">Clean and transform</a> lesson covers deliberate text cleaning and type choices.</p>
+      <aside class="combine-note"><h3>Read missing values carefully</h3><p><strong>blank (null)</strong> marks an absent column or an unmatched expanded value. An existing field containing no text is shown as <strong>empty text</strong>. Neither one is the text <code>0</code>.</p></aside>
+      <h3>Where this fits in Excel</h3>
+      <p>In a supported version, open two queries in the Power Query Editor. Use <strong>Append Queries</strong> to stack their records, or <strong>Merge Queries</strong> to choose key columns and a join kind. After a merge, expand the right-hand fields you need and inspect duplicate matches and nulls.</p>
+      <p>This browser lesson combines two headered text tables using one key pair. It does not run Excel, Power Query or M. Additional join kinds, composite keys and fuzzy matching are outside this practice. Saved queries, refresh and transformed-output export follow in later phases.</p>
+      <details class="combine-details"><summary>Source and result limits</summary><p>Each source accepts comma, semicolon or tab text up to 64 KiB, 100 data rows, 20 columns and 1,000 characters per cell. The first row must contain unique, nonblank headers.</p><p>A result can contain at most 200 rows, 40 columns and 256 KiB of header and cell text. Too many duplicate matches or oversized output produce an error without truncation. The last successful imports and result remain available.</p><p>Expanded columns use a <code>Right.</code> prefix. A name collision is an error so an existing column is never silently replaced. Work stays on this open page; these sources and results are not uploaded or saved.</p></details>
+      <p class="combine-next"><a href="#f6c-practice-view" data-f6c-view="1">Open practice →</a></p>
+      <small>Switching between Study, Practice, Quiz and Files keeps your current work.</small>
+      <details class="combine-details"><summary>Optional online references</summary><ul class="combine-reference"><li><a href="https://learn.microsoft.com/en-us/power-query/append-queries" target="_blank" rel="noopener noreferrer">Microsoft: Append queries</a></li><li><a href="https://learn.microsoft.com/en-us/power-query/merge-queries-overview" target="_blank" rel="noopener noreferrer">Microsoft: Merge queries overview</a></li><li><a href="https://learn.microsoft.com/en-us/power-query/merge-queries-left-outer" target="_blank" rel="noopener noreferrer">Microsoft: Left outer join</a></li><li><a href="https://learn.microsoft.com/en-us/power-query/merge-queries-inner" target="_blank" rel="noopener noreferrer">Microsoft: Inner join</a></li></ul></details>
+    </section>
+  </section>
+
+  <section id="f6c-practice-view" class="combine-workspace">
+    <section class="panel" aria-labelledby="f6c-practice-title">
+      <div class="kicker">Import both · choose · combine · check</div>
+      <h2 id="f6c-practice-title">Combine the example tables</h2>
+      <div class="actions combine-modes" role="group" aria-label="Practice mode"><button id="f6c-guided" type="button" aria-pressed="true">Guided</button><button id="f6c-independent" class="secondary" type="button" aria-pressed="false">Independent</button></div>
+      <p id="f6c-task"></p>
+      <p id="f6c-target" class="combine-target"></p>
+      <p id="f6c-mode-note" class="muted"></p>
+      <aside id="f6c-hint" class="combine-note"><h3>Guided setup</h3><p id="f6c-hint-text"></p></aside>
+      <div class="actions"><button id="f6c-reset" type="button" class="secondary">Reset current example</button></div>
+      <small>Switching mode loads two new samples and clears current work and the quiz answer. Earlier submissions remain.</small>
+    </section>
+
+    <div class="combine-source-grid">
+      <section class="panel combine-source-panel" aria-labelledby="f6c-left-title">
+        <div class="kicker">1 · Import the left source</div>
+        <h2 id="f6c-left-title">Left table</h2>
+        <p id="f6c-left-label" class="combine-source-label"></p>
+        <p id="f6c-left-origin" class="muted"></p>
+        <label class="combine-source-label" for="f6c-left-source">Left source text</label>
+        <textarea id="f6c-left-source" class="combine-source-text" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="f6c-left-help"></textarea>
+        <small id="f6c-left-help">The first row contains headers. Editing the source keeps the last imported preview.</small>
+        <div class="controls combine-import-settings"><label for="f6c-left-delimiter">Left delimiter<select id="f6c-left-delimiter"><option value=",">Comma (,)</option><option value=";">Semicolon (;)</option><option value="&#9;">Tab</option></select></label></div>
+        <div class="actions"><button id="f6c-left-import" type="button">Import left source</button></div>
+        <p id="f6c-left-status" class="feedback" role="status" aria-atomic="true"></p>
+        <h3>Last successful left import</h3>
+        <p id="f6c-left-freshness" class="combine-freshness">No left source imported yet.</p>
+        <div id="f6c-left-empty" class="combine-empty"><p>The left source preview will appear here.</p></div>
+        <div id="f6c-left-content" hidden>
+          <p class="combine-count-summary"><strong id="f6c-left-row-count">0</strong> data rows · <strong id="f6c-left-column-count">0</strong> columns · All values are text</p>
+          <div class="combine-table-scroll" role="region" aria-label="Left source, scroll horizontally for more columns" tabindex="0"><table id="f6c-left-table" class="combine-data-table"></table></div>
+        </div>
+      </section>
+      <section class="panel combine-source-panel" aria-labelledby="f6c-right-title">
+        <div class="kicker">2 · Import the right source</div>
+        <h2 id="f6c-right-title">Right table</h2>
+        <p id="f6c-right-label" class="combine-source-label"></p>
+        <p id="f6c-right-origin" class="muted"></p>
+        <label class="combine-source-label" for="f6c-right-source">Right source text</label>
+        <textarea id="f6c-right-source" class="combine-source-text" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="f6c-right-help"></textarea>
+        <small id="f6c-right-help">The first row contains headers. Editing the source keeps the last imported preview.</small>
+        <div class="controls combine-import-settings"><label for="f6c-right-delimiter">Right delimiter<select id="f6c-right-delimiter"><option value=",">Comma (,)</option><option value=";">Semicolon (;)</option><option value="&#9;">Tab</option></select></label></div>
+        <div class="actions"><button id="f6c-right-import" type="button">Import right source</button></div>
+        <p id="f6c-right-status" class="feedback" role="status" aria-atomic="true"></p>
+        <h3>Last successful right import</h3>
+        <p id="f6c-right-freshness" class="combine-freshness">No right source imported yet.</p>
+        <div id="f6c-right-empty" class="combine-empty"><p>The right source preview will appear here.</p></div>
+        <div id="f6c-right-content" hidden>
+          <p class="combine-count-summary"><strong id="f6c-right-row-count">0</strong> data rows · <strong id="f6c-right-column-count">0</strong> columns · All values are text</p>
+          <div class="combine-table-scroll" role="region" aria-label="Right source, scroll horizontally for more columns" tabindex="0"><table id="f6c-right-table" class="combine-data-table"></table></div>
+        </div>
+      </section>
+    </div>
+    <p class="combine-row-help">Source row 1 contains the headers. Row numbers count parsed table rows; a quoted line break stays inside its field.</p>
+
+    <section class="panel" aria-labelledby="f6c-settings-title">
+      <div class="kicker">3 · Choose how to combine</div>
+      <h2 id="f6c-settings-title">Append or merge?</h2>
+      <div class="controls"><label for="f6c-operation">Operation<select id="f6c-operation"><option value="">Choose an operation</option><option value="append">Append rows</option><option value="merge">Merge by a key</option></select></label></div>
+      <div id="f6c-append-settings" hidden>
+        <p>Append uses every exact column name from both tables and keeps duplicate records. Missing columns become null. Column positions in the source do not control alignment.</p>
+        <div class="controls"><label for="f6c-append-order">Record order<select id="f6c-append-order"><option value="left-first">Left rows, then right rows</option><option value="right-first">Right rows, then left rows</option></select></label></div>
+      </div>
+      <div id="f6c-merge-settings" hidden>
+        <p>Choose one Text key in each source and expand the right-hand fields you need. Every matching pair becomes a result row.</p>
+        <div class="controls combine-merge-keys">
+          <label for="f6c-left-key">Left key<select id="f6c-left-key" disabled><option value="">Import the left source first</option></select></label>
+          <label for="f6c-right-key">Right key<select id="f6c-right-key" disabled><option value="">Import the right source first</option></select></label>
+          <label for="f6c-join">Join kind<select id="f6c-join"><option value="left">Left outer · keep every left row</option><option value="inner">Inner · keep matching pairs</option></select></label>
+        </div>
+        <fieldset class="combine-expand-fieldset"><legend>Right columns to expand</legend><p id="f6c-expand-empty" class="muted">Import the right source to choose its columns.</p><div id="f6c-expand-columns" class="combine-expand-columns"></div></fieldset>
+        <small>Choose at least one right column. Selected columns follow their right-source order and receive a <code>Right.</code> prefix. Keys match exact text, including spaces, letter case and empty text.</small>
+      </div>
+      <div class="actions"><button id="f6c-combine" type="button" disabled>Combine tables</button></div>
+      <p id="f6c-combine-status" class="feedback" role="status" aria-atomic="true"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="f6c-result-title">
+      <div class="kicker">Last successful combination</div>
+      <h2 id="f6c-result-title">Compare the combined result</h2>
+      <p id="f6c-freshness" class="combine-freshness">No result yet. Import both sources and combine them.</p>
+      <div id="f6c-result-empty" class="combine-empty"><p>Your combined table will appear here.</p><p class="muted">Check the column names, missing values and source-row trace as well as the result count.</p></div>
+      <div id="f6c-result-content" hidden>
+        <dl class="combine-counts"><div><dt>Result rows</dt><dd id="f6c-row-count">0</dd></div><div><dt>Result columns</dt><dd id="f6c-column-count">0</dd></div></dl>
+        <div id="f6c-diagnostics" class="combine-diagnostics"></div>
+        <div class="combine-table-scroll" role="region" aria-label="Combined result, scroll horizontally for more columns" tabindex="0"><table id="f6c-result-table" class="combine-data-table"></table></div>
+        <small><strong>L</strong> and <strong>R</strong> identify the original left and right source rows. <strong>blank (null)</strong> marks an absent column or unmatched field; <strong>empty text</strong> marks an existing empty field. Zero-looking values remain Text.</small>
+      </div>
+    </section>
+    <section class="panel" aria-labelledby="f6c-submit-title">
+      <h2 id="f6c-submit-title">Check your practice</h2>
+      <p>Four checks cover both original sources, the chosen operation, its settings, and a result that matches the current sources and choices. Pasted data is available for exploration; the original examples are required for full practice credit.</p>
+      <div class="actions"><button id="f6c-submit" type="button" disabled>Submit practice</button></div>
+      <p id="f6c-submit-help" class="muted">Combine the tables before submitting.</p>
+      <p id="f6c-feedback" class="feedback" role="status" aria-atomic="true"></p>
+      <ul id="f6c-criteria" class="result-list"></ul>
+    </section>
+    <section class="panel" aria-labelledby="f6c-history-title">
+      <h2 id="f6c-history-title">This session</h2>
+      <p id="f6c-progress">Independent examples passed for this lesson: 0 / 5</p>
+      <p id="f6c-history-count" class="muted">No submissions yet.</p>
+      <ol id="f6c-history" class="combine-history"></ol>
+      <small>Submissions from all three lessons stay on this open page, up to 100 per session. The latest 10 appear here. Quiz answers do not count toward independent practice. Reloading or closing the page clears the session.</small>
+    </section>
+  </section>
+
+  <section id="f6c-quiz-view" class="combine-workspace">
+    <section class="panel combine-reading" aria-labelledby="f6c-quiz-title">
+      <div class="kicker">Check the concept</div><h2 id="f6c-quiz-title">Explain the combination</h2>
+      <fieldset><legend id="f6c-question"></legend><div id="f6c-choices" class="options"></div></fieldset>
+      <div class="actions"><button id="f6c-check-quiz" type="button">Check answer</button></div>
+      <p id="f6c-quiz-feedback" class="feedback" role="status" aria-atomic="true"></p>
+      <p class="muted">This concept check is separate from practice submissions and independent-example progress.</p>
+      <p><a href="#f6c-practice-view" data-f6c-view="1">Return to practice →</a></p>
+    </section>
+  </section>
+
+  <section id="f6c-files" class="combine-workspace">
+    <section class="panel combine-reading" aria-labelledby="f6c-files-title">
+      <div class="kicker">Take both sources into Excel</div><h2 id="f6c-files-title">Two CSV samples</h2>
+      <p id="f6c-file-description"></p>
+      <p>Download the original left and right fictional sources for the active lesson and mode. Each file preserves its own header order and text values.</p>
+      <div class="actions"><button id="f6c-download-left" type="button">Download left CSV</button><button id="f6c-download-right" type="button">Download right CSV</button></div>
+      <p id="f6c-download-status" class="feedback" role="status" aria-atomic="true"></p>
+      <small>These downloads always contain the provided samples. Your edits, pasted personal data and combined result are not included.</small>
+      <h3>Try the same relationship in Power Query</h3>
+      <ol class="combine-steps"><li>In a supported desktop Excel version, import both CSV files with <strong>Data → From Text/CSV</strong> and open each in the Power Query Editor. Name the queries <strong>Left</strong> and <strong>Right</strong> so the source roles stay clear.</li><li>Choose each file's delimiter and inspect the headers and any automatic type step. Keep identifying codes as Text and ensure both selected keys have compatible types.</li><li>For append, use <strong>Append Queries as New</strong>, choose Left followed by Right, then inspect reordered headers, duplicate records and columns missing from a source.</li><li>For merge, use <strong>Merge Queries as New</strong>, select Left and Right, match <strong>Code</strong> with <strong>ReferenceCode</strong>, and choose the join kind requested in Practice. Expand <strong>Category</strong> and <strong>Location</strong> from Right.</li><li>Count matching pairs and unmatched left records. Check every repeated code before loading the result; several matches can repeat a left row.</li></ol>
+      <aside class="combine-note"><h3>Native Excel acceptance is pending</h3><p>Power Query commands and availability vary by Excel platform and version. These browser exercises and CSV samples do not confirm a native Excel or physical iPad test. Check the features available in your Excel installation.</p></aside>
+      <p><a href="#f6c-practice-view" data-f6c-view="1">Return to the current task →</a></p>
+      <p class="combine-reference"><a href="https://learn.microsoft.com/en-us/power-query/merge-queries-overview" target="_blank" rel="noopener noreferrer">Microsoft: Merge queries overview (online)</a></p>
+    </section>
+  </section>
+  <footer><p><a href="Section_7_Transform.html">Back to clean and transform</a> · <a href="index.html#learn">Back to Excel learning path</a> · <a href="index.html#practice">Return to Practice</a></p><p>Commonplace · Excel Study · Fictional practice examples. Source text, combinations and results are session-only.</p></footer>
+</main>
+<script src="formula-syntax.js"></script>
+<script src="excel-curriculum.js"></script>
+<script src="excel-scenarios.js"></script>
+<script src="excel-combine-foundations.js"></script>
+<script src="excel-combine-page.js"></script>
+</body>
+</html>

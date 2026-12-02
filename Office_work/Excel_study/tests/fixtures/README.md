@@ -41,19 +41,41 @@ snapshot above. The delta contains `Section_6_Charts.html`, `Section_7_Study.htm
   `0a4ee8984366020a01a5d0bcc50ea305c01b9ad67189fd16187be9a40fe70516`
 - Compressed bytes: 73,456; uncompressed JSON bytes: 285,290.
 
+## F6B: exact transformation-release delta
+
+`f6b-seven-section-release-delta.json.gz.b64` contains the exact F6B worker,
+manifest and seven changed or added file bodies from merge commit
+`79ac41d0466b0d6713a334b54ca1b73387ddbd9a`. Its verified base is the F6A
+delta above, reconstructed from the unchanged O4 snapshot. It uses the same
+JSON, gzip and base64 conventions. Its `baseSourceCommit` and `baseRevision`
+bind that chain to F6A commit `afbe5db3b10a979dbb9dcde0a67d733f3f7e710d` and
+the exact F6A manifest revision.
+
+The F6B manifest revision is
+`f88fbe5c1a8fee28564e5925062977ff36efe3dece14962aaf5ced386441d300`:
+manifest version 3, seven sections, twelve lesson pages, 66 files and 1,215,105
+saved bytes. The delta contains `Section_7_Study.html`, `Section_7_Transform.html`,
+`excel-curriculum.js`, the three transformation assets and `index.html`.
+
+- Compressed payload SHA-256:
+  `3cf5db76f449c504e656484435409c1edf54c71b5cf515040bbe62cf20b78f72`
+- Original F6B worker SHA-256:
+  `c1e49f960ea291e3b93f8f6f0fa8a4ff38e5cdf44cb88455980fa8921ba68ce1`
+- Compressed bytes: 72,651; uncompressed JSON bytes: 287,240.
+
 ## Regression use
 
-`offline-updates.cjs` checks both release identities and every reconstructed
-file's byte count and SHA-256 before serving either fixture. Each regression
+`offline-updates.cjs` checks all three release identities and every reconstructed
+file's byte count and SHA-256 before serving a fixture. Each regression
 starts with the unchanged historical worker and pack, discovers the replacement
 through the real home control, closes the browser and reopens the old pack
-offline under the F6B worker. Paused and corrupt updates retain that exact
+offline under the F6C worker. Paused and corrupt updates retain that exact
 complete pack. A successful update preserves old document pins and file bodies,
-then cold-opens the new Transform lesson with the source server stopped.
+then cold-opens the new Combine lesson with the source server stopped.
 The historical replays are distinct from the separately retained synthetic
 A/B/C update cases.
 
-Both fixtures were captured using `git show <source-commit>:<path>` and verified
+All fixtures were captured using `git show <source-commit>:<path>` and verified
 against their original manifests during capture. Test execution uses these
 local fixtures only; it needs neither git history nor a network connection to
 GitHub. Do not regenerate them from a newer release.
