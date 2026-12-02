@@ -73,11 +73,44 @@ test("local Edge shutdown remembers an already closed child and remains repeatab
 test("local Edge shutdown completes after a child fails to spawn", { timeout: 10000 }, async () => {
   const child = spawn(join(tmpdir(), "cp-missing-executable-" + randomUUID()), [], { stdio: "ignore" });
   const shutdown = prepareLocalServerShutdown(child, { graceMs: 1000, forceMs: 1000 });
-  let failure;
-  child.once("error", (error) => { failure = error; });
+  const failures = [], signals = [];
+  const kill = child.kill.bind(child);
+  child.kill = (signal) => { signals.push(signal); return kill(signal); };
+  const onError = (error) => { failures.push(error); };
+  child.on("error", onError);
+  try {
+    await shutdown();
+    assert.deepEqual(failures.map(error => error.code), ["ENOENT"]);
+    assert.deepEqual(signals, [], "No signal may be sent to a failed spawn");
+    assert.equal(child.pid, undefined);
+    assert.equal(child.listenerCount("close"), 0);
+  } finally { child.off("error", onError); }
+});
+
+test("local Edge shutdown does not signal a PID-less child or mistake its error for close", { timeout: 10000 }, async () => {
+  const child = new EventEmitter();
+  child.pid = undefined;
+  child.exitCode = null;
+  child.signalCode = null;
+  const signals = [];
+  child.kill = (signal) => { signals.push(signal); return false; };
+  const shutdown = prepareLocalServerShutdown(child, { graceMs: 2000, forceMs: 1000 });
+  const failures = [];
+  child.on("error", error => failures.push(error.code));
+  let completed = false;
+  const stopping = shutdown().then(() => { completed = true; });
+  try {
+    child.emit("error", Object.assign(new Error("Synthetic failed spawn"), { code: "ENOENT" }));
+    await nextTurn();
+    assert.equal(completed, false, "Error is not the close event");
+    assert.deepEqual(signals, []);
+    assert.deepEqual(failures, ["ENOENT"]);
+  } finally {
+    child.emit("close");
+    await stopping;
+  }
   await shutdown();
-  assert.equal(failure?.code, "ENOENT");
-  assert.equal(child.pid, undefined);
+  assert.deepEqual(signals, []);
   assert.equal(child.listenerCount("close"), 0);
 });
 
@@ -137,6 +170,7 @@ test("local Edge shutdown waits for inherited stdio to close after process exit"
 
 test("local Edge shutdown reports a bounded failure when close never arrives", async () => {
   const child = new EventEmitter();
+  child.pid = 12345; // synthetic process identity; kill below is a stub
   child.exitCode = null;
   child.signalCode = null;
   const signals = [];
