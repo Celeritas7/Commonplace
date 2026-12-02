@@ -100,3 +100,10 @@ coordinated deployment and physical two-device acceptance remain separate.
 ### Initial CI syntax correction
 
 At `082aafee02bd47e0fd0f9a8677e6a085702c6484`, 831 existing native tests passed and the four RM-A3B tests failed with SQLSTATE 42601. The dedicated real disposable job reported the same malformed dollar quote on the private existing-pair helper; stack cleanup passed. The JavaScript replacement-string expansion converted the intended double-dollar delimiters into single dollars. Use the named `$existing_pair$` delimiter at both boundaries, and assert the generated SQL contains matching delimiters and no lone-dollar function boundary. Preserve the exact R019 source/trigger check, legacy fences, existing-pair guard, original candidate 21, and every database acceptance assertion. No production operation; corrected-head CI is required.
+
+### RM-A3C evidence preparation
+
+[RM-A3C exact pair evidence](RM-A3C-PAIR-EVIDENCE.md) prepares a separate
+read-only report and disposable regressions. Both original records, 21B,
+all grants and production remain unchanged. No execution or admission is
+implied; manual review and approval remain required.
