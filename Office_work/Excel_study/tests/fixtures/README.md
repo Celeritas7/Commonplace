@@ -87,3 +87,7 @@ GitHub. Do not regenerate them from a newer release.
 ## F6D seven-section release (manifest v5)
 
 `f6d-seven-section-release-delta.json` is the exact text-only delta against the verified F6C fixture, captured at F6D merge `4f50d53827cd44031b857b6e92d0076f47dba8a3`. The original inventory contains 74 files / 1,328,930 bytes, revision `2971a72d0d35c2f05bd148f87d45a1856d4e37340a15d0f1452d1dae2b9ae340`. The 6 changed/new assets match their original sizes and SHA-256. Fixture SHA-256: `8f14a59a690e7ab7b2c481ca9983752f41c42895086641c78820387c92233c3e`; F6D worker SHA-256: `eafd1a553083f9fd0efa4d9ac23c58c4cb17d93afd4db8978f65bdb309589f72`. Historical reconstruction verifies every retained asset. No learner data or hosted state.
+
+## F6E exact release (manifest v6)
+
+`f6e-seven-section-release-delta.json` captures the exact six changed/new UTF-8 assets and original worker of merged F6E `8f428cf00a3b532b9cb2d333a2c24c9ffe78ff12` against the verified F6D fixture. Every changed source byte matches the original manifest. Original v6 revision `f7d205ba90c6026176e22ded905f1a293c3565b7465892f8be6caafaab7a4b34`, 75 files, 1,341,962 bytes. Fixture SHA-256: `35b7fbf9f7b429e160186d06eedb84066d30f4c8d229b53dc2103ea8015efb1a`; worker SHA-256: `2dc45553aee016ced652c895fcdcc8c11ee0f2b151cc146386a56d668df548c3`. The integrated review keeps manifest format v6 and changes only three guidance pages. The new same-version upgrade test distinguishes byte revision changes from a worker version upgrade and preserves prior complete files and document pins.
