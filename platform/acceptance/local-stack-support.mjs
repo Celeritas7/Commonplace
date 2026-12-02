@@ -46,7 +46,7 @@ export function safeDiagnostic(value, secrets = []) {
     .slice(-30)
     .join("\n");
 }
-export async function prepareLocalStack(target, id) {
+export async function prepareLocalStack(target, id, {excelOnline=false}={}) {
   if (!/^commonplace-u9-[a-f0-9]{16}$/.test(id))
     throw Error("Invalid disposable stack ID");
   if ((await readdir(target)).length)
@@ -56,7 +56,7 @@ export async function prepareLocalStack(target, id) {
     await mkdir(dirname(full), { recursive: true });
     await writeFile(full, body);
   };
-  const config = (
+  let config = (
     await readFile(join(platformRoot, "supabase/config.toml"), "utf8")
   ).replace(
     'project_id = "commonplace-local-acceptance"',
@@ -64,6 +64,13 @@ export async function prepareLocalStack(target, id) {
   );
   if (!config.includes(`project_id = "${id}"`) || /\[remotes\./.test(config))
     throw Error("Invalid local config");
+  if(excelOnline){
+    // Runner-only profile: no Edge sources/functions or offline signer.
+    // Email Auth stays enabled solely for the real forbidden-signup probes.
+    config=config.replace("[edge_runtime]\nenabled = true","[edge_runtime]\nenabled = false");
+    config=config.slice(0,config.indexOf("[functions.material-files]"));
+    if(!config.includes("[edge_runtime]\nenabled = false")||config.includes("[functions."))throw Error("EA-2 local config drift");
+  }
   await write("supabase/config.toml", config);
   const hashes = {};
   for (const file of (
@@ -78,6 +85,10 @@ export async function prepareLocalStack(target, id) {
     hashes["supabase/migrations/" + file] = createHash("sha256")
       .update(bytes)
       .digest("hex");
+  }
+  if(excelOnline){
+    await write("source-checksums.json",JSON.stringify(hashes,null,2)+"\n");
+    return hashes;
   }
   Object.assign(hashes, await copyEdgeSources(target));
   // The loopback-only runner mounts the original entrypoints behind a
