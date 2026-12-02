@@ -4,9 +4,9 @@ import {buildOnlineBundle,publicRoutes} from '../excel-online/build.mjs';
 import {validateBundle,makeSupabaseVerifier} from '../excel-online/gateway.mjs';
 import {createDeliveryBridge} from '../excel-online/session-bridge.mjs';
 import {config,fixtureCommit,a,b,base,fixtureToken,getBundle,startFixture} from './ea-3-fixture.mjs';
-test('EA-3 private bundle includes exactly fourteen actual lesson pages, pinned original code and no public curriculum',async()=>{
+test('EA-3 private bundle includes exactly fifteen actual lesson pages, pinned original code and no public curriculum',async()=>{
  const bundle=await getBundle(),{routes}=validateBundle(bundle);
- assert.equal([...routes].filter(([p])=>p.startsWith('/excel/')&&p.endsWith('.html')).length,14);
+ assert.equal([...routes].filter(([p])=>p.startsWith('/excel/')&&p.endsWith('.html')).length,15);
  assert.deepEqual([...routes].filter(([,v])=>v.scope==='public').map(([p])=>p).sort(),[...publicRoutes].sort());
  for(const [path,asset] of routes){
   assert.ok(!path.includes('/_lib/')&&!path.includes('/supabase/')&&!path.includes('/tests/'));
@@ -19,7 +19,7 @@ test('EA-3 private bundle includes exactly fourteen actual lesson pages, pinned 
  assert.match(routes.get('/excel/index.html').buffer.toString(),/Section_7_Study\.html/);
  assert.match(routes.get('/excel/Section_1_Study.html').buffer.toString(),/function save\(\)\{\}/);
  assert.doesNotMatch(routes.get('/excel/Section_1_Study.html').buffer.toString(),/commonplace_excel_preview_v1|localStorage\.getItem/);
- assert.ok(routes.has('/excel/Section_7_Transform.html')&&routes.has('/excel/Section_7_Combine.html'));
+ assert.ok(routes.has('/excel/Section_7_Transform.html')&&routes.has('/excel/Section_7_Combine.html')&&routes.has('/excel/Section_7_Refresh.html'));
  assert.equal(routes.get('/platform/admin/entry.mjs').scope,'admin');
  assert.match(routes.get('/platform/admin/deployment.mjs').buffer.toString(),/"enabled":false/);
  const mutated=structuredClone(bundle);mutated.entries.find(e=>e.route==='/excel/index.html').scope='public';
@@ -64,6 +64,7 @@ test('EA-3 HTTP gateway denies direct protected URLs, cross-origin POST, stale p
  assert.equal(wrong.status,403);
  assert.equal((await f.call('/ea/session/open',{method:'POST',cookie:current.cookie,body:{challenge:'wrong',token:learner}})).status,403);
  const opened=await f.open(current,learner);assert.equal(opened.status,200);
+ assert.equal((await f.open(current,admin)).status,403,'a login challenge cannot replace an active identity');
  const context=JSON.parse(opened.text).context;assert.match(context,/^[a-f0-9]{64}$/);
  const before=count;
  for(const path of ['/excel/index.html','/excel/Section_7_Combine.html','/excel/excel-curriculum.js']){
@@ -96,6 +97,7 @@ test('EA-3 in-flight authorization cannot resurrect an invalidated gateway sessi
  const s=await f.login(),pending=f.open(s,token);await wait;
  await f.call('/ea/session/close',{method:'POST',cookie:s.cookie,body:{challenge:s.challenge}});
  release();assert.equal((await pending).status,401);
+ assert.equal((await f.open(s,token)).status,403,'close consumes the open challenge');
  assert.equal((await f.call('/excel/index.html',{cookie:s.cookie})).status,401);
 });
 test('EA-3 bridge checks verified returned identity and closes on a session change',async()=>{
