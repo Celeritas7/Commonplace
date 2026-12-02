@@ -118,16 +118,22 @@ with supplied as (
 
 ), owner_mismatches as (
  -- Only counts for foreign references, never foreign row images or IDs.
- select count(*) n from (
- select 1 from roots r join public.roadmap_tasks x on (x.id=r.id or x.parent_id=r.id) and x.user_id is distinct from r.owner_id
- union all select 1 from roots r join public.roadmap_study_sessions x on x.task_id=r.id and x.user_id is distinct from r.owner_id
- union all select 1 from roots r join public.roadmap_daily_logs x on x.task_id=r.id and x.user_id is distinct from r.owner_id
- union all select 1 from roots r join public.roadmap_task_resources x on x.task_id=r.id and x.user_id is distinct from r.owner_id
- union all select 1 from roots r join public.roadmap_comparisons x on x.task_id=r.id and x.user_id is distinct from r.owner_id
- union all select 1 from roots r join public.roadmap_suggestions x on x.rm_task_id=r.id and x.user_id is distinct from r.owner_id
- union all select 1 from comparisons c join public.roadmap_comparison_items x on x.comparison_id=c.id and x.user_id is distinct from c.user_id
- union all select 1 from suggestions s join public.roadmap_suggestion_answers x on x.suggestion_id=s.id and x.user_id is distinct from s.user_id
- ) x
+ select side,count(*) n from (
+ select r.side from roots r join public.roadmap_tasks x on (x.id=r.id or x.parent_id=r.id) and x.user_id is distinct from r.owner_id
+ union all select r.side from roots r join public.roadmap_study_sessions x on x.task_id=r.id and x.user_id is distinct from r.owner_id
+ union all select r.side from roots r join public.roadmap_daily_logs x on x.task_id=r.id and x.user_id is distinct from r.owner_id
+ union all select r.side from roots r join public.roadmap_task_resources x on x.task_id=r.id and x.user_id is distinct from r.owner_id
+ union all select r.side from roots r join public.roadmap_comparisons x on x.task_id=r.id and x.user_id is distinct from r.owner_id
+ union all select r.side from roots r join public.roadmap_suggestions x on x.rm_task_id=r.id and x.user_id is distinct from r.owner_id
+ union all select c.side from comparisons c join public.roadmap_comparison_items x on x.comparison_id=c.id and x.user_id is distinct from c.user_id
+ union all select s.side from suggestions s join public.roadmap_suggestion_answers x on x.suggestion_id=s.id and x.user_id is distinct from s.user_id
+ union all select t.side from tasks t join public.roadmap_tasks x on x.id=t.parent_id and x.user_id is distinct from t.user_id
+ union all select r.side from roots r join public.akatsuki_requests q on q.user_id is distinct from r.owner_id and q.to_app='rm' and q.kind='session.completed' and (q.payload->>'task_id'=r.id::text or q.payload->>'taskId'=r.id::text)
+ union all select r.side from reminder_roots r join public.akatsuki_broadcasts t on t.task_id=r.id and t.user_id is distinct from r.user_id
+ union all select r.side from reminder_roots r join public.akatsuki_broadcast_rules t on t.task_id=r.id and t.user_id is distinct from r.user_id
+ union all select r.side from reminder_roots r join public.akatsuki_task_conditions t on t.task_id=r.id and t.user_id is distinct from r.user_id
+ union all select r.side from reminder_roots r join public.akatsuki_task_events t on t.task_id=r.id and t.user_id is distinct from r.user_id
+ ) x group by side
 ), fk_inventory as (
  select ns.nspname||'.'||c.relname source_table,nr.nspname||'.'||r.relname target_table,k.conname,
   array(select a.attname::text from unnest(k.conkey) with ordinality x(attnum,n)
@@ -171,6 +177,7 @@ with supplied as (
  select s.* from scope s
  where not exists(select from buckets where row_count>1000)
  and not exists(select from addresses group by side having count(*)>20)
+ and (select count(*) from addresses)<=400
 ), source_facts as (
  select a.side,a.address,
  encode(sha256(convert_to(a.address::text,'UTF8')),'hex') address_sha256,
@@ -179,6 +186,7 @@ with supplied as (
  (select count(*) from route_events q where q.src_addr=a.address and q.status='delivered' and q.delivered_at is not null and q.reply is null and q.reply_seq is null) delivered,
  (select count(*) from route_events q where q.src_addr=a.address and q.status='pending') pending,
  (select count(*) from route_events q where q.src_addr=a.address and q.payload->'del'='true'::jsonb) deletion_events,
+ (select count(*) from route_events q where q.src_addr=a.address and (jsonb_typeof(q.payload) is distinct from 'object' or q.payload?'deleted' or (q.payload?'del' and jsonb_typeof(q.payload->'del') is distinct from 'boolean'))) malformed_events,
  (select count(*) from route_links l where l.a_addr=a.address) links,
  (select count(*) from route_links l where l.a_addr=a.address and l.orphaned_at is not null) orphaned_links,
  (select count(*) from route_links l where l.a_addr=a.address and not exists(
@@ -221,6 +229,7 @@ with supplied as (
  (select count(*) from target_links l where l.side=t.side) other_target_links,
  (select count(*) from public.akatsuki_links l where l.user_id is distinct from p.owner_id and
    ((l.a_app='rm' and l.a_addr->>'id'=t.id::text) or(l.b_app='rm' and l.b_addr->>'id'=t.id::text))) foreign_target_links,
+ coalesce((select n from owner_mismatches m where m.side=t.side),0) foreign_dependency_count,
  (select coalesce(sum(row_count),0) from buckets b where b.side=t.side and b.kind not in ('task','parent','links')) dependent_history_count,
  (select jsonb_object_agg(b.kind,jsonb_build_object('count',b.row_count,'sha256',b.rows_sha256)) from buckets b where b.side=t.side) dependencies,
  (select coalesce(jsonb_agg(to_jsonb(f)-'side' order by f.address_sha256),'[]') from source_facts f where f.side=t.side) sources
@@ -229,8 +238,8 @@ with supplied as (
  select t.*,
  case
  when t.kind<>'task' or (not t.wf_tag and not t.orphan_tag) or t.other_target_links>0 or t.foreign_target_links>0
-  or t.address_count>1 or t.invalid_or_native_suggestions>0
-  or exists(select from source_facts f where f.side=t.side and (f.tuple_variants>0 or f.links>1 or f.pending>0))
+  or t.foreign_dependency_count>0 or t.address_count>1 or t.invalid_or_native_suggestions>0
+  or exists(select from source_facts f where f.side=t.side and (f.tuple_variants>0 or f.links>1 or f.pending>0 or f.malformed_events>0))
   then 'AMBIGUOUS_REVIEW'
  when exists(select from source_facts f where f.side=t.side and f.missing_or_invalid_targets>0) then 'MISSING_OR_INVALID_LINK_TARGET_REVIEW'
  when t.orphan_tag or exists(select from source_facts f where f.side=t.side and (f.orphaned_links>0 or f.deletion_events>0)) then 'HISTORICAL_OR_ORPHAN_MARKER_REVIEW'
@@ -276,7 +285,7 @@ select case
    'pending_events',(select count(*) from route_events where status='pending'),
    'missing_or_invalid_targets',(select count(*) from route_links l where not exists(select from public.roadmap_tasks t where t.user_id=p.owner_id and l.b_addr=jsonb_build_object('id',t.id) and t.kind='task' and 'wf'=any(t.tags))),
    'multiply_linked_targets',(select count(*) from (select b_addr from route_links group by b_addr having count(*)>1) x)),
-  'foreign_reference_count',(select n from owner_mismatches),
+  'foreign_reference_count',(select coalesce(sum(n),0) from owner_mismatches),
   'catalog',c.evidence,
   'classifications',(select jsonb_object_agg(classification,n) from (select classification,count(*) n from classified group by classification) x),
   'candidates',(select jsonb_agg(to_jsonb(t)-'side' order by t.id) from classified t),
