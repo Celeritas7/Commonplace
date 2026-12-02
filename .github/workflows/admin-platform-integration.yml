@@ -107,3 +107,24 @@ jobs:
       # Fresh empty target, local signing fixtures only. No Google/hosted traffic.
       - run: node acceptance/full-stack.mjs --ea-2-fixture
         working-directory: platform
+  ea-4-disposable-combined-excel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: platform/package-lock.json
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
+        with:
+          version: 3.3.0
+      - run: npm ci --ignore-scripts
+        working-directory: platform
+      - run: npx playwright install --with-deps chromium
+        working-directory: platform
+      # Clean isolated backend, real loopback TLS, synthetic provider identities.
+      # No production target, hosted credentials, Google requests or deployment.
+      - run: node acceptance/full-stack.mjs --ea-4-fixture
+        working-directory: platform
