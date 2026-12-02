@@ -108,10 +108,18 @@ test('C2 exact indirect targets, old/new guards, receipt shapes, evidence and un
    ()=>root(db,"insert into ga_private.roadmap_answer_receipts(auth_user_id,request_id,payload,outcome) values($1,$2,$3,'applied')",[users.a,randomUUID(),{suggestion_id:sid}]),
    ()=>root(db,"insert into ga_private.roadmap_consumer_received(auth_user_id,seq,evidence,outcome) values($1,550001,'{}','reported')",[users.a]),
    ()=>root(db,"insert into ga_private.roadmap_publication_receipts(auth_user_id,request_id,expected_revision,change,applied_revision) values($1,$2,'before',$3,'after')",[users.a,randomUUID(),{suggestion:{rm_task_id:held,task:addr(held)}}]),
-   ()=>root(db,"truncate public.roadmap_comparison_items"),
+   ()=>root(db,"truncate public.roadmap_comparison_items, public.roadmap_comparisons"),
    ()=>root(db,"truncate public.akatsuki_broadcasts")
   ];
-  for(const fn of reject)await deny(fn);
+  // A standalone item TRUNCATE is refused by the cyclic chosen-item FK
+  // before BEFORE TRUNCATE triggers execute. Check this independently.
+  await assert.rejects(()=>root(db,"truncate public.roadmap_comparison_items"),e=>e.code==='0A000'&&/foreign key constraint/i.test(e.message));
+  // The explicit two-table statement satisfies the FK prerequisite so the
+  // original strict 42501 assertion reaches the hold protection.
+  for(const [index,fn] of reject.entries())await assert.rejects(fn,e=>e.code==='42501',`protected write case ${index+1}`);
+  // Independently prove the new indirect truncate trigger raises its own
+  // error, rather than merely relying on the existing C1 guard.
+  await assert.rejects(()=>root(db,"truncate public.akatsuki_broadcasts"),e=>e.code==='42501'&&e.message.includes('RM_HOLD_INDIRECT_TRUNCATE_DENIED'));
   assert.deepEqual(await snapshot(db),before);
   await deny(()=>access(db).as(users.a,'select ga_private.rm_hold_c2_catalog()'));
   await root(db,"insert into public.roadmap_comparison_items(user_id,comparison_id,name) values($1,$2,'Ordinary')",[users.a,normalCmp]);
