@@ -7,7 +7,7 @@ const path = require('node:path');
 const {createRequire} = require('node:module');
 const {expect} = createRequire(path.resolve(__dirname, '../../../platform/package.json'))('@playwright/test');
 
-module.exports = async function imports({page, root, navigate, check}) {
+module.exports = async function imports({page, root, navigate, check, onlineOnly=false}) {
   const c = name => page.locator('#f6a-' + name);
   const tab = name => page.getByRole('tab', {name, exact:true}).click();
   async function submit(score) {
@@ -94,6 +94,10 @@ module.exports = async function imports({page, root, navigate, check}) {
 
   await page.getByRole('link', {name:'Return to Practice', exact:true}).click();
   await expect(page).toHaveURL(new URL('index.html#practice', root).href);
+  // The launcher tab is selected before its deferred offline scripts finish.
+  // Settle the real document before the next test navigates away; never ignore failed requests.
+  await page.waitForLoadState('load');
+  if (!onlineOnly) await page.waitForFunction(() => typeof window.ExcelOffline?.status === 'function' && document.getElementById('excel-offline')?.dataset.state === 'ready');
   await expect(page.getByRole('tab', {name:'Practice', exact:true})).toHaveAttribute('aria-selected', 'true');
   await page.getByRole('link', {name:'Open import practice', exact:true}).click();
   // The empty history and 0/5 progress also exist in the initial HTML. Wait for

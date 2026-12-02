@@ -6,7 +6,7 @@ const path = require('node:path');
 const {createRequire} = require('node:module');
 const {expect} = createRequire(path.resolve(__dirname, '../../../platform/package.json'))('@playwright/test');
 
-module.exports = async function transforms({page, root, navigate, check}) {
+module.exports = async function transforms({page, root, navigate, check, onlineOnly=false}) {
   const c = name => page.locator('#f6b-' + name);
   const tab = name => page.getByRole('tab', {name, exact:true}).click();
   const column = (name, kind) => c('column-controls').locator('[data-column="' + name + '"] [data-transform="' + kind + '"]');
@@ -95,6 +95,10 @@ module.exports = async function transforms({page, root, navigate, check}) {
 
   await page.getByRole('link', {name:'Return to Practice', exact:true}).click();
   await expect(page).toHaveURL(new URL('index.html#practice', root).href);
+  // The launcher tab is selected before its deferred offline scripts finish.
+  // Settle the real document before the next test navigates away; never ignore failed requests.
+  await page.waitForLoadState('load');
+  if (!onlineOnly) await page.waitForFunction(() => typeof window.ExcelOffline?.status === 'function' && document.getElementById('excel-offline')?.dataset.state === 'ready');
   await expect(page.getByRole('tab', {name:'Practice', exact:true})).toHaveAttribute('aria-selected', 'true');
   await page.getByRole('link', {name:'Open cleaning and transformation practice', exact:true}).click();
   await expect(page).toHaveURL(new URL('Section_7_Transform.html#f6b-practice-view', root).href);

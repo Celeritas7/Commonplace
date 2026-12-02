@@ -6,7 +6,7 @@ const path = require('node:path');
 const { createRequire } = require('node:module');
 const { expect } = createRequire(path.resolve(__dirname, '../../../platform/package.json'))('@playwright/test');
 
-module.exports = async function advanced({ page, root, navigate, check }) {
+module.exports = async function advanced({ page, root, navigate, check, onlineOnly=false }) {
   const c = (prefix, name) => page.locator('#' + prefix + '-' + name);
   async function tab(name) {
     const control = page.getByRole('tab', { name, exact: true });
@@ -30,6 +30,10 @@ module.exports = async function advanced({ page, root, navigate, check }) {
   async function returnToPractice(label) {
     await page.getByRole('link', { name: 'Return to Practice', exact: true }).click();
     await expect(page).toHaveURL(new URL('index.html#practice', root).href);
+    // The launcher tab is selected before its deferred offline scripts finish.
+    // Settle the real document before the next test navigates away; never ignore failed requests.
+    await page.waitForLoadState('load');
+    if (!onlineOnly) await page.waitForFunction(() => typeof window.ExcelOffline?.status === 'function' && document.getElementById('excel-offline')?.dataset.state === 'ready');
     await expect(page.getByRole('tab', { name: 'Practice', exact: true })).toHaveAttribute('aria-selected', 'true');
     check(true, label + ' returns to the correct homepage tab while offline');
   }
