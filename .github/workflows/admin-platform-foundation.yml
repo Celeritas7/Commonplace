@@ -35,7 +35,9 @@ jobs:
   isolated-security-tests:
     # Match the OS supported by the pinned Playwright browser/dependency bundle.
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    # EA-3: native, Deno and 369 browser cases exceeded the old overall limit.
+    # Preserve every regression and individual test timeout; bound the full job.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
