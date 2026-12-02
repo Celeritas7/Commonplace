@@ -10,6 +10,7 @@ import { verifyLease } from "../offline/lease.mjs";
 import { sharedAccessAcceptance } from "./shared-access-local.mjs";
 import { rmA3bCompatibilityAcceptance } from "./rm-a3b-compatibility-local.mjs";
 import { rmA3cPairEvidenceAcceptance } from "./rm-a3c-pair-evidence-local.mjs";
+import { rmA3dOwnerInventoryAcceptance } from "./rm-a3d-owner-inventory-local.mjs";
 import { captureUtf8 } from "./acceptance-evidence.mjs";
 import { prepareLocalServerShutdown } from "./local-stack-cleanup.mjs";
 import {
@@ -109,8 +110,8 @@ const denied = (r, label, code = "42501") =>
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function main() {
   requireThat(
-    ["--local-fixture","--rm-a3b-fixture","--rm-a3c-fixture"].includes(process.argv[2]) && process.argv.length === 3,
-    "Use --local-fixture, --rm-a3b-fixture or --rm-a3c-fixture; disposable synthetic data only.",
+    ["--local-fixture","--rm-a3b-fixture","--rm-a3c-fixture","--rm-a3d-fixture"].includes(process.argv[2]) && process.argv.length === 3,
+    "Use --local-fixture, --rm-a3b-fixture, --rm-a3c-fixture or --rm-a3d-fixture; disposable synthetic data only.",
   );
   requireThat(
     !process.env.SUPABASE_ACCESS_TOKEN &&
@@ -205,6 +206,11 @@ async function main() {
       accounts[name] = actor;
     }
   });
+  if(process.argv[2]==="--rm-a3d-fixture"){
+    await rmA3dOwnerInventoryAcceptance({actors:[accounts.reviewClosureA,accounts.reviewClosureB],sql,check});
+    console.log(`PASS ${passed} RM-A3D disposable integration groups; no hosted approval.`);
+    return;
+  }
   if(process.argv[2]==="--rm-a3c-fixture"){
     await rmA3cPairEvidenceAcceptance({actors:[accounts.reviewClosureA,accounts.reviewClosureB],sql,check});
     console.log(`PASS ${passed} RM-A3C disposable integration groups; no hosted approval.`);
