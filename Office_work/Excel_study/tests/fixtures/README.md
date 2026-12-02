@@ -79,3 +79,7 @@ All fixtures were captured using `git show <source-commit>:<path>` and verified
 against their original manifests during capture. Test execution uses these
 local fixtures only; it needs neither git history nor a network connection to
 GitHub. Do not regenerate them from a newer release.
+
+## F6C seven-section release (manifest v4)
+
+`f6c-seven-section-release-delta.json` is an exact text-only delta from the verified F6B fixture, captured at main `c0860c4fe075e37c9645ebde84d9efdfb338ed16`. The unchanged F6C inventory contains 70 files / 1,296,920 bytes, revision `69e4a3622fc42a2b15d33d513a3bc4a15997f7c718c99c3219207b61acbd9c49`. The delta contains only the eight changed or new text assets; the replacement-worker tests reconstruct each original file using its byte length and SHA-256. Fixture SHA-256: `5938160b9f15c31a0f876d14637bd5ffa0c5c506cde28f9efb385f8efde1dca6`. F6C worker SHA-256: `ad67a46672abd0b501f5a48e8d1bfd5e4e5dc07775f7503b9fd841d8834d1728`. No hosted or learner data.
