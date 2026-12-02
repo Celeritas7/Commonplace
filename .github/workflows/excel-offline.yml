@@ -9,6 +9,8 @@ on:
       - 'platform/package-lock.json'
       - 'platform/tests/fixtures/excel-workbook-release-v1.json'
       - 'platform/tests/fixtures/excel-chart-workbook-release-v2.json'
+      - 'platform/tests/fixtures/excel-query-output-release-v1.json'
+      - 'platform/tests/excel-power-query-integration.test.mjs'
       - '.github/workflows/excel-offline.yml'
   push:
     branches: [main]
@@ -20,6 +22,8 @@ on:
       - 'platform/package-lock.json'
       - 'platform/tests/fixtures/excel-workbook-release-v1.json'
       - 'platform/tests/fixtures/excel-chart-workbook-release-v2.json'
+      - 'platform/tests/fixtures/excel-query-output-release-v1.json'
+      - 'platform/tests/excel-power-query-integration.test.mjs'
       - '.github/workflows/excel-offline.yml'
 permissions:
   contents: read
@@ -64,7 +68,7 @@ jobs:
         working-directory: platform
       - run: npx playwright install --with-deps chromium
         working-directory: platform
-      - run: node --test platform/tests/excel-query-engine.test.mjs platform/tests/excel-query-export.test.mjs
+      - run: node --test platform/tests/excel-query-engine.test.mjs platform/tests/excel-query-export.test.mjs platform/tests/excel-power-query-integration.test.mjs
       - run: node Office_work/Excel_study/tests/offline-browser.cjs
       - run: node Office_work/Excel_study/tests/offline-ui.cjs
       - run: node Office_work/Excel_study/tests/offline-learning.cjs

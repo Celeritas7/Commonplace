@@ -110,12 +110,12 @@ function verifyCase(id,mode){
   return workbook;
 }
 
-const expectedNames=new Set(Object.keys(pins.files));
+const expectedNames=w.CommonplaceExcelScenarios.list().flatMap(s=>["guided","independent"].map(mode=>"Commonplace-Excel-"+s.id+"-v1-F6E-"+mode+"-query-output.xlsx")).sort();
 for(const scenario of w.CommonplaceExcelScenarios.list())for(const mode of ["guided","independent"]){
   test("Integrated Power Query release contracts — "+scenario.id+" / "+mode,()=>{
     const file=verifyCase(scenario.id,mode),pin=pins.files[file.filename];
-    assert.ok(pin&&expectedNames.delete(file.filename),"unique exact pinned output");
+    assert.ok(pin,"exact pinned output");
     assert.equal(file.bytes.length,pin.bytes);assert.equal(createHash("sha256").update(file.bytes).digest("hex"),pin.sha256);
   });
 }
-test("All ten canonical query output snapshots covered",()=>assert.equal(expectedNames.size,0));
+test("All ten canonical query output snapshots covered",()=>assert.deepEqual(Object.keys(pins.files).sort(),expectedNames));
