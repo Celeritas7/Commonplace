@@ -114,7 +114,9 @@ export async function ea2IsolatedAdmissionAcceptance({sql,check,client,operator,
    await deny(who.client.rpc('cp_offline_snapshot',{section:'office.excel'}),'offline disabled');
    await deny(who.client.from('cp_study_state').select('record_id'),'sync table disabled');
    await deny(who.client.from('cp_learning_profiles').select('profile'),'profile table disabled');
-   await deny(who.client.storage.from('cp-materials').list(),'storage disabled');
+   const listed=await who.client.storage.from('cp-materials').list();
+   assert.ok(listed.error||Array.isArray(listed.data)&&listed.data.length===0,'Storage listing exposed data');
+   await deny(who.client.storage.from('cp-materials').upload('fixture-denied.bin',new Uint8Array([1,2,3]),{contentType:'application/octet-stream'}),'storage upload disabled');
   }
   for(const patch of [{iss:'https://wrong.example.invalid/auth/v1'},{amr:[{method:'password'}]},{session_id:b.session}]){
    const result=await client(token(a,patch)).rpc('cp_ea_access');
