@@ -24,8 +24,10 @@ async function extraTables(db){
  for(const [fileName,pin,names] of tablePins){
   const source=await readCandidate(fileName);assert.equal(blob(source),pin,fileName);
   for(const name of names){
-   const start=source.indexOf('create table ga_private.'+name+'(');
-   assert.ok(start>=0,name);const end=source.indexOf(';',start);
+   const matches=[...source.matchAll(new RegExp('^create table ga_private\\.'+name+'\\s*\\(','gm'))];
+   assert.equal(matches.length,1,name+' must have exactly one pinned DDL definition');
+   const start=matches[0].index,end=source.indexOf(';',start);
+   assert.ok(end>start,name+' must have a complete DDL statement');
    await db.exec(source.slice(start,end+1));
    await db.exec('alter table ga_private.'+name+' enable row level security;revoke all on ga_private.'+name+' from public,anon,authenticated,service_role');
   }
