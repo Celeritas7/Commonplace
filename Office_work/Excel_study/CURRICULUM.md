@@ -1,5 +1,9 @@
 # Excel curriculum — Phase F
 
+## Current F6 integrated review candidate — after F6E #245
+
+F6A–F6E are merged. See [Integrated Power Query review](F6-INTEGRATED-REVIEW.md) for the final F6E CI evidence, review corrections, cross-phase contract and export pins, exact v6 content-update regression and actual-device checklist. Seven sections, fourteen lesson pages, manifest format v6 and all 90 previously released XLSX bytes remain unchanged. New review CI is pending. A1–A4 and physical O4 remain NOT TESTED. R4 durable learning records and G/H remain separate; EA enrollment/hosted activation is not implied. The older checkpoints below are historical.
+
 ## F6E development candidate — after F6D #242
 
 F6E completes the bounded standalone Power Query learning path with explicit typed XLSX output in the existing Section 7 query workspace. Learners use the successful current result, inspect exported rows and types, distinguish a static snapshot from a live query, and integrate the data into a native Excel table or report. Export uses the pinned F6D recipe and complete current source; stale/error states or unapplied settings block it. Formula-like strings are inline text, codes retain leading zeros, numeric values and missing values retain their respective cell types, and source rows outside the result are not included. A separate version-1 three-criterion export exercise tracks all five professional contexts in both guided and independent modes without changing F6D grades or earlier workbook releases. Manifest v6 includes the exporter and workbook packaging dependency while retaining historical v1–v5 compatibility. No native Power Query/M, account changes, persistent learning history, hosted access activation or cross-app write. See [F6E readiness](F6E-OUTPUT-READINESS.md). Native Excel and physical iPad acceptance remain NOT TESTED; CI results require verification of the exact candidate.

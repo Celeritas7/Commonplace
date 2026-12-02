@@ -20,7 +20,7 @@ test('EA-3 private bundle includes homepage and fourteen actual lesson pages, pi
  assert.match(routes.get('/excel/Section_1_Study.html').buffer.toString(),/function save\(\)\{\}/);
  assert.doesNotMatch(routes.get('/excel/Section_1_Study.html').buffer.toString(),/commonplace_excel_preview_v1|localStorage\.getItem/);
  assert.ok(routes.has('/excel/Section_7_Transform.html')&&routes.has('/excel/Section_7_Combine.html')&&routes.has('/excel/Section_7_Refresh.html'));
- assert.equal(bundle.manifestRevision,'f7d205ba90c6026176e22ded905f1a293c3565b7465892f8be6caafaab7a4b34');
+ assert.equal(bundle.manifestRevision,'25d30f50b34ead6d64dd5d5bf762cc9eb34d804bd6537375b8bebb3754698ef9');
  assert.equal(bundle.sourceCommit,fixtureCommit);
  assert.equal(routes.get('/excel/excel-query-export.js').scope,'excel');
  assert.match(routes.get('/excel/Section_7_Refresh.html').buffer.toString(),/id="f6e-download"/);
