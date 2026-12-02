@@ -169,6 +169,17 @@ container ID and HTTP origin, refreshes the schema cache explicitly, and removes
 the disposable stack afterward. The new CI job is
 `rm-a4d2c3b3-disposable-writer-closure`.
 
+## Recorded local verification
+
+The implementation in commit `0910ee07d04da06fd350c8d55b08a324620938d4` passed
+the combined C1/C2/C3B1/C3B3 PostgreSQL test command: **6 tests, 0 failures**.
+The shared C3B3 behavior harness completed **20 groups, 411 SQL calls and 176
+SQL-level RPC calls**. The source-drift suite exercised all 24 guarded entry
+points, including atomic rollback and installed-routine catalog checks.
+This run used local Node 24.22.3 and PostgreSQL 17 through PGlite. Signed
+Auth/PostgREST results must be read separately from the final-commit CI job;
+the local result does not substitute for them.
+
 ## Preserved conservative boundaries
 
 R074's original exact retry still performs its source metadata upsert before
