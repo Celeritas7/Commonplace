@@ -76,7 +76,8 @@ export function validateBundle(bundle){
  for(const route of publicRoutes)if(!routes.has(route))throw Error('Incomplete login bundle');
  for(const route of ['/excel/index.html','/excel/_access.js','/excel/_access.css','/platform/admin/index.html'])if(!routes.has(route))throw Error('Incomplete protected bundle');
  for(let i=1;i<=7;i++)if(!routes.has('/excel/Section_'+i+'_Study.html'))throw Error('Missing Excel section');
- if([...routes.keys()].filter(x=>x.startsWith('/excel/')&&x.endsWith('.html')).length!==14)throw Error('Incorrect curriculum coverage');
+ if(!routes.has('/excel/Section_7_Refresh.html'))throw Error('Missing released refresh lesson');
+ if([...routes.keys()].filter(x=>x.startsWith('/excel/')&&x.endsWith('.html')).length!==15)throw Error('Incorrect curriculum coverage');
  return {config,routes};
 }
 function cookieId(header){
@@ -99,7 +100,7 @@ export function createGateway(bundle,{verify=makeSupabaseVerifier(bundle.configu
  const {config,routes}=validateBundle(bundle),expectedHost=new URL(config.origin).host,
   api='https://'+config.project_ref+'.supabase.co',sessions=new Map();
  const purge=()=>{for(const [id,s] of sessions)if(s.until<=now())sessions.delete(id);};
- function clear(s){s.generation++;s.token=null;s.identity=null;s.context=null;s.until=now()+600000;}
+ function clear(s){s.generation++;s.token=null;s.identity=null;s.context=null;s.opened=true;s.until=Math.min(s.until,now()+600000);}
  function response(res,status,body,type='text/plain; charset=utf-8',extra={},hashes=[]){
   const b=Buffer.isBuffer(body)?body:Buffer.from(body);
   res.writeHead(status,{
@@ -140,6 +141,9 @@ export function createGateway(bundle,{verify=makeSupabaseVerifier(bundle.configu
     const data=await readJSON(req),open=path.endsWith('/open');
     if(!sameKeys(data,open?['challenge','token']:['challenge'])||!session||sessions.get(id)!==session||
       session.until<=now()||data.challenge!==session.challenge)return json(res,403,{state:'denied'});
+    // A fresh login page grants one open attempt. Close consumes it too.
+    // Delayed/replayed requests from that page cannot replace a newer identity.
+    if(open&&session.opened)return json(res,403,{state:'denied'});
     clear(session);const generation=session.generation;
     if(!open)return json(res,200,{state:'closed'});
     if(!jwtClaims(data.token))return json(res,401,{state:'denied'});
@@ -155,7 +159,7 @@ export function createGateway(bundle,{verify=makeSupabaseVerifier(bundle.configu
     if(session)sessions.delete(id);
     if(sessions.size>=capacity)return unavailable(res,503);
     const next=random(),challenge=random();
-    sessions.set(next,{challenge,generation:0,token:null,identity:null,context:null,until:now()+600000});
+    sessions.set(next,{challenge,generation:0,opened:false,token:null,identity:null,context:null,until:now()+600000});
     const asset=routes.get(path),html=asset.buffer.toString('utf8').replace('__EA_CHALLENGE__',challenge);
     return response(res,200,html,asset.type,{'Set-Cookie':COOKIE+'='+next+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=3600'},asset.scriptHashes);
    }
