@@ -189,6 +189,9 @@ export async function rmA4d2dAcceptance(options){
  let clientEvidence;
  const server=await rmA4d2c3cAcceptance({...options,mode,afterIntegrated:async context=>{
   clientEvidence=await bridge({...context,mode});
+  // Later disposable qualification runs on this same complete graph before
+  // C3C rechecks every catalog and identity invariant. Existing D checks remain.
+  if(options.afterStagingClient)await options.afterStagingClient({...context,mode,clientEvidence,clientSource});
  }});
  assert.equal(clientEvidence?.status,'passed','C3C must invoke the D bridge before its final catalog assertion');
  assert.equal(server.productionQualified,false);assert.equal(server.projectionQualified,false);
