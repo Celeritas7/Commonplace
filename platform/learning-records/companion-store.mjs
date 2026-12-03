@@ -1,7 +1,7 @@
 // R4-1B1: companion IndexedDB only; not imported by any live application.
 // All writes are synthetic/explicit caller operations. Never touch U8 stores.
 import { canonicalRecordJSON, scopeKey, validateScope, EVENT_BYTES } from "./record-contracts.mjs";
-import { bindLegacySource, prepareLegacyCapture, planLegacyChunk, firstCursor } from "./legacy-source.mjs";
+import { bindLegacySource, prepareLegacyCapture, planLegacyChunk, firstCursor, verifyCapturedRaw } from "./legacy-source.mjs";
 
 export const JOURNAL_DB_VERSION = 1;
 export const PAGE_ROWS = 100;
@@ -87,7 +87,7 @@ export async function openLearningRecords({scope:input,signal,assertActive}) {
     const finish=v=>{result=v;};
     try{check();work({tx,on,get,put,add,finish});}catch(e){stop(e);}
   });
-  const readSource=id=>transaction(["sources","rawSources"],"readonly",({get,finish})=>{
+  const readSourceUnverified=id=>transaction(["sources","rawSources"],"readonly",({get,finish})=>{
     const k=key(validSourceId(id));
     get("sources",k,meta=>{
       if(!meta)fail("Source capture not found in this scope.");
@@ -97,6 +97,13 @@ export async function openLearningRecords({scope:input,signal,assertActive}) {
       });
     });
   });
+
+  async function readSource(id) {
+    const captured=await readSourceUnverified(id);
+    await verifyCapturedRaw(captured.raw,captured.meta);
+    check();
+    return captured;
+  }
 
   async function captureLegacySource(input) {
     check();

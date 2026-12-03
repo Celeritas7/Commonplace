@@ -99,6 +99,18 @@ export async function prepareLegacyCapture(scope, input) {
     bindingDigest:bound.bindingDigest,association:bound.association};
 }
 
+// Verify the archived bytes before interpreting or exporting a captured source.
+export async function verifyCapturedRaw(raw, meta) {
+  if (typeof raw !== "string" || raw.length > SOURCE_BYTES)
+    fail("Retained source exceeds capture bound.");
+  const bytes = encoder.encode(raw);
+  if (bytes.byteLength !== meta.rawBytes || bytes.byteLength > SOURCE_BYTES ||
+      new TextDecoder("utf-8",{ignoreBOM:true}).decode(bytes) !== raw ||
+      "source-utf8-v1:sha256:" + await hash(raw) !== meta.rawDigest ||
+      await recordDigest(meta.association) !== meta.bindingDigest ||
+      await recordDigest({origin:meta.origin,locator:meta.locator,sourceKey:meta.sourceKey,rawDigest:meta.rawDigest}) !== meta.id)
+    fail("Retained source integrity mismatch; no import performed.");
+}
 // Index alternative locations, not an unbounded list of their attempts.
 // A malformed branch gets a quarantine item; other branches remain reviewable.
 function alternatives(raw, origin, bound) {
