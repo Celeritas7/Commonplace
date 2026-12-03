@@ -5,6 +5,9 @@ import {randomUUID} from 'node:crypto';
 import {rmA4d2c3b3Acceptance} from './rm-a4d2c3b3-closure-local.mjs';
 import {c3cCatalogAcceptance} from './rm-a4d2c3c-catalog.mjs';
 import {c3cConcurrencyAcceptance} from './rm-a4d2c3c-concurrency-local.mjs';
+import {installC3cIdentity,assertC3cIdentity} from './rm-a4d2c3c-identity.mjs';
+import {c3cIdentityAcceptance} from './rm-a4d2c3c-identity-local.mjs';
+import {c3cIdentityConcurrencyAcceptance} from './rm-a4d2c3c-identity-concurrency-local.mjs';
 
 const lit=value=>"'"+String(value).replaceAll("'","''")+"'";
 const json=value=>lit(JSON.stringify(value))+'::jsonb';
@@ -196,16 +199,23 @@ async function unaffectedRoutes(context){
 export async function rmA4d2c3cAcceptance(options){
  const {mode='signed-local',check}=options;
  assert.ok(['signed-local','sql-only'].includes(mode),'Explicit disposable evidence mode required');
- let catalog,concurrency=null,completed=false;
+ let catalog,concurrency=null,identity,identityChecks,identityConcurrency=null,completed=false;
  await rmA4d2c3b3Acceptance({...options,afterClosure:async context=>{
   const baseEvidence=context.evidence;
   // Extend every C3C rollback/denial proof to the hold ledger and access rows.
   const evidence=async()=>JSON.stringify({base:await baseEvidence(),retained:await context.sql(retainedSql)});
-  const integrated={...context,evidence,applicationEvidence:baseEvidence};
+  const integrated={...context,evidence,applicationEvidence:baseEvidence,revocationActor:options.revocationActor};
+  await check('C3C exact identity correction preserves existing routine metadata and all installed replay gates',async()=>{
+   identity=await installC3cIdentity({sql:context.sql});
+  });
+  identityChecks=await c3cIdentityAcceptance(integrated);
   await independentAdmission(integrated);
   const {assertCurrent,...catalogSummary}=await c3cCatalogAcceptance(integrated);
   catalog=catalogSummary;
-  if(mode==='signed-local')concurrency=await c3cConcurrencyAcceptance(integrated);
+  if(mode==='signed-local'){
+   concurrency=await c3cConcurrencyAcceptance(integrated);
+   identityConcurrency=await c3cIdentityConcurrencyAcceptance(integrated);
+  }
   await ownerRevision(integrated);
   await unaffectedRoutes(integrated);
   await check('C3C completion after prior deletion remains explicitly denied and retains the open request',async()=>{
@@ -216,14 +226,21 @@ export async function rmA4d2c3cAcceptance(options){
   });
   await check('C3C final complete catalog remains exact after concurrency, owner review and unaffected routes',async()=>{
    const result=await assertCurrent();assert.equal(result.disposableCatalogReady,true);assert.equal(result.productionQualified,false);
-   if(mode==='signed-local')assert.equal(concurrency?.mode,'independent-postgresql-connections');
+   await assertC3cIdentity({sql:context.sql,baseline:identity});
+   if(mode==='signed-local'){
+    assert.equal(concurrency?.mode,'independent-postgresql-connections');
+    assert.equal(identityConcurrency?.mode,'independent-postgresql-connections');
+    assert.equal(identityConcurrency?.status,'passed');
+   }
   });
   completed=true;
  }});
  assert.equal(completed,true);
+ const {catalog:identityCatalog,...identityEvidence}=identity;
  return {phase:'RM-A4D2C3C',scope:'disposable',mode,
   disposableAccepted:mode==='signed-local',productionQualified:false,projectionQualified:false,
   concurrency:mode==='signed-local'?concurrency:'not-run: SQL-only supplemental checks',catalog,
+  identity:identityEvidence,identityChecks,identityConcurrency:mode==='signed-local'?identityConcurrency:'not-run: SQL-only supplemental checks',
   recoveryBoundary:'first completion reconciliation after prior task deletion remains denied; no receipt or resurrection',
   nextPhase:'RM-A4D2D staging UI; separate production authorization remains required'};
 }

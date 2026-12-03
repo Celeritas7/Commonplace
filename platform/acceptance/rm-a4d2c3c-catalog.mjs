@@ -4,6 +4,7 @@
 // baseline that an operator may capture from an arbitrary existing database.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
+import {assertC3cIdentityCatalog} from './rm-a4d2c3c-identity.mjs';
 
 const lit=value=>"'"+String(value).replaceAll("'","''")+"'";
 const ident=value=>'"'+String(value).replaceAll('"','""')+'"';
@@ -105,6 +106,7 @@ function assess(reference,current){
 }
 
 function validateBaseline(catalog,foundation){
+ assertC3cIdentityCatalog(catalog.functions);
  assert.equal(foundation?.installed.length,33,'C3C requires the complete pinned B3 foundation');
  assert.ok(foundation.installed.includes('36_legacy_writer_closure.sql'));
  assert.ok(foundation.installed.includes('21b_roadmap_mirror_audio_compatibility.sql'));
@@ -221,7 +223,8 @@ export async function c3cCatalogAcceptance({sql,check,evidence,foundation,audioE
   }
  });
  const assertCurrent=async()=>{
-  const assessment=assess(referenceCatalog,await snapshot());
+  const current=await snapshot();assertC3cIdentityCatalog(current.functions);
+  const assessment=assess(referenceCatalog,current);
   assert.equal(assessment.disposableCatalogReady,true,'C3C final catalog drift: '+assessment.changed.join(','));
   return assessment;
  };

@@ -221,7 +221,7 @@ async function main() {
     }
   });
   if(process.argv[2]==="--rm-a4d2c3c-fixture"){
-    const result=await rmA4d2c3cAcceptance({mode:'signed-local',actors:[accounts.reviewClosureA,accounts.reviewClosureB],sql,check,client,data,pause});
+    const result=await rmA4d2c3cAcceptance({mode:'signed-local',actors:[accounts.reviewClosureA,accounts.reviewClosureB],revocationActor:accounts.unregistered,sql,check,client,data,pause});
     requireThat(result.disposableAccepted===true&&result.productionQualified===false,"C3C must distinguish disposable acceptance from production authorization");
     console.log('C3C RESULT '+JSON.stringify(result));
     console.log(`PASS ${passed} RM-A4D2C3C integrated qualification groups; production remains NO-GO.`);

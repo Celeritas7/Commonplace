@@ -27,7 +27,7 @@ test('C3C integrated owner/revision, independent admission and catalog drift on 
   catch(error){return {data:null,error:{code:error.code,message:error.message}}}
  }});
  try{
-  const result=await rmA4d2c3cAcceptance({mode:'sql-only',actors:[{id:users.a,client:client(users.a)},{id:users.b,client:client(users.b)}],sql,client,
+  const result=await rmA4d2c3cAcceptance({mode:'sql-only',actors:[{id:users.a,client:client(users.a)},{id:users.b,client:client(users.b)}],revocationActor:{id:users.fresh,client:client(users.fresh)},sql,client,
    data:(result,label)=>{assert.equal(result.error,null,label+' '+JSON.stringify(result.error));return result.data},
    pause:async()=>{},check:async(name,run)=>{
     try{await run();groups++;t.diagnostic('PASS '+name)}catch(error){error.message=name+': '+error.message;throw error}
@@ -35,6 +35,8 @@ test('C3C integrated owner/revision, independent admission and catalog drift on 
   assert.equal(result.productionQualified,false);assert.equal(result.projectionQualified,false);
   assert.equal(result.disposableAccepted,false,'SQL-only evidence must not claim signed/concurrent acceptance');
   assert.match(result.concurrency,/not-run/);
+  assert.match(result.identityConcurrency,/not-run/);
+  assert.equal(result.identityChecks.status,'passed');assert.equal(result.identityChecks.authRestored,true);
   t.diagnostic(JSON.stringify({groups,sqlCalls,rpcCalls,engine:'PostgreSQL 17 / PGlite; SQL-level RPC only',result}));
  }finally{await db.close()}
 });
