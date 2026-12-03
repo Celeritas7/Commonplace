@@ -28,6 +28,38 @@ The existing stack runner requires its pinned CLI, rejects hosted environment
 variables, targets only its generated local container and HTTP origin, and
 cleans up the stack on success or failure.
 
+## Confirmed reminder identity follow-up
+
+The original C3C implementation was merged in PR #256 at
+`4774108378a70a2ba5c742b05e8767a647619d3e`. A subsequent regression reproduced a
+specific omission in its inherited reminder chain: adapted R074 called private
+creation helpers and returned exact requests before reaching the B3 identity
+preflight. An unconfirmed current user could therefore update retained root
+metadata on retry or create a reminder on another owned native task. An edit
+through existing R070 and direct R064 requests already refused that identity.
+
+The additional disposable installer pins the exact original preflight and
+adapted R074 bodies, replaces only those two bodies, and checks that their OIDs,
+signatures, defaults, owners, execution configuration and ACLs remain identical.
+It introduces no database routine, alias, table or grant. Original candidate SQL,
+reminder sources and B3 prototypes remain unchanged.
+
+R074 now calls the existing reminder preflight before its first metadata write
+or early return. The preflight locks the current confirmed, non-anonymous Auth
+row with `FOR SHARE`, so an admitted transaction and a concurrent confirmation
+revocation have an observed order. The original ownership, source identity,
+hold and retained-history checks still apply. The final catalog independently
+requires the exact corrected body hashes in addition to its full comparison.
+
+A separate synthetic actor proves positive creation/edit/retry controls, then
+checks all three R074 paths and R064 retry/new-request controls after confirmation
+revocation and with an anonymous Auth record. Each refusal requires
+`42501 / RM_HOLD_REPLAY_READ_DENIED`, null data and unchanged application rows,
+history and clocks. SQL-level anonymous-claim probes and an unauthenticated
+request also refuse. Sequential probes restore the exact original synthetic
+Auth fields. The real concurrent probes use this separate actor and finish with
+it unconfirmed; the two existing closure owners are unaffected.
+
 ## Independent admission evidence
 
 C3B3 deliberately ends with several synthetic capabilities revoked. C3C retains
@@ -102,6 +134,17 @@ already waiting. A race passes only with its exact expected outcome, including
 `40001 / RM_HOLD_RETRY_CURRENT_OWNER` where specified. Deadlock, timeout,
 schema-cache and transport errors cannot count as permission or retry evidence.
 
+The identity follow-up adds three observed Auth-row races after the original ten
+concurrency groups. A replay waits behind an earlier revocation and succeeds
+only if that revocation rolls back; an admitted replay retains the verified row
+until its request finishes and a competing revocation can commit; a replay
+waiting behind a committed revocation rechecks the current row and refuses.
+These workers use authenticated SQL roles with explicit local JWT claims. Signed
+PostgREST controls independently prove refusal of subsequent R064 and R074
+requests with the still-valid synthetic session. All seven additional workers
+must finish and both private observer objects must be removed before the final
+catalog can pass. The other owners continue to make progress.
+
 Sequence invariants are asserted only on the tested preflight and retained
 paths. PostgreSQL sequences are not generally transactional; this phase does
 not turn a blanket claim of sequence rollback into an acceptance condition.
@@ -127,11 +170,12 @@ silently clear the pending request or fabricate a completion.
 From `platform`:
 
 ```sh
-node --test tests/rm-a4d2c3c-integrated.test.mjs
+node --test tests/rm-a4d2c3c-identity.test.mjs tests/rm-a4d2c3c-integrated.test.mjs
 node acceptance/full-stack.mjs --rm-a4d2c3c-fixture
 ```
 
-The first command runs actual PostgreSQL 17 SQL through PGlite and a
+The first command reproduces the original accepted retry and metadata write,
+then verifies the correction. It runs actual PostgreSQL 17 SQL through PGlite and a
 database-role RPC adapter. It covers the full B3 behavior plus C3C admission,
 catalog and owner/revision cases. It explicitly reports
 `disposableAccepted=false`: it cannot prove Auth signatures or independent
