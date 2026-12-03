@@ -224,6 +224,9 @@ export async function rmA4d2c3cAcceptance(options){
    // B3 proved the exact 42501 reason and unchanged history with capabilities
    // enabled. No later phase may turn that retained open request into a pass.
   });
+  // A later disposable client rehearsal may exercise this complete installed
+  // graph. The final exact catalog/identity checks still run after its actions.
+  if(options.afterIntegrated)await options.afterIntegrated(integrated);
   await check('C3C final complete catalog remains exact after concurrency, owner review and unaffected routes',async()=>{
    const result=await assertCurrent();assert.equal(result.disposableCatalogReady,true);assert.equal(result.productionQualified,false);
    await assertC3cIdentity({sql:context.sql,baseline:identity});

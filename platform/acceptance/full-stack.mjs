@@ -16,6 +16,7 @@ import { rmA4d2c3b1Acceptance } from "./rm-a4d2c3b1-stream-local.mjs";
 import { rmA4d2c3b2Acceptance } from "./rm-a4d2c3b2-native-local.mjs";
 import { rmA4d2c3b3Acceptance } from "./rm-a4d2c3b3-closure-local.mjs";
 import { rmA4d2c3cAcceptance } from "./rm-a4d2c3c-integrated-local.mjs";
+import { rmA4d2dAcceptance } from "./rm-a4d2d-staging-ui-local.mjs";
 import { ea2IsolatedAdmissionAcceptance } from "./ea-2-isolated-admission-local.mjs";
 import { ea4CombinedAcceptance } from "./ea-4-combined-local.mjs";
 import { captureUtf8 } from "./acceptance-evidence.mjs";
@@ -117,8 +118,8 @@ const denied = (r, label, code = "42501") =>
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function main() {
   requireThat(
-    ["--local-fixture","--rm-a3b-fixture","--rm-a3c-fixture","--rm-a3d-fixture","--rm-a4d2c3a-fixture","--rm-a4d2c3b1-fixture","--rm-a4d2c3b2-fixture","--rm-a4d2c3b3-fixture","--rm-a4d2c3c-fixture","--ea-2-fixture","--ea-4-fixture"].includes(process.argv[2]) && process.argv.length === 3,
-    "Use --local-fixture, --rm-a3b-fixture, --rm-a3c-fixture, --rm-a3d-fixture, --rm-a4d2c3a-fixture, --rm-a4d2c3b1-fixture, --rm-a4d2c3b2-fixture, --rm-a4d2c3b3-fixture, --rm-a4d2c3c-fixture, --ea-2-fixture or --ea-4-fixture; disposable synthetic data only.",
+    ["--local-fixture","--rm-a3b-fixture","--rm-a3c-fixture","--rm-a3d-fixture","--rm-a4d2c3a-fixture","--rm-a4d2c3b1-fixture","--rm-a4d2c3b2-fixture","--rm-a4d2c3b3-fixture","--rm-a4d2c3c-fixture","--rm-a4d2d-fixture","--ea-2-fixture","--ea-4-fixture"].includes(process.argv[2]) && process.argv.length === 3,
+    "Use --local-fixture, --rm-a3b-fixture, --rm-a3c-fixture, --rm-a3d-fixture, --rm-a4d2c3a-fixture, --rm-a4d2c3b1-fixture, --rm-a4d2c3b2-fixture, --rm-a4d2c3b3-fixture, --rm-a4d2c3c-fixture, --rm-a4d2d-fixture, --ea-2-fixture or --ea-4-fixture; disposable synthetic data only.",
   );
   requireThat(
     !process.env.SUPABASE_ACCESS_TOKEN &&
@@ -220,6 +221,13 @@ async function main() {
       accounts[name] = actor;
     }
   });
+  if(process.argv[2]==="--rm-a4d2d-fixture"){
+    const result=await rmA4d2dAcceptance({mode:'signed-local',actors:[accounts.reviewClosureA,accounts.reviewClosureB],revocationActor:accounts.unregistered,sql,check,client,data,pause});
+    requireThat(result.disposableAccepted===true&&result.productionQualified===false&&result.projectionQualified===false,"D must retain the unqualified production boundary");
+    console.log('D RESULT '+JSON.stringify(result));
+    console.log(`PASS ${passed} RM-A4D2D staging client/server qualification groups; production remains NO-GO.`);
+    return;
+  }
   if(process.argv[2]==="--rm-a4d2c3c-fixture"){
     const result=await rmA4d2c3cAcceptance({mode:'signed-local',actors:[accounts.reviewClosureA,accounts.reviewClosureB],revocationActor:accounts.unregistered,sql,check,client,data,pause});
     requireThat(result.disposableAccepted===true&&result.productionQualified===false,"C3C must distinguish disposable acceptance from production authorization");
