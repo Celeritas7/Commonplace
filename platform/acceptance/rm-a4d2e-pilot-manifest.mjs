@@ -214,7 +214,7 @@ export function validatePilotManifest(value,{scope}={}){
   const selection=validatePilotSelection(value.selection);validateAction(value.action);
   requireThat(date(value.capturedAt),'RM_PILOT_CAPTURE_TIME');
   keys(value.evidence,['coverage','canonicalText','sha256'],'RM_PILOT_EVIDENCE_SHAPE');
-  requireThat(value.evidence.coverage===(value.scope==='disposable'?'complete-disposable-database':'approved-private-scope'),'RM_PILOT_EVIDENCE_COVERAGE');
+  requireThat(value.evidence.coverage===(value.scope==='disposable'?'complete-disposable-reviewed-schemas':'approved-private-scope'),'RM_PILOT_EVIDENCE_COVERAGE');
   requireThat(typeof value.evidence.canonicalText==='string'&&size(value.evidence.canonicalText)>0&&size(value.evidence.canonicalText)<=MAX_EVIDENCE_BYTES&&
     typeof value.evidence.sha256==='string'&&hash.test(value.evidence.sha256),'RM_PILOT_EVIDENCE_BYTES');
   requireThat(digest(value.evidence.canonicalText)===value.evidence.sha256,'RM_PILOT_EVIDENCE_HASH');

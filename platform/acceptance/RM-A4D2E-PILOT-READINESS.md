@@ -104,6 +104,14 @@ creation time cannot substitute for equality of the complete authoritative
 address and exact source clock. A candidate's full before-image is retained
 even when it has no provable original address.
 
+The disposable coverage value `complete-disposable-reviewed-schemas` means
+all base-table rows in `public` and `ga_private`, their captured sequence and
+catalog metadata, and only the selected Auth owner's minimal confirmed and
+non-anonymous facts. It excludes `cp_private`, storage, other schemas and
+other Auth data. It is not a complete database backup. The separate
+`approved-private-scope` value is an unverified description of supplied
+private evidence; it neither establishes approval nor widens that read scope.
+
 There are different hashes with different purposes. Existing database row
 digests hash UTF-8 PostgreSQL `to_jsonb(row)::text`. The evidence digest hashes
 the supplied PostgreSQL canonical text without changing it. The manifest seal

@@ -229,10 +229,10 @@ export async function capturePilotEvidence({sql,selection}){
  const exact=validatePilotSelection(selection);
  const body='\ndeclare\n v_selection jsonb:='+json(exact)+';\n'+declarations+'\nbegin\n'+lockSql+snapshotSql+
   "perform set_config('rm_a4d2e.capture',v_snapshot::text,true);\nend\n";
- const readback="select '"+captureMarker+"'||jsonb_build_object('coverage','complete-disposable-database',"+
+ const readback="select '"+captureMarker+"'||jsonb_build_object('coverage','complete-disposable-reviewed-schemas',"+
   "'canonicalText',current_setting('rm_a4d2e.capture'),'sha256',encode(sha256(convert_to(current_setting('rm_a4d2e.capture'),'UTF8')),'hex'))::text;";
  const evidence=result(await sql(transaction(body,readback)),captureMarker);
- assert.equal(evidence.coverage,'complete-disposable-database');
+ assert.equal(evidence.coverage,'complete-disposable-reviewed-schemas');
  assert.equal(typeof evidence.canonicalText,'string');
  assert.ok(Buffer.byteLength(evidence.canonicalText,'utf8')<=MAX_EVIDENCE_BYTES);
  assert.equal(evidence.sha256,sha(evidence.canonicalText),'E capture was truncated or changed in transport');
@@ -242,7 +242,7 @@ export async function capturePilotEvidence({sql,selection}){
 export function renderPilotTransaction(input,{commit=false}={}){
  const {manifest}=validatePilotManifest(input,{scope:'disposable'});
  assert.equal(manifest.scope,'disposable','Private-scope evidence cannot become executable SQL');
- assert.equal(manifest.evidence.coverage,'complete-disposable-database');
+ assert.equal(manifest.evidence.coverage,'complete-disposable-reviewed-schemas');
  const {selection,action,evidence}=manifest;
  const preserve=action.kind==='preserve',expectedState=preserve?'held':'unresolved';
  const operation=preserve?

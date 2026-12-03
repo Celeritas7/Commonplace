@@ -46,6 +46,9 @@ test('E manifest and row checksums bind exact supplied bytes rather than normali
   const badTime=structuredClone(input);badTime.capturedAt='not a timestamp';refuses(()=>createPilotManifest(badTime),'RM_PILOT_CAPTURE_TIME');
   badTime.capturedAt='2026-02-30T12:00:00Z';refuses(()=>createPilotManifest(badTime),'RM_PILOT_CAPTURE_TIME');
   assert.equal(manifest.evidence.sha256,fixtureHash(input.evidence.canonicalText));
+  assert.equal(manifest.evidence.coverage,'complete-disposable-reviewed-schemas');
+  const overclaimed=structuredClone(input);overclaimed.evidence.coverage='complete-disposable-database';
+  refuses(()=>createPilotManifest(overclaimed),'RM_PILOT_EVIDENCE_COVERAGE');
   // Reformatting does not recover the original PostgreSQL serialization.
   assert.notEqual(fixtureHash(JSON.stringify(JSON.parse(input.evidence.canonicalText))),manifest.evidence.sha256);
 });

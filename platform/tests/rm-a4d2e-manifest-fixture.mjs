@@ -29,7 +29,7 @@ export function pilotUnitFixture({scope='disposable',action='preserve'}={}){
       'ga_private.roadmap_mirror_pairs':[]},sequences:{'public.akatsuki_seq':{last_value:'4321',is_called:true}},
     catalog:{syntheticUnitFixture:true,relations:['public.roadmap_tasks'],routines:['rm_hold_preserve','rm_hold_release']}};
   const input={scope,selection,action:{kind:action,decisionId:fixtureId(6),releaseId:action==='release'?fixtureId(7):null,reviewRef:'Synthetic review only'},
-    capturedAt:'2026-12-03T12:00:00.000Z',evidence:{coverage:scope==='disposable'?'complete-disposable-database':'approved-private-scope',
+    capturedAt:'2026-12-03T12:00:00.000Z',evidence:{coverage:scope==='disposable'?'complete-disposable-reviewed-schemas':'approved-private-scope',
       canonicalText:JSON.stringify(snapshot,null,1),sha256:''}};
   input.evidence.sha256=fixtureHash(input.evidence.canonicalText);
   return {input,snapshot,manifest:createPilotManifest(input)};
