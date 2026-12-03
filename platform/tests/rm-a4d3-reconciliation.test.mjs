@@ -35,7 +35,7 @@ async function review(db,value=input){
   return parseD3Output(output);
  }finally{await db.exec('rollback')}
 }
-const snapshot=async db=>(await db.query("select md5(jsonb_build_object('tasks',(select jsonb_agg(to_jsonb(t) order by id) from public.roadmap_tasks t),'links',(select jsonb_agg(to_jsonb(l) order by id) from public.akatsuki_links l),'events',(select jsonb_agg(to_jsonb(e) order by seq) from public.akatsuki_requests e),'clock',(select to_jsonb(s) from public.akatsuki_seq s))::text) as digest")).rows[0].digest;
+const snapshot=async db=>(await db.query("select md5(jsonb_build_object('tasks',(select jsonb_agg(to_jsonb(t) order by id) from public.roadmap_tasks t),'links',(select jsonb_agg(to_jsonb(l) order by id) from public.akatsuki_links l),'events',(select jsonb_agg(to_jsonb(e) order by seq) from public.akatsuki_requests e),'clock',(select jsonb_build_object('last_value',last_value::text,'is_called',is_called) from public.akatsuki_seq))::text) as digest")).rows[0].digest;
 function find(r,i){return r.links.find(l=>l.link_id===input.link_ids[i])}
 test('D3 exact-scope renderer rejects missing, duplicate, malformed and cross-set identities',()=>{
  assert.equal(validateD3Input(input).link_ids.length,241);
