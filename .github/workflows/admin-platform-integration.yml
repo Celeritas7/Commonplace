@@ -4,7 +4,7 @@ on:
     paths: ['platform/**', '.github/workflows/admin-platform-integration.yml']
   push:
     # Exact review-branch fallbacks also provide final-commit CI evidence.
-    branches: [main, rm-a4d2c3b3-shared-writer-closure, rm-a4d2c3c-integrated-qualification, rm-a4d2c3c-confirmed-reminder-guard, rm-a4d2d-staging-client-qualification]
+    branches: [main, rm-a4d2c3b3-shared-writer-closure, rm-a4d2c3c-integrated-qualification, rm-a4d2c3c-confirmed-reminder-guard, rm-a4d2d-staging-client-qualification, rm-a4d2e-exact-id-pilot-readiness]
     paths: ['platform/**', '.github/workflows/admin-platform-integration.yml']
   workflow_dispatch:
 permissions:
@@ -237,4 +237,23 @@ jobs:
         working-directory: platform
       # Exact Roadmap staging controller, full C3C graph, real signed local actors.
       - run: node acceptance/full-stack.mjs --rm-a4d2d-fixture
+        working-directory: platform
+  rm-a4d2e-disposable-exact-id-pilot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: platform/package-lock.json
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
+        with:
+          version: 3.3.0
+      - run: npm ci --ignore-scripts
+        working-directory: platform
+      # Exact synthetic manifest, actual private operators and the complete D/C3C
+      # graph; fresh local stack only. No real identities or hosted credentials.
+      - run: node acceptance/full-stack.mjs --rm-a4d2e-fixture
         working-directory: platform
