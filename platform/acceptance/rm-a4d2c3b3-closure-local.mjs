@@ -29,7 +29,7 @@ const tables=['roadmap_tasks','roadmap_study_sessions','roadmap_daily_logs','roa
  'calendar_app_sukkiri','akatsuki_backup','akatsuki_tasks','akatsuki_broadcasts','akatsuki_broadcast_rules',
  'akatsuki_task_conditions','akatsuki_task_events'];
 
-export async function rmA4d2c3b3Acceptance({actors,sql,check,client,data,pause}){
+export async function rmA4d2c3b3Acceptance({actors,sql,check,client,data,pause,afterClosure}){
  const [a,b]=actors;
  const ids=Object.fromEntries(['held','history','tagHistory','publication','ordinary','deleted','foreign'].map(name=>[name,randomUUID()]));
  const nativeIds={ordinary:ids.ordinary,held:ids.held,unresolved:ids.history,foreign:ids.foreign};
@@ -259,5 +259,10 @@ export async function rmA4d2c3b3Acceptance({actors,sql,check,client,data,pause})
   deny(await invoke(b,'ga_roadmap_ack_task_event',{p_seq:630002}));
   assert.equal(await evidence(),before,'Revoked retries changed retained data');
  });
+ // C3C continues on this exact fully exercised installation. Existing C3B3
+ // callers retain the same result and all original revocation checks.
+ if(afterClosure)await afterClosure({actors,sql,check,client,data,pause,evidence,
+  folderEvidence,folderBefore,audioEvidence,foundation,ids,oldOrdinaryEdit,
+  oldSourceTag,studyOrdinary,mirrorB});
  return {groups:'C3B3',routines:gateInventory.routine_count,productionQualified:false};
 }
