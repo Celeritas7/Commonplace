@@ -3,8 +3,8 @@ on:
   pull_request:
     paths: ['platform/**', '.github/workflows/admin-platform-integration.yml']
   push:
-    # Exact C3B3 branch fallback when GitHub does not emit PR workflow runs.
-    branches: [main, rm-a4d2c3b3-shared-writer-closure]
+    # Exact review-branch fallbacks also provide final-commit CI evidence.
+    branches: [main, rm-a4d2c3b3-shared-writer-closure, rm-a4d2c3c-integrated-qualification]
     paths: ['platform/**', '.github/workflows/admin-platform-integration.yml']
   workflow_dispatch:
 permissions:
@@ -201,4 +201,22 @@ jobs:
         working-directory: platform
       # Actual candidate 36 and source-pinned reminder/replay rehearsal, local only.
       - run: node acceptance/full-stack.mjs --rm-a4d2c3b3-fixture
+        working-directory: platform
+  rm-a4d2c3c-disposable-integrated-qualification:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: platform/package-lock.json
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
+        with:
+          version: 3.3.0
+      - run: npm ci --ignore-scripts
+        working-directory: platform
+      # Complete pinned graph, actual signed users and observed concurrent sessions.
+      - run: node acceptance/full-stack.mjs --rm-a4d2c3c-fixture
         working-directory: platform
