@@ -1,6 +1,7 @@
 // Disposable shared-project HTTP boundary, not a deployable gateway.
 // No live target, listener, network exchange, real provider identity or credential.
 import {createHash,randomBytes} from 'node:crypto';
+import {readFileSync} from 'node:fs';
 import {GOOGLE_FIXTURE,createGoogleFixtureVerifier} from './ea-5r2-google-oidc.mjs';
 import {createFixtureCurriculum,ACCOUNT_PAGE,ACCOUNT_SCRIPT} from './ea-5r2-curriculum.mjs';
 export const FIXTURE=Object.freeze({
@@ -14,6 +15,13 @@ const {origin,issuer,clientId,administrator,cookies}=FIXTURE;
 const callback=origin+'/auth/callback';
 const syntheticProfile=Object.freeze({issuer,clientId,authorizationEndpoint:issuer+'/o/oauth2/v2/auth'});
 const pageContext=t=>digest('ea5r2-page-context-v1:'+t);
+const adminContext=t=>digest('ea5r2-admin-context-v1:'+t);
+// Fixed repository-only files; never resolve a URL into a filesystem path.
+const studioRoutes=Object.freeze({
+ '/admin/studio.js':Object.freeze({file:new URL('../admin/restricted-excel.mjs',import.meta.url),type:'text/javascript; charset=utf-8'}),
+ '/admin/studio.css':Object.freeze({file:new URL('../admin/studio.css',import.meta.url),type:'text/css; charset=utf-8'})
+});
+const studioPage=context=>'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="cp-ea-admin-context" content="'+context+'"><title>Admin Studio · Excel learner access</title><link rel="stylesheet" href="/admin/studio.css"><script type="module" src="/admin/studio.js"></script></head><body><header class="masthead"><a class="brand" href="/account">C<span>COMMONPLACE</span></a><span class="mode">DISPOSABLE REVIEW</span></header><main><h1>Admin Studio</h1><p class="intro">Restricted Excel learner access · online only</p><div id="restricted-excel-admin"><p role="status">Checking administrator access…</p></div><p><a href="/account">Account / sign out</a></p></main></body></html>';
 const token=/^[0-9a-f]{64}$/;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const random=()=>randomBytes(32).toString('hex');
@@ -26,6 +34,8 @@ const id=x=>typeof x==='string'&&uuid.test(x);
 export const FIXTURE_ROLES=Object.freeze({admission:'ea_c1_admission',delivery:'ea_c1_delivery',admin:'ea_c1_admin'});
 const actions=Object.freeze({
  directory:{sql:'select ea_c1.directory() value',args:d=>keys(d,[])?[]:null},
+ studioCheck:{sql:'select true value',args:d=>keys(d,[])?[]:null},
+ studioSnapshot:{sql:'select ea_c1.studio_snapshot() value',args:d=>keys(d,[])?[]:null},
  prepare:{sql:'select ea_c1.prepare_signup($1::text) value',args:d=>keys(d,['email'])&&mailbox(d.email)?[d.email]:null},
  complete:{sql:'select ea_c1.complete_signup($1::uuid,$2::integer) value',args:d=>keys(d,['id','revision'])&&id(d.id)&&revision(d.revision)?[d.id,d.revision]:null},
  window:{sql:'select ea_c1.signup_window($1::integer) value',args:d=>keys(d,['minutes'])&&Number.isInteger(d.minutes)&&d.minutes>=0&&d.minutes<=15?[d.minutes]:null},
@@ -130,8 +140,8 @@ function callbackInput(u,google){
  if(error!==null&&!/^[a-zA-Z0-9_.-]{1,128}$/.test(error))return null;
  return {state,code,cancelled:error!==null};
 }
-export function createFixtureBoundary({mode,store,exchangeAndVerify,provider='synthetic',googleTransport,bundle,now=Date.now}){
- if(mode!=='disposable-only'||!store||!['synthetic','google-disposable'].includes(provider))throw Error('Disposable boundary required');
+export function createFixtureBoundary({mode,store,exchangeAndVerify,provider='synthetic',googleTransport,bundle,adminStudio=false,now=Date.now}){
+ if(mode!=='disposable-only'||!store||typeof adminStudio!=='boolean'||!['synthetic','google-disposable'].includes(provider))throw Error('Disposable boundary required');
  const google=provider==='google-disposable';
  if(google?(exchangeAndVerify!==undefined||typeof googleTransport!=='function'):
   (typeof exchangeAndVerify!=='function'||googleTransport!==undefined))throw Error('Exact fixture verifier required');
@@ -185,11 +195,11 @@ export function createFixtureBoundary({mode,store,exchangeAndVerify,provider='sy
    if(result==='unassigned')return reply(403,{state:'unassigned'});
    if(result!=='ready')return await abandon();
   }
-  return reply(303,{state:'ready'},{location:p==='admin'?'/admin/directory':'/excel/index.html',
+  return reply(303,{state:'ready'},{location:p==='admin'?(adminStudio?'/admin/studio':'/admin/directory'):'/excel/index.html',
    set:[setCookie(cookies[p],t,p==='admin'?900:3600)]});
  }
  const paths=Object.freeze({'/admin/directory':'directory','/admin/prepare':'prepare','/admin/complete':'complete',
-  '/admin/window':'window','/admin/access':'access'});
+  '/admin/window':'window','/admin/access':'access',...(adminStudio?{'/admin/studio/check':'studioCheck','/admin/studio/snapshot':'studioSnapshot'}:{})});
  return async function handle(req){
   try{
    const u=new URL(req.url),path=u.pathname;
@@ -223,11 +233,22 @@ export function createFixtureBoundary({mode,store,exchangeAndVerify,provider='sy
     }
     return reply(200,'<!doctype html><title>Disposable Excel proof</title><h1>Excel Study fixture</h1>',{type:'text/html; charset=utf-8'});
    }
+   if(adminStudio&&(path==='/admin/studio'||Object.hasOwn(studioRoutes,path))){
+    if(!read(req)||req.headers.has('range'))return deny();
+    const b=cookie(req,cookies.flow),t=cookie(req,cookies.admin);
+    if(!b||!t||!(await store.adminAction(b,t,'studioCheck',{})).allowed)return deny(401);
+    if(path==='/admin/studio')return reply(200,studioPage(adminContext(t)),{type:'text/html; charset=utf-8',assetHashes:[]});
+    const asset=studioRoutes[path];
+    return reply(200,readFileSync(asset.file),{type:asset.type});
+   }
    if(Object.hasOwn(paths,path)){
     const op=paths[path],b=cookie(req,cookies.flow),t=cookie(req,cookies.admin);
     if(!b||!t)return deny(401);
-    if(op==='directory'?!read(req):!post(req))return deny();
-    const data=op==='directory'?{}:await boundedJSON(req);
+    // A stale administrator page may not act with a replacement session's cookies.
+    if(adminStudio&&req.headers.get('x-cp-admin-context')!==adminContext(t))return deny(401);
+    const reading=['directory','studioCheck','studioSnapshot'].includes(op);
+    if(reading?!read(req):!post(req))return deny();
+    const data=reading?{}:await boundedJSON(req);
     if(data===null)return deny(400);
     const r=await store.adminAction(b,t,op,data);
     if(r.invalid)return deny(400);

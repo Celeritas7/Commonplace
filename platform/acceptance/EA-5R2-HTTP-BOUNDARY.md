@@ -115,3 +115,32 @@ container within the existing deadline. TLS/identity/authorization failures,
 unknown errors and an exited container still fail closed. The existing
 native groups and refusal assertions remain mandatory; these changes are
 not evidence of a successful native rerun until exact-head CI completes.
+
+## Restricted Admin Studio workspace (repository implementation)
+
+The explicit `adminStudio: true` disposable boundary now serves a dedicated
+Excel learner workspace from the Admin Studio directory using its existing
+stylesheet. The incumbent Studio entry, Auth client, existing isolated bundle
+and personal-data controls remain unchanged. The private workspace has a
+fixed route list, administrator-only asset authorization, session-derived
+page context on every read and mutation, no-store responses, and no generic
+filesystem mapping. Browser state is cleared on visibility loss, page hide,
+offline or failed periodic verification. Writes use the existing revision-
+checked fixed capabilities, require explicit confirmation, and never retry an
+ambiguous response automatically. The new read-only `studio_snapshot` returns
+only the enrollment window and private learner directory fields including
+approval expiry and verified sign-in evidence. Separate native logins test
+readback and denial; the original audit is restored after fixture teardown.
+
+This workspace intentionally grants only the entire reviewed `office.excel`
+application or no access. Do not mistake seven displayed lesson groups for
+seven independently protected content scopes: the reviewed shared
+`excel-curriculum.js` and workbook generators embed cross-section data. Before
+partial grants can ship, split and integrity-pin the content dependency graph,
+validate every HTML/JS/workbook route and current session against the exact
+section grant set, and prove direct-route and shared-asset denial. Unknown or
+partial grants remain rejected rather than silently granting the full bundle.
+Approval withdrawal/renewal, incumbent Studio navigation, physical UI testing,
+actual provider/transport configuration, shared privilege resolution, private
+production packaging and recovery remain within EA-5R2. No hosted changes,
+activation or new numbered phase.
