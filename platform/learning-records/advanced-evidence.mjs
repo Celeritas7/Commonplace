@@ -22,7 +22,7 @@ function date(v){if(typeof v!=="string"||v.length!==24||!Number.isFinite(Date.pa
 function table(v){
   keys(v,["schema_version","rows","order","formats","table","sort","filters","filterVisibleIds","validation"]);
   if(v.schema_version!==1||arr(v.rows,6).length!==6)fail("Unsupported table state.");
-  for(const r of v.rows){keys(r,["id","item","status","quantity","unitPrice","discount","shipDate"]);["id","item","status"].forEach(k=>text(r[k],512));["quantity","unitPrice","discount","shipDate"].forEach(k=>num(r[k]));}
+  for(const r of v.rows){keys(r,["id","item","status","quantity","unitPrice","discount","shipDate"]);["id","item","status"].forEach(k=>text(r[k],512));["quantity","unitPrice","discount","shipDate"].forEach(k=>nullable(r[k],num));}
   const ids=v.rows.map(r=>r.id);strings(v.order,6);
   if(new Set(ids).size!==6||v.order.length!==6||new Set(v.order).size!==6||!v.order.every(id=>ids.includes(id)))fail("Invalid table row identities.");
   keys(v.formats,["quantity","unitPrice","discount","shipDate"]);Object.values(v.formats).forEach(x=>text(x,80));

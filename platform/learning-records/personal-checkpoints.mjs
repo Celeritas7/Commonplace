@@ -4,6 +4,9 @@ import {canonicalRecordJSON,recordDigest,scopeKey,validateScope} from "./record-
 import {personalStudySelection} from "./personal-progress.mjs";
 import {validateReferenceInputs} from "./reference-evidence.mjs";
 import {validateAdvancedEvidence} from "./advanced-evidence.mjs";
+import {validateTableDraft} from "./table-draft.mjs";
+import {validateQueryDraft} from "./query-drafts.mjs";
+import {validateSection1Draft} from "./section1-drafts.mjs";
 
 const fail=m=>{throw Error(m);};
 const same=(a,b)=>canonicalRecordJSON(a)===canonicalRecordJSON(b);
@@ -75,7 +78,7 @@ export function validateStudyCheckpoint(input){
 // R4-2I: explicit opt-in restoration contract. Generic v1 checkpoint
 // validation stays backward compatible with previously inert alternatives.
 // No historical attempt is regraded or replaced.
-export const RESTORABLE_ADVANCED_FAMILIES=Object.freeze(["decision","conditional","lookup","summary","pivot","chart","import","transform","combine"]);
+export const RESTORABLE_ADVANCED_FAMILIES=Object.freeze(["decision","conditional","lookup","summary","pivot","chart","import","transform","combine","table","query","output","section1"]);
 function exactMap(v,fields){keys(v,fields);for(const x of Object.values(v))text(x,4096);}
 const reportCells=Array.from({length:6},(_,i)=>Array.from("ABCD",c=>c+(i+2))).flat();
 function allowed(v,list){if(!list.includes(v))fail("Unsupported saved editor option.");}
@@ -126,6 +129,9 @@ function pipelineDraft(f,s){
 export function validateRestorableAdvancedDraft(input){
   const c=validateStudyCheckpoint(input),s=c.state,f=c.selection.family;
   if(c.kind!=="draft"||!RESTORABLE_ADVANCED_FAMILIES.includes(f))fail("This controller has no reviewed draft restore.");
+  if(f==="table"){validateTableDraft(s);return c;}
+  if(["query","output"].includes(f)){validateQueryDraft(s);return c;}
+  if(f==="section1"){validateSection1Draft(c.selection,s);return c;}
   if(["transform","combine"].includes(f)){pipelineDraft(f,s);return c;}
   switch(f){
     case "decision":validateAdvancedEvidence(f,{cells:s.cells,formulas:s.formulas});break;

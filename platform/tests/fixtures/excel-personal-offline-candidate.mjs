@@ -32,7 +32,7 @@ const MODULES=new Set([
     "personal-progress-facts","personal-progress","personal-recovered","personal-review-files",
     "personal-source","personal-study-adapters","record-contracts","recovery-capture",
     "recovery-staging","recovery-validation","reference-evidence","released-personal-study",
-    "typed-events","curriculum-personal-review","personal-advanced"].map(name=>"/platform/learning-records/"+name+".mjs"),
+    "typed-events","curriculum-personal-review","personal-advanced","table-draft","query-drafts","section1-drafts"].map(name=>"/platform/learning-records/"+name+".mjs"),
   "/platform/content/contracts.mjs","/platform/learn/progress.mjs","/platform/offline/database.mjs",
   APP+"calculation-history.mjs",APP+"curriculum.mjs",RECOVERY_SCRIPT
 ]);

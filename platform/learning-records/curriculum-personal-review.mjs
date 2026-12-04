@@ -1,11 +1,13 @@
 // R4-2H: local candidate-only bridge for the remaining curriculum controllers.
 // Uses the existing journal, exact adapters and immutable receipt/retry path.
-// Complex controller draft restoration stays disabled, rather than applying
-// unvalidated recovered simulator state. No hosted or central-account writer.
+// Every enabled controller reconstructs its draft before replacing live state.
+// No hosted or central-account writer.
 import {openLearningRecords} from "./companion-store.mjs";
 import {createF1SaveController} from "./personal-f1.mjs";
 import {createAdvancedAdapter,createQueryStudyAdapter} from "./personal-advanced.mjs";
 import {createSection1Adapter} from "./personal-study-adapters.mjs";
+import {reconstructTableDraft,encodeTableDraft} from "./table-draft.mjs";
+import {reconstructSection1Guide} from "./section1-drafts.mjs";
 import {createPersonalFactAdapter,createSection1GuideSession} from "./personal-progress-facts.mjs";
 import {readPersonalProgress} from "./personal-progress.mjs";
 import {canonicalRecordJSON} from "./record-contracts.mjs";
@@ -125,6 +127,8 @@ export async function attachCurriculumPersonalReview({family,engine,scenarios,se
   function sectionAssessment(record,state){
     const original=structuredClone(record),worksheet={cells:Object.fromEntries(Object.entries(state.cells).map(([k,v])=>[k,{...v}])),formula:state.formula};
     return submit(async()=>{
+      if(await journal.readIdentity(original.attempt_id))fail("This assessment was already submitted. Start a new assessment to practise again.");
+      check();
       const sealed=await adapter.assessment({lesson:original.assessment_id,scenario:original.scenario_id,state:worksheet,
         attemptId:original.attempt_id,startedAt:original.started_at,submittedAt:original.submitted_at});
       if(!same(sealed.record.payload.original,original))fail("Section 1 original recorded grade changed.");
@@ -185,16 +189,22 @@ export async function attachCurriculumPersonalReview({family,engine,scenarios,se
     async function load(s,editorBefore){
       if(!confirm.checked)fail("Confirm replacement of current unsaved editor inputs.");
       const key=slot(s),row=await journal.readStudyCheckpoint(key);check();
+      const checked=row?validateRestorableAdvancedDraft(row.checkpoint):null;
+      let alreadySubmitted=false;
+      if(checked?.selection.family==="section1"&&checked.state.assessment.attempt){
+        alreadySubmitted=!!(await journal.readIdentity(checked.state.assessment.attempt.attemptId));check();
+        // Recover the worksheet, but never rearm an already recorded attempt.
+        if(alreadySubmitted)checked.state.assessment.attempt=null;
+      }
       if(!confirm.checked||signature()!==editorBefore)fail("Editor or confirmation changed during the read. Current inputs retained; review again.");
       if(row){
-        const checked=validateRestorableAdvancedDraft(row.checkpoint);
         // Controller validates and reconstructs before replacing any editor input.
         draftController.restore(checked.selection,checked.state);
       }else{
         say("No saved worksheet in that slot. Current inputs retained.");return;
       }
       observed.set(key,checkpointToken(row));confirm.checked=false;
-      say("Saved worksheet loaded explicitly. No attempt was created.");render();
+      say("Saved worksheet loaded explicitly. No attempt was created."+(alreadySubmitted?" The saved assessment was already submitted and has not been restarted.":""));render();
     }
     button("save-draft","Save worksheet and resume",()=>run(async()=>{
       if(saver.pending)fail("Resolve pending submission first.");
@@ -227,7 +237,7 @@ export async function attachCurriculumPersonalReview({family,engine,scenarios,se
       const before=signature(),row=await journal.readStudyCheckpoint("resume");check();resumeRow=row;
       if(!row){say("No saved resume place.");return;}
       const s=row.checkpoint.selection;
-      if(s.family!==family){say("Saved place is in "+s.page+". Open that lesson in local review mode before resuming.");render();return;}
+      if(s.family!==family&&!(family==="query"&&s.family==="output")){say("Saved place is in "+s.page+". Open that lesson in local review mode before resuming.");render();return;}
       await load(s,before);
     }));
     button("export-draft","Export worksheet copy",()=>{
@@ -260,7 +270,15 @@ export async function attachCurriculumPersonalReview({family,engine,scenarios,se
     await refresh();say("Local curriculum review ready. No cloud history or account changes.");
   }catch(e){aborter.abort();journal?.close();say("Local review unavailable; no durable submission enabled. "+e.message);lock();throw e;}
   return Object.freeze({available,assessment,quiz,sectionAssessment,guideStarted,guideAccepted,selectionChanged:changed,
-    querySession:(scenario,mode)=>{check();return createQueryStudyAdapter({scope,query:engine,output,scenarios,scenario,mode});},
+    tableDraftCapture:v=>{check();return encodeTableDraft(v);},
+    tableDraft:(selected,state)=>{check();return reconstructTableDraft(engine,selected,state);},
+    prepareSection1Restore:(scenario,draft,assessmentId)=>{
+      check();
+      const next=reconstructSection1Guide({scope,scenario,draft,scenarios,guidedLessons,guidedEngine});
+      adapter.lessonFor(assessmentId,scenario);
+      return ()=>{check();guide=next;};
+    },
+    querySession:(scenario,mode,recovery=null)=>{check();return createQueryStudyAdapter({scope,query:engine,output,scenarios,scenario,mode,recovery});},
     queryAttempt:(make,grade)=>{const original=structuredClone(grade);return submit(async()=>checkedGrade(await make(),original));},
     queryQuiz:make=>submit(make)});
 }

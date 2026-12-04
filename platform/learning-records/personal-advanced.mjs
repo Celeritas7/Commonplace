@@ -3,6 +3,7 @@
 import { canonicalRecordJSON, recordDigest, validateScope } from "./record-contracts.mjs";
 import { sealTypedEvent } from "./typed-events.mjs";
 import { ADVANCED_CONTEXTS, ADVANCED_PINS } from "./advanced-curriculum-pins.mjs";
+import {QUERY_RECOVERY_OPERATIONS,validateQueryDraft,nativeQueryRecipe} from "./query-drafts.mjs";
 import { advancedPin, advancedTarget, advancedQuestionSet, validateAdvancedEvidence, validateAdvancedGrade } from "./advanced-evidence.mjs";
 const fail=m=>{throw Error(m);};
 const same=(a,b)=>canonicalRecordJSON(a)===canonicalRecordJSON(b);
@@ -63,19 +64,31 @@ export function createAdvancedAdapter({scope:input,family,engine:E,scenarios,new
 }
 // F6D's private closure records successful/failed refreshes. Observe
 // those real operations rather than accepting caller-supplied past flags.
-export function createQueryStudyAdapter({scope:input,query:Q,output:O,scenarios,scenario,mode,newId=()=>crypto.randomUUID(),now=()=>new Date().toISOString()}){
+export function createQueryStudyAdapter({scope:input,query:Q,output:O,scenarios,scenario,mode,newId=()=>crypto.randomUUID(),now=()=>new Date().toISOString(),recovery=null}){
   const scope=host(input);contexts(scenarios);
   const id="repeatable-query-refresh",outId="export-query-output",x=exerciseFor("query",Q,id,scenario,mode),s=Q.createSession(scenario,1,mode),out=advancedPin(outId);
   if(!same(s.exercise,x)||!same({id:O.lesson.id,version:O.lesson.version},out.lesson)||!same(O.lesson.runtime,out.runtime)||!same(O.lesson.rubric,out.rubric))fail("Query session or output version mismatch.");
-  const baseline=capture(x),observed=new Map();let exported=null;
+  const baseline=capture(x),observed=new Map();let exported=null,operations=[],recoveryUnavailable=false;
+  function remember(operation,reset=false){
+    if(reset){operations=[];recoveryUnavailable=false;}
+    if(recoveryUnavailable)return;
+    try{
+      if(operations.length>=QUERY_RECOVERY_OPERATIONS)throw Error("Query recovery operation limit exceeded.");
+      operations=capture([...operations,operation]);
+    }catch{
+      // Practice remains usable after the bounded recovery transcript fills.
+      // Refuse saving the draft rather than trimming or inventing its history.
+      operations=[];recoveryUnavailable=true;
+    }
+  }
   function state(text,draft){const st=s.state(text,draft);if(!O.readiness(st).ready||st.last!==exported)exported=null;return st;}
-  function save(draft,text){const r=s.save(draft,text);exported=null;if(r.ok)observed.clear();return r;}
+  function save(draft,text){const r=s.save(draft,text);exported=null;if(r.ok)observed.clear();remember({kind:"save",draft,text},r.ok);return r;}
   function refresh(text){
     const before=s.state(text,x.expected),r=s.refresh(text),after=s.state(text,x.expected);exported=null;
     if(!r.ok&&before.saved&&same(before.saved,x.expected)&&before.last?.input.source===x.updated&&after.last===before.last){
       const kind=text===x.missing?"missing":text===x.invalid?"invalid":null;if(kind)observed.set(kind,{kind,source:text,error:r.error});
     }
-    return r;
+    remember({kind:"refresh",text});return r;
   }
   function requestExport({text,draft,offer}){
     exported=null;if(typeof offer!=="function")fail("An explicit workbook export request is required.");
@@ -94,6 +107,22 @@ export function createQueryStudyAdapter({scope:input,query:Q,output:O,scenarios,
     return attempt(scope,outId,scenario,mode,baseline,v,g,newId(),now());
   }
   async function quiz({selectedChoices,displayedQuestions}){return quizEvent(scope,id,scenario,mode,baseline,selectedChoices,displayedQuestions,newId(),now());}
+  function checkpoint({text,draft}){
+    if(recoveryUnavailable)fail("Query recovery history exceeds its limit. Create a new query before saving this worksheet; current practice remains available.");
+    return capture({state:{snapshot:state(text,draft),operations},observedFailures:[...observed.values()]});
+  }
+  if(recovery!==null){
+    const v=capture(recovery);validateQueryDraft(v);
+    for(const op of v.state.operations){
+      if(op.kind==="save")save(nativeQueryRecipe(Q,op.draft),op.text);
+      else refresh(op.text);
+    }
+    const actual=checkpoint({text:v.text,draft:nativeQueryRecipe(Q,v.draft)});
+    if(!same(actual.state,v.state)||!same(actual.observedFailures,v.observedFailures))
+      fail("Saved query session cannot be reproduced. Current worksheet retained.");
+    // Replaying worksheet operations never offers a file or grants download credit.
+    exported=null;
+  }
   // The candidate worksheet uses this same session for its displayed grade and its sealed evidence.
-  return Object.freeze({scope,exercise:()=>capture(baseline),save,refresh,state,grade:s.grade,requestExport,assessment,outputAssessment,quiz});
+  return Object.freeze({scope,exercise:()=>capture(baseline),save,refresh,state,grade:s.grade,checkpoint,requestExport,assessment,outputAssessment,quiz});
 }

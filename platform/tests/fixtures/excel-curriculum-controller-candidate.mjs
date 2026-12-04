@@ -1,6 +1,9 @@
 // R4-2H: generate candidate-only overlays of the exact approved source bytes.
 // Called after the offline builder verifies every v6 file digest. No ordinary
 // release or EA source file imports this code.
+import {trackTableDraft,tableDraftCode} from "./excel-table-draft-candidate.mjs";
+import {queryDraftCode} from "./excel-query-draft-candidate.mjs";
+import {applySection1DraftReview} from "./excel-section1-draft-candidate.mjs";
 const flag="  const reviewRequested=location.protocol==='http:'&&['127.0.0.1','localhost','[::1]'].includes(location.hostname)&&new URLSearchParams(location.search).get('r4-review')==='1';\n  let personalReview=null;\n";
 const bridge="../../platform/learning-records/curriculum-personal-review.mjs";
 function exact(s,a,b){
@@ -34,7 +37,7 @@ function quizHook(spec){
     "personalReview.quiz([Number("+spec.quiz+".value)],[{question:$('question').textContent,choices:[...$('"+list+"').querySelectorAll('input')].map(i=>i.closest('label').textContent.trim())}]);}";
 }
 
-const draftFamilies=["decision","conditional","lookup","summary","pivot","chart","import","transform","combine"];
+const draftFamilies=["decision","conditional","lookup","summary","pivot","chart","import","transform","combine","table"];
 function pipelineDraftCode(family){
   const transform=family==="transform";
   const read=transform
@@ -59,6 +62,7 @@ function pipelineDraftCode(family){
     "    if(v.quizChoice!==null)$('choices').querySelectorAll('input')[v.quizChoice].checked=true;$('tab-'+s.view).click();\n  }\n";
 }
 function draftCode(family){
+  if(family==="table")return tableDraftCode();
   if(['transform','combine'].includes(family))return pipelineDraftCode(family);
   if(!draftFamilies.includes(family))return "";
   const read={
@@ -112,6 +116,7 @@ function draftCode(family){
 
 export function ordinaryControllerCandidate(family,s){
   const spec=ordinary[family];if(!spec)throw Error("Unsupported ordinary controller");
+  if(family==="table")s=trackTableDraft(s);
   s=insertAfter(s,"  'use strict';\n",flag);
   const first=s.indexOf(spec.history),last=s.indexOf(spec.pass,first);
   if(first<0||last<first||s.indexOf(spec.history,first+spec.history.length)>=0||s.indexOf(spec.pass,last+spec.pass.length)>=0)
@@ -186,7 +191,7 @@ export function queryControllerCandidate(s){
   s=exact(s,"    exportAttempts.push({context:ex.scenario.title,mode:ex.mode,score:grade.score,maxScore:grade.maxScore});\n    if(ex.mode==='independent'&&grade.passed)exportPassed.add(ex.scenario.id);",
     "    if(reviewRequested){"+readyOrRefuse("out('feedback')")+"if(!queryAdapter)return;const adapter=queryAdapter,input={text,draft:q,answer:out('answer').value};personalReview.queryAttempt(()=>adapter.outputAssessment(input),grade);}\n"+
     "    else{exportAttempts.push({context:ex.scenario.title,mode:ex.mode,score:grade.score,maxScore:grade.maxScore});if(ex.mode==='independent'&&grade.passed)exportPassed.add(ex.scenario.id);}");
-  return tail(s,"  if(reviewRequested)import('"+bridge+"').then(m=>m.attachCurriculumPersonalReview({family:'query',engine:A,output:E,scenarios:S,selection:()=>({lesson:ex.lesson.id,scenario:ex.scenario.id,mode:ex.mode})})).then(value=>{personalReview=value;load();}).catch(e=>{$('feedback').textContent='Local review unavailable: '+e.message;});");
+  return tail(s,queryDraftCode()+"  if(reviewRequested)import('"+bridge+"').then(m=>m.attachCurriculumPersonalReview({family:'query',engine:A,output:E,scenarios:S,selection:()=>({lesson:ex.lesson.id,scenario:ex.scenario.id,mode:ex.mode,view:draftView()}),draftController:{read:readDraft,restore:restoreDraft}})).then(value=>{personalReview=value;load();}).catch(e=>{$('feedback').textContent='Local review unavailable: '+e.message;});");
 }
 
 export function applyCurriculumReview(assets,app){
@@ -199,4 +204,5 @@ export function applyCurriculumReview(assets,app){
   update("excel-assessment.js",sectionAssessmentCandidate);
   update("excel-guided.js",sectionGuideCandidate);
   update("excel-query-page.js",queryControllerCandidate);
+  applySection1DraftReview(assets,app);
 }
