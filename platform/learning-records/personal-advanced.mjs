@@ -94,5 +94,6 @@ export function createQueryStudyAdapter({scope:input,query:Q,output:O,scenarios,
     return attempt(scope,outId,scenario,mode,baseline,v,g,newId(),now());
   }
   async function quiz({selectedChoices,displayedQuestions}){return quizEvent(scope,id,scenario,mode,baseline,selectedChoices,displayedQuestions,newId(),now());}
-  return Object.freeze({scope,exercise:()=>capture(baseline),save,refresh,state,requestExport,assessment,outputAssessment,quiz});
+  // The candidate worksheet uses this same session for its displayed grade and its sealed evidence.
+  return Object.freeze({scope,exercise:()=>capture(baseline),save,refresh,state,grade:s.grade,requestExport,assessment,outputAssessment,quiz});
 }
