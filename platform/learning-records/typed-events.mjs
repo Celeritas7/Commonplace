@@ -5,6 +5,7 @@ import { canonicalRecordJSON, recordDigest, validateScope, scopeKey,
   verifyCentralTarget, verifyLegacyAssignedAttempt } from "./record-contracts.mjs";
 import { validateMappedCriteria, mapRecordedCriteria } from "./criterion-map.mjs";
 import { validateReferenceAttempt } from "./reference-evidence.mjs";
+import { validateAdvancedAttempt, isAdvancedQuiz, validateAdvancedQuiz } from "./advanced-evidence.mjs";
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ID=/^[a-z][a-z0-9.-]{0,99}$/;
@@ -201,8 +202,11 @@ async function validateTyped(input,expectedScope){
         formulaPayload(p,scope.kind==="central");break;
       case "native-reference":
         localScope(scope);validateReferenceAttempt(r.target,p);break;
+      case "native-curriculum":
+        localScope(scope);validateAdvancedAttempt(r.target,p);break;
       case "native-quiz":
-        localScope(scope);personalTarget(r.target);quizPayload(p);break;
+        localScope(scope);personalTarget(r.target);quizPayload(p);
+        if(isAdvancedQuiz(r.target,p))validateAdvancedQuiz(r.target,p);break;
       case "legacy-personal-assessment":
         localScope(scope);keys(p,["original","rubric_provenance","worksheet_evidence"]);
         if(p.rubric_provenance!=="legacy-unknown"||p.worksheet_evidence!=="not_recorded")fail("Do not invent historical evidence.");
