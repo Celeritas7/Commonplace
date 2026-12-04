@@ -3,16 +3,18 @@
 // scheme or user supplied absolute URL. Preserve multiple Set-Cookie headers.
 import {REVIEW,isPreparedReviewGateway} from './ea-5r2-prepared-gateway.mjs';
 const origin=REVIEW.origin,host=new URL(origin).host;
-const headerNames=new Set(['host','origin','cookie','content-type','content-length','sec-fetch-site','sec-fetch-mode','sec-fetch-dest','range','x-cp-admin-context']);
+const headerNames=new Set(['host','origin','cookie','content-type','content-length','transfer-encoding','content-encoding','sec-fetch-site','sec-fetch-mode','sec-fetch-dest','range','x-cp-admin-context']);
 const denied=(status)=>new Response(JSON.stringify({state:'denied'}),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'"}});
 async function collect(req){
- const chunks=[];let length=0;
- // The adapter is review-only; bound both declared and streamed bytes.
- for await(const chunk of req){
+ const chunks=[];let length=0,timer;
+ // Bound the entire read, including a slow or incomplete body. Destruction
+ // on timeout deliberately does not try to reuse an unconsumed request.
+ const reading=(async()=>{for await(const chunk of req){
   const b=Buffer.from(chunk);length+=b.length;
   if(length>4096)throw Error('Body limit');chunks.push(b);
- }
- return Buffer.concat(chunks,length);
+ }return Buffer.concat(chunks,length);})();
+ try{return await Promise.race([reading,new Promise((_,reject)=>{timer=setTimeout(()=>{req.destroy?.();reject(Error('Body deadline'));},5000);})]);}
+ finally{clearTimeout(timer);}
 }
 async function toRequest(req){
  if(!['GET','POST'].includes(req.method))return denied(405);
@@ -32,7 +34,8 @@ async function toRequest(req){
   seen.add(name);headers.set(name,value);
  }
  if(headers.get('host')!==host)return denied(421);
- const declared=headers.get('content-length');
+ const declared=headers.get('content-length'),transfer=headers.get('transfer-encoding');
+ if(headers.has('content-encoding')||transfer!==null&&(transfer.toLowerCase()!=='chunked'||declared!==null||req.method!=='POST'))return denied(400);
  if(declared!==null&&(!/^\d+$/.test(declared)||Number(declared)>4096))return denied(413);
  if(req.method==='GET'&&declared!==null&&Number(declared)!==0)return denied(400);
  let body;

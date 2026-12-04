@@ -75,9 +75,15 @@ function callbackInput(u,google){
  if(error!==null&&!/^[a-zA-Z0-9_.-]{1,128}$/.test(error))return null;
  return {state,code,cancelled:error!==null};
 }
-export function createRequestCore({origin,administrator,cookies,profile,verify,store,scoped=null,curriculum=null,adminStudio=false,google=false,readShell,now=Date.now}){
+export function createRequestCore({origin,administrator,cookies,profile,verify,store,scoped=null,curriculum=null,adminStudio=false,google=false,readShell,landingNavigation=false,now=Date.now}){
  if(typeof origin!=='string'||!origin.endsWith('.example.invalid')||new URL(origin).origin!==origin||!origin.startsWith('https://')||typeof verify!=='function'||typeof readShell!=='function')throw Error('Synthetic review origin required');
  const callback=origin+'/auth/callback';
+ // Browsers can retain cross-site fetch metadata through Google's redirect.
+ // Permit only a top-level document landing, never a cross-origin asset/API
+ // request or mutation. Cookies and current server authorization still apply.
+ const pageRead=(req,path)=>read(req,origin)||(landingNavigation&&req.method==='GET'&&
+  !req.headers.has('origin')&&req.headers.get('sec-fetch-mode')==='navigate'&&
+  req.headers.get('sec-fetch-dest')==='document'&&['/account','/admin/studio','/excel/index.html'].includes(path));
  const cancel=async req=>{const b=cookie(req,cookies.flow);if(b)await store.cancel(b);};
  const close=async(req,p)=>{
   const t=cookie(req,cookies[p]);if(t)await (p==='learner'?store.learnerClose(t):store.adminClose(t));
@@ -137,7 +143,7 @@ export function createRequestCore({origin,administrator,cookies,profile,verify,s
    if(path==='/auth/callback')return await finish(req,u);
    if(u.search||u.hash)return deny(404);
    if(path==='/account'||path==='/account.js'){
-    if(!read(req,origin))return deny();
+    if(!pageRead(req,path))return deny();
     const asset=readShell(path);if(!asset)return deny(404);
     return reply(200,asset.body,{type:asset.type,...(path==='/account'?{accountIssuer:profile.issuer}:{})});
    }
@@ -151,7 +157,7 @@ export function createRequestCore({origin,administrator,cookies,profile,verify,s
     return reply(200,{state:'closed'},{set:[clear(cookies[p])]});
    }
    if(path==='/excel/index.html'||path==='/learner/status'||path==='/ea/session/check'||curriculum?.has(path)||scoped?.has(path)){
-    if(!read(req,origin)||req.headers.has('range'))return deny();
+    if(!pageRead(req,path)||req.headers.has('range'))return deny();
     const b=cookie(req,cookies.flow),t=cookie(req,cookies.learner);
     if(!b||!t)return deny(401);
     const mask=scoped?await store.learnerSections(b,t):await store.learnerCheck(b,t)===true?127:0;
@@ -171,7 +177,7 @@ export function createRequestCore({origin,administrator,cookies,profile,verify,s
     return reply(200,'<!doctype html><title>Disposable Excel proof</title><h1>Excel Study fixture</h1>',{type:'text/html; charset=utf-8'});
    }
    if(adminStudio&&(path==='/admin/studio'||['/admin/studio.js','/admin/studio.css'].includes(path))){
-    if(!read(req,origin)||req.headers.has('range'))return deny();
+    if(!pageRead(req,path)||req.headers.has('range'))return deny();
     const b=cookie(req,cookies.flow),t=cookie(req,cookies.admin);
     if(!b||!t||(await store.adminAction(b,t,'studioCheck',{})).value!==true)return deny(401);
     if(path==='/admin/studio')return reply(200,studioPage(adminContext(t),!!scoped),{type:'text/html; charset=utf-8',assetHashes:[]});

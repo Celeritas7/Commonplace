@@ -239,3 +239,14 @@ secret upload, hosted deployment, or activation is performed. A live release
 still needs exact incumbent/extension/PUBLIC closure and recovery evidence,
 reviewed dedicated origin/host eligibility, actual pooler and Google acceptance.
 Do not add a new numbered phase or treat the review package as production.
+
+The integrated review path permits only top-level document navigation to the
+exact account/learner/admin landing pages when Google redirect metadata remains
+cross-site. It still denies cross-site scripts, APIs, range requests and writes;
+current cookie/session authorization and frame denial apply. The Node adapter
+bounds body duration and rejects ambiguous transfer framing. The new end-to-end
+review test loads the emitted function module graph from a temporary directory
+with only its pinned JOSE dependency and the sealed asset payload, injects
+synthetic signed tokens, and uses PGlite with transaction-local session-role
+switching as a disposable SQL witness (not independent TCP login proof). The
+native separate-login transport qualification remains independently required.

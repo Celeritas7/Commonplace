@@ -44,6 +44,6 @@ export function createPreparedReviewGateway(options){
  const store=createPreparedStore({mode:'review-only',transaction});
  const verify=createGoogleReviewVerifier({mode:'review-only',transport:googleTransport,now});
  const handle=createRequestCore({...REVIEW,profile:GOOGLE_REVIEW,verify,store,
-  scoped:assets.curriculum,adminStudio:true,google:true,readShell:assets.shell,now});
+  scoped:assets.curriculum,adminStudio:true,google:true,readShell:assets.shell,landingNavigation:true,now});
  handlers.add(handle);return handle;
 }
