@@ -34,8 +34,32 @@ function quizHook(spec){
     "personalReview.quiz([Number("+spec.quiz+".value)],[{question:$('question').textContent,choices:[...$('"+list+"').querySelectorAll('input')].map(i=>i.closest('label').textContent.trim())}]);}";
 }
 
-const draftFamilies=["decision","conditional","lookup","summary","pivot","chart","import"];
+const draftFamilies=["decision","conditional","lookup","summary","pivot","chart","import","transform","combine"];
+function pipelineDraftCode(family){
+  const transform=family==="transform";
+  const read=transform
+    ? "{source:$('source').value,settings:settings(),config:{recipe:config(),filterValue:$('filter-value').value},captured:source,result,quizChoice:choice()}"
+    : "{sources:currentSources(),config:{operation:$('operation').value,order:$('append-order').value,join:$('join').value,...choiceState()},captured:sources,result,quizChoice:choice()}";
+  const restore=transform
+    ? "const captured=capture(v.captured),next=v.result===null?null:A.transform(capture(v.result.input),v.result.config);if(!equal(next,v.result))throw Error('Saved transformed result cannot be reproduced.');\n"+
+      "checkText($('source'),v.source);checkText($('filter-value'),v.config.filterValue);\n"+
+      "loadExample(s.lesson,s.scenario,s.mode);$('source').value=v.source;$('delimiter').value=v.settings.delimiter;source=captured;result=next;renderControls(v.config.recipe);$('filter-value').value=v.config.filterValue;renderSource();renderResult();clearGrade();sourceChanged();"
+    : "const captured={left:capture(v.captured.left),right:capture(v.captured.right)},next=v.result===null?null:A.combine(capture(v.result.inputs.left),capture(v.result.inputs.right),v.result.config);if(!equal(next,v.result))throw Error('Saved combined result cannot be reproduced.');\n"+
+      "for(const side of sides)checkText($(side+'-source'),v.sources[side].text);\n"+
+      "loadExample(s.lesson,s.scenario,s.mode);sources=captured;result=next;for(const side of sides){$(side+'-source').value=v.sources[side].text;$(side+'-delimiter').value=v.sources[side].settings.delimiter;renderSource(side);sourceChanged(side);}$('operation').value=v.config.operation;$('append-order').value=v.config.order;$('join').value=v.config.join;renderColumnChoices(v.config);renderResult();clearGrade();updateState();";
+  return "  const choice=()=>{const checked=$('choices').querySelector('input:checked');return checked?Number(checked.value):null;};\n"+
+    "  const draftView=()=>['study','practice','quiz','files'].find(v=>$('tab-'+v).getAttribute('aria-selected')==='true')||'study';\n"+
+    "  function readDraft(){if($('lesson').value!==exercise.lesson.id||$('scenario').value!==exercise.scenario.id)throw Error('Choose the active lesson and scenario before saving this worksheet.');return "+read+";}\n"+
+    "  function restoreDraft(s,v){\n"+
+    "    const tree=x=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,tree(x[k])])):Array.isArray(x)?x.map(tree):x;\n"+
+    "    const equal=(a,b)=>JSON.stringify(tree(a))===JSON.stringify(tree(b));\n"+
+    "    const capture=x=>{if(x===null)return null;const next=A.capture(x.source,x.settings);if(!equal(next,x))throw Error('Saved source capture cannot be reproduced.');return next;};\n"+
+    "    const checkText=(el,value)=>{const copy=el.cloneNode(true);copy.value=value;if(copy.value!==value)throw Error('Saved text cannot be represented by this editor.');};\n"+
+    "    A.exercise(s.lesson,s.scenario,1,s.mode);\n    "+restore+"\n"+
+    "    if(v.quizChoice!==null)$('choices').querySelectorAll('input')[v.quizChoice].checked=true;$('tab-'+s.view).click();\n  }\n";
+}
 function draftCode(family){
+  if(['transform','combine'].includes(family))return pipelineDraftCode(family);
   if(!draftFamilies.includes(family))return "";
   const read={
     decision:"{cells:collect(inputs),formulas:collect(outputs),quizChoice:choice()}",

@@ -15,7 +15,7 @@ test("R4-2I restorable advanced checkpoint contract accepts exact fields and dis
     ["chart",W.CommonplaceExcelChartFoundations.exercise("chart-group-amounts",scenario,1,mode),x=>({current:{...x.values,D2:"bad"},config:x.lesson.goal,configDraft:{...x.lesson.goal,type:"bar"},snapshot:W.CommonplaceExcelChartFoundations.capture(x.values),insight:"row:0",quizChoice:null})],
     ["import",W.CommonplaceExcelImportFoundations.exercise("preview-delimited-data",scenario,1,mode),x=>({sourceKind:"sample",source:"unfinished,source",settings:{delimiter:x.delimiter,headers:true},preview:W.CommonplaceExcelImportFoundations.preview(x.source,{delimiter:x.delimiter,headers:true}),quizChoice:null})]
   ];
-  assert.deepEqual(cases.map(c=>c[0]),RESTORABLE_ADVANCED_FAMILIES);
+  assert.deepEqual(cases.map(c=>c[0]),RESTORABLE_ADVANCED_FAMILIES.filter(f=>!["transform","combine"].includes(f)));
   for(const [family,x,make] of cases){
     const c=draft(x.lesson.id,make(x));
     assert.equal(c.selection.family,family);
@@ -36,4 +36,29 @@ test("R4-2I unsupported inert envelopes remain readable but are not eligible for
   assert.throws(()=>validateRestorableAdvancedDraft(c),/no reviewed draft restore/);
   assert.equal(canCopyPersonalCheckpoint(createStudyCheckpoint({kind:"resume",lesson:"repeatable-query-refresh",scenario,mode,view:"files"})),true);
   assert.throws(()=>draft("preview-delimited-data",{sourceKind:"local",source:"private file",settings:{delimiter:",",headers:true},preview:null,quizChoice:null}),/Local file/);
+});
+
+test("R4-2J pipeline drafts retain stale captures/results and incomplete controls separately",()=>{
+  const T=W.CommonplaceExcelTransformFoundations,C=W.CommonplaceExcelCombineFoundations;
+  const x=T.exercise("clean-imported-text",scenario,1,mode),settings={delimiter:x.delimiter,headers:true},captured=T.capture(x.source,settings);
+  const recipe={trimColumns:[],removeBlankRows:false,types:captured.columns.map(column=>({column,type:"text"})),filter:null,keepColumns:captured.columns};
+  const result=T.transform(captured,recipe);
+  const a=draft(x.lesson.id,{source:"unfinished",settings,config:{recipe:{...recipe,keepColumns:[]},filterValue:"unapplied"},captured,result,quizChoice:1});
+  assert.equal(canCopyPersonalCheckpoint(a),true);
+  assert.deepEqual(validateRestorableAdvancedDraft(a),a);
+  const wrong=structuredClone(a);wrong.state.config.recipe.types[0].column="unknown";
+  assert.equal(canCopyPersonalCheckpoint(wrong),false);
+  const empty=draft(x.lesson.id,{source:"unfinished",settings,config:{recipe:{trimColumns:[],removeBlankRows:false,types:[],filter:null,keepColumns:[]},filterValue:""},captured:null,result:null,quizChoice:null});
+  assert.equal(canCopyPersonalCheckpoint(empty),true);
+  const y=C.exercise("append-imported-tables",scenario,1,mode);
+  const sources=Object.fromEntries(["left","right"].map(side=>[side,{text:y.sources[side].source,settings:{delimiter:y.sources[side].delimiter,headers:true}}]));
+  const pair=Object.fromEntries(["left","right"].map(side=>[side,C.capture(sources[side].text,sources[side].settings)]));
+  const combined=C.combine(pair.left,pair.right,{operation:"append",order:"left-first"});
+  const b=draft(y.lesson.id,{sources:{...sources,left:{...sources.left,text:"unfinished"}},config:{operation:"merge",order:"right-first",join:"inner",leftKey:"",rightKey:"",expandColumns:[]},captured:pair,result:combined,quizChoice:2});
+  assert.equal(canCopyPersonalCheckpoint(b),true);
+  assert.deepEqual(validateRestorableAdvancedDraft(b),b);
+  const invalid=structuredClone(b);invalid.state.config.expandColumns=["unknown"];
+  assert.equal(canCopyPersonalCheckpoint(invalid),false);
+  const partial=draft(y.lesson.id,{sources,config:{operation:"",order:"left-first",join:"left",leftKey:pair.left.columns[0],rightKey:"",expandColumns:[]},captured:{left:pair.left,right:null},result:null,quizChoice:null});
+  assert.equal(canCopyPersonalCheckpoint(partial),true);
 });
