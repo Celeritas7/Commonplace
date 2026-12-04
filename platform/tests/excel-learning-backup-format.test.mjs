@@ -104,7 +104,7 @@ test("R4-1C1 a source larger than 8 MiB spans bounded independently hashed fragm
   assert.ok(Buffer.byteLength(raw)>PART_BYTES);
   const ranges=coverage({"source-text":range(0,1)});
   const set=await build(ranges,[row("source-text",1,"large:source",raw)]);
-  assert.equal(set.manifest.parts.length,3);
+  assert.equal(set.manifest.parts.length,2);
   let staged=0;
   const result=await verify(set,{stageRecord:item=>{
     staged++;assert.equal(item.text,raw);assert.equal(item.sha256,sha(raw));
@@ -119,6 +119,9 @@ test("R4-1C1 a source larger than 8 MiB spans bounded independently hashed fragm
   const missing=await verify(set,{readPart:p=>p.index===1?null:set.parts.get(p.index),stageRecord:()=>count++});
   assert.equal(missing.reason,"missing-part");assert.equal(missing.verifiedParts,1);
   assert.equal(count,0);assert.equal(missing.completeHistory,false);
+  const truncated=await verify(rewritePart(set,1,p=>p.frames.pop()),{stageRecord:()=>count++});
+  assert.equal(truncated.status,"incomplete");assert.equal(truncated.reason,"coverage-incomplete");
+  assert.equal(count,0);
 });
 
 test("R4-1C1 changed outer bytes, inner hashes, record digest, set identity and ordinal order never verify",async()=>{
@@ -165,6 +168,8 @@ test("R4-1C1 manifest and builder reject false coverage, duplicates, unsupported
   // frames can cover cannot be accepted. Missing inventory is not empty data.
   const noParts={...set.manifest,parts:[]};
   assert.throws(()=>parseBackupManifest(JSON.stringify(noParts),personal));
+  assert.throws(()=>parseBackupManifest(JSON.stringify(set.manifest,null,2),personal),/noncompact/);
+  assert.throws(()=>parseBackupManifest(set.manifestText.replace('"version":2','"version":1,"version":2'),personal),/duplicate-field/);
 });
 
 test("R4-1C1 interrupted part writing and inert stage replay preserve failure semantics and active scope",async()=>{

@@ -113,7 +113,9 @@ function header(input,expectedScope){
 }
 export function parseBackupManifest(raw,expectedScope){
   utf8(raw,MANIFEST_BYTES);
-  return header(JSON.parse(raw),validateScope(expectedScope));
+  const parsed=JSON.parse(raw);
+  if(JSON.stringify(parsed)!==raw)fail("Unsupported noncompact or duplicate-field backup manifest.");
+  return header(parsed,validateScope(expectedScope));
 }
 function manifestText(m){
   const raw=JSON.stringify(m);
@@ -244,6 +246,7 @@ function frameShape(f){
 }
 function readFrames(raw,manifest,descriptor){
   const p=JSON.parse(raw);
+  if(JSON.stringify(p)!==raw)fail("Unsupported noncompact or duplicate-field backup part.");
   keys(p,["format","version","export_set_id","index","frames"]);
   if(p.format!==PART_FORMAT||p.version!==BACKUP_VERSION||p.export_set_id!==manifest.export_set_id||
       p.index!==descriptor.index||!Array.isArray(p.frames)||p.frames.length!==descriptor.frames)

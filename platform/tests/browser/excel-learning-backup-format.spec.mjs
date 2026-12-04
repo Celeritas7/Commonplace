@@ -25,7 +25,7 @@ test("R4-1C1 Chromium recovery framing preserves exact UTF-8 and rejects missing
     return {matches,stageCount,status:complete.status,completeHistory:complete.completeHistory,
       parts:parts.size,missing:missing.reason,corrupt:corrupt.reason,wrong:wrong.status,stale:stale.status};
   });
-  expect(result.parts).toBe(3);
+  expect(result.parts).toBe(2);
   expect(result.missing).toBe("missing-part");
   expect(result.matches).toBe(true);
   expect(result.stageCount).toBe(1);

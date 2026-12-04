@@ -77,6 +77,10 @@ to a single raw record: temporary base64, UTF-8 and JSON copies exist.
 
 ## Verification and failure semantics
 
+Version 2 uses compact JSON framing as emitted by the builder. Reformatting
+manifest/part JSON or introducing duplicate object fields is refused rather
+than interpreting ambiguous metadata; keep the original file bytes.
+
 The verifier requires the exact expected source scope and active-scope
 guard. It refuses wrong scope before part reads. Scope loss before/after
 async work blocks further reads/staging and returns incomplete; a stage
