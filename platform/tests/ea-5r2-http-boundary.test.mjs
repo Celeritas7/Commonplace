@@ -47,9 +47,18 @@ function getCookie(res,name){
  return entry.split(';')[0];
 }
 async function begin(handle,purpose,oldCookie){
- const res=await handle(req('/auth/'+purpose+'/start',{method:'POST',cookie:oldCookie}));
+ let flow=oldCookie?.split(';').map(x=>x.trim()).find(x=>x.startsWith(cookies.flow+'='));
+ let all=oldCookie;
+ if(!flow){
+  const context=await handle(req('/auth/context',{method:'POST',cookie:oldCookie}));
+  assert.equal(context.status,200);
+  flow=getCookie(context,cookies.flow);assert.ok(flow);
+  all=[oldCookie,flow].filter(Boolean).join('; ');
+ }
+ const res=await handle(req('/auth/'+purpose+'/start',{method:'POST',cookie:all}));
  assert.equal(res.status,303);
- const url=new URL(res.headers.get('location')),flow=getCookie(res,cookies.flow);
+ assert.equal(getCookie(res,cookies.flow),null);
+ const url=new URL(res.headers.get('location'));
  assert.equal(url.origin,issuer);assert.equal(url.searchParams.get('code_challenge_method'),'S256');
  assert.equal(url.searchParams.get('redirect_uri'),origin+'/auth/callback');assert.ok(flow);
  return {url,flow,state:url.searchParams.get('state')};
@@ -58,7 +67,8 @@ const finishRequest=(f,opts={})=>req('/auth/callback?code=synthetic-code&state='
 async function login(ctx,purpose,identity=learner,opts={}){
  ctx.identity(identity,opts.overrides);
  const f=await begin(ctx.handle,purpose,opts.oldCookie),res=await ctx.handle(finishRequest(f));
- return {res,f,session:getCookie(res,cookies[purpose])};
+ const session=getCookie(res,cookies[purpose]);
+ return {res,f,session:session?session+'; '+f.flow:null};
 }
 async function op(handle,session,action,data){
  const res=await handle(req('/admin/'+action,{method:action==='directory'?'GET':'POST',cookie:session,body:data}));
@@ -175,10 +185,10 @@ test('EA-5R2 HTTP: new tables private, wrong roles denied, transaction rollback 
  const ctx=await setup();
  try{
   for(const role of [...Object.values(FIXTURE_ROLES),'anon','authenticated']){
-   for(const table of ['oauth_flows','admin_session'])
+   for(const table of ['oauth_gate','oauth_flows','admin_session'])
     await assert.rejects(()=>ctx.tx(role,c=>c.query('select * from ea_c1.'+table)),e=>e.code==='42501');
    if(role!==FIXTURE_ROLES.admin)
-    await assert.rejects(()=>ctx.tx(role,c=>c.query('select ea_c1.admin_open($1::text)',[random()])),e=>e.code==='42501');
+    await assert.rejects(()=>ctx.tx(role,c=>c.query('select ea_c1.flow_finish_admin($1::text,$2::text,$3::text)',[random(),random(),random()])),e=>e.code==='42501');
    if(role!==FIXTURE_ROLES.admission)
     await assert.rejects(()=>ctx.tx(role,c=>c.query('select ea_c1.flow_take($1::text,$2::text)',[random(),random()])),e=>e.code==='42501');
   }
@@ -187,11 +197,127 @@ test('EA-5R2 HTTP: new tables private, wrong roles denied, transaction rollback 
   const [member]=await op(ctx.handle,a,'directory');
   const invalid=await ctx.handle(req('/admin/complete',{method:'POST',cookie:a,body:{id:member.id,revision:member.revision}}));
   assert.equal(invalid.status,503);assert.deepEqual(await op(ctx.handle,a,'directory'),[member]);
-  const raw=a.slice(a.indexOf('=')+1);
+  const raw=a.split(';')[0].slice(a.indexOf('=')+1);
   const row=(await ctx.db.query('select digest from ea_c1.admin_session')).rows[0];
   assert.equal(row.digest,createHash('sha256').update(raw).digest('hex'));assert.notEqual(row.digest,raw);
   const f=await begin(ctx.handle,'learner');
   const saved=(await ctx.db.query('select state_digest,browser_digest from ea_c1.oauth_flows where state_digest=$1',[createHash('sha256').update(f.state).digest('hex')])).rows[0];
   assert.notEqual(saved.state_digest,f.state);assert.notEqual(saved.browser_digest,f.flow.split('=')[1]);
+ }finally{await ctx.db.close();}
+});
+
+function deferred(){
+ let resolve,reject;
+ const promise=new Promise((a,b)=>{resolve=a;reject=b;});
+ return {promise,resolve,reject};
+}
+function verified(args,identity){
+ const now=Math.floor(Date.now()/1000);
+ return {iss:issuer,aud:clientId,nonce:args.nonce,iat:now,exp:now+3600,email_verified:true,...identity};
+}
+test('EA-5R2 HTTP fence: logout during exchange blocks learner registration and admin session mint',async()=>{
+ const ctx=await setup();
+ try{
+  const {admin,id}=await approve(ctx);
+  const before=await op(ctx.handle,admin,'directory');
+  for(const [purpose,identity] of [['learner',learner],['admin',administrator]]){
+   const flow=await begin(ctx.handle,purpose),entered=deferred(),release=deferred();
+   const delayed=createFixtureBoundary({mode:'disposable-only',store:ctx.store,exchangeAndVerify:async args=>{
+    entered.resolve();await release.promise;return verified(args,identity);
+   }});
+   const pending=delayed(finishRequest(flow));
+   try{
+    await entered.promise;
+    const logout=await ctx.fresh()(req('/'+purpose+'/logout',{method:'POST',cookie:flow.flow}));
+    assert.equal(logout.status,200);assert.equal(getCookie(logout,cookies.flow),null);
+   }finally{release.resolve();}
+   const stale=await pending;
+   assert.equal(stale.status,403);assert.equal(getCookie(stale,cookies[purpose]),null);
+   assert.equal((await ctx.fresh()(finishRequest(flow))).status,403);
+  }
+  assert.deepEqual(await op(ctx.handle,admin,'directory'),before);
+  assert.equal(before[0].id,id);
+  assert.equal((await ctx.db.query('select count(*)::int n from ea_c1.sessions')).rows[0].n,0);
+ }finally{await ctx.db.close();}
+});
+test('EA-5R2 HTTP fence: replacement on the same browser anchor invalidates a delayed callback without clearing the newer cookie',async()=>{
+ const ctx=await setup();
+ try{
+  const {admin}=await approve(ctx);
+  const first=await begin(ctx.handle,'learner'),entered=deferred(),release=deferred();
+  const delayed=createFixtureBoundary({mode:'disposable-only',store:ctx.store,exchangeAndVerify:async args=>{
+   entered.resolve();await release.promise;return verified(args,learner);
+  }});
+  const pending=delayed(finishRequest(first));
+  let newer,session;
+  try{
+   await entered.promise;
+   newer=await begin(ctx.fresh(),'admin',first.flow);
+   assert.equal(newer.flow,first.flow);assert.notEqual(newer.state,first.state);
+   ctx.identity(administrator);
+   const result=await ctx.fresh()(finishRequest(newer));
+   assert.equal(result.status,303);session=getCookie(result,cookies.admin)+'; '+newer.flow;
+  }finally{release.resolve();}
+  const stale=await pending;assert.equal(stale.status,403);
+  assert.equal(stale.headers.getSetCookie().length,0);
+  assert.equal((await ctx.fresh()(req('/admin/directory',{cookie:session}))).status,200);
+  assert.equal((await ctx.fresh()(req('/admin/directory',{cookie:admin}))).status,401);
+  assert.equal((await ctx.db.query('select count(*)::int n from ea_c1.sessions')).rows[0].n,0);
+ }finally{await ctx.db.close();}
+});
+test('EA-5R2 HTTP fence: cancellation after commit before response revokes the issued cookie for both roles',async()=>{
+ const ctx=await setup();
+ try{
+  await approve(ctx);
+  for(const [purpose,identity,path] of [['learner',learner,'/excel/index.html'],['admin',administrator,'/admin/directory']]){
+   const flow=await begin(ctx.handle,purpose),committed=deferred(),release=deferred(),method=purpose==='admin'?'adminLogin':'learnerLogin';
+   const store={...ctx.store,[method]:async(...args)=>{
+    const result=await ctx.store[method](...args);committed.resolve(result);await release.promise;return result;
+   }};
+   const delayed=createFixtureBoundary({mode:'disposable-only',store,exchangeAndVerify:async args=>verified(args,identity)});
+   const pending=delayed(finishRequest(flow));
+   try{
+    assert.equal(await committed.promise,purpose==='admin'?true:'ready');
+    assert.equal((await ctx.fresh()(req('/'+purpose+'/logout',{method:'POST',cookie:flow.flow}))).status,200);
+   }finally{release.resolve();}
+   const result=await pending;assert.equal(result.status,303);
+   const late=getCookie(result,cookies[purpose]);assert.ok(late);
+   assert.equal((await ctx.fresh()(req(path,{cookie:late+'; '+flow.flow}))).status,401);
+  }
+ }finally{await ctx.db.close();}
+});
+test('EA-5R2 HTTP fence: session requires its exact browser anchor and direct unbound mint/check are denied',async()=>{
+ const ctx=await setup();
+ try{
+  assert.equal((await ctx.handle(req('/auth/learner/start',{method:'POST'}))).status,403);
+  assert.equal((await ctx.handle(req('/auth/context',{method:'POST',from:'https://other.example.invalid'}))).status,403);
+  await approve(ctx);
+  const loginResult=await login(ctx,'learner'),raw=getCookie(loginResult.res,cookies.learner);
+  assert.ok(raw);
+  assert.equal((await ctx.fresh()(req('/excel/index.html',{cookie:raw}))).status,401);
+  assert.equal((await ctx.fresh()(req('/excel/index.html',{cookie:raw+'; '+cookies.flow+'='+random()}))).status,401);
+  assert.equal((await ctx.fresh()(req('/excel/index.html',{cookie:loginResult.session}))).status,200);
+  const context=await ctx.fresh()(req('/auth/context',{method:'POST',cookie:loginResult.session}));
+  assert.equal(context.status,200);assert.equal(context.headers.getSetCookie().length,0);
+  const [row]=(await ctx.db.query("select stage,nonce,verifier from ea_c1.oauth_flows where browser_digest=$1",[createHash('sha256').update(loginResult.f.flow.split('=')[1]).digest('hex')])).rows;
+  assert.deepEqual(row,{stage:'finished',nonce:null,verifier:null});
+  await assert.rejects(()=>ctx.tx(FIXTURE_ROLES.admission,c=>c.query('select ea_c1.observe_google($1,$2,$3)',[learner.email,learner.sub,random()])),e=>e.code==='42501');
+  await assert.rejects(()=>ctx.tx(FIXTURE_ROLES.delivery,c=>c.query('select ea_c1.check_excel($1)',[random()])),e=>e.code==='42501');
+  for(const role of Object.values(FIXTURE_ROLES)){
+   await assert.rejects(()=>ctx.tx(role,c=>c.query('select ea_c1.flow_forget($1)',[random()])),e=>e.code==='42501');
+   await assert.rejects(()=>ctx.tx(role,c=>c.query('select ea_c1.flow_can_finish($1,$2,$3)',[random(),random(),'admin'])),e=>e.code==='42501');
+  }
+ }finally{await ctx.db.close();}
+});
+test('EA-5R2 HTTP fence: expiry during exchange and cross-purpose finalization are denied',async()=>{
+ const ctx=await setup();
+ try{
+  const s=random(),b=random(),n=random(),v=random(),t=random();
+  assert.equal(await ctx.store.begin(s,b,n,v,'learner'),true);
+  assert.ok(await ctx.store.consume(s,b));
+  assert.equal(await ctx.store.adminLogin(s,b,t),false);
+  await ctx.db.exec("update ea_c1.oauth_flows set expires_at=clock_timestamp()-interval '1 second'");
+  assert.equal(await ctx.store.learnerLogin(s,b,learner.email,learner.sub,t),'denied');
+  assert.equal(await ctx.store.learnerCheck(b,t),false);
  }finally{await ctx.db.close();}
 });

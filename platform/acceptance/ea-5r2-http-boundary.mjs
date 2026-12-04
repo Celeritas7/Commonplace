@@ -42,17 +42,17 @@ export function createFixtureStore({mode,transaction}){
   begin:(s,b,n,v,p)=>run('admission','select ea_c1.flow_start($1::text,$2::text,$3::text,$4::text,$5::text) value',[digest(s),digest(b),n,v,p]),
   consume:(s,b)=>run('admission','select ea_c1.flow_take($1::text,$2::text) value',[digest(s),digest(b)]),
   cancel:b=>run('admission','select ea_c1.flow_cancel($1::text) value',[digest(b)]),
-  learnerLogin:(e,s,t)=>run('admission','select ea_c1.observe_google($1::text,$2::text,$3::text) value',[e,s,digest(t)]),
-  learnerCheck:t=>run('delivery','select ea_c1.check_excel($1::text) value',[digest(t)]),
+  learnerLogin:(s,b,e,sub,t)=>run('admission','select ea_c1.flow_finish_learner($1::text,$2::text,$3::text,$4::text,$5::text) value',[digest(s),digest(b),e,sub,digest(t)]),
+  learnerCheck:(b,t)=>run('delivery','select ea_c1.http_learner_check($1::text,$2::text) value',[digest(b),digest(t)]),
   learnerClose:t=>run('delivery','select ea_c1.close_session($1::text) value',[digest(t)]),
-  adminLogin:t=>run('admin','select ea_c1.admin_open($1::text) value',[digest(t)]),
+  adminLogin:(s,b,t)=>run('admin','select ea_c1.flow_finish_admin($1::text,$2::text,$3::text) value',[digest(s),digest(b),digest(t)]),
   adminClose:t=>run('admin','select ea_c1.admin_close($1::text) value',[digest(t)]),
-  adminAction:(t,op,data)=>{
+  adminAction:(b,t,op,data)=>{
    if(!Object.hasOwn(actions,op))throw Error('Unknown operation');
    const a=actions[op],args=a.args(data);
    if(args===null)return Promise.resolve({allowed:false,invalid:true});
    return transaction(FIXTURE_ROLES.admin,async c=>{
-    if(await value(c,'select ea_c1.admin_check($1::text) value',[digest(t)])!==true)return {allowed:false};
+    if(await value(c,'select ea_c1.http_admin_check($1::text,$2::text) value',[digest(b),digest(t)])!==true)return {allowed:false};
     return {allowed:true,value:await value(c,a.sql,args)};
    });
   }
@@ -64,6 +64,7 @@ function cookie(req,name){
  const v=list[0].slice(name.length+1);
  return token.test(v)?v:null;
 }
+const hasCookie=(req,name)=>(req.headers.get('cookie')??'').split(';').some(x=>x.trim().startsWith(name+'='));
 const setCookie=(name,v,sec)=>name+'='+v+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age='+sec;
 const clear=name=>setCookie(name,'',0);
 function reply(status,data,{location,set=[],type}={}){
@@ -112,40 +113,50 @@ export function createFixtureBoundary({mode,store,exchangeAndVerify,now=Date.now
  const close=async(req,p)=>{
   const t=cookie(req,cookies[p]);if(t)await (p==='learner'?store.learnerClose(t):store.adminClose(t));
  };
+ // Establish a browser anchor before starting OAuth. Subsequent login,
+ // callback and logout responses never replace or clear the anchor.
+ function context(req){
+  if(!post(req))return deny();
+  if(cookie(req,cookies.flow))return reply(200,{state:'context'});
+  if(hasCookie(req,cookies.flow))return deny();
+  return reply(200,{state:'context'},{set:[setCookie(cookies.flow,random(),7200)]});
+ }
  async function start(req,p){
   if(!post(req))return deny();
-  await cancel(req);await close(req,p);
-  const s=random(),b=random(),n=random(),v=random();
-  if(await store.begin(s,b,n,v,p)!==true)return reply(503,{state:'unavailable'},{set:[clear(cookies.flow),clear(cookies[p])]});
+  const b=cookie(req,cookies.flow);
+  if(!b)return deny();
+  await close(req,p);
+  const s=random(),n=random(),v=random();
+  if(await store.begin(s,b,n,v,p)!==true)return reply(503,{state:'unavailable'});
   const u=new URL(issuer+'/o/oauth2/v2/auth');
   for(const [k,x] of Object.entries({client_id:clientId,redirect_uri:callback,response_type:'code',scope:'openid email',
     state:s,nonce:n,code_challenge:pkce(v),code_challenge_method:'S256',prompt:'select_account'}))u.searchParams.set(k,x);
-  return reply(303,{state:'redirect'},{location:u.href,set:[setCookie(cookies.flow,b,300),clear(cookies[p])]});
+  return reply(303,{state:'redirect'},{location:u.href,set:[clear(cookies[p])]});
  }
  async function finish(req,u){
   const b=cookie(req,cookies.flow),s=u.searchParams.get('state'),code=u.searchParams.get('code');
   if(req.method!=='GET'||!b||!token.test(s??'')||typeof code!=='string'||!code||code.length>2048||
     [...u.searchParams.keys()].length!==2||u.searchParams.getAll('state').length!==1||u.searchParams.getAll('code').length!==1)
-   return deny(403,[clear(cookies.flow)]);
-  const flow=await store.consume(s,b); // One-use DELETE, committed before exchange.
+   return deny(403);
+  const flow=await store.consume(s,b); // One-use claim, committed before exchange.
   if(!flow||!token.test(flow.nonce??'')||!token.test(flow.verifier??'')||!['learner','admin'].includes(flow.purpose))
-   return deny(403,[clear(cookies.flow)]);
+   return deny(403);
   let claims;
   try{claims=await exchangeAndVerify({code,codeVerifier:flow.verifier,nonce:flow.nonce,redirectUri:callback,clientId});}
-  catch{return reply(503,{state:'unavailable'},{set:[clear(cookies.flow)]});}
-  if(!validClaims(claims,flow.nonce,now))return deny(403,[clear(cookies.flow)]);
+  catch{return reply(503,{state:'unavailable'},{});}
+  if(!validClaims(claims,flow.nonce,now))return deny(403);
   const t=random(),p=flow.purpose;
   if(p==='admin'){
-   if(claims.email!==administrator.email||claims.sub!==administrator.sub)return deny(403,[clear(cookies.flow)]);
-   if(await store.adminLogin(t)!==true)return deny(403,[clear(cookies.flow)]);
+   if(claims.email!==administrator.email||claims.sub!==administrator.sub)return deny(403);
+   if(await store.adminLogin(s,b,t)!==true)return deny(403);
   }else{
-   if(claims.sub===administrator.sub||claims.email===administrator.email)return deny(403,[clear(cookies.flow)]);
-   const result=await store.learnerLogin(claims.email,claims.sub,t);
-   if(result==='unassigned')return reply(403,{state:'unassigned'},{set:[clear(cookies.flow)]});
-   if(result!=='ready')return deny(403,[clear(cookies.flow)]);
+   if(claims.sub===administrator.sub||claims.email===administrator.email)return deny(403);
+   const result=await store.learnerLogin(s,b,claims.email,claims.sub,t);
+   if(result==='unassigned')return reply(403,{state:'unassigned'},{});
+   if(result!=='ready')return deny(403);
   }
   return reply(303,{state:'ready'},{location:p==='admin'?'/admin/directory':'/excel/index.html',
-   set:[clear(cookies.flow),setCookie(cookies[p],t,p==='admin'?900:3600)]});
+   set:[setCookie(cookies[p],t,p==='admin'?900:3600)]});
  }
  const paths=Object.freeze({'/admin/directory':'directory','/admin/prepare':'prepare','/admin/complete':'complete',
   '/admin/window':'window','/admin/access':'access'});
@@ -155,28 +166,29 @@ export function createFixtureBoundary({mode,store,exchangeAndVerify,now=Date.now
    if(u.origin!==origin)return deny(421);
    if(path==='/auth/callback')return await finish(req,u);
    if(u.search||u.hash)return deny(404);
+   if(path==='/auth/context')return context(req);
    if(path==='/auth/learner/start')return await start(req,'learner');
    if(path==='/auth/admin/start')return await start(req,'admin');
    if(path==='/learner/logout'||path==='/admin/logout'){
     if(!post(req))return deny();
     const p=path.startsWith('/admin/')?'admin':'learner';
     await cancel(req);await close(req,p);
-    return reply(200,{state:'closed'},{set:[clear(cookies.flow),clear(cookies[p])]});
+    return reply(200,{state:'closed'},{set:[clear(cookies[p])]});
    }
    if(path==='/excel/index.html'||path==='/learner/status'){
     if(!read(req)||req.headers.has('range'))return deny();
-    const t=cookie(req,cookies.learner);
-    if(!t||await store.learnerCheck(t)!==true)return deny(401);
+    const b=cookie(req,cookies.flow),t=cookie(req,cookies.learner);
+    if(!b||!t||await store.learnerCheck(b,t)!==true)return deny(401);
     return path==='/learner/status'?reply(200,{state:'ready',section:'office.excel'}):
      reply(200,'<!doctype html><title>Disposable Excel proof</title><h1>Excel Study fixture</h1>',{type:'text/html; charset=utf-8'});
    }
    if(Object.hasOwn(paths,path)){
-    const op=paths[path],t=cookie(req,cookies.admin);
-    if(!t)return deny(401);
+    const op=paths[path],b=cookie(req,cookies.flow),t=cookie(req,cookies.admin);
+    if(!b||!t)return deny(401);
     if(op==='directory'?!read(req):!post(req))return deny();
     const data=op==='directory'?{}:await boundedJSON(req);
     if(data===null)return deny(400);
-    const r=await store.adminAction(t,op,data);
+    const r=await store.adminAction(b,t,op,data);
     if(r.invalid)return deny(400);
     if(!r.allowed)return deny(401);
     return reply(200,{state:'ok',value:r.value});

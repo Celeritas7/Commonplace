@@ -20,8 +20,15 @@ earlier isolated EA-2–4 guards.
 
 - Private five-minute OAuth flow records bind a random state digest to a
   separate browser cookie digest, nonce, PKCE verifier and learner/admin
-  purpose. Bounded admission, atomic consumption, expiry and cancellation
-  survive recreation of the HTTP handler. Consume and commit before exchange.
+  purpose. A same-origin context operation establishes the browser anchor
+  before login. Bounded admission and one-use claims survive recreation of the
+  handler. The generation remains durable while the provider exchange runs;
+  finalization checks the generation and mints the session atomically.
+  Logout/replacement invalidates an in-flight generation or revokes the
+  session bound to a completed generation, including a committed session
+  whose cookie has not yet arrived. The protected request must present both
+  the matching anchor and session cookie. Callback responses do not change
+  the anchor; the flow's verifier and nonce are cleared on finalization.
 - Fixed parameterized SQL capabilities, existing C1 opaque learner sessions,
   separate pinned synthetic administrator identity, independent short-lived
   admin session and a same-transaction locked check before an admin operation.
@@ -39,7 +46,11 @@ approval, session restart, state replay and simultaneous callback consumption,
 nonce/PKCE/claim checks, independent admin identity, wrong origin, expiry,
 suspension, revocation, logout, role denial, rollback and incumbent row
 preservation. SET LOCAL ROLE is used only in this disposable adapter; the
-existing native independent LOGIN/TLS test remains unchanged.
+native independent LOGIN/TLS runner now repeats generation claims, cancellation,
+replacement, purpose denial, browser binding and direct capability denial over
+three actual independent logins after the original regression groups. It removes
+the disposable overlay and verifies restoration of the original privilege and
+catalog evidence. The original C1 fixture, audit, tests and C2 notes stay pinned.
 
 The issuer, callback, client and administrator are fixed synthetic
 example.invalid values. There is no real token exchange, listener, live
@@ -56,9 +67,16 @@ without broad unreviewed revocation; qualify the selected hosted transport,
 actual provider/hosting and recovery. Implement maintained server-side Google
 OIDC verification, the real independent database transport, permitted
 Excel content grants/private packaging and the Admin Studio UI adapter.
-In particular the fixture does not yet fence an already consumed OAuth
-callback whose external exchange is in flight when logout or account switch
-occurs; generation fencing across the provider exchange and the final
-transaction is mandatory before real sign-in. Reconcile withdrawal/renewal,
-audit, actual callback parameters, and real-stack concurrency. The candidate
-is not complete HTTP or hosted acceptance; EA-5R3–R7 remain unchanged.
+The generation fence now covers an established browser anchor in the
+disposable controller, including stale responses after commit. The real
+login UI must establish the anchor before any start, coordinate first-time
+initialization across tabs, and prove browser cookie ordering and timeout
+behavior. A missing/expired/mismatched anchor denies access; the synthetic
+HTTP handler is not a real browser/provider or hosted pooler proof.
+Reconcile withdrawal/renewal, audit, actual callback parameters and real-stack
+concurrency. The single anchor intentionally invalidates its previous
+learner/admin session on account switch. The flow admission capability can
+cancel only sessions bound to the supplied browser digest, not arbitrary
+admin operations or sessions by session digest. The direct unfenced
+admission mint and delivery check are revoked in the disposable overlay.
+No production role/privilege changes are proposed. EA-5R3–R7 remain unchanged.

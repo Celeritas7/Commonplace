@@ -464,12 +464,69 @@ async function runCancellableFixture(signal){
    try{assert.equal(await value(bootstrap,'select note value from public.legacy_records'),'SYNTHETIC_INCUMBENT_RECORD');}
    finally{await query(bootstrap,'reset role');}
   });
+  await group('http_generation_fencing_on_independent_logins',async()=>{
+   const {createFixtureStore,FIXTURE_ROLES}=await import('./ea-5r2-http-boundary.mjs');
+   assert.deepEqual(FIXTURE_ROLES,CONNECTION_ROLES);
+   const httpSql=await readFile(join(platform,'tests/ea-5r2-http-fixture.sql'),'utf8');
+   const [member]= (await rpc('admin',6)).filter(row=>row.id===learner);
+   assert.equal(member.status,'suspended');
+   await rpc('admin',5,[learner,member.revision,'active','office.excel']);
+   await bootstrap.query(httpSql);
+   const store=createFixtureStore({mode:'disposable-only',transaction:(role,operation)=>{
+    const name=Object.keys(CONNECTION_ROLES).find(k=>CONNECTION_ROLES[k]===role);
+    requireFixture(!!name,'EA_CONNECTION_UNREVIEWED_ROLE_REFUSED');
+    return connectionTransaction(pools.get(name),c=>operation({query:(sql,args)=>query(c,sql,args)}));
+   }});
+   const b=secret(),s=secret(),n=secret(),v=secret(),t=secret();
+   assert.equal(await store.begin(s,b,n,v,'learner'),true);
+   const takes=await Promise.all([store.consume(s,b),store.consume(s,b)]);
+   assert.equal(takes.filter(Boolean).length,1);
+   assert.equal(takes.find(Boolean).purpose,'learner');
+   await store.cancel(b);
+   assert.equal(await store.learnerLogin(s,b,mailbox,subject,t),'denied');
+   assert.equal(await store.learnerCheck(b,t),false);
+   const s2=secret(),s3=secret(),t2=secret();
+   assert.equal(await store.begin(s2,b,n,v,'learner'),true);
+   assert.ok(await store.consume(s2,b));
+   assert.equal(await store.begin(s3,b,n,v,'admin'),true);
+   assert.equal(await store.learnerLogin(s2,b,mailbox,subject,t),'denied');
+   assert.ok(await store.consume(s3,b));
+   assert.equal(await store.learnerLogin(s3,b,mailbox,subject,t),'denied');
+   assert.equal(await store.adminLogin(s3,b,t2),true);
+   assert.equal((await store.adminAction(b,t2,'directory',{})).allowed,true);
+   assert.equal((await store.adminAction(secret(),t2,'directory',{})).allowed,false);
+   await store.cancel(b);
+   assert.equal((await store.adminAction(b,t2,'directory',{})).allowed,false);
+   const s4=secret(),t4=secret();
+   assert.equal(await store.begin(s4,b,n,v,'learner'),true);
+   assert.ok(await store.consume(s4,b));
+   assert.equal(await store.learnerLogin(s4,b,mailbox,subject,t4),'ready');
+   assert.equal(await store.learnerCheck(b,t4),true);
+   assert.equal(await store.learnerCheck(secret(),t4),false);
+   await store.cancel(b);
+   assert.equal(await store.learnerCheck(b,t4),false);
+   await denied(()=>query(pools.get('admission'),CAPABILITIES[0].sql,[mailbox,subject,secret()]),['42501']);
+   await denied(()=>query(pools.get('delivery'),CAPABILITIES[1].sql,[secret()]),['42501']);
+   for(const role of Object.keys(CONNECTION_ROLES)){
+    for(const table of ['oauth_gate','oauth_flows','admin_session'])
+     await denied(()=>query(pools.get(role),'select * from ea_c1.'+table),['42501']);
+    await denied(()=>query(pools.get(role),'select ea_c1.flow_forget($1::text)',[secret()]),['42501']);
+   }
+   await denied(()=>query(pools.get('admission'),'select ea_c1.flow_finish_admin($1::text,$2::text,$3::text)',[s,b,t]),['42501']);
+   // Restore only the disposable overlay, then re-run the original audit.
+   await bootstrap.query("drop function ea_c1.flow_finish_learner(text,text,text,text,text),ea_c1.flow_finish_admin(text,text,text),ea_c1.http_learner_check(text,text),ea_c1.http_admin_check(text,text),ea_c1.flow_start(text,text,text,text,text),ea_c1.flow_take(text,text),ea_c1.flow_cancel(text),ea_c1.admin_close(text),ea_c1.signup_window(integer),ea_c1.flow_can_finish(text,text,text),ea_c1.flow_bound(text,text,text),ea_c1.flow_forget(text); drop table ea_c1.oauth_flows,ea_c1.oauth_gate,ea_c1.admin_session; grant execute on function ea_c1.observe_google(text,text,text) to ea_c1_admission; grant execute on function ea_c1.check_excel(text) to ea_c1_delivery;");
+   assert.deepEqual(await audit(),[]);
+   assert.equal(await metadata(),metadataBefore);
+   assert.equal(await foreignSnapshot(),foreignBefore);
+   assert.equal(poolErrors,0);
+   await verifySources();
+  });
   summary={protocol:'ea-5r2.direct-postgres-connection.v1',phase:'EA-5R2',mode:'synthetic-disposable-direct-postgres',
    status:'qualified-disposable-only',directPostgresQualified:true,...CONNECTION_AUTHORITY,
    server:{imageTag:CONNECTION_IMAGE,imageId:imageInfo[0].Id,imageRepoDigests:(imageInfo[0].RepoDigests??[]).filter(value=>/^(?:docker.io\/library\/)?postgres@sha256:[a-f0-9]{64}$/.test(value)),version:version.version,versionNumber:version.number},
    evidence:{groups:groups.length,checks:groups,sqlCalls:queries,expectedDenials:denials,independentLogins:3,ownerLogin:false,maxConnectionsPerRole:2,
     strictCertificateAndHostname:true,plaintextRefused:true,originalSourcesUnchanged:true,foreignRowsUnchanged:true,originalPrivateContractsUnchanged:true,
-    actualGoogleVerification:false,actualHostingEntitlementVerified:false,hostedPublicPrivilegeClosureVerified:false}};
+    httpGenerationFenceQualifiedDisposableOnly:true,actualGoogleVerification:false,actualHostingEntitlementVerified:false,hostedPublicPrivilegeClosureVerified:false}};
  }catch(error){
   // Never surface SQL, connection configuration, filesystem contents or credential errors.
   if(signal.aborted)throw fixedError('EA_CONNECTION_CANCELLED');
