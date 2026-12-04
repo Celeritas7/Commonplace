@@ -145,7 +145,7 @@ test("R4-1C2 additive companion v1 upgrade preserves old variants; capture range
     wrong.close();
     // Inspect ONLY the synthetic staging store to prove exact recovery.
     const db=await new Promise((resolve,reject)=>{
-      const r=indexedDB.open(l.recoveryStagingDatabaseName(local),1);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);
+      const r=indexedDB.open(l.recoveryStagingDatabaseName(local),l.RECOVERY_STAGE_DB_VERSION);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);
     });
     const stored=await new Promise((resolve,reject)=>{
       const t=db.transaction("records","readonly"),r=t.objectStore("records").get([sk,set.manifest_sha256,"source-text",1]);

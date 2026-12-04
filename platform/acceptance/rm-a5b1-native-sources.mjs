@@ -9,7 +9,7 @@ import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 export const NATIVE_COMPLETION_SOURCE_PINS=Object.freeze({
-  commonplace:'61fd9d0b3aff64ea250487d738dca2333d0f14e6',
+  commonplace:'de29a99f7c02ff89e0f1de5d6a750099e15dc110',
   predecessor:'335f347f43e8e9760ef5bd9bd6528b612a9bbb14',
   roadmap:'74a12e59f47e3784efdda41bd8fd441d029dd9af',
 });
@@ -42,7 +42,7 @@ export async function verifyNativeCompletionSources(){
   assert.equal(contract.baseCommit,NATIVE_COMPLETION_SOURCE_PINS.commonplace);
   assert.equal(contract.predecessorCommit,NATIVE_COMPLETION_SOURCE_PINS.predecessor);
   assert.equal(contract.roadmapHandoffCommit,NATIVE_COMPLETION_SOURCE_PINS.roadmap);
-  const expected=Object.keys(contract.files).sort();assert.equal(expected.length,687);
+  const expected=Object.keys(contract.files).sort();assert.equal(expected.length,690);
   assert.ok(expected.every(p=>safePath(p)&&p.startsWith('platform/')&&!phasePath(p)&&/^[a-f0-9]{64}$/.test(contract.files[p])));
   const listed=(await exec('git',['ls-files','--cached','--others','--exclude-standard','-z','--','platform'],{cwd:root,maxBuffer:4*1024*1024})).stdout;
   const paths=[...new Set(listed.split('\0').filter(Boolean))].sort();
