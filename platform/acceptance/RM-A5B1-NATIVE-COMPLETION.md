@@ -100,6 +100,13 @@ and triggers. A separate rules snapshot covers `pg_rewrite` without altering
 the historical catalog query. Unexpected definitions, ACLs, policies, columns,
 overloads, triggers, rules or dependencies refuse the reviewed delta.
 
+New columns may carry PostgreSQL's documented internal
+[`pg_attver` option](https://www.postgresql.org/docs/17/catalog-pg-attribute.html).
+Only one well-formed internal version is admitted; user options remain denied.
+The complete raw options stay in the exact catalog snapshots and final comparison.
+Malformed, duplicate and additional options are regression-tested, including a
+real rolled-back user-option change.
+
 The new receipt is explicitly checked during native replay. Its row/truncate
 guards protect retained identities. New hold-ledger guards reject preserve or
 release attempts that overlap these new receipts, including UUID values and

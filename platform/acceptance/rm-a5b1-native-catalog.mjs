@@ -156,6 +156,17 @@ function validateTriggers(rows){
    ' ON '+relation+' FOR EACH '+(type===34?'STATEMENT':'ROW')+' EXECUTE FUNCTION '+routine);
  }
 }
+function assertNewAttributeOptions(options){
+ // PostgreSQL's attribute-versioning backpatch adds this engine-owned option
+ // to new columns. It cannot be assigned by user DDL. Admit only its bounded
+ // decimal shape here; NEVER remove or normalize it from retained catalogs.
+ // https://www.postgresql.org/docs/17/catalog-pg-attribute.html
+ if(options===null)return;
+ assert.ok(Array.isArray(options)&&options.length===1&&typeof options[0]==='string'&&
+  /^pg_attver=[1-9][0-9]{0,19}$/.test(options[0]),'Unreviewed new-column attribute options');
+ assert.ok(BigInt(options[0].slice('pg_attver='.length))<=18446744073709551615n,
+  'Engine attribute version exceeds the bounded decimal range');
+}
 function validateRelations(added){
  assert.deepEqual(added.relations.map(r=>r.schema+'.'+r.name).sort(),[table,'ga_private.'+index].sort());
  const receipt=added.relations.find(r=>r.name===table.split('.')[1]),primary=added.relations.find(r=>r.name===index);
@@ -173,11 +184,12 @@ function validateRelations(added){
   assert.equal(String(c.atttypid),type);assert.equal(c.atttypmod,-1);assert.equal(c.attndims,0);
   assert.equal(c.attnotnull,!['before_suggestion','after_suggestion'].includes(name));assert.equal(c.attisdropped,false);
   assert.equal(c.attidentity,'');assert.equal(c.attgenerated,'');assert.equal(c.atthasdef,name==='created_at');
-  assert.equal(c.attacl,null);assert.equal(c.attoptions,null);assert.equal(c.attfdwoptions,null);
+  assert.equal(c.attacl,null);assertNewAttributeOptions(c.attoptions);assert.equal(c.attfdwoptions,null);
  }
  const indexColumns=added.columns.filter(c=>c.attrelid===primary.oid).sort((a,b)=>a.attnum-b.attnum);
  assert.equal(added.columns.length,columnSpecs.length+2);assert.deepEqual(indexColumns.map(c=>c.attname),['auth_user_id','request_id']);
  assert.ok(indexColumns.every(c=>String(c.atttypid)==='2950'&&!c.attisdropped&&c.attacl===null));
+ for(const c of indexColumns)assertNewAttributeOptions(c.attoptions);
  assert.equal(added.defaults.length,1);assert.equal(added.defaults[0].relation,receipt.oid);
  assert.equal(added.defaults[0].number,11);assert.equal(added.defaults[0].definition,'clock_timestamp()');
  assert.equal(added.constraints.length,2);assert.ok(added.constraints.every(c=>c.conrelid===receipt.oid));
@@ -234,6 +246,19 @@ export async function nativeCompletionCatalogAcceptance({sql,check,evidence,base
    functionSpecs.map(s=>"'"+s.signature+"'::regprocedure").join(',')+');'));
   for(const spec of functionSpecs)assert.equal(defaults[spec.signature],spec.defaults?'NULL::text, NULL::uuid':null);
  });
+ await check('A5B1 new-column shape permits only one engine version while retaining exact catalog options',async()=>{
+  const receipt=reference.relations.find(r=>r.schema+'.'+r.name===table),before=hash(reference);
+  const probe=options=>{
+   const candidate=structuredClone(reference);
+   candidate.columns.find(c=>c.attrelid===receipt.oid&&c.attname==='payload').attoptions=options;
+   return ()=>validateDelta(original.catalog,candidate,reviewed.bodies);
+  };
+  for(const options of [null,['pg_attver=38542296'],['pg_attver=38837840']])assert.doesNotThrow(probe(options));
+  for(const options of [[],false,['pg_attver='],['pg_attver=0'],['pg_attver=-1'],['pg_attver=1e6'],
+   ['pg_attver=01'],['pg_attver=18446744073709551616'],['pg_attver=1','pg_attver=2'],
+   ['pg_attver=1','n_distinct=7'],['pg_other=1'],['n_distinct=7']])assert.throws(probe(options));
+  assert.equal(hash(reference),before,'Attribute-option validation changed retained metadata');
+ });
  const retained=()=>sql("select jsonb_build_object('new_receipts',(select coalesce(jsonb_agg(to_jsonb(r) order by auth_user_id,request_id),'[]') from "+table+" r),"+
   "'holds',(select coalesce(jsonb_agg(to_jsonb(r) order by decision_id),'[]') from ga_private.rm_recovery_hold_decisions r),"+
   "'routine_evidence',(select coalesce(jsonb_agg(to_jsonb(r) order by signature),'[]') from ga_private.rm_hold_c3b3_routine_evidence r));");
@@ -243,6 +268,7 @@ export async function nativeCompletionCatalogAcceptance({sql,check,evidence,base
   ['hold dependency trigger missing','drop trigger aa_rm_a5b1_native_hold_history on ga_private.rm_recovery_hold_decisions;'],
   ['new receipt RLS disabled','alter table '+table+' disable row level security;'],
   ['new receipt column grant','grant select(before_task) on '+table+' to authenticated;'],
+  ['new receipt user column option','alter table '+table+' alter column payload set (n_distinct=7);'],
   ['new helper PUBLIC grant','grant execute on function ga_private.rm_a5b1_native_preflight(uuid,text,uuid) to public;'],
   ['new RPC service execution','grant execute on function public.ga_roadmap_set_native_completion(uuid,timestamptz,boolean,jsonb,uuid) to service_role;'],
   ['new RPC configuration drift',"alter function public.ga_roadmap_native_completion_snapshot(uuid,text) set search_path=public;"],
