@@ -10,10 +10,6 @@
   const outputControls = new Map(), formulaPreviews = new Map();
   const historyLimit = 100;
   let exercise, quizChecks = 0;
-  // Explicit, loopback-only integration review. Normal released sessions keep
-  // their existing behavior, and a hosted origin can never enable this writer.
-  const reviewRequested=location.protocol==='http:'&&['127.0.0.1','localhost','[::1]'].includes(location.hostname)&&new URLSearchParams(location.search).get('r4-review')==='1';
-  let personalReview=null;
   const node = (tag, text) => {
     const element = document.createElement(tag);
     if (text !== undefined) element.textContent = text;
@@ -108,7 +104,6 @@
     ex.lesson.version, ex.lesson.runtime.id, ex.lesson.runtime.version,
     ex.lesson.rubric.id, ex.lesson.rubric.version, ex.dataset.id, ex.dataset.version].join(':');
   function updateProgress() {
-    personalReview?.selectionChanged();
     const completed = E.list().filter(lesson => passed.has(targetKey(E.exercise(
       lesson.id, exercise.scenario.id, exercise.scenario.version, 'independent')))).length;
     $('progress').textContent = completed + ' / ' + E.list().length + ' independent reference skills passed for ' +
@@ -178,8 +173,7 @@
     } catch (error) { say('Copy could not be completed. ' + error.message); }
   }
   function submit() {
-    if (reviewRequested&&!personalReview?.available()) { say('Local study review is not ready, or a save needs attention.'); return; }
-    if (!reviewRequested&&records.length >= historyLimit) { updateProgress(); return; }
+    if (records.length >= historyLimit) { updateProgress(); return; }
     calculate();
     try {
       const formulas = formulaValues(), cells = cellValues();
@@ -194,12 +188,8 @@
         grading: 'client-self-assessment', score: grade.score, max_score: grade.maxScore, passed: grade.passed,
         criteria: grade.criteria.map(criterion => ({ ...criterion })),
       };
-      if(reviewRequested){
-        personalReview.submitAssessment({lesson:exercise.lesson.id,scenario:exercise.scenario.id,mode:exercise.mode,values:record.values,formulas:record.formulas});
-      }else{
-        records.push(record);
-        if (exercise.mode === 'independent' && grade.passed) passed.add(targetKey(exercise));
-      }
+      records.push(record);
+      if (exercise.mode === 'independent' && grade.passed) passed.add(targetKey(exercise));
       const title = node('strong', 'Task score: ' + grade.score + ' / ' + grade.maxScore), list = node('ul');
       list.className = 'result-list';
       for (const criterion of grade.criteria) {
@@ -234,40 +224,11 @@
     event.preventDefault();
     const selected = $('options').querySelector('input:checked');
     if (!selected) return;
-    if(reviewRequested&&!personalReview?.available()){$('quiz-feedback').textContent='Local study review is not ready, or a save needs attention.';return;}
-    if(reviewRequested)personalReview.submitQuiz({lesson:exercise.lesson.id,scenario:exercise.scenario.id,mode:exercise.mode,selectedChoice:Number(selected.value)});
-    else quizChecks++;
+    quizChecks++;
     $('quiz-feedback').textContent = (Number(selected.value) === exercise.lesson.answer ? 'Correct. ' : 'Review. ') + exercise.lesson.explanation;
     updateProgress();
   });
   $('download').addEventListener('click', () => download('practice'));
   $('solution').addEventListener('click', () => download('solution'));
   start('guided');
-  if(reviewRequested){
-    const selection=()=>({lesson:exercise.lesson.id,scenario:exercise.scenario.id,mode:exercise.mode,view:['study','practice','quiz','workbooks'].find(v=>$('tab-'+v).getAttribute('aria-selected')==='true')||'study'});
-    const readDraft=()=>{
-      const checked=$('options').querySelector('input:checked');
-      return {values:Object.fromEntries([...inputControls].map(([a,input])=>[a,input.value])),formulas:formulaValues(),quizChoice:checked?Number(checked.value):null};
-    };
-    function restore(s,state){
-      const target=E.exercise(s.lesson,s.scenario,1,s.mode);
-      if(state){
-        const outputs=[target.lesson.worksheet.sourceCell,...target.lesson.worksheet.targetCells];
-        const exact=(a,b)=>JSON.stringify([...a].sort())===JSON.stringify([...b].sort());
-        if(!exact(Object.keys(state.values),Object.keys(target.values))||!exact(Object.keys(state.formulas),outputs)||
-           Object.values(state.values).some(v=>typeof v!=='string'||v.length>40)||
-           Object.values(state.formulas).some(v=>typeof v!=='string'||v.length>80))throw Error('Saved reference worksheet does not match the exact editor shape.');
-      }
-      $('scenario').value=s.scenario;$('lesson').value=s.lesson;start(s.mode);
-      if(state){
-        for(const [a,input] of inputControls)input.value=state.values[a];
-        for(const [a,input] of formulaControls)input.value=state.formulas[a];
-        if(state.quizChoice!==null)$('options').querySelectorAll('input')[state.quizChoice].checked=true;
-        invalidate();
-      }
-      $('tab-'+s.view).click();
-    }
-    import('../../platform/learning-records/released-personal-study.mjs').then(m=>m.attachReleasedPersonalStudy({family:'f2',engine:E,scenarios:S,selection,readDraft,restore}))
-      .then(value=>{personalReview=value;}).catch(error=>say('Local review unavailable; no durable submission enabled. '+error.message));
-  }
 })();

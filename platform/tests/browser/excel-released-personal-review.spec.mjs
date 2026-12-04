@@ -1,8 +1,10 @@
 import {test,expect} from "@playwright/test";
+import {routeReleasedReview,releasedControllerCandidate} from "../fixtures/excel-released-controller-candidate.mjs";
 const root="/Office_work/Excel_study/";
 const review=(page,id)=>page.locator("#r4-review-"+id);
 const ready=page=>expect(review(page,"status")).toContainText("Local review ready");
 test("R4-2F released F1: explicit review submissions, offline loaded save, draft/resume and unchanged legacy",async({page,context})=>{
+  await routeReleasedReview(page,"excel-formula-page.js");
   await page.goto(root+"Section_2_Study.html?r4-review=1");
   await ready(page);
   const legacy='{"read":["cells"],"open":[],"tasks":[]}';
@@ -42,6 +44,7 @@ test("R4-2F released F1: explicit review submissions, offline loaded save, draft
 });
 test("R4-2F actual F2 controller saves exact formulas and preserves another tab's newer draft",async({page,context})=>{
   const url=root+"Section_3_Study.html?r4-review=1";
+  await routeReleasedReview(page,"excel-reference-page.js");
   await page.goto(url);await ready(page);
   await page.getByRole("tab",{name:"Practice",exact:true}).click();
   await page.locator("#f2-source-formula").fill("=B2*C2");
@@ -50,7 +53,7 @@ test("R4-2F actual F2 controller saves exact formulas and preserves another tab'
   await expect(review(page,"progress")).toContainText("Saved guided tasks: 1");
   await review(page,"save-draft").click();
   await expect(review(page,"status")).toContainText("Worksheet and resume saved");
-  const other=await context.newPage();await other.goto(url);await ready(other);
+  const other=await context.newPage();await routeReleasedReview(other,"excel-reference-page.js");await other.goto(url);await ready(other);
   await review(other,"confirm-load").check();await review(other,"resume").click();
   await expect(review(other,"status")).toContainText("Saved worksheet loaded");
   await expect(other.locator("#f2-source-formula")).toHaveValue("=B2*C2");
@@ -65,8 +68,10 @@ test("R4-2F actual F2 controller saves exact formulas and preserves another tab'
   await other.close();
 });
 test("R4-2F ordinary released pages remain session-only and review is not a hosted flag",async({page})=>{
-  await page.goto(root+"Section_2_Study.html");
+  // Even the explicit URL flag has no effect without the test overlay.
+  await page.goto(root+"Section_2_Study.html?r4-review=1");
   await expect(page.locator("#r4-released-review")).toHaveCount(0);
+  for(const file of ["excel-formula-page.js","excel-reference-page.js"])new Function(await releasedControllerCandidate(file));
   const result=await page.evaluate(async()=>{
     const api=await import("/platform/learning-records/released-personal-study.mjs");
     const allowed=(url)=>{try{api.requireReleasedReview(new URL(url));return true;}catch{return false;}};

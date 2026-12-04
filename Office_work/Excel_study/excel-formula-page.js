@@ -10,10 +10,6 @@
   $('workbook-scenario').value='current';$('workbook-scenario').disabled=false;
   $('scenario').value='general-office';$('lesson').value='sum';
   let ex;
-  // Explicit, loopback-only integration review. Normal released sessions keep
-  // their existing behavior, and a hosted origin can never enable this writer.
-  const reviewRequested=location.protocol==='http:'&&['127.0.0.1','localhost','[::1]'].includes(location.hostname)&&new URLSearchParams(location.search).get('r4-review')==='1';
-  let personalReview=null;
   const values=()=>inputs.map(x=>x.value);
   function feedback(text){$('feedback').textContent=text;}
   // UX-4A: guidance describes the existing evaluation; it never grades,
@@ -149,7 +145,6 @@
   // UX-5B: derive presentation from the same in-memory records and passed
   // set. Do not create attempts or infer completion from calculations.
   function updateProgress(){
-    personalReview?.selectionChanged();
     const key=ex.scenario.id+'@'+ex.scenario.version+':',lessons=E.list();
     const completed=lessons.filter(l=>passed.has(key+l.id)).length;
     $('progress').textContent=completed+' / '+lessons.length+' independent formula skills passed for '+ex.scenario.title+' · '+records.length+' submitted tasks this session.';
@@ -291,8 +286,7 @@
       submissionAck('refused','Not recorded — correct the incomplete number.');
       return;
     }
-    if(reviewRequested&&!personalReview?.available()){feedback('Local study review is not ready, or a save needs attention.');return;}
-    if(!reviewRequested&&records.length>=100){
+    if(records.length>=100){
       clearAssessment();
       feedback('Session history is full. Earlier submissions are kept; reload only when you are finished reviewing.');
       assessmentState('history-full');
@@ -300,24 +294,18 @@
       return;
     }
     apply();const r=E.grade(ex,$('formula').value,values());
-    if(reviewRequested){
-      personalReview.submitAssessment({lesson:ex.lesson.id,scenario:ex.scenario.id,mode:ex.mode,values:values(),formula:$('formula').value});
-    }else{
-      records.push({scenario:ex.scenario.title,lesson:ex.lesson.title,mode:ex.mode,score:r.score,maxScore:r.maxScore});
-      if(ex.mode==='independent'&&r.passed)passed.add(ex.scenario.id+'@'+ex.scenario.version+':'+ex.lesson.id);
-    }
+    records.push({scenario:ex.scenario.title,lesson:ex.lesson.title,mode:ex.mode,score:r.score,maxScore:r.maxScore});
+    if(ex.mode==='independent'&&r.passed)passed.add(ex.scenario.id+'@'+ex.scenario.version+':'+ex.lesson.id);
     const title=document.createElement('strong'),list=document.createElement('ul');
     title.textContent='Task score: '+r.score+' / '+r.maxScore;list.className='result-list';
     for(const c of r.criteria){const li=document.createElement('li');li.className=c.passed?'correct':'review';li.textContent=(c.passed?'Correct: ':'Review: ')+c.label;list.append(li);}
     $('result').replaceChildren(title,list);assessmentState('submitted',r);updateProgress();
-    submissionAck(r.passed?'passed':'review',(reviewRequested?'Evaluated (see local save status): ':'Recorded: ')+r.score+' / '+r.maxScore+(r.passed?' — all requirements met.':' — review the criteria.'));
+    submissionAck(r.passed?'passed':'review','Recorded: '+r.score+' / '+r.maxScore+(r.passed?' — all requirements met.':' — review the criteria.'));
   });
   $('quiz').addEventListener('change',()=>{$('quiz-feedback').textContent='';conceptProgress();});
   $('quiz').addEventListener('submit',e=>{
     e.preventDefault();const selected=$('options').querySelector('input:checked');
     if(!selected)return;
-    if(reviewRequested&&!personalReview?.available()){$('quiz-feedback').textContent='Local study review is not ready, or a save needs attention.';return;}
-    if(reviewRequested)personalReview.submitQuiz({lesson:ex.lesson.id,scenario:ex.scenario.id,mode:ex.mode,selectedChoice:Number(selected.value)});
     const correct=Number(selected.value)===ex.lesson.answer;
     $('quiz-feedback').textContent=(correct?'Correct. ':'Review. ')+ex.lesson.explanation;
     conceptProgress(correct?'correct':'review');
@@ -362,32 +350,4 @@
   }
   $('download').addEventListener('click',()=>download('practice'));$('solution').addEventListener('click',()=>download('solution'));
   start('guided');
-  if(reviewRequested){
-    const selection=()=>({lesson:ex.lesson.id,scenario:ex.scenario.id,mode:ex.mode,view:['study','practice','quiz','workbooks'].find(v=>$('tab-'+v).getAttribute('aria-selected')==='true')||'study'});
-    const readDraft=()=>{
-      if(inputs.some(input=>input.validity.badInput))throw Error('Complete or clear the unfinished numeric input before saving.');
-      const checked=$('options').querySelector('input:checked');
-      return {values:values(),formula:$('formula').value,quizChoice:checked?Number(checked.value):null};
-    };
-    function restore(s,state){
-      // Validate everything before changing the real editor; a native number
-      // control must be able to represent each exact original input.
-      E.exercise(s.lesson,s.scenario,1,s.mode);
-      if(state){
-        state.values.forEach((value,i)=>{
-          const probe=inputs[i].cloneNode();probe.value=value;
-          if(probe.value!==value)throw Error('Saved number cannot be represented by this controller.');
-        });
-        if($('formula').maxLength>=0&&state.formula.length>$('formula').maxLength)throw Error('Saved formula exceeds the editor limit.');
-      }
-      $('scenario').value=s.scenario;$('lesson').value=s.lesson;start(s.mode);
-      if(state){inputs.forEach((input,i)=>{input.value=state.values[i];});$('formula').value=state.formula;
-        if(state.quizChoice!==null)$('options').querySelectorAll('input')[state.quizChoice].checked=true;
-        invalidate();
-      }
-      $('tab-'+s.view).click();
-    }
-    import('../../platform/learning-records/released-personal-study.mjs').then(m=>m.attachReleasedPersonalStudy({family:'f1',engine:E,scenarios:S,selection,readDraft,restore}))
-      .then(value=>{personalReview=value;}).catch(error=>feedback('Local review unavailable; no durable submission enabled. '+error.message));
-  }
 })();
