@@ -4,7 +4,8 @@ import {createHash,randomBytes} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {GOOGLE_FIXTURE,createGoogleFixtureVerifier} from './ea-5r2-google-oidc.mjs';
 import {createFixtureCurriculum,ACCOUNT_PAGE,ACCOUNT_SCRIPT} from './ea-5r2-curriculum.mjs';
-import {isFixtureSectionCurriculum} from './ea-5r2-section-curriculum.mjs';
+import {isFixtureSectionCurriculum} from './ea-5r2-section-runtime.mjs';
+import {PREPARED_ROLES,PREPARED_SCHEMA} from './ea-5r2-private-schema.mjs';
 export const FIXTURE=Object.freeze({
  origin:'https://commonplace-fixture.example.invalid',
  issuer:'https://accounts.example.invalid',
@@ -54,7 +55,17 @@ async function value(c,sql,args=[]){
 // supply this transaction adapter; SET LOCAL ROLE is not a live login proof.
 export function createFixtureStore({mode,transaction}){
  if(mode!=='disposable-only'||typeof transaction!=='function')throw Error('Disposable store required');
- const run=(role,sql,args)=>transaction(FIXTURE_ROLES[role],c=>value(c,sql,args));
+ return createCapabilityStore(transaction,FIXTURE_ROLES,'ea_c1');
+}
+// Same fixed operations, distinct candidate namespace and independently held roles.
+// No driver, connection string or environment lookup is available in this store.
+export function createPreparedStore({mode,transaction}){
+ if(mode!=='review-only'||typeof transaction!=='function')throw Error('Review store required');
+ return createCapabilityStore(transaction,PREPARED_ROLES,PREPARED_SCHEMA);
+}
+function createCapabilityStore(transaction,roles,namespace){
+ const scopedValue=(c,sql,args)=>value(c,sql.replaceAll('ea_c1.',namespace+'.'),args);
+ const run=(role,sql,args)=>transaction(roles[role],c=>scopedValue(c,sql,args));
  return Object.freeze({
   begin:(s,b,n,v,p)=>run('admission','select ea_c1.flow_start($1::text,$2::text,$3::text,$4::text,$5::text) value',[digest(s),digest(b),n,v,p]),
   consume:(s,b)=>run('admission','select ea_c1.flow_take($1::text,$2::text) value',[digest(s),digest(b)]),
@@ -70,9 +81,9 @@ export function createFixtureStore({mode,transaction}){
    if(!Object.hasOwn(actions,op))throw Error('Unknown operation');
    const a=actions[op],args=a.args(data);
    if(args===null)return Promise.resolve({allowed:false,invalid:true});
-   return transaction(FIXTURE_ROLES.admin,async c=>{
-    if(await value(c,'select ea_c1.http_admin_check($1::text,$2::text) value',[digest(b),digest(t)])!==true)return {allowed:false};
-    return {allowed:true,value:await value(c,a.sql,args)};
+   return transaction(roles.admin,async c=>{
+    if(await scopedValue(c,'select ea_c1.http_admin_check($1::text,$2::text) value',[digest(b),digest(t)])!==true)return {allowed:false};
+    return {allowed:true,value:await scopedValue(c,a.sql,args)};
    });
   }
  });

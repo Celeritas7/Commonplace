@@ -169,3 +169,44 @@ restricted Studio gains seven section checkboxes, withdrawal and renewal.
 All changes remain disposable-only, pending exact-head CI and real browser
 acceptance. Shared project privilege closure, production transport, hosting,
 private packaging and actual provider acceptance remain NO-GO.
+
+## Private installation candidate and inactive function payload
+
+The source-pinned private schema candidate is derived from the exact merged C1
+and HTTP fixtures, discarding all synthetic incumbent setup. The four candidate
+roles (`cp_excel_*`) are NOLOGIN and the only created schema is
+`cp_excel_private`. The candidate is not a migration or a hosted install script.
+No existing schema, owner, role, PUBLIC ACL, application row or API setting is
+modified by its private definitions. It deliberately does not close incumbent
+PUBLIC exposure. The disposable preservation rehearsal demonstrates that a
+PUBLIC schema-usage fence with explicit grants to a complete reviewed incumbent
+role set can deny direct access without changing the routine bodies. It also
+shows an alternate exposed wrapper remains a hold until its schema is closed.
+This is a route for minimizing changes to the 32 captured definer routines,
+not approval to perform blanket revocations. Actual complete role/ACL coverage,
+indirect/core/extension paths, TEMP/CONNECT, default privileges, future roles,
+anonymous API safety, exact recovery and compatibility remain unresolved.
+
+The reviewed store uses the same fixed operations against the proposed private
+namespace. The transaction transport independently verifies current/session
+identity, database, role flags, membership, TEMP/CREATE and non-core foreign
+schema denial; it uses unnamed fixed parameterized queries, transaction-local
+settings, bounded pool options and fail-closed errors, with no retry or broad
+login. The pure pool-options builder requires explicit exact project/host/CA
+review metadata and independent credentials; it never creates a pool. The
+native loopback runner exercises the transport using existing disposable LOGINs.
+Actual shared-pooler mapping, TLS on both legs and actual privileges remain HOLD.
+
+The private content runtime no longer needs the compiler or repository at
+request time. Build-only code seals the exact seven-section assets plus four
+account/admin shell assets into a function-private payload, binds source and
+manifest revision and verifies a separately retained package SHA-256. The
+isolated payload loader rejects missing/extra/altered routes and has no raw
+file fallback. No static files, runtime credentials, route configuration or
+`.vc-config.json` are generated; the review entry is permanently unavailable.
+The repository is public (verified GitHub metadata); the scoped gateway cannot
+retract public lesson source or historical static deployments. Real dedicated
+origin/alias, private-output and existing-site compatibility review remain
+necessary. No repository visibility change is authorized. The review bundle
+is not an active production gateway and does not make a provider call. Current
+provider eligibility and account-specific quota evidence remain unverified.
