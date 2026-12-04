@@ -33,6 +33,59 @@ function quizHook(spec){
   return "if(reviewRequested&&"+spec.quiz+"){"+readyOrRefuse("$('quiz-feedback')")+
     "personalReview.quiz([Number("+spec.quiz+".value)],[{question:$('question').textContent,choices:[...$('"+list+"').querySelectorAll('input')].map(i=>i.closest('label').textContent.trim())}]);}";
 }
+
+const draftFamilies=["decision","conditional","lookup","summary","pivot","chart","import"];
+function draftCode(family){
+  if(!draftFamilies.includes(family))return "";
+  const read={
+    decision:"{cells:collect(inputs),formulas:collect(outputs),quizChoice:choice()}",
+    conditional:"{cells:collect(addresses),ruleDraft:collect(fields),activeRule:active,quizChoice:choice()}",
+    lookup:"{cells:collect(),formula:$('F2').value,quizChoice:choice()}",
+    summary:"{cells:collect(),formula:$('G2').value,quizChoice:choice()}",
+    pivot:"{current:collect(addresses),layoutDraft:collect(fields),layout:active,snapshot,quizChoice:choice()}",
+    chart:"{current:collect(addresses),configDraft:collect(fields),config:active,snapshot,insight:$('insight').value,quizChoice:choice()}",
+    import:"{sourceKind:'sample',source:$('source').value,settings:settings(),preview:snapshot,quizChoice:choice()}"
+  }[family];
+  const prefix=family==="import"?"  if(sourceKind==='local'||readingFile)throw Error('Local-file previews cannot be saved or replaced by this review. Reset to a fictional sample first.');\n":"";
+  const fixed=["decision","conditional"].includes(family);
+  const start=family==="import"?"loadExample(s.scenario,s.mode);":(fixed?"$('scenario').value=s.scenario;mode=s.mode;reset();":"$('scenario').value=s.scenario;$('lesson').value=s.lesson;mode=s.mode;reset();");
+  const before={
+    decision:"checkMap(v.cells,inputs);checkMap(v.formulas,outputs);",
+    conditional:"checkMap(v.cells,addresses);checkMap(v.ruleDraft,fields);const next=v.activeRule===null?null:A.apply(v.activeRule);if(!equal(next,v.activeRule))throw Error('Saved applied rule changed.');A.view(next,v.cells);",
+    lookup:"checkMap(v.cells,addresses);checkValue($('F2'),v.formula);",
+    summary:"checkMap(v.cells,addresses);checkValue($('G2'),v.formula);",
+    pivot:"checkMap(v.current,addresses);checkMap(v.layoutDraft,fields);const next=v.layout===null?null:A.layout(v.layout),snap=v.snapshot===null?null:A.capture(ordered(v.snapshot,addresses));if(!equal(next,v.layout)||!equal(snap,v.snapshot))throw Error('Saved PivotTable state changed.');if(next)A.view(next,snap);",
+    chart:"checkMap(v.current,addresses);checkMap(v.configDraft,fields);const next=v.config===null?null:A.config(v.config),snap=v.snapshot===null?null:A.capture(ordered(v.snapshot,addresses));if(!equal(next,v.config)||!equal(snap,v.snapshot))throw Error('Saved chart state changed.');const report=next?A.view(next,snap):null;const allowed=report?['','tie','none',...report.rows.map((_,i)=>'row:'+i)]:[''];if(!allowed.includes(v.insight))throw Error('Saved conclusion does not match the chart.');",
+    import:"if(sourceKind==='local'||readingFile)throw Error('Reset to a fictional sample before replacing local-file content.');checkValue($('source'),v.source);checkValue($('delimiter'),v.settings.delimiter);const next=v.preview===null?null:A.preview(v.preview.source,v.preview.settings);if(!equal(next,v.preview))throw Error('Saved preview cannot be reproduced.');"
+  }[family];
+  const apply={
+    decision:"setMap(v.cells);setMap(v.formulas);",
+    conditional:"setMap(v.cells);setMap(v.ruleDraft);active=next;changed();",
+    lookup:"setMap(v.cells);$('F2').value=v.formula;clearResult();",
+    summary:"setMap(v.cells);$('G2').value=v.formula;clearResult();",
+    pivot:"setMap(v.current);setMap(v.layoutDraft);active=next;snapshot=snap;changed();",
+    chart:"setMap(v.current);setMap(v.configDraft);active=next;snapshot=snap;view=report;clearGrade();renderReport();$('insight').value=v.insight;status();feedback();",
+    import:"$('source').value=v.source;$('delimiter').value=v.settings.delimiter;$('headers').checked=v.settings.headers;sourceKind=v.source===exercise.source.replace(/\\r\\n?/g,'\\n')?'sample':'edited';$('source-origin').textContent='Restored fictional sample worksheet.';snapshot=next;clearGrade();renderPreview();updateState();"
+  }[family];
+  const view=family==="import"?"files":"workbooks";
+  return "  const choice=()=>{const checked=$('choices').querySelector('input:checked');return checked?Number(checked.value):null;};\n"+
+    "  const draftView=()=>['study','practice','quiz','"+view+"'].find(v=>$('tab-'+v).getAttribute('aria-selected')==='true')||'study';\n"+
+    "  function readDraft(){\n"+prefix+"    return "+read+";\n  }\n"+
+    "  function restoreDraft(s,v){\n"+
+    "    const fail=m=>{throw Error(m);};const eqTree=x=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,eqTree(x[k])])):Array.isArray(x)?x.map(eqTree):x;\n"+
+    "    const equal=(a,b)=>JSON.stringify(eqTree(a))===JSON.stringify(eqTree(b));\n"+
+    "    const ordered=(value,keys)=>Object.fromEntries(keys.map(k=>[k,value[k]]));\n"+
+    "    const checkValue=(el,value)=>{if(!el||typeof value!=='string'||el.maxLength>=0&&value.length>el.maxLength)fail('Saved text exceeds editor limit.');const copy=el.cloneNode(true);copy.value=value;if(copy.value!==value)fail('Saved value cannot be represented by this editor.');};\n"+
+    "    const checkMap=(value,keys)=>{if(!equal(Object.keys(value).sort(),[...keys].sort()))fail('Saved editor fields changed.');for(const k of keys)checkValue($(k),value[k]);};\n"+
+    "    const setMap=value=>{for(const [k,x] of Object.entries(value))$(k).value=x;};\n"+
+    "    "+(fixed?"A.exercise(s.scenario,1,s.mode);":"A.exercise(s.lesson,s.scenario,1,s.mode);")+"\n"+
+    "    "+before+"\n"+
+    "    "+start+"\n"+
+    "    "+apply+"\n"+
+    "    if(v.quizChoice!==null)$('choices').querySelectorAll('input')[v.quizChoice].checked=true;\n"+
+    "    $('tab-'+s.view).click();\n  }\n";
+}
+
 export function ordinaryControllerCandidate(family,s){
   const spec=ordinary[family];if(!spec)throw Error("Unsupported ordinary controller");
   s=insertAfter(s,"  'use strict';\n",flag);
@@ -46,8 +99,9 @@ export function ordinaryControllerCandidate(family,s){
   }else if(family==="chart"){
     s=exact(s,spec.anchor,"l=exercise.lesson;"+quizHook(spec)+"$('quiz-feedback').textContent=answer?");
   }else s=exact(s,spec.anchor,"    "+quizHook(spec)+"\n"+spec.anchor);
-  return tail(s,"  if(reviewRequested)import('"+bridge+"').then(m=>m.attachCurriculumPersonalReview({family:'"+family+"',engine:"+spec.engine+
-    ",scenarios:window.CommonplaceExcelScenarios,selection:()=>({lesson:exercise.lesson.id,scenario:exercise.scenario.id,mode:exercise.mode})})).then(value=>{personalReview=value;}).catch(e=>{$('feedback').textContent='Local review unavailable: '+e.message;});");
+  const drafts=draftFamilies.includes(family);
+  return tail(s,draftCode(family)+"  if(reviewRequested)import('"+bridge+"').then(m=>m.attachCurriculumPersonalReview({family:'"+family+"',engine:"+spec.engine+
+    ",scenarios:window.CommonplaceExcelScenarios,selection:()=>({lesson:exercise.lesson.id,scenario:exercise.scenario.id,mode:exercise.mode"+(drafts?",view:draftView()":"")+"})"+(drafts?",draftController:{read:readDraft,restore:restoreDraft}":"")+"})).then(value=>{personalReview=value;}).catch(e=>{$('feedback').textContent='Local review unavailable: '+e.message;});");
 }
 
 export function sectionOneCandidate(s){

@@ -2,7 +2,7 @@
 // Source event identities are never rewritten or delivered to a live journal.
 import {canonicalRecordJSON,validateScope,scopeKey,recordDigest} from "./record-contracts.mjs";
 import {readPersonalProgress} from "./personal-progress.mjs";
-import {checkpointSlot,checkpointToken,verifyStudyCheckpointRow} from "./personal-checkpoints.mjs";
+import {checkpointSlot,checkpointToken,verifyStudyCheckpointRow,canCopyPersonalCheckpoint} from "./personal-checkpoints.mjs";
 import {STREAMS} from "./backup-format.mjs";
 const fail=m=>{throw Error(m);};
 const same=(a,b)=>canonicalRecordJSON(a)===canonicalRecordJSON(b);
@@ -97,10 +97,10 @@ export async function copyRecoveredCheckpoint({stage,journal,destinationScope,de
   if(current.comparisonDigest!==d.comparisonDigest||!same(current.comparison,d.comparison))return {status:"stale",comparison:current};
   if(current.comparison.disposition==="already-present")return {status:"already-present"};
   if(current.comparison.disposition!=="vacant")return {status:"different",comparison:current};
-  // F1/F2 draft copies and validated resume selections have a loopback
-  // reviewed consumer; other controller restoration remains inert.
+  // Only explicitly supported shapes are eligible for copy. The receiving
+  // editor still has to reconstruct and validate native state before applying.
   const checkpoint=current.recovered.checkpoint;
-  if(checkpoint.kind==="draft"&&!["f1","f2"].includes(checkpoint.selection.family))return {status:"controller-review-required"};
+  if(!canCopyPersonalCheckpoint(checkpoint))return {status:"controller-review-required"};
   const result=await journal.saveStudyCheckpoints([{checkpoint,expected:null,writeId,savedAt}]);
   return result.status==="saved"||result.status==="duplicate"?{status:"copied",row:result.rows[0]}:{status:"stale"};
 }

@@ -9,6 +9,7 @@ import {createSection1Adapter} from "./personal-study-adapters.mjs";
 import {createPersonalFactAdapter,createSection1GuideSession} from "./personal-progress-facts.mjs";
 import {readPersonalProgress} from "./personal-progress.mjs";
 import {canonicalRecordJSON} from "./record-contracts.mjs";
+import {createStudyCheckpoint,studyCheckpointSlot,checkpointToken,validateRestorableAdvancedDraft} from "./personal-checkpoints.mjs";
 import {openReviewInstallation,assertSameReviewScope,requireLoopbackReview} from "./personal-review-files.mjs";
 
 const fail=m=>{throw Error(m);};
@@ -18,7 +19,7 @@ function guard(){
   requireLoopbackReview();
   if(new URLSearchParams(location.search).get("r4-review")!=="1")fail("Explicit local review required.");
 }
-export async function attachCurriculumPersonalReview({family,engine,scenarios,selection,assessmentLessons,guidedLessons,guidedEngine,output}){
+export async function attachCurriculumPersonalReview({family,engine,scenarios,selection,assessmentLessons,guidedLessons,guidedEngine,output,draftController=null}){
   guard();
   const ordinary=["table","decision","conditional","lookup","summary","pivot","chart","import","transform","combine"];
   if(!ordinary.includes(family)&&!["section1","query"].includes(family))fail("Unsupported curriculum review family.");
@@ -36,18 +37,24 @@ export async function attachCurriculumPersonalReview({family,engine,scenarios,se
   if(family==="section1")for(const [value,label] of [["section1-cells","Cells and ranges"],["section1-sum","SUM formula"]]){
     const option=node("option",label);option.value=value;topic.append(option);
   }
-  panel.append(heading,node("p","Development review with fictional practice records only. Scores are self-assessments; only confirmed receipts are saved. No account or cloud sync. Complex worksheet drafts remain session-only."),status,counts,target);
+  panel.append(heading,node("p","Development review with fictional practice records only. Scores are self-assessments; only confirmed receipts are saved. No account or cloud sync. "+(draftController?"Save worksheets explicitly before closing.":"Complex worksheet drafts remain session-only.")),status,counts,target);
+  const resumeStatus=node("p","No saved resume place.");resumeStatus.id="r4-curriculum-resume-status";
+  const confirmation=node("label"),confirm=node("input");confirm.type="checkbox";confirm.id="r4-curriculum-confirm-load";
+  confirmation.append(confirm,document.createTextNode(" Explicitly replace current unsaved editor inputs when loading."));
+  if(draftController)panel.append(resumeStatus,confirmation);
   if(family==="section1")panel.append(topic);
   panel.append(controls,backup);
   (document.querySelector("main")||document.body).prepend(panel);
   let journal,scope,saver,facts,adapter,progress,working=false,exported=false,guide=null;
+  let pendingDraft=null,resumeRow=null,draftExported=false;
+  const observed=new Map();
   const buttons={};
   function button(id,label,handler){
     const b=node("button",label);b.type="button";b.className="secondary";b.id="r4-curriculum-"+id;
     b.addEventListener("click",handler);controls.append(b);buttons[id]=b;return b;
   }
   const say=text=>{status.textContent=text;};
-  const available=()=>!!saver&&!working&&!saver.pending&&!signal.aborted;
+  const available=()=>!!saver&&!working&&!saver.pending&&!pendingDraft&&!signal.aborted;
   function readingTarget(){
     const current=selection();
     const lesson=family==="section1"?topic.value:current.lesson;
@@ -59,12 +66,20 @@ export async function attachCurriculumPersonalReview({family,engine,scenarios,se
     buttons.retry.disabled=!saver||working||!saver.pending||signal.aborted;
     buttons.export.disabled=buttons.retry.disabled;
     buttons.release.disabled=buttons.retry.disabled||!exported;
+    if(draftController){
+      buttons["save-draft"].disabled=!saver||working||!!saver.pending||signal.aborted;
+      buttons["save-draft"].textContent=pendingDraft?"Retry original worksheet save":"Save worksheet and resume";
+      buttons["export-draft"].disabled=!saver||working||!!saver.pending||signal.aborted;
+      buttons["release-draft"].disabled=!pendingDraft||!draftExported||working||signal.aborted;
+      buttons.load.disabled||=!confirm.checked;buttons.resume.disabled||=!confirm.checked;
+    }
     const t=readingTarget();
     for(const id of ["mark","unmark"])buttons[id].disabled||=!t||["review-required","not-applicable"].includes(t.reading);
   }
   function render(){
     if(!progress){lock();return;}
     const c=progress.counts,s=selection(),families=family==="query"?["query","output"]:[family];
+    if(draftController)resumeStatus.textContent=resumeRow?"Saved place: "+[resumeRow.checkpoint.selection.lesson,resumeRow.checkpoint.selection.scenario,resumeRow.checkpoint.selection.mode,resumeRow.checkpoint.selection.view].join(" / ")+".":"No saved resume place.";
     const familyTargets=progress.targets.filter(t=>families.includes(t.family)&&t.scenario===s.scenario);
     const assessed=familyTargets.filter(t=>["practice","assessment"].includes(t.kind));
     counts.textContent="All saved local records · Guided tasks: "+c.guided+" · Independent attempts: "+c.independent+
@@ -129,7 +144,7 @@ export async function attachCurriculumPersonalReview({family,engine,scenarios,se
       if(done){const completed=guide;guide=null;submit(()=>completed.completion());}
     }catch(e){say("Guide not recorded: "+e.message);}
   }
-  button("refresh","Refresh local history",()=>run(async()=>{await refresh();say("Local history refreshed.");}));
+  button("refresh","Refresh local history",()=>run(async()=>{if(draftController)resumeRow=await journal.readStudyCheckpoint("resume");await refresh();say("Local history refreshed.");}));
   button("retry","Retry same submission",()=>run(async()=>{await receipt(await saver.retry());}));
   button("export","Export unconfirmed submission",()=>{
     if(!saver?.pending||working)return;
@@ -155,6 +170,80 @@ export async function attachCurriculumPersonalReview({family,engine,scenarios,se
     await journal.capturePersonalSource({origin:"personal-preview-checklist",locator:"localStorage:commonplace_excel_preview_v1",raw});
     say("Original checklist archived without adoption or credit. Original value unchanged.");
   }));
+
+  if(draftController){
+    const slot=s=>studyCheckpointSlot("draft",s.lesson,s.scenario,s.mode);
+    function draft(){
+      return validateRestorableAdvancedDraft(createStudyCheckpoint({kind:"draft",...selection(),state:draftController.read()}));
+    }
+    function signature(){return canonicalRecordJSON(draft());}
+    function offerDraft(c){
+      const a=node("a"),url=URL.createObjectURL(new Blob([JSON.stringify({format:"commonplace-unsaved-study-draft",version:1,checkpoint:c})],{type:"application/json"}));
+      a.href=url;a.download="excel-unsaved-draft-"+crypto.randomUUID()+".json";document.body.append(a);
+      try{a.click();}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
+    }
+    async function load(s,editorBefore){
+      if(!confirm.checked)fail("Confirm replacement of current unsaved editor inputs.");
+      const key=slot(s),row=await journal.readStudyCheckpoint(key);check();
+      if(!confirm.checked||signature()!==editorBefore)fail("Editor or confirmation changed during the read. Current inputs retained; review again.");
+      if(row){
+        const checked=validateRestorableAdvancedDraft(row.checkpoint);
+        // Controller validates and reconstructs before replacing any editor input.
+        draftController.restore(checked.selection,checked.state);
+      }else{
+        say("No saved worksheet in that slot. Current inputs retained.");return;
+      }
+      observed.set(key,checkpointToken(row));confirm.checked=false;
+      say("Saved worksheet loaded explicitly. No attempt was created.");render();
+    }
+    button("save-draft","Save worksheet and resume",()=>run(async()=>{
+      if(saver.pending)fail("Resolve pending submission first.");
+      if(!pendingDraft){
+        const c=draft(),key=slot(c.selection);
+        if(!observed.has(key)){
+          const row=await journal.readStudyCheckpoint(key);check();
+          if(row){say("A saved worksheet already exists. Export unsaved work if needed, then explicitly load the saved worksheet before replacing it.");return;}
+          observed.set(key,null);
+        }
+        const at=new Date().toISOString();
+        pendingDraft=[{checkpoint:c,expected:observed.get(key),writeId:crypto.randomUUID(),savedAt:at},
+          {checkpoint:createStudyCheckpoint({kind:"resume",...c.selection}),expected:checkpointToken(resumeRow),writeId:crypto.randomUUID(),savedAt:at}];
+        draftExported=false;
+      }
+      say("Saving captured worksheet and resume…");
+      const result=await journal.saveStudyCheckpoints(pendingDraft);check();
+      const key=slot(pendingDraft[0].checkpoint.selection);
+      if(result.status==="stale"){
+        observed.delete(key);pendingDraft=null;draftExported=false;
+        say("Saved worksheet or resume changed in another tab. Current inputs retained; export, refresh and explicitly load before saving.");return;
+      }
+      if(!["saved","duplicate"].includes(result.status))fail("Unconfirmed worksheet receipt.");
+      const row=result.rows.find(r=>r.checkpoint.kind==="draft");resumeRow=result.rows.find(r=>r.checkpoint.kind==="resume");
+      observed.set(key,checkpointToken(row));pendingDraft=null;draftExported=false;
+      say("Captured worksheet and resume saved on this device. No assessment was submitted.");render();
+    }));
+    button("load","Load saved worksheet",()=>run(()=>load(selection(),signature())));
+    button("resume","Resume saved place",()=>run(async()=>{
+      const before=signature(),row=await journal.readStudyCheckpoint("resume");check();resumeRow=row;
+      if(!row){say("No saved resume place.");return;}
+      const s=row.checkpoint.selection;
+      if(s.family!==family){say("Saved place is in "+s.page+". Open that lesson in local review mode before resuming.");render();return;}
+      await load(s,before);
+    }));
+    button("export-draft","Export worksheet copy",()=>{
+      if(working||saver?.pending)return;
+      try{offerDraft(pendingDraft?.[0].checkpoint??draft());draftExported=!!pendingDraft;say("Worksheet copy offered. This is not a complete backup or confirmation of a save.");lock();}
+      catch(e){say("Copy not prepared: "+e.message);}
+    });
+    button("release-draft","Release exported pending worksheet",()=>{
+      if(working||!pendingDraft||!draftExported)return;
+      if(!window.confirm("Have you saved the worksheet copy? Releasing cannot confirm whether the original save committed."))return;
+      observed.delete(slot(pendingDraft[0].checkpoint.selection));pendingDraft=null;draftExported=false;
+      say("Pending worksheet released after explicit confirmation. Refresh and review before saving.");lock();
+    });
+    confirm.addEventListener("change",lock);
+  }
+
   const changed=()=>{if(progress&&!signal.aborted)render();};
   topic.addEventListener("change",changed);
   document.addEventListener("click",changed);
@@ -167,6 +256,7 @@ export async function attachCurriculumPersonalReview({family,engine,scenarios,se
     saver=createF1SaveController({scope,journal,check});facts=createPersonalFactAdapter({scope});
     if(family==="section1")adapter=createSection1Adapter({scope,assessmentEngine:engine,scenarios,assessmentLessons});
     else if(family!=="query")adapter=createAdvancedAdapter({scope,family,engine,scenarios});
+    if(draftController)resumeRow=await journal.readStudyCheckpoint("resume");
     await refresh();say("Local curriculum review ready. No cloud history or account changes.");
   }catch(e){aborter.abort();journal?.close();say("Local review unavailable; no durable submission enabled. "+e.message);lock();throw e;}
   return Object.freeze({available,assessment,quiz,sectionAssessment,guideStarted,guideAccepted,selectionChanged:changed,
