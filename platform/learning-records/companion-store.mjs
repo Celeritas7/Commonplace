@@ -4,8 +4,11 @@ import { canonicalRecordJSON, scopeKey, validateScope, EVENT_BYTES } from "./rec
 import { bindLegacySource, prepareLegacyCapture, planLegacyChunk, firstCursor, verifyCapturedRaw } from "./legacy-source.mjs";
 import { preparePersonalCapture, planPersonalChunk } from "./personal-source.mjs";
 import { verifyTypedEvent, verifyLearningEvent, readingParents } from "./typed-events.mjs";
+import { buildBackupSet, STREAMS } from "./backup-format.mjs";
+import { companionStreams, blankCoverage, fullRange, captureRow, captureIdFor, captureTime,
+  prepareLegacyRows, requireUnchangedLegacy, capturedRanges, CAPTURE_MAX_ROWS, CAPTURE_MAX_BYTES } from "./recovery-capture.mjs";
 
-export const JOURNAL_DB_VERSION = 1;
+export const JOURNAL_DB_VERSION = 2;
 export const PAGE_ROWS = 100;
 export const PAGE_BYTES = 1024 * 1024;
 const stores = ["variants","identities","sources","rawSources","links","counters"];
@@ -36,8 +39,12 @@ function openDatabase(name) {
     let blocked=false;
     request.onupgradeneeded=()=>{
       const db=request.result;
-      for(const name of stores)db.createObjectStore(name,{keyPath:"key"});
-      request.transaction.objectStore("variants").createIndex("sequence",["scope","sequence"],{unique:true});
+      // v2 is additive to the detached companion only. The old U8 database
+      // and its explicit version-1 opener are never changed.
+      for(const name of stores)if(!db.objectStoreNames.contains(name))db.createObjectStore(name,{keyPath:"key"});
+      const variants=request.transaction.objectStore("variants");
+      if(!variants.indexNames.contains("sequence"))variants.createIndex("sequence",["scope","sequence"],{unique:true});
+      for(const name of ["captureMeta","captureRows"])if(!db.objectStoreNames.contains(name))db.createObjectStore(name,{keyPath:"key"});
     };
     request.onblocked=()=>{blocked=true;reject(Error("Close older learning-record tabs and retry."));};
     request.onerror=()=>reject(request.error);
@@ -365,6 +372,129 @@ export async function openLearningRecords({scope:input,signal,assertActive}) {
       });
     });
   }
+  // Capture all six companion stores in ONE transaction. Cursor-copy into
+  // the additive snapshot stores; never collect the journal into an array.
+  // The captured counter/variant index and mutable import metadata share
+  // this transaction's committed cut. Fail closed on a row/byte limit.
+  function captureJournal(captureId,createdAt) {
+    return transaction([...stores,"captureMeta","captureRows"],"readwrite",({tx,on,get,add,finish})=>{
+      const ck=key(captureId);
+      get("captureMeta",ck,existing=>{
+        if(existing)fail("Capture ID already used; keep its original snapshot.");
+        get("counters",sk,counter=>{
+          const upper=counter?.sequence??0;
+          if(!positive(upper))fail("Invalid captured journal upper checkpoint.");
+          let rows=0,bytes=0;
+          const coverage=blankCoverage();
+          function next(index){
+            if(index===companionStreams.length){
+              if(coverage["journal-variants"].count!==upper)fail("Captured journal sequence is incomplete.");
+              const meta={key:ck,captureId,createdAt,scope,status:"journal-captured",
+                coverage,journalUpper:upper,rows,bytes};
+              add("captureMeta",meta);finish(meta);return;
+            }
+            const [stream,name]=companionStreams[index],source=tx.objectStore(name);
+            let ordinal=0,request;
+            if(name==="variants"){
+              if(!upper){coverage[stream]=fullRange(0);next(index+1);return;}
+              request=source.index("sequence").openCursor(IDBKeyRange.bound(key(1),key(upper)));
+            }else if(name==="counters"){
+              request=source.openCursor(IDBKeyRange.only(sk));
+            }else{
+              request=source.openCursor(IDBKeyRange.bound([sk],[sk,[]],false,true));
+            }
+            on(request,c=>{
+              if(!c){coverage[stream]=fullRange(ordinal);next(index+1);return;}
+              const item=captureRow(stream,++ordinal,c.value,c.primaryKey,sk);
+              rows++;bytes+=item.bytes;
+              if(rows>CAPTURE_MAX_ROWS||bytes>CAPTURE_MAX_BYTES)
+                fail("Recovery snapshot bound reached; no original records removed.");
+              add("captureRows",{key:key(captureId,stream,ordinal),item});
+              c.continue();
+            });
+          }
+          next(0);
+        });
+      });
+    });
+  }
+  async function captureRecovery({captureId,createdAt=new Date().toISOString(),readLegacyStudy,assertDraftsPaused}){
+    check();captureIdFor(captureId);captureTime(createdAt);
+    const central=scope.kind==="central";
+    const paused=()=>{
+      check();
+      if(central&&(typeof assertDraftsPaused!=="function"||assertDraftsPaused()!==true))
+        fail("Pause new-client draft writes before capturing owned legacy study.");
+    };
+    let before=[];
+    if(central){
+      if(typeof readLegacyStudy!=="function")fail("Explicit owned legacy study reader required.");
+      paused();before=prepareLegacyRows(await readLegacyStudy(),scope);paused();
+    }else if(readLegacyStudy!==undefined)fail("Personal/sample capture cannot adopt central study rows.");
+    const meta=await captureJournal(captureId,createdAt);
+    let legacy=[];
+    if(central){
+      paused();legacy=prepareLegacyRows(await readLegacyStudy(),scope);paused();
+      // Two bounded, internally consistent U8 reads. Both key inventory and
+      // exact values/revisions must agree. This does NOT claim cross-DB
+      // atomicity; a changing old client requires a new capture.
+      requireUnchangedLegacy(before,legacy);
+    }
+    const legacyBytes=legacy.reduce((sum,r)=>sum+r.bytes,0);
+    if(meta.rows+legacy.length>CAPTURE_MAX_ROWS||meta.bytes+legacyBytes>CAPTURE_MAX_BYTES)
+      fail("Combined recovery capture exceeds bound; original retained.");
+    paused();
+    return transaction(["captureMeta","captureRows"],"readwrite",({get,put,add,finish})=>{
+      get("captureMeta",key(captureId),current=>{
+        paused();
+        if(!current||current.status!=="journal-captured")fail("Recovery capture checkpoint changed.");
+        // Only the detached copy is written. A failed transaction leaves
+        // journal-captured, never an exportable completed snapshot.
+        for(const item of legacy)add("captureRows",{key:key(captureId,item.stream,item.ordinal),item});
+        const coverage={...current.coverage,"legacy-study":central?fullRange(legacy.length):null};
+        const done={...current,coverage,status:"capture-ready",
+          rows:current.rows+legacy.length,bytes:current.bytes+legacyBytes,
+          legacyCheck:central?"two-identical-owned-snapshots":"not-applicable"};
+        put("captureMeta",done);finish(done);
+      });
+    });
+  }
+  function readCapture(captureId){
+    captureIdFor(captureId);
+    return transaction(["captureMeta"],"readonly",({get,finish})=>{
+      get("captureMeta",key(captureId),meta=>{
+        if(!meta)fail("Capture not found in this scope.");
+        finish(meta);
+      });
+    });
+  }
+  async function exportCapture(captureId,{exportSetId,ranges,writePart}){
+    check();
+    const meta=await readCapture(captureId);
+    if(meta.status!=="capture-ready")fail("Incomplete capture is not exportable.");
+    const coverage=capturedRanges(meta.coverage,ranges);
+    async function* records(){
+      for(const stream of STREAMS){
+        const range=coverage[stream];if(!range)continue;
+        for(let ordinal=range.after+1;ordinal<=range.through;ordinal++){
+          check();
+          const item=await transaction(["captureRows"],"readonly",({get,finish})=>{
+            get("captureRows",key(captureId,stream,ordinal),row=>{
+              if(!row||row.item.stream!==stream||row.item.ordinal!==ordinal)
+                fail("Captured recovery record missing.");
+              finish(row.item);
+            });
+          });
+          const {bytes:ignored,...record}=item;
+          yield record;
+        }
+      }
+    }
+    const result=await buildBackupSet({scope,captureId,exportSetId,createdAt:meta.createdAt,
+      coverage,records:records(),writePart,signal,assertActive:()=>{check();return true;}});
+    check();return result;
+  }
   return Object.freeze({captureLegacySource,capturePersonalSource,importNext,importNextPersonal,retainTypedEvent,readPage,readVerifiedPage,readIdentity,listSources,readLinks,readSource,
+    captureRecovery,readCapture,exportCapture,
     close(){closed=true;db.close();}});
 }
