@@ -102,3 +102,16 @@ cancel only sessions bound to the supplied browser digest, not arbitrary
 admin operations or sessions by session digest. The direct unfenced
 admission mint and delivery check are revoked in the disposable overlay.
 No production role/privilege changes are proposed. EA-5R3–R7 remain unchanged.
+
+## Native fixture preparation reliability
+
+Both initial #279 runs passed all 41 focused tests but failed before the native
+connection groups with an undifferentiated preparation error. The exact root
+cause was not retained. The runner now pins the repository digest recorded in
+the successful #277 native proof, verifies the resolved image and container
+custody, reports fixed preparation stages and bounded error categories only,
+and permits recognized transient startup disconnects on the owned loopback
+container within the existing deadline. TLS/identity/authorization failures,
+unknown errors and an exited container still fail closed. The existing
+native groups and refusal assertions remain mandatory; these changes are
+not evidence of a successful native rerun until exact-head CI completes.
