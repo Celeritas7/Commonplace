@@ -1,6 +1,8 @@
 // Test-only local review of real F1 content, journal writes and recovery.
 import { openLearningRecords } from "../../learning-records/companion-store.mjs";
 import { openRecoveryStaging } from "../../learning-records/recovery-staging.mjs";
+import {EXPORT_LINK_BYTES} from "../../learning-records/personal-export-plan.mjs";
+import {readRecoveredPersonalProgress,compareRecoveredCheckpoint,copyRecoveredCheckpoint} from "../../learning-records/personal-recovered.mjs";
 import { createF1Adapter, createF1SaveController } from "../../learning-records/personal-f1.mjs";
 import {readPersonalProgress} from "../../learning-records/personal-progress.mjs";
 import {createStudyCheckpoint,studyCheckpointSlot,checkpointToken} from "../../learning-records/personal-checkpoints.mjs";
@@ -12,6 +14,7 @@ const msg=(id,value)=>{$(id).textContent=value;};
 const controller=new AbortController(),signal=controller.signal;
 let journal,scope,adapter,saver,progress,exercise,working=false,selectedBackup,reviewStage,recoveryId,recoveryCursor=0;
 let resumeRow=null,draftRow=null,draftSlot=null,pendingCheckpoint=null;
+let exportPlan=null,recoveryDecision=null,recoveryReady=false;
 const urls=[];
 const values=()=>[0,1,2].map(i=>$("value-"+i).value);
 const choice=()=>({lesson:$("lesson").value,scenario:$("scenario").value,mode:$("mode").value});
@@ -54,6 +57,15 @@ function lock(){
   $("copy-draft").disabled=working||pending;
   $("release-draft").hidden=!pendingCheckpoint;
   $("release-draft").disabled=working||pending;
+  for(const id of ["capture-id","export-size","resume-export","export-set","prepare-set","recovery-source-id","recovery-capture-id","reopen-recovery"])
+    $(id).disabled=blocked;
+  $("export-set").disabled=blocked||!exportPlan;
+  $("prepare-set").disabled=blocked||!exportPlan;
+  $("recover-progress").disabled=blocked||!recoveryReady;
+  $("copy-recovered").disabled=blocked||!recoveryDecision||recoveryDecision.comparison.disposition!=="vacant"||
+    recoveryDecision.recovered.checkpoint.kind==="draft"&&recoveryDecision.recovered.checkpoint.selection.family!=="f1"||!$("copy-recovered-confirm").checked;
+  $("copy-recovered-confirm").disabled=blocked||!recoveryDecision;
+  for(const b of $("recovered").querySelectorAll("button"))b.disabled=blocked||!recoveryReady;
 }
 function renderProgress(){
   const c=choice(),target=currentTarget();
@@ -195,35 +207,85 @@ function copyDraft(){
     msg("draft-status","Draft copy offered for download. This is not a complete learning-history backup or confirmation of a save.");
   }catch(e){msg("draft-status",String(e?.message??e));}
 }
+function clearExportPlan(){
+  exportPlan=null;clearDownloads();$("export-set").replaceChildren();msg("export-coverage","");
+}
+function renderExportPlan(plan){
+  exportPlan=plan;$("capture-id").value=plan.captureId;$("export-set").replaceChildren();
+  for(const set of plan.sets)option($("export-set"),String(set.index),"Set "+(set.index+1)+" of "+plan.sets.length+" · "+set.rows+" record(s)");
+  $("export-set").value="0";
+}
+async function prepareSelectedSet(){
+  if(!exportPlan)throw Error("Choose a complete captured backup first.");
+  const set=exportPlan.sets[Number($("export-set").value)];
+  if(!set)throw Error("Choose a valid export set.");
+  clearDownloads();
+  const coverage=Object.entries(set.ranges).map(([stream,range])=>stream+": "+range.after+"–"+range.through+" (exclusive lower / inclusive upper)").join("; ");
+  msg("export-coverage","Capture "+exportPlan.captureId+" · journal through "+exportPlan.journalUpper+
+    " · set "+(set.index+1)+" / "+exportPlan.sets.length+" · "+coverage);
+  msg("backup-status","Preparing set "+(set.index+1)+" of "+exportPlan.sets.length+"…");
+  const parts=[];let bytes=0;
+  try{
+    const result=await journal.exportCapture(exportPlan.captureId,{exportSetId:set.exportSetId,ranges:set.ranges,writePart:(p,raw)=>{
+      bytes+=p.bytes;
+      if(bytes>EXPORT_LINK_BYTES)throw Error("Set exceeds the reviewed download-link memory bound; original capture retained.");
+      parts.push({name:partFilename(set.exportSetId,p.index),raw});
+    }});
+    // A manifest appears only after the complete selected set was generated.
+    for(const p of parts){const node=document.createElement("li");downloadLink(p.raw,p.name,node);$("downloads").append(node);}
+    const node=document.createElement("li");downloadLink(result.manifestText,manifestFilename(set.exportSetId),node);$("downloads").prepend(node);
+    msg("backup-status","Backup files prepared: set "+(set.index+1)+" / "+exportPlan.sets.length+
+      ". Save its manifest and every part, then prepare each remaining set. Keep the capture ID and the same set-size option to resume. File preparation is not confirmation of download or complete lifetime history.");
+  }catch(e){clearDownloads();throw e;}
+}
 async function prepareBackup(){
   return run(async()=>{
-    clearDownloads();msg("backup-status","Capturing local review history…");
-    const captureId=crypto.randomUUID(),exportSetId=crypto.randomUUID(),parts=[];
-    let bytes=0;
+    clearExportPlan();msg("backup-status","Capturing local review history…");
+    const captureId=crypto.randomUUID();$("capture-id").value=captureId;
     await journal.captureRecovery({captureId});
-    try{
-      const result=await journal.exportCapture(captureId,{exportSetId,writePart:(p,raw)=>{
-        bytes+=p.bytes;
-        // Keep browser download-link memory bounded. Never truncate or
-        // announce a complete set when the preview UI cannot hold it.
-        if(bytes>64*1024*1024)throw Error("Review download-link limit reached; original journal retained.");
-        parts.push({name:partFilename(exportSetId,p.index),raw});
-      }});
-      for(const p of parts){const node=document.createElement("li");downloadLink(p.raw,p.name,node);$("downloads").append(node);}
-      const node=document.createElement("li");downloadLink(result.manifestText,manifestFilename(exportSetId),node);$("downloads").prepend(node);
-      msg("backup-status","Backup files prepared. Save the manifest and every listed part. File preparation is not confirmation of download or complete lifetime history.");
-    }catch(e){clearDownloads();throw e;}
+    renderExportPlan(await journal.planPersonalExports(captureId,{maxRowsPerSet:Number($("export-size").value)}));
+    await prepareSelectedSet();
   },"backup-status");
+}
+async function resumeExport(){
+  return run(async()=>{
+    const id=$("capture-id").value.trim();clearExportPlan();msg("backup-status","Reading the original captured inventory…");
+    renderExportPlan(await journal.planPersonalExports(id,{maxRowsPerSet:Number($("export-size").value)}));
+    await prepareSelectedSet();
+  },"backup-status");
+}
+function clearComparison(){
+  recoveryDecision=null;$("copy-recovered-confirm").checked=false;$("recovery-compare").hidden=true;
+  msg("compare-status","");msg("compare-active","");msg("compare-source","");
+}
+function resetRecoveryView(){
+  recoveryReady=false;recoveryCursor=0;clearComparison();$("recovered").replaceChildren();
+  $("recovered-recent").replaceChildren();msg("recovery-progress","");$("more-recovered").hidden=true;
+}
+async function showRecovery(prepared){
+  recoveryId=prepared.capture_id;$("recovery-capture-id").value=recoveryId;
+  $("recovery-source-id").value=prepared.source_scope.installation_id;
+  let status=prepared;
+  while(status.status!=="recovered-isolated"){
+    check();msg("restore-status","Restore in progress: "+status.next+" / "+status.total+" records.");
+    status=await reviewStage.promoteRecoveryNext(recoveryId);
+  }
+  resetRecoveryView();recoveryReady=true;
+  const drafts=status.coverage["progress-checkpoints"];
+  msg("restore-status","Recovered isolated history: "+status.totals.attemptVariants+" attempt variants; "+
+    status.totals.factVariants+" learning facts. "+(drafts===null?"Older backup: worksheet and resume coverage not included.":drafts.count+" saved worksheet/resume alternatives.")+
+    " Current learning journal unchanged. Keep the source installation and capture IDs to reopen this workspace.");
+  await recoveredPage();
 }
 async function restore(){
   return run(async()=>{
     if(!selectedBackup)throw Error("Choose the original backup files first.");
+    resetRecoveryView();
     if(reviewStage)reviewStage.close();
     reviewStage=await openRecoveryStaging({sourceScope:selectedBackup.scope,installationId:scope.installation_id,...guard});
     const ids=[],incomplete=[];
     for(const set of selectedBackup.sets){
-      check();
-      msg("restore-status","Verifying set "+(ids.length+incomplete.length+1)+" / "+selectedBackup.sets.length+"…");
+      check();msg("restore-status","Verifying set "+(ids.length+incomplete.length+1)+" / "+selectedBackup.sets.length+"…");
       const staged=await reviewStage.stageBackup({manifestText:set.manifestText,readPart:set.readPart});
       if(staged.status==="integrity-verified")ids.push(staged.manifest_sha256);
       else incomplete.push(staged.reason);
@@ -234,24 +296,70 @@ async function restore(){
     let prepared;
     try{prepared=await reviewStage.prepareRecovery(ids);}
     catch(e){throw Error("Recovery incomplete or requires review. Keep the original files. "+String(e?.message??e));}
-    recoveryId=prepared.capture_id;recoveryCursor=0;
-    let status=prepared;
-    while(status.status!=="recovered-isolated"){
-      check();msg("restore-status","Restore in progress: "+status.next+" / "+status.total+" records.");
-      status=await reviewStage.promoteRecoveryNext(recoveryId);
-    }
-    $("recovered").replaceChildren();
-    const drafts=status.coverage["progress-checkpoints"];
-    msg("restore-status","Recovered isolated history: "+status.totals.attemptVariants+" attempt variants; "+
-      status.totals.factVariants+" learning facts. "+(drafts===null?"Older backup: worksheet and resume coverage not included.":drafts.count+" saved worksheet/resume alternatives.")+" Current learning journal unchanged.");
-    await recoveredPage();
+    await showRecovery(prepared);
   },"restore-status");
+}
+async function reopenRecovery(){
+  return run(async()=>{
+    resetRecoveryView();
+    const sourceScope={kind:"personal",installation_id:$("recovery-source-id").value.trim()},id=$("recovery-capture-id").value.trim();
+    if(reviewStage)reviewStage.close();
+    reviewStage=await openRecoveryStaging({sourceScope,installationId:scope.installation_id,...guard});
+    await showRecovery(await reviewStage.recoveryStatus(id));
+  },"restore-status");
+}
+async function recoveredProgress(){
+  return run(async()=>{
+    if(!recoveryReady)throw Error("Complete recovery first.");
+    msg("recovery-progress","Reading recovered learning history…");$("recovered-recent").replaceChildren();
+    const p=await readRecoveredPersonalProgress(reviewStage,recoveryId,{check}),c=p.counts;
+    msg("recovery-progress","Recovered source only, through journal checkpoint "+p.upper+": "+c.guided+" guided tasks, "+c.independent+
+      " independent attempts, "+c.quiz+" quiz attempts, "+c.guidedCompleted+" guide completions; "+
+      c.collisionVariants+" collided variants and "+c.unsupported+" unsupported records excluded. Not added to current learning totals.");
+    for(const item of p.recent)li($("recovered-recent"),item.scenario+" · "+item.lesson+" · "+item.mode+" · "+item.score+"/"+item.maxScore);
+    if(!p.recent.length)li($("recovered-recent"),"No eligible submitted attempts in this captured history.");
+  },"recovery-progress");
+}
+async function compareCheckpoint(index){
+  return run(async()=>{
+    clearComparison();$("recovery-compare").hidden=false;
+    if(!recoveryReady)throw Error("Complete recovery first.");
+    const result=await compareRecoveredCheckpoint({stage:reviewStage,captureId:recoveryId,index,journal,destinationScope:scope});
+    renderComparison(result);
+  },"compare-status");
+}
+function renderComparison(result){
+  recoveryDecision=result;
+  $("recovery-compare").hidden=false;$("copy-recovered-confirm").checked=false;
+  const summary=v=>v?JSON.stringify({revision:v.revision,savedAt:v.savedAt,selection:v.checkpoint.selection,state:v.checkpoint.state},null,2):"No saved checkpoint in this slot.";
+  msg("compare-source",summary(result.recovered));msg("compare-active",summary(result.active));
+  const d=result.comparison.disposition;
+  msg("compare-status",d==="vacant"?"No saved local checkpoint occupies this slot. You can explicitly copy this alternative; the original recovery workspace remains.":
+    d==="already-present"?"The same saved contents already exist. No copy is required.":"Different saved local work exists. Both versions remain available; direct replacement is refused.");
+  if(result.recovered.checkpoint.kind==="draft"&&result.recovered.checkpoint.selection.family!=="f1")
+    msg("compare-status","Advanced worksheet restoration requires its controller-specific validation. Both saved versions remain available.");
+}
+async function copyCheckpoint(){
+  return run(async()=>{
+    if(!recoveryDecision||!$("copy-recovered-confirm").checked)throw Error("Compare and explicitly confirm the recovered checkpoint first.");
+    const decision={comparison:recoveryDecision.comparison,comparisonDigest:recoveryDecision.comparisonDigest};
+    const result=await copyRecoveredCheckpoint({stage:reviewStage,journal,destinationScope:scope,decision,confirmed:true,writeId:crypto.randomUUID(),savedAt:new Date().toISOString()});
+    if(result.status==="copied"){
+      renderComparison(await compareRecoveredCheckpoint({stage:reviewStage,captureId:recoveryId,index:decision.comparison.index,journal,destinationScope:scope}));
+      msg("compare-status","Copied to a previously empty local slot as a new local checkpoint. Original source retained. Current editor inputs and assessment history unchanged. Load the saved worksheet explicitly, or reopen for the saved resume place.");
+    }else if(result.comparison){
+      renderComparison(result.comparison);msg("compare-status","Saved local work changed. Review the refreshed comparison; no existing checkpoint was replaced.");
+    }else{
+      msg("compare-status","Copy not applied ("+result.status+"). Refresh the comparison before trying again.");
+    }
+    $("copy-recovered-confirm").checked=false;
+  },"compare-status");
 }
 async function recoveredPage(){
   const page=await reviewStage.readRecoveredPage(recoveryId,{after:recoveryCursor,limit:20});
   for(const r of page.rows){
-    // Render a concise metadata preview, not arbitrary source contents.
     let detail=r.classification;
+    const node=document.createElement("li");
     if(r.stream==="journal-variants"){
       const v=JSON.parse(r.text);
       detail+=" · "+v.sealed.record.kind+" · "+v.sealed.record.event_id;
@@ -259,10 +367,16 @@ async function recoveredPage(){
       const v=JSON.parse(r.text),s=v.checkpoint.selection;
       detail+=" · "+v.checkpoint.kind+" · "+s.lesson+" · "+s.scenario+" · "+s.mode+" · revision "+v.revision;
     }
-    li($("recovered"),r.stream+" · "+detail);
+    node.textContent=r.stream+" · "+detail;
+    if(r.stream==="progress-checkpoints"){
+      const button=document.createElement("button");button.type="button";button.className="secondary";button.textContent="Compare saved "+JSON.parse(r.text).checkpoint.kind;
+      button.addEventListener("click",()=>compareCheckpoint(r.index));node.append(" ",button);
+    }
+    $("recovered").append(node);
   }
   recoveryCursor=page.next;$("more-recovered").hidden=page.complete;
 }
+
 async function init(){
   requireLoopbackReview();
   scope=await openReviewInstallation();
@@ -319,8 +433,16 @@ async function init(){
     msg("draft-status","Unconfirmed save request released. Current inputs remain; an earlier commit may still exist. Export a copy or load the saved version before replacing it.");lock();
   });
   $("backup").addEventListener("click",prepareBackup);
+  $("resume-export").addEventListener("click",resumeExport);
+  $("prepare-set").addEventListener("click",()=>run(prepareSelectedSet,"backup-status"));
+  for(const id of ["capture-id","export-size"])$(id).addEventListener("change",()=>{clearExportPlan();msg("backup-status","Resume the original capture with the chosen set size before preparing files.");lock();});
+  $("export-set").addEventListener("change",()=>{clearDownloads();msg("backup-status","Prepare the selected set. Previously generated links are released; keep every downloaded file.");});
+  $("reopen-recovery").addEventListener("click",reopenRecovery);
+  $("recover-progress").addEventListener("click",recoveredProgress);
+  $("copy-recovered-confirm").addEventListener("change",lock);
+  $("copy-recovered").addEventListener("click",copyCheckpoint);
   $("backup-files").addEventListener("change",()=>run(async()=>{
-    selectedBackup=null;msg("restore-source","");msg("restore-status","");$("recovered").replaceChildren();$("more-recovered").hidden=true;
+    selectedBackup=null;msg("restore-source","");msg("restore-status","");resetRecoveryView();
     selectedBackup=await chooseRecoverySets($("backup-files").files);
     msg("restore-source","Selected source installation: "+selectedBackup.scope.installation_id+
       ". Local recovery installation: "+scope.installation_id+". "+selectedBackup.sets.length+" manifest(s), "+selectedBackup.selectedParts+" part file(s) selected.");

@@ -73,3 +73,41 @@ test("R4-2D one consistent backup retains draft-only capture and exact legacy ch
   expect(result).toEqual({refused:true,captured:1,journal:0,marker:1,restored:"recovered-isolated",classification:"personal-study-alternative",
     originalFormula:"=SUM(B2:B4)",currentFormula:"=COUNT(B2:B4)",legacyExact:true,archiveKind:"unowned-checklist-archive",attempts:0});
 });
+
+test("R4-2E a stale recovery comparison cannot replace a newer local checkpoint",async({page})=>{
+  test.setTimeout(60000);await load(page);
+  const result=await page.evaluate(async()=>{
+    const l=window.lr,api=await import("/platform/learning-records/personal-recovered.mjs"),guard={signal:new AbortController().signal,assertActive:()=>true};
+    const source=await l.openLearningRecords({scope:l.personal,...guard}),destination=await l.openLearningRecords({scope:l.otherPersonal,...guard});
+    const selection={lesson:"sum",scenario:"general-office",mode:"guided",view:"practice"};
+    const draft=formula=>l.createStudyCheckpoint({kind:"draft",...selection,state:{values:["12","8","5"],formula,quizChoice:null}});
+    await source.saveStudyCheckpoints([{checkpoint:draft("=COUNT(B2:B4)"),expected:null,writeId:crypto.randomUUID(),savedAt:l.time}]);
+    const captureId=crypto.randomUUID();await source.captureRecovery({captureId});
+    const plan=await source.planPersonalExports(captureId,{maxRowsPerSet:1});
+    const stage=await l.openRecoveryStaging({sourceScope:l.personal,installationId:l.otherPersonal.installation_id,...guard}),ids=[];
+    for(const set of plan.sets){
+      const parts=new Map(),out=await source.exportCapture(captureId,{exportSetId:set.exportSetId,ranges:set.ranges,writePart:(p,raw)=>parts.set(p.index,raw)});
+      const staged=await stage.stageBackup({manifestText:out.manifestText,readPart:p=>parts.get(p.index)});
+      if(staged.status!=="integrity-verified")throw Error("Synthetic backup incomplete");
+      ids.push(staged.manifest_sha256);
+    }
+    let status=await stage.prepareRecovery(ids),early=false;
+    try{await api.readRecoveredPersonalProgress(stage,captureId);}catch(e){early=/incomplete/i.test(e.message);}
+    while(status.status!=="recovered-isolated")status=await stage.promoteRecoveryNext(captureId);
+    const p=await stage.readRecoveredPage(captureId),index=p.rows.find(x=>x.stream==="progress-checkpoints").index;
+    const decision=await api.compareRecoveredCheckpoint({stage,captureId,index,journal:destination,destinationScope:l.otherPersonal});
+    let wrongScope=false,unconfirmed=false;
+    try{await api.compareRecoveredCheckpoint({stage,captureId,index,journal:destination,destinationScope:l.personal});}catch(e){wrongScope=/scope mismatch/i.test(e.message);}
+    try{await api.copyRecoveredCheckpoint({stage,journal:destination,destinationScope:l.otherPersonal,decision,confirmed:false,writeId:crypto.randomUUID(),savedAt:l.time});}catch(e){unconfirmed=/confirmation required/i.test(e.message);}
+    await destination.saveStudyCheckpoints([{checkpoint:draft("=SUM(B2:B4)"),expected:null,writeId:crypto.randomUUID(),savedAt:l.time}]);
+    const copy=await api.copyRecoveredCheckpoint({stage,journal:destination,destinationScope:l.otherPersonal,decision,confirmed:true,writeId:crypto.randomUUID(),savedAt:l.time});
+    const slot=l.studyCheckpointSlot("draft","sum","general-office","guided"),active=await destination.readStudyCheckpoint(slot),
+      recovered=await api.readRecoveredCheckpoint(stage,captureId,index),progress=await api.readRecoveredPersonalProgress(stage,captureId);
+    source.close();destination.close();stage.close();
+    return {early,wrongScope,unconfirmed,initial:decision.comparison.disposition,status:copy.status,
+      refreshed:copy.comparison.comparison.disposition,active:active.checkpoint.state.formula,recovered:recovered.row.checkpoint.state.formula,attempts:progress.upper,
+      sourceRetained:recovered.row.scope===l.scopeKey(l.personal),setCount:plan.sets.length};
+  });
+  expect(result).toEqual({early:true,wrongScope:true,unconfirmed:true,initial:"vacant",status:"stale",refreshed:"different",
+    active:"=SUM(B2:B4)",recovered:"=COUNT(B2:B4)",attempts:0,sourceRetained:true,setCount:2});
+});

@@ -66,11 +66,29 @@ ol,ul{padding-left:1.5rem}pre{white-space:pre-wrap;overflow-wrap:anywhere}
 </section>
 <section aria-labelledby="backup-title"><h2 id="backup-title">Backup and recovery review</h2>
 <p>Backups preserve the captured local history. Recovery opens a separate review workspace and does not replace your current drafts or add records to the active journal.</p>
-<button id="backup" type="button">Prepare backup files</button><p id="backup-status" role="status"></p><ul id="downloads"></ul>
+<button id="backup" type="button">Prepare backup files</button>
+<label>Records per export set <select id="export-size"><option value="2000">Standard (up to 2,000)</option><option value="100">Smaller sets (up to 100)</option></select></label>
+<label>Capture ID <input id="capture-id" autocomplete="off" spellcheck="false"></label>
+<button id="resume-export" class="secondary" type="button">Resume captured backup</button>
+<label>Backup set <select id="export-set" disabled></select></label>
+<button id="prepare-set" class="secondary" type="button" disabled>Prepare selected set</button>
+<p id="export-coverage"></p><p id="backup-status" role="status"></p><ul id="downloads"></ul>
 <label>Choose all original backup manifests from one capture and their part files <input id="backup-files" type="file" accept=".json,application/json" multiple></label>
 <p id="restore-source"></p>
 <button id="restore" type="button" disabled>Recover selected backup in isolation</button><p id="restore-status" role="status"></p>
+<h3>Reopen a saved recovery workspace</h3>
+<label>Recovery source installation ID <input id="recovery-source-id" autocomplete="off" spellcheck="false"></label>
+<label>Recovery capture ID <input id="recovery-capture-id" autocomplete="off" spellcheck="false"></label>
+<button id="reopen-recovery" class="secondary" type="button">Reopen isolated recovery</button>
+<button id="recover-progress" class="secondary" type="button" disabled>Review recovered progress</button>
+<p id="recovery-progress" role="status"></p><ol id="recovered-recent"></ol>
 <ol id="recovered"></ol><button id="more-recovered" class="secondary" type="button" hidden>Read next recovered page</button>
+<section id="recovery-compare" hidden aria-labelledby="compare-heading">
+<h3 id="compare-heading">Compare recovered and saved local study state</h3>
+<div class="grid"><div><h3>Recovered original</h3><pre id="compare-source"></pre></div><div><h3>Saved on this device</h3><pre id="compare-active"></pre></div></div>
+<label><input type="checkbox" id="copy-recovered-confirm">Copy into an empty local slot without replacing saved work.</label>
+<button id="copy-recovered" type="button" disabled>Copy recovered checkpoint</button><p id="compare-status" role="status"></p>
+</section>
 </section>
 </main>
 <script src="../../../Office_work/Excel_study/formula-syntax.js"></script>
