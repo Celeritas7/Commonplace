@@ -1,7 +1,9 @@
-// R4-1B1: companion IndexedDB only; not imported by any live application.
+// R4-1B1/B2: companion IndexedDB only; not imported by any live application.
 // All writes are synthetic/explicit caller operations. Never touch U8 stores.
 import { canonicalRecordJSON, scopeKey, validateScope, EVENT_BYTES } from "./record-contracts.mjs";
 import { bindLegacySource, prepareLegacyCapture, planLegacyChunk, firstCursor, verifyCapturedRaw } from "./legacy-source.mjs";
+import { preparePersonalCapture, planPersonalChunk } from "./personal-source.mjs";
+import { verifyTypedEvent, verifyLearningEvent, readingParents } from "./typed-events.mjs";
 
 export const JOURNAL_DB_VERSION = 1;
 export const PAGE_ROWS = 100;
@@ -109,7 +111,16 @@ export async function openLearningRecords({scope:input,signal,assertActive}) {
     check();
     const prepared=await prepareLegacyCapture(scope,input);
     check();
-    const {raw,...fields}=prepared;
+    return capturePrepared(prepared);
+  }
+  async function capturePersonalSource(input) {
+    check();
+    const prepared=await preparePersonalCapture(scope,input);
+    check();
+    return capturePrepared(prepared);
+  }
+  function capturePrepared(prepared) {
+    const {raw,status="pending",...fields}=prepared;
     return transaction(["sources","rawSources"],"readwrite",({get,add,finish})=>{
       const k=key(fields.id);
       get("sources",k,existing=>{
@@ -124,7 +135,7 @@ export async function openLearningRecords({scope:input,signal,assertActive}) {
           });
           return;
         }
-        const meta={key:k,...fields,status:"pending",cursor:firstCursor(),
+        const meta={key:k,...fields,status,cursor:firstCursor(),
           counts:{new:0,duplicate:0,collision:0,quarantined:0,empty:0}};
         add("rawSources",{key:k,raw});
         add("sources",meta);
@@ -138,11 +149,49 @@ export async function openLearningRecords({scope:input,signal,assertActive}) {
     const bound=await bindLegacySource(scope,binding);
     check();
     const {meta,raw}=await readSource(id);
-    if(meta.bindingDigest!==bound.bindingDigest||meta.sourceKey!==bound.sourceKey)
+    if(!["u8-study-row","v1-backup-record"].includes(meta.origin)||
+        meta.bindingDigest!==bound.bindingDigest||meta.sourceKey!==bound.sourceKey)
       fail("Source association changed; preserve and review the original.");
     if(meta.status!=="pending")return {status:"complete",source:meta};
     const chunk=await planLegacyChunk(raw,meta,bound,options);
     check();
+    return commitChunk(id,meta,chunk);
+  }
+  async function importNextPersonal(id,options={}) {
+    check();
+    const {meta,raw}=await readSource(id);
+    if(scope.kind==="central"||!["personal-section1-session","personal-f1-summary","personal-preview-checklist"].includes(meta.origin))
+      fail("Personal source required.");
+    if(meta.status.startsWith("archive-only"))return {status:meta.status,source:meta};
+    if(meta.status!=="pending")return {status:"complete",source:meta};
+    const chunk=await planPersonalChunk(raw,meta,scope,options);
+    check();
+    return commitChunk(id,meta,chunk);
+  }
+  // Shared atomic insert for both import and explicit inert fixture retention.
+  // Local receipt time is outside the immutable digest and unchanged on retry.
+  function insertVariant({get,put,add},sealed,sequence,retainedAt,done) {
+    const eventId=sealed.record.event_id.toLowerCase(),digest=sealed.digest;
+    const vk=key(eventId,digest),ik=key(eventId);
+    get("variants",vk,existing=>{
+      if(existing){
+        if(canonicalRecordJSON(existing.sealed.record)!==canonicalRecordJSON(sealed.record)||
+            existing.sealed.digest!==digest)fail("Retained variant integrity mismatch.");
+        done("duplicate",sequence,existing);return;
+      }
+      get("identities",ik,identity=>{
+        const prior=identity?.variantCount??0;
+        if(!positive(prior)||!Number.isSafeInteger(prior+1)||!Number.isSafeInteger(sequence+1))
+          fail("Journal sequence exhausted; no history removed.");
+        const row={key:vk,scope:sk,sequence:sequence+1,sealed,retained_at:retainedAt};
+        add("variants",row);
+        put("identities",{key:ik,eventId,variantCount:prior+1});
+        done(prior?"collision":"new",row.sequence,row);
+      });
+    });
+  }
+  function commitChunk(id,meta,chunk) {
+    const retainedAt=new Date().toISOString();
     return transaction(["sources","variants","identities","links","counters"],"readwrite",
       ({get,put,add,finish})=>{
         get("sources",key(id),current=>{
@@ -151,7 +200,7 @@ export async function openLearningRecords({scope:input,signal,assertActive}) {
               canonicalRecordJSON(current.cursor)!==canonicalRecordJSON(meta.cursor)){
             finish({status:"stale",source:current});return;
           }
-          if(current.bindingDigest!==bound.bindingDigest)fail("Source association changed.");
+          if(current.bindingDigest!==meta.bindingDigest)fail("Source association changed.");
           get("counters",sk,counter=>{
             let sequence=counter?.sequence??0;
             if(!positive(sequence))fail("Invalid journal sequence.");
@@ -175,30 +224,57 @@ export async function openLearningRecords({scope:input,signal,assertActive}) {
               if(item.outcome!=="attempt"){
                 saveLink(item.outcome,{reason:item.reason});return;
               }
-              const sealed=item.sealed, eventId=sealed.record.event_id.toLowerCase(), digest=sealed.digest;
-              const vk=key(eventId,digest), ik=key(eventId);
-              get("variants",vk,existing=>{
-                if(existing){
-                  if(canonicalRecordJSON(existing.sealed.record)!==canonicalRecordJSON(sealed.record)||
-                      existing.sealed.digest!==digest)fail("Retained variant integrity mismatch.");
-                  saveLink("duplicate",{eventId,digest});return;
-                }
-                get("identities",ik,identity=>{
-                  const prior=identity?.variantCount??0;
-                  if(!positive(prior)||!Number.isSafeInteger(prior+1)||!Number.isSafeInteger(sequence+1))
-                    fail("Journal sequence exhausted; no history removed.");
-                  sequence++;
-                  const row={key:vk,scope:sk,sequence,sealed};
-                  add("variants",row);
-                  put("identities",{key:ik,eventId,variantCount:prior+1});
-                  saveLink(prior?"collision":"new",{eventId,digest});
-                });
+              const sealed=item.sealed,eventId=sealed.record.event_id.toLowerCase(),digest=sealed.digest;
+              insertVariant({get,put,add},sealed,sequence,retainedAt,(outcome,nextSequence)=>{
+                sequence=nextSequence;
+                saveLink(outcome,{eventId,digest});
               });
             }
             next(0);
           });
         });
       });
+  }
+
+  // Retain an explicitly submitted typed event only. This is not a live
+  // learning writer, an authorization decision, or application of a reading
+  // resolution. Parent variants must already exist in this exact scope and
+  // target; ordering by committed sequence prevents cyclic parent chains.
+  async function retainTypedEvent(input) {
+    check();
+    const sealed=await verifyTypedEvent(input,scope);
+    if(sealed.record.source_type==="legacy-personal-assessment")
+      fail("Historical personal attempts require their source archive.");
+    check();
+    const retainedAt=new Date().toISOString(),record=sealed.record;
+    return transaction(["variants","identities","counters"],"readwrite",({get,put,add,finish})=>{
+      get("counters",sk,counter=>{
+        const sequence=counter?.sequence??0;
+        if(!positive(sequence))fail("Invalid journal sequence.");
+        const parents=readingParents(record);
+        function next(i){
+          if(i===parents.length){
+            insertVariant({get,put,add},sealed,sequence,retainedAt,(outcome,n,row)=>{
+              put("counters",{key:sk,sequence:n});
+              finish({outcome,event_id:record.event_id,digest:sealed.digest,sequence:row.sequence,
+                retained_at:row.retained_at??null});
+            });
+            return;
+          }
+          const p=parents[i];
+          get("variants",key(p.event_id.toLowerCase(),p.digest),parent=>{
+            if(!parent||parent.sealed.digest!==p.digest||parent.sequence>sequence||
+                !["reading-change","progress-resolution"].includes(parent.sealed.record.kind)||
+                parent.sealed.record.event_id.toLowerCase()!==p.event_id.toLowerCase()||
+                scopeKey(parent.sealed.record.scope)!==sk||
+                canonicalRecordJSON(parent.sealed.record.target)!==canonicalRecordJSON(record.target))
+              fail("Missing or mismatched reading parent.");
+            next(i+1);
+          });
+        }
+        next(0);
+      });
+    });
   }
 
   // Immutable variant pages use a captured upper sequence, not client time.
@@ -217,7 +293,8 @@ export async function openLearningRecords({scope:input,signal,assertActive}) {
         const range=IDBKeyRange.bound(key(after),key(cutoff),true,false);
         on(tx.objectStore("variants").index("sequence").openCursor(range),cursor=>{
           if(!cursor){done(true);return;}
-          const {sequence,sealed}=cursor.value, row={sequence,sealed};
+          const {sequence,sealed,retained_at}=cursor.value, row={sequence,sealed,
+            ...(retained_at===undefined?{}:{retained_at})};
           const size=bytesOf(row)+1;
           if(rows.length===limit||used+size>maxBytes){
             if(!rows.length)fail("A retained variant exceeds the page bound.");
@@ -228,6 +305,20 @@ export async function openLearningRecords({scope:input,signal,assertActive}) {
         });
       });
     });
+  }
+  // Verify all supported variants on a bounded page. Unknown/damaged data
+  // stays in the raw journal and must not enter graded progress. No authority
+  // or complete-backup claim is established by these flags.
+  async function readVerifiedPage(options={}) {
+    check();
+    const page=await readPage(options),verification=[];
+    for(const row of page.rows){
+      check();
+      try{await verifyLearningEvent(row.sealed,scope);verification.push("supported");}
+      catch{verification.push("unsupported-or-invalid");}
+      check();
+    }
+    return {...page,verification};
   }
   function readIdentity(eventId){
     if(typeof eventId!=="string"||!eventIdPattern.test(eventId))fail("Invalid event identity.");
@@ -274,6 +365,6 @@ export async function openLearningRecords({scope:input,signal,assertActive}) {
       });
     });
   }
-  return Object.freeze({captureLegacySource,importNext,readPage,readIdentity,listSources,readLinks,readSource,
+  return Object.freeze({captureLegacySource,capturePersonalSource,importNext,importNextPersonal,retainTypedEvent,readPage,readVerifiedPage,readIdentity,listSources,readLinks,readSource,
     close(){closed=true;db.close();}});
 }

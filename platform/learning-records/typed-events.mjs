@@ -126,7 +126,7 @@ function assessmentOriginal(v,target,eventId){
   if(v.max_score!==expected.length||v.score!==score||v.passed!==(score===expected.length))
     fail("Inconsistent recorded historical score.");
 }
-function section1Snapshot(v){
+function section1Snapshot(v,original){
   keys(v,["cells","formula"]);text(v.formula,512);list(v.cells,1,128);
   const cells=[];
   for(const c of v.cells){
@@ -136,6 +136,14 @@ function section1Snapshot(v){
     for(const k of ["bold","fill","border"])bool(c[k]);
   }
   unique(cells);
+  const byCell=new Map(v.cells.map(c=>[c.cell,c]));
+  for(const item of original.results){
+    const responses=Array.isArray(item.response)?item.response:[item.response];
+    for(const r of responses){
+      const actual=r.cell===null?v.formula:(byCell.get(r.cell)?.[r.property]??null);
+      if(actual!==r.value)fail("Recorded assessment response differs from captured worksheet.");
+    }
+  }
 }
 function quizPayload(p){
   keys(p,["activity","question_set_ref","started_at","submitted_at","responses","recorded_outcome"]);
@@ -199,7 +207,7 @@ async function validateTyped(input,expectedScope){
       case "native-section1-assessment":
         localScope(scope);keys(p,["original","rubric_ref","worksheet_evidence"]);
         exactRef(p.rubric_ref,"worksheet-criteria");assessmentOriginal(p.original,r.target,r.event_id);
-        section1Snapshot(p.worksheet_evidence);break;
+        section1Snapshot(p.worksheet_evidence,p.original);break;
       default: fail("Unsupported attempt evidence.");
     }
   }else{
@@ -218,7 +226,9 @@ async function validateTyped(input,expectedScope){
 export async function sealTypedEvent(input,expectedScope){
   const scope=validateScope(expectedScope);
   const record=await validateTyped(input,scope);
-  return freeze({record,digest:await recordDigest(record)});
+  const sealed={record,digest:await recordDigest(record)};
+  canonicalRecordJSON(sealed); // enforce the same bound when sealing and reading
+  return freeze(sealed);
 }
 export async function verifyTypedEvent(input,expectedScope){
   // Snapshot the bounded wrapper as data; never use a stored digest alone.
