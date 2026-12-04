@@ -26,7 +26,7 @@ export async function attachReleasedPersonalStudy({family,engine,scenarios,selec
   const heading=element("h2","Local persistent study review");heading.id="r4-review-title";
   const status=element("p","Opening local review…");status.id="r4-review-status";status.setAttribute("role","status");
   const progressText=element("p","Local history not loaded.");progressText.id="r4-review-progress";
-  const resumeText=element("p","No resume place loaded.");resumeText.id="r4-review-resume";
+  const resumeText=element("p","No resume place loaded.");resumeText.id="r4-review-resume-status";
   const controls=element("div");controls.className="actions";
   const confirmLabel=element("label"),confirm=element("input");confirm.type="checkbox";confirm.id="r4-review-confirm-load";
   confirmLabel.append(confirm,document.createTextNode(" Replace current unsaved editor inputs when explicitly loading a saved worksheet."));

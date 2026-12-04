@@ -2,7 +2,14 @@ import {test,expect} from "@playwright/test";
 import {routeReleasedReview,releasedControllerCandidate} from "../fixtures/excel-released-controller-candidate.mjs";
 const root="/Office_work/Excel_study/";
 const review=(page,id)=>page.locator("#r4-review-"+id);
-const ready=page=>expect(review(page,"status")).toContainText("Local review ready");
+async function ready(page){
+  await expect(review(page,"status")).toContainText("Local review ready");
+  await expect(review(page,"resume")).toHaveCount(1);
+  await expect(review(page,"resume-status")).toHaveCount(1);
+  await expect(page.getByRole("button",{name:"Resume saved place",exact:true})).toHaveAttribute("id","r4-review-resume");
+  const ids=await page.locator("#r4-released-review [id]").evaluateAll(nodes=>nodes.map(node=>node.id));
+  expect(new Set(ids).size).toBe(ids.length);
+}
 test("R4-2F released F1: explicit review submissions, offline loaded save, draft/resume and unchanged legacy",async({page,context})=>{
   await routeReleasedReview(page,"excel-formula-page.js");
   await page.goto(root+"Section_2_Study.html?r4-review=1");
@@ -36,6 +43,7 @@ test("R4-2F released F1: explicit review submissions, offline loaded save, draft
   await context.setOffline(false);
   await page.reload();await ready(page);
   await expect(review(page,"progress")).toContainText("Independent attempts: 2");
+  await expect(review(page,"resume-status")).toContainText("Saved place: sum / general-office / independent / quiz.");
   await review(page,"confirm-load").check();await review(page,"resume").click();
   await expect(review(page,"status")).toContainText("Saved worksheet loaded");
   await expect(page.locator("#f1-formula")).toHaveValue("=COUNT(B2:B4)");
@@ -54,6 +62,7 @@ test("R4-2F actual F2 controller saves exact formulas and preserves another tab'
   await review(page,"save-draft").click();
   await expect(review(page,"status")).toContainText("Worksheet and resume saved");
   const other=await context.newPage();await routeReleasedReview(other,"excel-reference-page.js");await other.goto(url);await ready(other);
+  await expect(review(other,"resume-status")).toContainText("Saved place: relative-line-totals / jp-ph-trade / guided / practice.");
   await review(other,"confirm-load").check();await review(other,"resume").click();
   await expect(review(other,"status")).toContainText("Saved worksheet loaded");
   await expect(other.locator("#f2-source-formula")).toHaveValue("=B2*C2");
