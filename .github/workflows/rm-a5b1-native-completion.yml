@@ -1,0 +1,36 @@
+name: RM-A5B1 native completion qualification
+on:
+  pull_request:
+    paths: ['platform/acceptance/*a5b1*', 'platform/acceptance/RM-A5B1-*', 'platform/tests/rm-a5b1-*', '.github/workflows/rm-a5b1-native-completion.yml']
+  push:
+    branches: [main, rm-a5b1-native-completion]
+    paths: ['platform/acceptance/*a5b1*', 'platform/acceptance/RM-A5B1-*', 'platform/tests/rm-a5b1-*', '.github/workflows/rm-a5b1-native-completion.yml']
+permissions:
+  contents: read
+jobs:
+  native-completion:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: platform/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: platform
+      - name: Require complete original C3C and additive native SQL qualification
+        run: node --test tests/rm-a5b1-*.test.mjs
+        working-directory: platform
+        env:
+          RM_A5B1_SERVER_REQUIRED: '1'
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
+        with:
+          version: 3.3.0
+      - name: Signed API and independent PostgreSQL concurrency on a fresh disposable stack
+        run: node acceptance/rm-a5b1-native-server.mjs --signed --fixture
+        working-directory: platform
+      - name: Verify all original platform sources remain unchanged
+        run: node --input-type=module -e "await (await import('./acceptance/rm-a5b1-native-sources.mjs')).verifyNativeCompletionSources()"
+        working-directory: platform
