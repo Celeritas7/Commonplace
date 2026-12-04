@@ -7,6 +7,7 @@ import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import pg from 'pg';
+import {createCapabilityTransport} from './ea-5r2-runtime-transport.mjs';
 
 // This runner has no hosted endpoint, pooler, Vercel application, or activation path.
 // Its only administrator credential belongs to its own temporary Docker database.
@@ -641,6 +642,20 @@ async function runCancellableFixture(signal){
     await denied(()=>query(pools.get(role),'select ea_c1.flow_forget($1::text)',[secret()]),['42501']);
    }
    await denied(()=>query(pools.get('admission'),'select ea_c1.flow_finish_admin($1::text,$2::text,$3::text)',[s,b,t]),['42501']);
+   // Exercise the same transaction transport contract proposed for serverless
+   // use over the actual independent LOGIN connections (not a pooler proof).
+   const reviewTransport=createCapabilityTransport({mode:'disposable-only',
+    pools:Object.fromEntries(Object.entries(CONNECTION_ROLES).map(([k,role])=>[role,pools.get(k)])),execute:query});
+   const reviewStore=createFixtureStore({mode:'disposable-only',transaction:reviewTransport});
+   const rb=secret(),rs=secret(),rt=secret();
+   assert.equal(await reviewStore.begin(rs,rb,n,v,'admin'),true);
+   assert.ok(await reviewStore.consume(rs,rb));
+   assert.equal(await reviewStore.adminLogin(rs,rb,rt),true);
+   assert.equal((await reviewStore.adminAction(rb,rt,'studioCheck',{})).value,true);
+   assert.equal((await reviewStore.adminAction(rb,rt,'studioSnapshot',{})).allowed,true);
+   await assert.rejects(()=>reviewTransport(CONNECTION_ROLES.delivery,c=>c.query('select * from ea_c1.members',[])),e=>e.message==='EA_RUNTIME_UNAVAILABLE');
+   await reviewStore.cancel(rb);
+   assert.equal((await reviewStore.adminAction(rb,rt,'studioCheck',{})).allowed,false);
    // Restore only the disposable overlay, then re-run the original audit.
    await bootstrap.query("drop function ea_c1.flow_finish_learner(text,text,text,text,text),ea_c1.flow_finish_admin(text,text,text),ea_c1.http_learner_check(text,text),ea_c1.http_admin_check(text,text),ea_c1.flow_start(text,text,text,text,text),ea_c1.flow_take(text,text),ea_c1.flow_cancel(text),ea_c1.flow_abandon(text,text),ea_c1.admin_close(text),ea_c1.signup_window(integer),ea_c1.studio_snapshot(),ea_c1.http_learner_sections(text,text),ea_c1.save_sections(uuid,integer,text,integer),ea_c1.complete_reviewed_signup(uuid,integer),ea_c1.review_signup(uuid,integer,text),ea_c1.flow_can_finish(text,text,text),ea_c1.flow_bound(text,text,text),ea_c1.flow_forget(text); drop table ea_c1.oauth_flows,ea_c1.oauth_gate,ea_c1.admin_session,ea_c1.section_grants; alter table ea_c1.members drop column approval_withdrawn,drop column approval_verified; grant execute on function ea_c1.save_access(uuid,integer,text,text),ea_c1.complete_signup(uuid,integer) to ea_c1_admin; grant execute on function ea_c1.observe_google(text,text,text) to ea_c1_admission; grant execute on function ea_c1.check_excel(text) to ea_c1_delivery;");
    assert.deepEqual(await audit(),[]);
