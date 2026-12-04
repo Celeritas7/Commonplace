@@ -75,15 +75,58 @@ export function validateStudyCheckpoint(input){
 // R4-2I: explicit opt-in restoration contract. Generic v1 checkpoint
 // validation stays backward compatible with previously inert alternatives.
 // No historical attempt is regraded or replaced.
-export const RESTORABLE_ADVANCED_FAMILIES=Object.freeze(["decision","conditional","lookup","summary","pivot","chart","import"]);
+export const RESTORABLE_ADVANCED_FAMILIES=Object.freeze(["decision","conditional","lookup","summary","pivot","chart","import","transform","combine"]);
 function exactMap(v,fields){keys(v,fields);for(const x of Object.values(v))text(x,4096);}
 const reportCells=Array.from({length:6},(_,i)=>Array.from("ABCD",c=>c+(i+2))).flat();
 function allowed(v,list){if(!list.includes(v))fail("Unsupported saved editor option.");}
 function choicesFor(v,sets){exactMap(v,Object.keys(sets));for(const [key,list] of Object.entries(sets))allowed(v[key],list);}
 const statuses=["Ready","Pending","Completed"],filters=["all",...statuses];
+// R4-2J: the current editor, last capture and last result are independent.
+// Structurally eligible snapshots still require native reproduction before load.
+function pipelineSettings(v){keys(v,["delimiter","headers"]);allowed(v.delimiter,[",",";","\t"]);if(v.headers!==true)fail("Pipeline drafts require headers.");}
+function pipelineCapture(v){
+  if(v===null)return;
+  validateAdvancedEvidence("import",{sourceKind:"sample",source:v.source,settings:v.settings,preview:v});
+  pipelineSettings(v.settings);
+}
+function pipelineColumns(v,columns){
+  if(!Array.isArray(v)||v.length>columns.length||new Set(v).size!==v.length||v.some(x=>!columns.includes(x)))fail("Saved column choices do not match the captured table.");
+  if(!same(v,columns.filter(x=>v.includes(x))))fail("Saved column choice order changed.");
+}
+function pipelineDraft(f,s){
+  if(f==="transform"){
+    pipelineSettings(s.settings);pipelineCapture(s.captured);
+    keys(s.config,["recipe","filterValue"]);
+    const r=s.config.recipe,cols=s.captured?.columns??[];
+    keys(r,["trimColumns","removeBlankRows","types","filter","keepColumns"]);
+    pipelineColumns(r.trimColumns,cols);pipelineColumns(r.keepColumns,cols);
+    if(typeof r.removeBlankRows!=="boolean"||!Array.isArray(r.types)||r.types.length!==cols.length)fail("Saved transformation controls changed.");
+    r.types.forEach((t,i)=>{keys(t,["column","type"]);if(t.column!==cols[i])fail("Saved column type order changed.");allowed(t.type,["text","whole","decimal"]);});
+    text(s.config.filterValue,4096);
+    if(r.filter!==null){keys(r.filter,["column","value"]);if(!r.types.some(t=>t.column===r.filter.column&&t.type==="text")||r.filter.value!==s.config.filterValue)fail("Invalid saved filter choice.");}
+    if(s.result!==null){
+      if(s.captured===null)fail("A transformed result requires a captured source.");
+      pipelineCapture(s.result.input);
+      validateAdvancedEvidence(f,{source:s.source,settings:s.settings,config:s.result.config,result:s.result});
+    }
+  }else{
+    keys(s.sources,["left","right"]);keys(s.captured,["left","right"]);
+    for(const side of ["left","right"]){const v=s.sources[side];keys(v,["text","settings"]);text(v.text,65536);pipelineSettings(v.settings);pipelineCapture(s.captured[side]);}
+    const c=s.config;keys(c,["operation","order","join","leftKey","rightKey","expandColumns"]);
+    allowed(c.operation,["","append","merge"]);allowed(c.order,["left-first","right-first"]);allowed(c.join,["left","inner"]);
+    allowed(c.leftKey,["",...(s.captured.left?.columns??[])]);allowed(c.rightKey,["",...(s.captured.right?.columns??[])]);
+    pipelineColumns(c.expandColumns,s.captured.right?.columns??[]);
+    if(s.result!==null){
+      if(!s.captured.left||!s.captured.right)fail("A combined result requires both captured sources.");
+      pipelineCapture(s.result.inputs.left);pipelineCapture(s.result.inputs.right);
+      validateAdvancedEvidence(f,{sources:s.sources,config:s.result.config,result:s.result});
+    }
+  }
+}
 export function validateRestorableAdvancedDraft(input){
   const c=validateStudyCheckpoint(input),s=c.state,f=c.selection.family;
   if(c.kind!=="draft"||!RESTORABLE_ADVANCED_FAMILIES.includes(f))fail("This controller has no reviewed draft restore.");
+  if(["transform","combine"].includes(f)){pipelineDraft(f,s);return c;}
   switch(f){
     case "decision":validateAdvancedEvidence(f,{cells:s.cells,formulas:s.formulas});break;
     case "lookup":case "summary":validateAdvancedEvidence(f,{cells:s.cells,formula:s.formula});break;

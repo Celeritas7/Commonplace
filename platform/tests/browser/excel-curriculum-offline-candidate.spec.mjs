@@ -194,3 +194,32 @@ test("R4-2I seven additional worksheet editors retain exact inputs, applied snap
     expect(errors).toEqual([]);
   }finally{await host.stop();await context.setOffline(false);}
 });
+
+test("R4-2J transform and combine cold-offline drafts retain pending choices and old results",async({page,context})=>{
+  test.setTimeout(150000);
+  const build=await buildPersonalOfflineCandidate({curriculumWide:true}),host=await servePersonalOfflineCandidate(build);
+  const errors=[];page.on("pageerror",e=>errors.push(e.message));
+  try{
+    await prepare(page,context,host);
+    for(const [file,prefix] of [["Section_7_Transform.html","f6b"],["Section_7_Combine.html","f6c"]]){
+      await lesson(page,host,file);
+      const c=name=>page.locator("#"+prefix+"-"+name),transform=prefix==="f6b";
+      if(transform){await c("import").click();await c("apply").click();await c("remove-blank").check();}
+      else{await c("left-import").click();await c("right-import").click();await c("operation").selectOption("append");await c("combine").click();await c("operation").selectOption("merge");await c("join").selectOption("inner");}
+      const field=c(transform?"source":"left-source"),table=c("result-table"),prior=await table.innerText();
+      await field.fill("unfinished source");
+      await expect(c("freshness")).toContainText("out of date");
+      await tab(page,"Quiz").click();await c("choices").locator("input").first().check();
+      await id(page,"save-draft").click();await expect(id(page,"status")).toContainText("worksheet and resume saved");
+      await cold(page,host.root+file+"?r4-review=1");await ready(page);
+      await id(page,"confirm-load").check();await id(page,"resume").click();await expect(id(page,"status")).toContainText("Saved worksheet loaded");
+      await expect(c("choices").locator("input").first()).toBeChecked();
+      await tab(page,"Practice").click();await expect(field).toHaveValue("unfinished source");
+      expect(await table.innerText()).toBe(prior);await expect(c("freshness")).toContainText("out of date");
+      if(transform)await expect(c("remove-blank")).toBeChecked();
+      else{await expect(c("operation")).toHaveValue("merge");await expect(c("join")).toHaveValue("inner");}
+      await count(page,"Guided tasks",0);await count(page,"Independent attempts",0);await count(page,"Quiz attempts",0);
+    }
+    expect(errors).toEqual([]);
+  }finally{await host.stop();await context.setOffline(false);}
+});
