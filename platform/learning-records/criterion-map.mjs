@@ -57,3 +57,28 @@ export function mapRecordedCriteria(rubric, activity, grade) {
   return { map_version: 1, rubric: { id: rubric.id, version: rubric.version }, activity,
     score: grade.score, max_score: grade.maxScore, passed: grade.passed, criteria };
 }
+
+// Read the previously recorded map, without rerunning the rubric. A map's
+// score must agree with its recorded flags and exact released criterion IDs.
+export function validateMappedCriteria(input, rubric, activity) {
+  const expected = maps[rubric.id + "@" + rubric.version];
+  if (!expected || !Object.hasOwn(expected, activity) || !input ||
+      Object.getPrototypeOf(input) !== Object.prototype ||
+      Object.keys(input).sort().join(",") !== "activity,criteria,map_version,max_score,passed,rubric,score" ||
+      input.map_version !== 1 || input.activity !== activity ||
+      !input.rubric || Object.getPrototypeOf(input.rubric) !== Object.prototype ||
+      Object.keys(input.rubric).sort().join(",") !== "id,version" ||
+      input.rubric.id !== rubric.id || input.rubric.version !== rubric.version ||
+      !Array.isArray(input.criteria) || input.criteria.length !== expected[activity].length)
+    throw Error("Unsupported recorded criterion map.");
+  const grade = {score:input.score,maxScore:input.max_score,passed:input.passed,
+    criteria:input.criteria.map((c,i)=>{
+      const [id,label]=expected[activity][i];
+      if (!c || Object.getPrototypeOf(c) !== Object.prototype ||
+          Object.keys(c).sort().join(",") !== "criterion_id,passed" ||
+          c.criterion_id !== id || typeof c.passed !== "boolean")
+        throw Error("Recorded criterion identity mismatch.");
+      return {label,passed:c.passed};
+    })};
+  return mapRecordedCriteria(rubric,activity,grade);
+}
