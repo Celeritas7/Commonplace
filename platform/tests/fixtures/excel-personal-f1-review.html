@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Excel personal progress — local R4-2 review</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#1c2925;background:#f5f8f6;line-height:1.55;color-scheme:light}
+*{box-sizing:border-box}body{max-width:850px;margin:auto;padding:1.1rem}
+h1{font-size:1.6rem;line-height:1.25}h2{font-size:1.2rem;margin-top:0}h3{font-size:1rem}
+section{background:white;border:1px solid #d4dfd8;padding:1rem;margin:1rem 0;border-radius:10px}
+p{margin:.5rem 0}.notice{background:#fff7dc;border:1px solid #e0c981;padding:.75rem;border-radius:6px}
+label{display:block;margin:.5rem 0}input,select,button{font:inherit;min-height:44px;max-width:100%;border:1px solid #9ba9a0;border-radius:5px;padding:.4rem .6rem}
+input[type=radio]{min-height:0;width:1.2rem;height:1.2rem;vertical-align:middle;margin-right:.5rem}
+button{background:#176340;color:white;border-color:#176340;cursor:pointer;margin:.25rem .25rem .25rem 0}
+button.secondary{background:white;color:#1e513a}button:disabled{opacity:.5;cursor:default}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.5rem}
+.grid select,.grid input{width:100%}#worksheet input{width:100%}#worksheet td{padding:.25rem}
+table{width:100%;border-collapse:collapse}th,td{padding:.4rem;border-bottom:1px solid #d9e2dd;text-align:left;vertical-align:top}
+ol,ul{padding-left:1.5rem}pre{white-space:pre-wrap;overflow-wrap:anywhere}
+#scope,#restore-source{overflow-wrap:anywhere}.status{padding:.5rem;border-left:3px solid #176340;background:#f0f6f2}
+[hidden]{display:none!important}a{color:#155e3a;overflow-wrap:anywhere}
+</style></head>
+<body>
+<header><h1>Excel Study — Personal progress review</h1>
+<p class="notice">Local development review only. Use fictional practice records. This is not the released Excel Study page and is not connected to Google sign-in or cloud sync.</p>
+<p id="scope" role="status">Opening local review storage…</p>
+<p id="fatal" role="alert" hidden></p></header>
+<main id="workspace" hidden>
+<section aria-labelledby="choose-title"><h2 id="choose-title">Choose your study topic</h2>
+<div class="grid"><label>Professional context <select id="scenario"></select></label>
+<label>Formula skill <select id="lesson"></select></label>
+<label>Study mode <select id="mode"><option value="guided">Guided practice</option><option value="independent">Independent assessment</option></select></label></div>
+<p id="context"></p><p id="concept"></p><p id="reading-status"></p>
+<button id="mark" type="button">Mark as studied</button><button id="unmark" class="secondary" type="button">Mark as not studied</button>
+<button id="resolve-mark" type="button" hidden>Resolve as studied</button><button id="resolve-unmark" class="secondary" type="button" hidden>Resolve as not studied</button>
+</section>
+<section aria-labelledby="practice-title"><h2 id="practice-title">Worksheet practice</h2><p id="instruction"></p>
+<table id="worksheet"><thead><tr><th scope="col">Cell</th><th scope="col">Item</th><th scope="col">Value</th></tr></thead><tbody>
+<tr><th scope="row">B2</th><td id="label-0"></td><td><input id="value-0" aria-label="B2 value" inputmode="decimal" maxlength="40"></td></tr>
+<tr><th scope="row">B3</th><td id="label-1"></td><td><input id="value-1" aria-label="B3 value" inputmode="decimal" maxlength="40"></td></tr>
+<tr><th scope="row">B4</th><td id="label-2"></td><td><input id="value-2" aria-label="B4 value" inputmode="decimal" maxlength="40"></td></tr></tbody></table>
+<label>Formula for B5 <input id="formula" maxlength="80" autocomplete="off" spellcheck="false"></label>
+<button id="apply" class="secondary" type="button">Preview calculation</button><button id="submit" type="button">Submit task</button>
+<button id="reset" class="secondary" type="button">Reset worksheet</button>
+<p id="calculation" role="status"></p>
+</section>
+<section aria-labelledby="quiz-title"><h2 id="quiz-title">Concept quiz</h2>
+<fieldset id="question-set"><legend id="question"></legend><div id="choices"></div></fieldset>
+<button id="quiz" type="button">Submit quiz</button><p id="quiz-feedback"></p></section>
+<section aria-labelledby="saved-title"><h2 id="saved-title">Saved learning history</h2>
+<p id="save-status" class="status" role="status" aria-live="polite">No new submission.</p>
+<button id="retry" type="button" hidden>Retry same submission</button>
+<button id="export-pending" class="secondary" type="button" hidden>Export unconfirmed submission</button>
+<div id="release-panel" hidden><label><input type="checkbox" id="release-confirm">I have kept a recovery copy of this unconfirmed submission.</label>
+<button id="release" type="button" class="secondary">Release pending submission</button></div>
+<p id="coverage" role="status"></p><p id="counts"></p>
+<h3 id="skill-heading">Independent skills</h3><progress id="progress" aria-labelledby="skill-heading" value="0" max="5"></progress><ul id="skills"></ul>
+<h3>Recent submitted tasks and quizzes</h3><ol id="history"></ol>
+<button id="refresh" class="secondary" type="button">Refresh saved history</button>
+</section>
+<section aria-labelledby="backup-title"><h2 id="backup-title">Backup and recovery review</h2>
+<p>Backups preserve the captured local history. Recovery opens a separate review workspace and does not replace your current drafts or add records to the active journal.</p>
+<button id="backup" type="button">Prepare backup files</button><p id="backup-status" role="status"></p><ul id="downloads"></ul>
+<label>Choose one original backup manifest and its part files <input id="backup-files" type="file" accept=".json,application/json" multiple></label>
+<p id="restore-source"></p>
+<button id="restore" type="button" disabled>Recover selected backup in isolation</button><p id="restore-status" role="status"></p>
+<ol id="recovered"></ol><button id="more-recovered" class="secondary" type="button" hidden>Read next recovered page</button>
+</section>
+</main>
+<script src="../../../Office_work/Excel_study/formula-syntax.js"></script>
+<script src="../../../Office_work/Excel_study/excel-curriculum.js"></script>
+<script src="../../../Office_work/Excel_study/excel-scenarios.js"></script>
+<script src="../../../Office_work/Excel_study/excel-formula-foundations.js"></script>
+<script type="module" src="./excel-personal-f1-review.mjs"></script>
+</body></html>
