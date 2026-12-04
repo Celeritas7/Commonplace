@@ -151,6 +151,13 @@
   </div>
   <div class="chip-row" id="chips"></div>
   <div class="stats" id="stats"></div>
+  <div class="stats" role="status" aria-live="polite">
+    <span id="sync-status">Checking your Mechanisms sign-in…</span>
+    <a href="technical-connect.html" class="icon-btn">Mechanisms sign-in</a>
+    <button type="button" class="icon-btn" id="reload">Reload</button>
+    <button type="button" class="icon-btn" id="reconcile" hidden>Check pending saves</button>
+    <button type="button" class="icon-btn" id="retry" hidden>Save pending changes</button>
+  </div>
 </header>
 
 <div class="toc-backdrop" id="toc-backdrop"></div>
@@ -180,13 +187,13 @@
 
 <div class="toast" id="toast"></div>
 
-<script>
-const SUPABASE_URL = "https://ulgrfumbwjovbjzjiems.supabase.co";
-const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVsZ3JmdW1id2pvdmJqemppZW1zIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjczNzIyNjcsImV4cCI6MjA4Mjk0ODI2N30.ix5Vh4Y3GXNbQbzVtTD_WSko0L3cr5q_eCnTuDEMh7M";
+<script src="../../_lib/supabase.js"></script>
+<script type="module">
+import { createMechanismsState } from './technical-state.mjs';
+import { origin } from './technical-config.mjs';
 const BUCKET = "mechanisms-book-diagrams";
-const REST = `${SUPABASE_URL}/rest/v1`;
-const STORAGE = `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}`;
-const HEADERS = { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, "Content-Type": "application/json" };
+// Existing public image delivery remains held for separate owner classification.
+const STORAGE = `${origin}/storage/v1/object/public/${BUCKET}`;
 
 const LS_THEME = "mb_theme_v1";
 if (localStorage.getItem(LS_THEME) === "dark") document.documentElement.classList.add("dark");
@@ -205,10 +212,57 @@ let saveTimer = {};
 const BATCH = 30;
 let visible = [], renderedCount = 0;
 
-async function api(path, opts = {}) {
-  const res = await fetch(`${REST}${path}`, { headers: HEADERS, ...opts });
-  if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
-  return res.status === 204 ? null : res.json();
+const syncStatus = $("#sync-status");
+let loadEpoch = 0;
+const records = createMechanismsState({
+  createClient: (...args) => window.supabase.createClient(...args),
+  storage: localStorage,
+  onBoundary() {
+    loadEpoch++;
+    for (const timer of Object.values(saveTimer)) clearTimeout(timer);
+    saveTimer = {};
+    movements = []; categories = []; userState = {}; visible = []; renderedCount = 0;
+    grid.innerHTML = '<div class="loading">Your sign-in changed. Reload after signing in to Mechanisms.</div>';
+    chips.innerHTML = ''; tocList.innerHTML = ''; stats.textContent = ''; subtitle.textContent = '';
+    $("#modal").classList.remove('open'); $("#modal-img").removeAttribute('src');
+    closeToc();
+    syncStatus.textContent = 'Sign-in changed. Pending changes remain saved on this device for their original account.';
+    $("#reconcile").hidden = $("#retry").hidden = true;
+  }
+});
+function friendlyError(error) {
+  if (error.code === 'MECHANISMS_CONFLICT') return 'The saved record changed elsewhere. Your draft is retained; review it before any retry.';
+  if (error.code === 'MECHANISMS_DRAFT_STORAGE_UNAVAILABLE') return 'This browser could not retain the draft. Keep this tab open and copy your notes before leaving.';
+  if (error.code === 'MECHANISMS_RECONCILE_REQUIRED' || error.uncertain) return 'Save is unconfirmed. Your draft is retained. Use Check pending saves before retrying.';
+  if (/SIGN_IN|SESSION|VERIFICATION/.test(error.code || '')) return 'Sign in to Mechanisms, then reload. Your pending changes are retained.';
+  return 'Unable to confirm the request. Your draft is retained. Check your connection and try again.';
+}
+function updateSync(snapshot = records.state()) {
+  userState = snapshot.rows;
+  const list = Object.values(snapshot.drafts);
+  $("#reconcile").hidden = !list.length;
+  $("#retry").hidden = !list.some(d => d.status === 'pending');
+  const conflicts = list.filter(d => d.status === 'conflict').length;
+  const unconfirmed = list.filter(d => ['sending', 'uncertain'].includes(d.status)).length;
+  syncStatus.textContent = conflicts ? `${conflicts} changed record(s) need review; local drafts are retained.` :
+    unconfirmed ? `${unconfirmed} save(s) need confirmation. Check pending saves before retrying.` :
+    list.length ? `${list.length} local change(s) waiting to save.` : 'Connected to Mechanisms. Changes are confirmed when saved.';
+}
+async function savePending(id) {
+  try {
+    const snapshot = await records.save(id);
+    updateSync(snapshot);
+    const label = document.getElementById('saved-' + id);
+    if (label) label.textContent = snapshot.drafts[id] ? 'Draft retained — waiting to save' : 'Saved';
+    updateCardChrome(id);
+    return !snapshot.drafts[id];
+  } catch (error) {
+    if (records.state().owner) updateSync();
+    syncStatus.textContent = friendlyError(error);
+    const label = document.getElementById('saved-' + id);
+    if (label) label.textContent = 'Not confirmed — draft retained';
+    return false;
+  }
 }
 
 function showToast(msg) {
@@ -219,28 +273,44 @@ function showToast(msg) {
 }
 
 async function loadAll() {
+  const generation = ++loadEpoch;
+  syncStatus.textContent = 'Verifying Mechanisms access…';
+  grid.innerHTML = '<div class="loading">Checking Mechanisms access…</div>';
+  chips.innerHTML = ''; tocList.innerHTML = ''; stats.textContent = '';
+  $("#modal").classList.remove('open'); $("#modal-img").removeAttribute('src');
+  $("#reconcile").hidden = $("#retry").hidden = true;
   try {
-    const [m, c, mc, u] = await Promise.all([
-      api(`/mechanisms_book_movements?select=*&order=id.asc`),
-      api(`/mechanisms_book_categories?select=*&order=sort_order.asc`),
-      api(`/mechanisms_book_movement_categories?select=*`),
-      api(`/mechanisms_book_user_state?select=*`),
-    ]);
-    movements = m;
-    categories = c;
-    const catMap = Object.fromEntries(c.map(x => [x.id, x]));
+    const data = await records.load();
+    if (generation !== loadEpoch) return;
+    movements = data.movements;
+    categories = data.categories;
+    const catMap = Object.fromEntries(categories.map(x => [x.id, x]));
     const movCats = {};
-    mc.forEach(r => (movCats[r.movement_id] = movCats[r.movement_id] || []).push(catMap[r.category_id]));
-    movements.forEach(x => x.categories = (movCats[x.id] || []).sort((a,b)=>a.sort_order-b.sort_order));
-    u.forEach(s => userState[s.movement_id] = s);
+    data.movementCategories.forEach(r => (movCats[r.movement_id] = movCats[r.movement_id] || []).push(catMap[r.category_id]));
+    movements.forEach(x => x.categories = (movCats[x.id] || []).filter(Boolean).sort((a,b)=>a.sort_order-b.sort_order));
+    updateSync(data);
     subtitle.textContent = `· ${movements.length} loaded`;
-    renderChips();
-    render();
-  } catch (e) {
-    loading.textContent = `Failed to load: ${e.message}`;
-    console.error(e);
+    renderChips(); render();
+  } catch (error) {
+    if (generation !== loadEpoch) return;
+    movements = []; categories = []; userState = {}; visible = []; renderedCount = 0;
+    grid.innerHTML = '<div class="loading">Sign in to Mechanisms and reload to view your collection.</div>';
+    chips.innerHTML = ''; tocList.innerHTML = ''; stats.textContent = ''; subtitle.textContent = '';
+    syncStatus.textContent = friendlyError(error);
   }
 }
+$("#reload").onclick = loadAll;
+$("#reconcile").onclick = async () => {
+  const ids = Object.keys(records.state().drafts);
+  try {
+    for (const id of ids) updateSync(await records.reconcile(Number(id)));
+    render();
+  } catch (error) { syncStatus.textContent = friendlyError(error); }
+};
+$("#retry").onclick = async () => {
+  const ids = Object.entries(records.state().drafts).filter(([, d]) => d.status === 'pending').map(([id]) => Number(id));
+  for (const id of ids) if (!await savePending(id)) break;
+};
 
 function renderChips() {
   const counts = {};
@@ -294,7 +364,7 @@ function cardHtml(m) {
         <div class="actions">
           <button data-act="bookmark" data-id="${m.id}" class="${state.bookmarked?"active":""}">★ ${state.bookmarked?"Bookmarked":"Bookmark"}</button>
           <button data-act="archive"  data-id="${m.id}" class="${state.archived?"active":""}">✓ ${state.archived?"Done":"Mark done"}</button>
-          <button data-act="notes"    data-id="${m.id}">📝 Notes${state.notes?" (saved)":""}</button>
+          <button data-act="notes"    data-id="${m.id}">📝 Notes${state.notes?" (has notes)":""}</button>
         </div>
         <div class="notes" id="notes-${m.id}" hidden>
           <textarea data-id="${m.id}" rows="3" placeholder="Your study notes for #${m.number_label}…">${(state.notes||"").replace(/</g,"&lt;")}</textarea>
@@ -425,15 +495,12 @@ function bindAnimBadges(badges) {
   });
 }
 
-async function upsertState(id, patch) {
-  const current = userState[id] || { movement_id: id, archived: false, bookmarked: false, notes: null };
-  const next = { ...current, ...patch, movement_id: id };
-  userState[id] = next;
-  await fetch(`${REST}/mechanisms_book_user_state`, {
-    method: "POST",
-    headers: { ...HEADERS, Prefer: "resolution=merge-duplicates,return=minimal" },
-    body: JSON.stringify(next),
-  });
+function retainEdit(id, patch) {
+  try {
+    updateSync(records.edit(id, patch));
+    updateCardChrome(id);
+    return true;
+  } catch (error) { syncStatus.textContent = friendlyError(error); return false; }
 }
 
 function updateCardChrome(id) {
@@ -450,34 +517,27 @@ function updateCardChrome(id) {
 
 async function action(act, id, btn) {
   const state = userState[id] || {};
-  if (act === "bookmark") {
-    const now = !state.bookmarked;
-    await upsertState(id, { bookmarked: now });
-    showToast(now ? "Bookmarked" : "Bookmark removed");
-    if (filterBookmarks && !now) render();
-    else updateCardChrome(id);
-  } else if (act === "archive") {
-    const now = !state.archived;
-    await upsertState(id, { archived: now });
-    showToast(now ? "Marked done" : "Re-opened");
-    if (hideArchived && now) render();
-    else updateCardChrome(id);
-  } else if (act === "notes") {
+  if (act === "notes") {
     const n = document.getElementById("notes-" + id);
     n.hidden = !n.hidden;
     if (!n.hidden) n.querySelector("textarea").focus();
+    return;
   }
+  const field = act === 'bookmark' ? 'bookmarked' : 'archived';
+  const now = !state[field];
+  if (!retainEdit(id, { [field]: now })) return;
+  const saved = await savePending(id);
+  showToast(saved ? (act === 'bookmark' ? (now ? 'Bookmarked' : 'Bookmark removed') : (now ? 'Marked done' : 'Re-opened')) : 'Draft retained on this device');
+  if (saved && ((filterBookmarks && !now) || (hideArchived && now))) render();
 }
 
 function saveNotes(id, value) {
   clearTimeout(saveTimer[id]);
+  // Retain immediately; a navigation or sign-out must not discard the debounce window.
+  if (!retainEdit(id, { notes: value || null })) return;
   const saved = document.getElementById("saved-" + id);
-  if (saved) saved.textContent = "Saving…";
-  saveTimer[id] = setTimeout(async () => {
-    await upsertState(id, { notes: value || null });
-    if (saved) saved.textContent = "Saved";
-    setTimeout(() => { if (saved) saved.textContent = ""; }, 1500);
-  }, 600);
+  if (saved) saved.textContent = 'Draft retained — waiting to save';
+  saveTimer[id] = setTimeout(() => savePending(id), 600);
 }
 
 window.zoom = (img) => {
