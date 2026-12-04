@@ -20,6 +20,14 @@ const native=id=>({board_id:'rm',item_key:'rm:root',sub_id:id});
 const withoutOwner=row=>{const {user_id,...rest}=row;return rest};
 const keys=(value,expected)=>assert.deepEqual(Object.keys(value).sort(),expected.slice().sort());
 const sameEvidence=(actual,expected,message)=>assert.ok(isDeepStrictEqual(actual,expected),message);
+const scalarOutputLimit=32*1024*1024;
+function scalarResult(output,marker){
+ assert.equal(typeof output,'string','A5B1 scalar output must be text');
+ assert.ok(Buffer.byteLength(output,'utf8')<=scalarOutputLimit,'A5B1 scalar output exceeds its bound');
+ const results=output.split(/\r?\n/).filter(line=>line.startsWith(marker));
+ assert.equal(results.length,1,'A5B1 requires exactly one complete scalar result');
+ return results[0].slice(marker.length);
+}
 
 export async function nativeCompletionAcceptance(context){
  const {actors:[a,b],sql,client,data,check,evidence,mode='sql-only'}=context;
@@ -27,6 +35,13 @@ export async function nativeCompletionAcceptance(context){
  assert.ok(a?.id&&b?.id&&a.id!==b.id&&a.client&&b.client);
  const groups=[];let accepted=0,refused=0;
  const verify=(name,run)=>check('A5B1 native completion '+name,async()=>{await run();groups.push(name)});
+ const scalarRead=async(query,{before="set timezone='UTC';",after=''}={})=>{
+  const marker='A5B1_READ_'+randomUUID()+':';
+  // Frame one scalar inside PostgreSQL. psql emits SET/BEGIN/ROLLBACK command
+  // tags; the SQL-only adapter does not. Neither may alter the selected bytes.
+  const selected=query.trim().replace(/;$/,'');
+  return scalarResult(await sql(before+'select '+lit(marker)+"||coalesce(("+selected+")::text,'');"+after),marker);
+ };
  const invoke=(actor,args)=>actor.client.rpc(writeRpc,args);
  const rpc=async(actor,args)=>{
   const retained=()=>sql('select coalesce(jsonb_agg(to_jsonb(r) order by auth_user_id,request_id),\'[]\')::text from '+receiptTable+
@@ -45,15 +60,15 @@ export async function nativeCompletionAcceptance(context){
    "('akatsuki_seq',(select jsonb_build_object('last_value',last_value,'is_called',is_called) from public.akatsuki_seq))"])
   .join(',')+') snapshot(name,value);';
  const fullSql=rowsSql();
- const snapshot=async()=>({rows:await sql("set timezone='UTC';"+fullSql),prior:await evidence()});
+ const snapshot=async()=>({rows:await scalarRead(fullSql),prior:await evidence()});
  const unchanged=async(before,label)=>sameEvidence(await snapshot(),before,label+' changed application, private, Auth or clock evidence');
  const row=async(table,id)=>{
   assert.ok(['public.roadmap_tasks','public.roadmap_suggestions'].includes(table));
-  return sql("set timezone='UTC';select coalesce((select to_jsonb(r)::text from "+table+' r where id='+lit(id)+"),'');");
+  return scalarRead('select coalesce((select to_jsonb(r)::text from '+table+' r where id='+lit(id)+"),'');");
  };
- const receipt=async request=>sql("set timezone='UTC';select coalesce((select to_jsonb(r)::text from "+receiptTable+' r where auth_user_id='+lit(a.id)+' and request_id='+lit(request)+"),'');");
+ const receipt=async request=>scalarRead('select coalesce((select to_jsonb(r)::text from '+receiptTable+' r where auth_user_id='+lit(a.id)+' and request_id='+lit(request)+"),'');");
  const read=async(taskId,suggestionId=null,actor=a)=>data(await actor.client.rpc(readRpc,{p_task_id:taskId,p_suggestion_id:suggestionId}),readRpc);
- const revision=async suggestionId=>sql("set timezone='UTC';select encode(sha256(convert_to(to_jsonb(s)::text,'UTF8')),'hex') from public.roadmap_suggestions s where id="+lit(suggestionId)+';');
+ const revision=async suggestionId=>scalarRead("select encode(sha256(convert_to(to_jsonb(s)::text,'UTF8')),'hex') from public.roadmap_suggestions s where id="+lit(suggestionId)+';');
  const args=async(taskId,done=true,suggestion={mode:'none'})=>({p_task_id:taskId,
   p_expected_updated_at:JSON.parse(await row('public.roadmap_tasks',taskId)).updated_at,p_done:done,
   p_suggestion:suggestion,p_request_id:randomUUID()});
@@ -89,7 +104,7 @@ export async function nativeCompletionAcceptance(context){
   }else assert.equal(result.suggestion,null);
  };
  const allowedDelta=async(taskId,suggestionId=null)=>{
-  const preserved=await sql("set timezone='UTC';"+rowsSql(['public.roadmap_tasks','public.roadmap_suggestions',receiptTable]));
+  const preserved=await scalarRead(rowsSql(['public.roadmap_tasks','public.roadmap_suggestions',receiptTable]));
   const otherTasks=await sql('select coalesce(jsonb_agg(to_jsonb(t) order by id),\'[]\')::text from public.roadmap_tasks t where id<>'+lit(taskId)+';');
   const otherSuggestions=await sql('select coalesce(jsonb_agg(to_jsonb(s) order by id),\'[]\')::text from public.roadmap_suggestions s'+(suggestionId?' where id<>'+lit(suggestionId):'')+';');
   return {preserved,otherTasks,otherSuggestions};
@@ -117,6 +132,18 @@ export async function nativeCompletionAcceptance(context){
  let ordinary,ordinarySuggestion,ordinaryRequest,ordinaryReceipt,exactTask,exactId,exactRequest,exactReceipt;
 
  await verify('explicit none changes one native task and exact replay has no second effect',async()=>{
+  const wireValue=String.raw`{"opaque":9007199254740993,"text":"keep\nspaces  ","nullable":null}`;
+  const wireQuery='select '+lit(wireValue)+'::jsonb::text';
+  const wireExpected=await sql(wireQuery+';'),wire=await scalarRead(wireQuery,{before:"begin;set local timezone='UTC';",after:'rollback;'});
+  assert.equal(wire,wireExpected,'Scoped transaction reads changed full PostgreSQL JSON text');
+  assert.match(wire,/9007199254740993/);assert.match(wire,/keep\\nspaces  /);
+  const wireMarker='A5B1_READ_'+randomUUID()+':';
+  assert.equal(scalarResult('BEGIN\nSET\n'+wireMarker+wire+'\nROLLBACK\n',wireMarker),wire);
+  assert.equal(scalarResult('SET\r\n'+wireMarker+'\r\nROLLBACK\r\n',wireMarker),'');
+  assert.equal(await scalarRead('select null::text'),'','A missing row must retain its empty scalar result');
+  assert.throws(()=>scalarResult('BEGIN\nSET\nROLLBACK\n',wireMarker),/exactly one complete scalar result/);
+  assert.throws(()=>scalarResult('SET\n'+wireMarker+wire+'\n'+wireMarker+wire+'\nROLLBACK\n',wireMarker),/exactly one complete scalar result/);
+  assert.throws(()=>scalarResult('x'.repeat(scalarOutputLimit+1),wireMarker),/exceeds its bound/);
   ordinary=await seedTask();ordinarySuggestion=await seedSuggestion(ordinary);
   const beforeRaw=await row('public.roadmap_tasks',ordinary),beforeTask=JSON.parse(beforeRaw),preserved=await allowedDelta(ordinary);
   ordinaryRequest=await args(ordinary);const result=await rpc(a,ordinaryRequest);
@@ -375,8 +402,8 @@ export async function nativeCompletionAcceptance(context){
  await verify('containment revokes both new RPCs even when the global pause cannot be saved',async()=>{
   const script=await readFile(new URL('./rm-a5b1-native-containment-prototype.sql',import.meta.url),'utf8');
   const signatures=['public.'+readRpc+'(uuid,text)','public.'+writeRpc+'(uuid,timestamp with time zone,boolean,jsonb,uuid)'];
-  const acl=()=>sql("set search_path='';select jsonb_agg(jsonb_build_object('signature',p.oid::regprocedure::text,'acl',p.proacl) order by p.oid::regprocedure::text) from pg_proc p where p.oid in ("+
-   signatures.map(signature=>lit(signature)+'::regprocedure').join(',')+');');
+  const acl=()=>scalarRead("select jsonb_agg(jsonb_build_object('signature',p.oid::regprocedure::text,'acl',p.proacl) order by p.oid::regprocedure::text) from pg_proc p where p.oid in ("+
+   signatures.map(signature=>lit(signature)+'::regprocedure').join(',')+');',{before:"set search_path='';"});
   const grants=JSON.parse(await sql("select coalesce(jsonb_agg(jsonb_build_object('signature',p.oid::regprocedure::text,'grantee',case when x.grantee=0 then 'public' else pg_get_userbyid(x.grantee) end,'grantor',pg_get_userbyid(x.grantor),'grantable',x.is_grantable) order by p.oid,x.grantee),'[]') from pg_proc p cross join lateral aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) x where p.oid in ("+
    signatures.map(signature=>lit(signature)+'::regprocedure').join(',')+") and x.privilege_type='EXECUTE' and x.grantee<>p.proowner;"));
   assert.ok(grants.length>0);assert.ok(grants.every(grant=>grant.grantor==='postgres'&&['public','anon','authenticated','service_role'].includes(grant.grantee)));

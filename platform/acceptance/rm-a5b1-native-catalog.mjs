@@ -10,6 +10,7 @@ const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex
 const digest=(value,algorithm='sha256')=>createHash(algorithm).update(value).digest('hex');
 const marker='A5B1_CATALOG:';
 const rulesMarker='A5B1_RULES:';
+const defaultsMarker='A5B1_DEFAULTS:';
 const retainedBaselines=new WeakMap();
 const table='ga_private.roadmap_native_completion_receipts';
 const index='roadmap_native_completion_receipts_pkey';
@@ -82,6 +83,15 @@ function parse(output){
  const value=JSON.parse(lines[0].slice(marker.length));
  assert.deepEqual(Object.keys(value).sort(),sections.slice().sort());
  for(const key of sections)assert.ok(Array.isArray(value[key]),'Catalog section incomplete: '+key);
+ return value;
+}
+function parseDefaults(output){
+ assert.equal(typeof output,'string');assert.ok(Buffer.byteLength(output)<=16384,'Routine defaults output exceeded bound');
+ const lines=output.split('\n').filter(line=>line.startsWith(defaultsMarker));
+ assert.equal(lines.length,1,'Exactly one complete routine defaults result required');
+ const value=JSON.parse(lines[0].slice(defaultsMarker.length));
+ assert.ok(value&&typeof value==='object'&&!Array.isArray(value),'Routine defaults result is not an object');
+ assert.deepEqual(Object.keys(value).sort(),functionSpecs.map(s=>s.signature).sort(),'Exact six-routine defaults result required');
  return value;
 }
 const snapshot=async(sql,prefix='')=>{
@@ -242,9 +252,16 @@ export async function nativeCompletionCatalogAcceptance({sql,check,evidence,base
   assert.equal(await sql('select ga_private.rm_hold_c2_unknown_fk();'),'f');
   const c2=JSON.parse(await sql('select ga_private.rm_hold_c2_catalog();'));
   assert.equal(c2.length,19);assert.ok(c2.every(r=>r.present&&r.row_guard&&r.truncate_guard));
-  const defaults=JSON.parse(await sql("set search_path='';select jsonb_object_agg(p.oid::regprocedure::text,pg_get_expr(p.proargdefaults,0)) from pg_proc p where p.oid in ("+
-   functionSpecs.map(s=>"'"+s.signature+"'::regprocedure").join(',')+');'));
+  // psql emits SET/BEGIN/ROLLBACK command tags; PGlite's row-only adapter does
+  // not. Frame this one result explicitly and keep session settings unchanged.
+  const defaults=parseDefaults(await sql("begin;set local search_path='';select '"+defaultsMarker+
+   "'||jsonb_object_agg(p.oid::regprocedure::text,pg_get_expr(p.proargdefaults,0))::text from pg_proc p where p.oid in ("+
+   functionSpecs.map(s=>"'"+s.signature+"'::regprocedure").join(',')+');rollback;'));
   for(const spec of functionSpecs)assert.equal(defaults[spec.signature],spec.defaults?'NULL::text, NULL::uuid':null);
+  const framed=defaultsMarker+JSON.stringify(defaults);
+  assert.deepEqual(parseDefaults('BEGIN\nSET\n'+framed+'\nROLLBACK'),defaults,'psql command tags must not become JSON');
+  for(const invalid of ['SET\n'+JSON.stringify(defaults),'BEGIN\nSET\nROLLBACK',framed+'\n'+framed,
+   defaultsMarker+'{',defaultsMarker+'{}'])assert.throws(()=>parseDefaults(invalid),undefined,'Missing, duplicate or incomplete metadata must refuse');
  });
  await check('A5B1 new-column shape permits only one engine version while retaining exact catalog options',async()=>{
   const receipt=reference.relations.find(r=>r.schema+'.'+r.name===table),before=hash(reference);
