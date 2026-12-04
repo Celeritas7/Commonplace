@@ -8,9 +8,9 @@ first server contract: setting one ordinary owned task's completion state, with
 an explicit decision about one exact suggestion. It does not enable the current
 Roadmap checkbox or install anything in General_apps.
 
-The base is Commonplace `de29a99f7c02ff89e0f1de5d6a750099e15dc110`.
+The base is Commonplace `a6aa11a487bda27e28845322410975cc34e2cddb`.
 The existing Roadmap server/acceptance sources agree with the historical
-`335f347f43e8e9760ef5bd9bd6528b612a9bbb14` reference. All 690 original platform
+`335f347f43e8e9760ef5bd9bd6528b612a9bbb14` reference. All 696 original platform
 files are hashed and remain unchanged. Every implementation, test and workflow
 added here is separate from the historical runners and installation candidates.
 
