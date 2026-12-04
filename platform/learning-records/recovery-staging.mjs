@@ -115,7 +115,10 @@ export async function openRecoveryStaging({sourceScope,installationId,signal,ass
         get("records",k,old=>{
           if(old){
             const p=old.item;
-            if(p.key!==item.key||p.sha256!==item.sha256||p.bytes!==item.bytes||p.text!==item.text)
+            if(p.key!==item.key||p.sha256!==item.sha256||p.bytes!==item.bytes||p.text!==item.text||
+                p.manifest_sha256!==item.manifest_sha256||p.export_set_id!==item.export_set_id||
+                p.capture_id!==item.capture_id||p.stream!==item.stream||p.ordinal!==item.ordinal||
+                scopeKey(p.source_scope)!==scopeKey(item.source_scope))
               fail("Conflicting staged backup record.");
             finish(false);return;
           }

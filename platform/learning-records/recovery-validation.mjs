@@ -77,7 +77,7 @@ export async function planRecoveryCoverage(sourceScope,entries){
           (range.count===0&&(upper!==0||available.length!==1)))
         fail("Recovery coverage has a gap, overlap or mismatched upper checkpoint: "+stream);
       cursor=range.through;
-      if(range.count)ranges.push({stream,...range});
+      if(range.count)ranges.push({stream,...range,exportSetId:manifests.find(e=>e.id===range.manifestId).m.export_set_id});
     }
     if(cursor!==upper)fail("Recovery coverage is incomplete: "+stream);
     coverage[stream]={after:0,through:upper,upper,count:upper};
@@ -90,7 +90,7 @@ export async function planRecoveryCoverage(sourceScope,entries){
 }
 export async function verifyStagedItem(item,locator,scope){
   if(!plain(item)||item.manifest_sha256!==locator.manifestId||item.stream!==locator.stream||
-      item.ordinal!==locator.ordinal||item.capture_id!==locator.captureId||scopeKey(item.source_scope)!==scopeKey(scope))
+      item.ordinal!==locator.ordinal||item.capture_id!==locator.captureId||item.export_set_id!==locator.exportSetId||scopeKey(item.source_scope)!==scopeKey(scope))
     fail("Staged recovery record identity mismatch.");
   boundedText(item.key,2048);pattern(item.sha256,HASH,"Invalid recovered record hash.");
   const bytes=exactTextBytes(item.text);
@@ -194,14 +194,14 @@ function legacyArchive(row,scope,item){
 export async function validateRecoveryInventory(plan,{read,authorize,check}){
   const scope=validateScope(plan.scope),sk=scopeKey(scope);
   if(typeof read!=="function"||typeof check!=="function")fail("Recovery validation reader required.");
-  const variants=new Map(),identities=new Map(),sources=new Map(),links=new Map(),uniqueKeys=new Set();
+  const variants=new Map(),identities=new Map(),sources=new Map(),uniqueKeys=new Set();
   const receipts=[];let totalBytes=0,counter=null,lastSource=null,lastRaw=null;
   const totals={attemptVariants:0,factVariants:0,collidedIdentities:0,archiveSources:0,legacyRows:0,unsupportedVariants:0};
   const central=scope.kind==="central";
   for(const range of plan.ranges){
     for(let ordinal=range.after+1;ordinal<=range.through;ordinal++){
       check();
-      const locator={manifestId:range.manifestId,captureId:plan.captureId,stream:range.stream,ordinal};
+      const locator={manifestId:range.manifestId,exportSetId:range.exportSetId,captureId:plan.captureId,stream:range.stream,ordinal};
       const item=await verifyStagedItem(await read(locator),locator,scope);check();
       totalBytes+=item.bytes;
       if(totalBytes>CAPTURE_MAX_BYTES)fail("Recovery inventory exceeds captured byte bound.");
@@ -244,11 +244,11 @@ export async function validateRecoveryInventory(plan,{read,authorize,check}){
             if(historical)originalDigest=await recordDigest(record.original??record.payload.original);
           }
           const vk=JSON.stringify([k[1],k[2]]);
-          variants.set(vk,{sequence:ordinal,eventId:k[1],access,historical,originalDigest,
+          const identity=identities.get(k[1])??{count:0,checked:false};
+          variants.set(vk,{sequence:ordinal,eventId:k[1],access,historical,originalDigest,creation:identity.count?"collision":"new",createdLinks:0,
             sourceType:r.source_type,linked:0,classification,
             reading:!!verified&&["reading-change","progress-resolution"].includes(r.kind),
             target:verified?canonicalRecordJSON(r.target):null});
-          const identity=identities.get(k[1])??{count:0,checked:false};
           identity.count++;identities.set(k[1],identity);
           break;
         }
@@ -280,7 +280,7 @@ export async function validateRecoveryInventory(plan,{read,authorize,check}){
               (meta.status==="complete-with-quarantine"&&meta.counts.quarantined===0))
             fail("Recovered source continuation/count mismatch.");
           access=sourceRequest(scope,meta);
-          sources.set(meta.id,{meta,access,rawLocator:null,seen:0,counts:Object.fromEntries(COUNTS.map(k=>[k,0]))});
+          sources.set(meta.id,{meta,access,rawLocator:null,seen:0,paths:new Set(),counts:Object.fromEntries(COUNTS.map(k=>[k,0]))});
           totals.archiveSources++;break;
         }
         case "source-text":{
@@ -298,7 +298,9 @@ export async function validateRecoveryInventory(plan,{read,authorize,check}){
               !COUNTS.includes(row.outcome))fail("Recovered source link sequence mismatch.");
           const linked=["new","duplicate","collision"].includes(row.outcome);
           exact(row,["key","sourceId","ordinal","path","outcome",...(linked?["eventId","digest"]:["reason"])]);
-          boundedText(row.path,1024);access=source.access;
+          boundedText(row.path,1024);
+          if(source.paths.has(row.path))fail("Duplicate recovered source location.");
+          source.paths.add(row.path);access=source.access;
           if(linked){
             pattern(row.eventId,UUID,"Invalid linked event identity.");pattern(row.digest,DIGEST,"Invalid linked variant digest.");
             const v=variants.get(JSON.stringify([row.eventId,row.digest]));
@@ -308,6 +310,14 @@ export async function validateRecoveryInventory(plan,{read,authorize,check}){
                 v.access.target.activity_id!==source.access.activity_id))
               fail("Recovered source link material mismatch.");
             if(!central&&source.meta.origin!=="personal-section1-session")fail("Weak personal source cannot supply assessment attempts.");
+            const validPath=central?
+              /^(?:\/value|\/pending\/value|\/base_value|\/conflicts\/\d+\/value|\/history\/\d+\/value|\/history\/\d+\/conflicts\/\d+\/value)\/worksheet\/attempts\/\d+$/.test(row.path):
+              /^\/\d+$/.test(row.path);
+            if(!validPath)fail("Recovered source attempt location is invalid.");
+            if(row.outcome!=="duplicate"){
+              if(row.outcome!==v.creation||v.createdLinks!==0)fail("Recovered variant creation provenance mismatch.");
+              v.createdLinks++;
+            }
             if(lastSource!==row.sourceId){
               await requireRecoveryAccess(source.access,authorize,check);
               const raw=await verifyStagedItem(await read(source.rawLocator),source.rawLocator,scope);
@@ -317,9 +327,10 @@ export async function validateRecoveryInventory(plan,{read,authorize,check}){
             const original=pointer(lastRaw,row.path);
             if(await recordDigest(original)!==v.originalDigest)fail("Recovered source link original evidence mismatch.");
             v.linked++;
-          }else if(row.reason!==null&&(typeof row.reason!=="string"||row.reason.length>256))
+          }else if((row.outcome==="empty"&&row.reason!==null)||
+              (row.outcome==="quarantined"&&(typeof row.reason!=="string"||!row.reason||row.reason.length>256)))
             fail("Invalid recovered archive reason.");
-          source.seen++;source.counts[row.outcome]++;links.set(row.sourceId,source.seen);
+          source.seen++;source.counts[row.outcome]++;
           break;
         }
         case "journal-checkpoints":{
@@ -343,7 +354,7 @@ export async function validateRecoveryInventory(plan,{read,authorize,check}){
   if(receipts.length!==plan.total||(plan.coverage["journal-variants"].upper>0&&counter===null))
     fail("Recovered journal inventory is incomplete.");
   for(const identity of identities.values())if(!identity.checked)fail("Recovered identity index is incomplete.");
-  for(const v of variants.values())if(v.historical&&!v.linked)fail("Recovered legacy attempt is missing its source provenance.");
+  for(const v of variants.values())if(v.historical&&(!v.linked||v.createdLinks!==1))fail("Recovered legacy attempt is missing its source provenance.");
   for(const source of sources.values()){
     if(!source.rawLocator||source.seen!==source.meta.cursor.ordinal||!same(source.counts,source.meta.counts))
       fail("Recovered source archive or provenance inventory is incomplete.");
