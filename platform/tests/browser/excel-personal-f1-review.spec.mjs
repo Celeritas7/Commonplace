@@ -172,7 +172,7 @@ test("R4-2B existing recovery interface accepts disjoint sets of one capture and
 test("R4-2D explicit draft saves and resume survive reload without submitting an assessment",async({page,context})=>{
   await open(page);
   await page.getByLabel("Professional context").selectOption("jp-ph-trade");
-  await page.getByLabel("Formula skill").selectOption("average");
+  await page.getByRole("combobox",{name:"Formula skill",exact:true}).selectOption("average");
   await page.getByLabel("Study mode").selectOption("independent");
   await page.getByLabel("B2 value").fill("123");
   await formula(page).fill("=AVERAGE(B2:B4)");
@@ -184,7 +184,7 @@ test("R4-2D explicit draft saves and resume survive reload without submitting an
   await context.setOffline(false);
   await page.reload();await expect(page.locator("#workspace")).toBeVisible();
   await expect(page.getByLabel("Professional context")).toHaveValue("jp-ph-trade");
-  await expect(page.getByLabel("Formula skill")).toHaveValue("average");
+  await expect(page.getByRole("combobox",{name:"Formula skill",exact:true})).toHaveValue("average");
   await expect(page.getByLabel("Study mode")).toHaveValue("independent");
   await expect(page.getByLabel("B2 value")).toHaveValue("123");
   await expect(formula(page)).toHaveValue("=AVERAGE(B2:B4)");
