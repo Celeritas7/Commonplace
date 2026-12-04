@@ -3,6 +3,7 @@
 import {canonicalRecordJSON,recordDigest,scopeKey,validateScope} from "./record-contracts.mjs";
 import {personalStudySelection} from "./personal-progress.mjs";
 import {validateReferenceInputs} from "./reference-evidence.mjs";
+import {validateAdvancedEvidence} from "./advanced-evidence.mjs";
 
 const fail=m=>{throw Error(m);};
 const same=(a,b)=>canonicalRecordJSON(a)===canonicalRecordJSON(b);
@@ -70,6 +71,78 @@ export function validateStudyCheckpoint(input){
   else draftState(s,v.state);
   return v;
 }
+
+// R4-2I: explicit opt-in restoration contract. Generic v1 checkpoint
+// validation stays backward compatible with previously inert alternatives.
+// No historical attempt is regraded or replaced.
+export const RESTORABLE_ADVANCED_FAMILIES=Object.freeze(["decision","conditional","lookup","summary","pivot","chart","import"]);
+function exactMap(v,fields){keys(v,fields);for(const x of Object.values(v))text(x,4096);}
+const reportCells=Array.from({length:6},(_,i)=>Array.from("ABCD",c=>c+(i+2))).flat();
+function allowed(v,list){if(!list.includes(v))fail("Unsupported saved editor option.");}
+function choicesFor(v,sets){exactMap(v,Object.keys(sets));for(const [key,list] of Object.entries(sets))allowed(v[key],list);}
+const statuses=["Ready","Pending","Completed"],filters=["all",...statuses];
+export function validateRestorableAdvancedDraft(input){
+  const c=validateStudyCheckpoint(input),s=c.state,f=c.selection.family;
+  if(c.kind!=="draft"||!RESTORABLE_ADVANCED_FAMILIES.includes(f))fail("This controller has no reviewed draft restore.");
+  switch(f){
+    case "decision":validateAdvancedEvidence(f,{cells:s.cells,formulas:s.formulas});break;
+    case "lookup":case "summary":validateAdvancedEvidence(f,{cells:s.cells,formula:s.formula});break;
+    case "conditional":
+      validateAdvancedEvidence(f,{cells:s.cells,rule:s.activeRule});
+      exactMap(s.ruleDraft,["range","operator","threshold","style"]);
+      allowed(s.ruleDraft.range,["","B2:B4","B2:B3","B3:B4","B2","B3","B4"]);allowed(s.ruleDraft.operator,["","lt","lte","gt","gte","eq"]);
+      allowed(s.ruleDraft.style,["","red","green","amber"]);text(s.ruleDraft.threshold,40);
+      if(s.activeRule){
+        allowed(s.activeRule.range,["B2:B4","B2:B3","B3:B4","B2","B3","B4"]);allowed(s.activeRule.operator,["lt","lte","gt","gte","eq"]);allowed(s.activeRule.style,["red","green","amber"]);
+        if(!Number.isFinite(Number(s.activeRule.threshold))||String(Number(s.activeRule.threshold))!==s.activeRule.threshold)fail("Applied rule threshold is not canonical.");
+      }
+      break;
+    case "pivot":
+      validateAdvancedEvidence(f,{current:s.current,layout:s.layout,snapshot:s.snapshot});
+      choicesFor(s.layoutDraft,{rows:["","group","status"],columns:["none","group","status"],values:["","sum-amount","count-records"],filter:filters});
+      if(s.layout){choicesFor(s.layout,{rows:["group","status"],columns:["none","group","status"],values:["sum-amount","count-records"],filter:filters});
+        if(s.layout.rows===s.layout.columns||s.layout.filter!=="all"&&[s.layout.rows,s.layout.columns].includes("status"))fail("Invalid applied PivotTable layout.");}
+      break;
+    case "chart":
+      validateAdvancedEvidence(f,{current:s.current,config:s.config,draftConfig:s.config??s.configDraft,snapshot:s.snapshot,insight:s.insight});
+      choicesFor(s.configDraft,{type:["","column","bar"],category:["","group","status"],measure:["","sum-amount","count-records"],filter:filters});
+      if(s.config){choicesFor(s.config,{type:["column","bar"],category:["group","status"],measure:["sum-amount","count-records"],filter:filters});
+        if(s.config.category==="status"&&s.config.filter!=="all")fail("Invalid applied chart configuration.");}
+      if(s.config===null&&s.insight!=="")fail("A conclusion requires a built chart.");
+      if(s.insight!==""&&!/^(?:row:[0-5]|tie|none)$/.test(s.insight))fail("Unsupported saved chart conclusion.");
+      break;
+    case "import":
+      keys(s.settings,["delimiter","headers"]);allowed(s.settings.delimiter,[",",";","\t"]);
+      if(typeof s.settings.headers!=="boolean"||s.sourceKind!=="sample")fail("Invalid sample import settings.");
+      if(s.preview!==null)validateAdvancedEvidence(f,{sourceKind:"sample",source:s.source,settings:s.settings,preview:s.preview});
+      break;
+  }
+  // Match real input limits and select vocabularies before enabling a copy.
+  // A later live restore must additionally reconstruct native applied state.
+  const lengths={decision:{B:40,C:40,D:128},conditional:{B:40},lookup:{A:24,B:80,C:40,E:24,F:160},
+    summary:{A:80,B:32,C:32,D:40,F:32,G:160},pivot:{A:80,B:32,C:32,D:40},chart:{A:80,B:32,C:32,D:40}};
+  if(f!=="import"){
+    const map=s.cells??s.current;
+    for(const [k,v] of Object.entries({...map,...(s.formulas??{})})){
+      text(v,lengths[f][k[0]]);
+      if(["pivot","chart"].includes(f)&&k[0]==="B")allowed(v,statuses);
+    }
+    if(s.formula!==undefined)text(s.formula,f==="lookup"?160:200);
+    if(s.snapshot!==undefined&&s.snapshot!==null){
+      exactMap(s.snapshot,reportCells);
+      for(const [k,v] of Object.entries(s.snapshot)){text(v,lengths[f][k[0]]);if(k[0]==="B")allowed(v,statuses);}
+    }
+  }
+  return c;
+}
+export function canCopyPersonalCheckpoint(input){
+  try{
+    const c=validateStudyCheckpoint(input);
+    if(c.kind==="resume"||["f1","f2"].includes(c.selection.family))return true;
+    validateRestorableAdvancedDraft(c);return true;
+  }catch{return false;}
+}
+
 export function studyCheckpointSlot(kind,lesson,scenario,mode){
   if(kind==="resume"){
     if(lesson!==undefined||scenario!==undefined||mode!==undefined)fail("Resume uses its own slot.");

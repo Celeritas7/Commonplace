@@ -130,3 +130,67 @@ test("R4-2H Section 1 actual guide and assessment plus query refresh and export 
     expect(errors).toEqual([]);
   }finally{await host.stop();await context.setOffline(false);}
 });
+
+test("R4-2I seven additional worksheet editors retain exact inputs, applied snapshots and quiz choices without generating attempts",async({page,context})=>{
+  test.setTimeout(180000);
+  const build=await buildPersonalOfflineCandidate({curriculumWide:true}),host=await servePersonalOfflineCandidate(build);
+  const errors=[];page.on("pageerror",e=>errors.push(e.message));
+  const cases=[
+    ["Section_5_Study.html","f4a",async c=>{await c("D2").fill('=IF(B2>=C2,"Ready","Review")');await c("B2").fill("unfinished");},async c=>{await expect(c("D2")).toHaveValue('=IF(B2>=C2,"Ready","Review")');await expect(c("B2")).toHaveValue("unfinished");}],
+    ["Section_5_Conditional_Formatting.html","f4b",async c=>{
+      await c("range").selectOption("B2:B4");await c("operator").selectOption("lt");await c("threshold").fill("7");await c("style").selectOption("red");await c("apply").click();
+      await c("range").selectOption("B2:B3");await c("threshold").fill("9");
+    },async c=>{await expect(c("range")).toHaveValue("B2:B3");await expect(c("threshold")).toHaveValue("9");await expect(c("active")).toContainText("less than 7");await expect(c("draft-status")).toContainText("Unapplied");}],
+    ["Section_5_Lookups.html","f4c",async c=>{await c("F2").fill("=XLOOKUP(E2,A2:A4,C2:C4)");await c("E2").fill("DRAFT-001");},async c=>{await expect(c("F2")).toHaveValue("=XLOOKUP(E2,A2:A4,C2:C4)");await expect(c("E2")).toHaveValue("DRAFT-001");}],
+    ["Section_6_Study.html","f5a",async c=>{await c("G2").fill("=SUMIF(B2:B7,F2,D2:D7)");await c("F2").fill("Draft");},async c=>{await expect(c("G2")).toHaveValue("=SUMIF(B2:B7,F2,D2:D7)");await expect(c("F2")).toHaveValue("Draft");}],
+    ["Section_6_PivotTables.html","f5b",async c=>{
+      for(const [k,v] of Object.entries({rows:"group",columns:"none",values:"sum-amount",filter:"all"}))await c(k).selectOption(v);
+      await c("apply").click();await c("D2").fill("1900");await c("filter").selectOption("Ready");
+    },async c=>{await expect(c("D2")).toHaveValue("1900");await expect(c("filter")).toHaveValue("Ready");await expect(c("grand-total")).toHaveText("9200");await expect(c("source-status")).toContainText("Refresh required");await expect(c("draft-status")).toContainText("Unapplied");}],
+    ["Section_6_Charts.html","f5c",async c=>{
+      for(const [k,v] of Object.entries({type:"column",category:"group",measure:"sum-amount",filter:"all"}))await c(k).selectOption(v);
+      await c("build").click();await c("insight").selectOption("row:0");await c("D2").fill("1900");await c("type").selectOption("bar");
+    },async c=>{await expect(c("type")).toHaveValue("bar");await expect(c("D2")).toHaveValue("1900");await expect(c("total")).toHaveText("Report total: 9200 JPY");await expect(c("insight")).toHaveValue("row:0");}],
+    ["Section_7_Study.html","f6a",async c=>{await c("preview").click();await c("source").fill((await c("source").inputValue()).replace("1800.00","1801.00"));},
+      async c=>{await expect(c("source")).toHaveValue(/1801\.00/);await expect(c("preview-table")).toContainText("1800.00");await expect(c("freshness")).toContainText("out of date");}]
+  ];
+  try{
+    await prepare(page,context,host);
+    for(const [file,prefix,edit,verify] of cases){
+      await lesson(page,host,file);
+      const c=name=>page.locator("#"+prefix+"-"+name);
+      await edit(c);
+      await tab(page,"Quiz").click();await c("choices").locator("input").first().check();
+      await id(page,"save-draft").click();
+      await expect(id(page,"status")).toContainText("worksheet and resume saved");
+      await cold(page,host.root+file+"?r4-review=1");await ready(page);
+      await id(page,"confirm-load").check();await id(page,"resume").click();
+      await expect(id(page,"status")).toContainText("Saved worksheet loaded");
+      await expect(tab(page,"Quiz")).toHaveAttribute("aria-selected","true");
+      await expect(c("choices").locator("input").first()).toBeChecked();
+      await tab(page,"Practice").click();await verify(c);
+      await count(page,"Guided tasks",0);await count(page,"Independent attempts",0);await count(page,"Quiz attempts",0);
+    }
+    // A local file remains outside the graded or recoverable fictional sample scope.
+    await lesson(page,host,"Section_7_Study.html");
+    await page.locator("#f6a-file").setInputFiles({name:"private.csv",mimeType:"text/csv",buffer:Buffer.from("Code,Value\n1,private marker")});
+    await expect(page.locator("#f6a-source")).toHaveValue(/private marker/);
+    await id(page,"save-draft").click();
+    await expect(id(page,"status")).toContainText("Local-file previews cannot be saved");
+    await expect(page.locator("#f6a-source")).toHaveValue(/private marker/);
+    // Another tab cannot replace a draft or resume revision changed since load.
+    const url=host.root+"Section_5_Study.html?r4-review=1";
+    await lesson(page,host,"Section_5_Study.html");
+    await id(page,"refresh").click();await expect(id(page,"status")).toContainText("Local history refreshed");
+    await id(page,"confirm-load").check();await id(page,"load").click();await expect(id(page,"status")).toContainText("Saved worksheet loaded");
+    await tab(page,"Practice").click();
+    const other=await context.newPage();await cold(other,url);await ready(other);await tab(other,"Practice").click();
+    await id(other,"confirm-load").check();await id(other,"load").click();await expect(id(other,"status")).toContainText("Saved worksheet loaded");await tab(other,"Practice").click();
+    await page.locator("#f4a-D2").fill("=FIRST");await id(page,"save-draft").click();await expect(id(page,"status")).toContainText("worksheet and resume saved");
+    await other.locator("#f4a-D2").fill("=SECOND");await id(other,"save-draft").click();await expect(id(other,"status")).toContainText("changed in another tab");
+    await expect(other.locator("#f4a-D2")).toHaveValue("=SECOND");
+    await id(other,"confirm-load").check();await id(other,"load").click();await expect(id(other,"status")).toContainText("Saved worksheet loaded");
+    await expect(other.locator("#f4a-D2")).toHaveValue("=FIRST");await other.close();
+    expect(errors).toEqual([]);
+  }finally{await host.stop();await context.setOffline(false);}
+});
