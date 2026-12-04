@@ -4,8 +4,9 @@ import {buildBackupSet,verifyBackupSet} from "../learning-records/backup-format.
 import {blankCoverage,fullRange} from "../learning-records/recovery-capture.mjs";
 import {planRecoveryCoverage,validateRecoveryInventory} from "../learning-records/recovery-validation.mjs";
 import {scopeKey} from "../learning-records/record-contracts.mjs";
-import {sealTypedEvent} from "../learning-records/typed-events.mjs";
-import {personal,otherPersonal,quizRecord,fact,parent,time} from "./fixtures/excel-learning-typed.mjs";
+import {sealTypedEvent,adaptLegacyPersonalAssessment} from "../learning-records/typed-events.mjs";
+import {preparePersonalCapture} from "../learning-records/personal-source.mjs";
+import {personal,otherPersonal,quizRecord,fact,parent,time,legacy} from "./fixtures/excel-learning-typed.mjs";
 
 const captureId="82000000-0000-4000-8000-000000000001";
 const setId=n=>"82000000-0000-4000-8000-"+String(n+1).padStart(12,"0");
@@ -121,4 +122,35 @@ test("R4-1C3 unsupported personal variants are archived without inventing grades
     return {...r,text:JSON.stringify(value)};
   });
   await assert.rejects(()=>qualify(foreign),/scope/);
+});
+
+test("R4-1C3 retained legacy provenance verifies the original location and exactly one creation receipt",async()=>{
+  const original=legacy(41),raw=JSON.stringify([original,original]);
+  const captured=await preparePersonalCapture(personal,{origin:"personal-section1-session",locator:"fixture/legacy",raw});
+  const sealed=await adaptLegacyPersonalAssessment(personal,original),eventId=sealed.record.event_id.toLowerCase();
+  const variantKey=[sk,eventId,sealed.digest],identityKey=[sk,eventId],sourceKey=[sk,captured.id];
+  const {raw:ignored,status:prior,...fields}=captured;
+  const meta={key:sourceKey,...fields,status:"complete",cursor:{state:2,attempt:0,ordinal:2},
+    counts:{new:1,duplicate:1,collision:0,quarantined:0,empty:0}};
+  const link=(ordinal,outcome)=>{
+    const key=[sk,captured.id,ordinal];
+    return row("source-links",ordinal+1,key,{key,sourceId:captured.id,ordinal,path:"/"+ordinal,outcome,eventId,digest:sealed.digest});
+  };
+  const rows=[
+    row("journal-variants",1,variantKey,{key:variantKey,scope:sk,sequence:1,sealed}),
+    row("identity-index",1,identityKey,{key:identityKey,eventId,variantCount:1}),
+    row("source-metadata",1,sourceKey,meta),
+    {stream:"source-text",ordinal:1,key:JSON.stringify(sourceKey),text:raw},
+    link(0,"new"),link(1,"duplicate"),
+    row("journal-checkpoints",1,sk,{key:sk,sequence:1})
+  ];
+  assert.equal((await qualify(rows)).totals.attemptVariants,1);
+  const alter=(stream,ordinal,change)=>rows.map(r=>{
+    if(r.stream!==stream||r.ordinal!==ordinal)return r;
+    const v=JSON.parse(r.text);change(v);return {...r,text:JSON.stringify(v)};
+  });
+  await assert.rejects(()=>qualify(alter("source-links",1,r=>r.path="/9")),/does not exist/);
+  await assert.rejects(()=>qualify(alter("source-links",2,r=>r.path="/0")),/Duplicate recovered source/);
+  await assert.rejects(()=>qualify(alter("source-links",2,r=>r.outcome="new")),/creation provenance/);
+  await assert.rejects(()=>qualify(rows.map(r=>r.stream==="source-text"?{...r,text:r.text+" "}:r)),/source integrity/);
 });

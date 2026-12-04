@@ -127,12 +127,13 @@ test("R4-1C3 central material refusal and revoked access block recovery; older l
   expect(result.requests).toBeGreaterThan(0);
   expect(result.pendingOriginal).toBe("30000000-0000-4000-8000-000000000100");
 });
-test("R4-1C3 real 1,001 journal variants survive capture, durable staging, recovery and bounded reopen reads",async({page})=>{
-  test.setTimeout(180000);
+test("R4-1C3 large-history recovery: real journal variants survive capture, durable staging and reopen reads",async({page})=>{
+  const count=process.env.CP_LR_LARGE_RECOVERY==="1"?10001:1001;
+  test.setTimeout(count===10001?480000:180000);
   await load(page);
-  const result=await page.evaluate(async()=>{
+  const result=await page.evaluate(async N=>{
     const l=window.lr,scope=l.personal,sk=l.scopeKey(scope),guard={signal:new AbortController().signal,assertActive:()=>true};
-    const s=await l.openLearningRecords({scope,...guard}),N=1001;
+    const s=await l.openLearningRecords({scope,...guard});
     // Synthetic fixture seeding only. All actual events are sealed by the
     // current typed codec. The recovery path below uses actual IndexedDB,
     // not a mock or a framing-only array. It does not claim N live saves.
@@ -178,7 +179,51 @@ test("R4-1C3 real 1,001 journal variants survive capture, durable staging, recov
     stage.close();s.close();
     return {captured:meta.journalUpper,staged:staged.status,final:status.status,total:status.total,
       variants:seen.size,ordered,max,completeHistory:status.completeHistory,liveRestored:status.liveRestored};
+  },count);
+  expect(result).toEqual({captured:count,staged:"integrity-verified",final:"recovered-isolated",total:2*count+1,
+    variants:count,ordered:true,max:100,completeHistory:false,liveRestored:false});
+});
+
+test("R4-1C3 additive recovery-stage v1 upgrade retains existing verified parts and exact records",async({page})=>{
+  await load(page);
+  const result=await page.evaluate(async()=>{
+    const l=window.lr,scope=l.personal,sk=l.scopeKey(scope),guard={signal:new AbortController().signal,assertActive:()=>true};
+    const s=await l.openLearningRecords({scope,...guard});
+    await s.retainTypedEvent(await l.sealTypedEvent(l.quizRecord(),scope));
+    const cid="82000000-0000-4000-8000-000000000040";
+    await s.captureRecovery({captureId:cid,createdAt:l.time});
+    const parts=new Map(),set=await s.exportCapture(cid,{exportSetId:"82000000-0000-4000-8000-000000000041",writePart:(p,raw)=>parts.set(p.index,raw)});
+    const items=[];
+    await l.verifyBackupSet({manifestText:set.manifestText,expectedScope:scope,readPart:p=>parts.get(p.index),
+      stageRecord:i=>items.push(i),...guard});
+    const installation=l.otherPersonal.installation_id;
+    // Seed the exact earlier C2 v1 schema and receipt shapes in this
+    // disposable origin, then exercise the real v2 opener.
+    const db=await new Promise((resolve,reject)=>{
+      const r=indexedDB.open(l.recoveryStagingDatabaseName(installation),1);
+      r.onupgradeneeded=()=>{for(const n of ["sets","manifests","parts","records"])r.result.createObjectStore(n,{keyPath:"key"});};
+      r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);
+    });
+    await new Promise((resolve,reject)=>{
+      const tx=db.transaction(["sets","manifests","parts","records"],"readwrite"),id=set.manifest_sha256,m=set.manifest;
+      tx.objectStore("sets").add({key:[sk,m.export_set_id],manifest_sha256:id});
+      tx.objectStore("manifests").add({key:[sk,id],manifest_sha256:id,export_set_id:m.export_set_id,
+        capture_id:m.capture_id,source_scope:scope,raw:set.manifestText,status:"integrity-verified",partCount:m.parts.length,recordCount:items.length});
+      for(const p of m.parts)tx.objectStore("parts").add({key:[sk,id,p.index],...p,raw:parts.get(p.index)});
+      for(const item of items)tx.objectStore("records").add({key:[sk,id,item.stream,item.ordinal],item});
+      tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
+    });db.close();
+    const stage=await l.openRecoveryStaging({sourceScope:scope,installationId:installation,...guard});
+    const before=await stage.status(set.manifest_sha256);
+    let requested=0;
+    const replay=await stage.stageBackup({manifestText:set.manifestText,readPart:()=>{requested++;return null;}});
+    const prepared=await stage.prepareRecovery([set.manifest_sha256]),completed=await stage.promoteRecoveryNext(cid);
+    const page=await stage.readRecoveredPage(cid);
+    stage.close();s.close();
+    return {version:l.RECOVERY_STAGE_DB_VERSION,before:before.status,replay:replay.status,requested,
+      prepared:prepared.status,completed:completed.status,records:page.rows.length,
+      same:page.rows.every((r,i)=>r.sha256===items[i].sha256&&r.text===items[i].text)};
   });
-  expect(result).toEqual({captured:1001,staged:"integrity-verified",final:"recovered-isolated",total:2003,
-    variants:1001,ordered:true,max:100,completeHistory:false,liveRestored:false});
+  expect(result).toEqual({version:2,before:"integrity-verified",replay:"integrity-verified",requested:0,
+    prepared:"restore-in-progress",completed:"recovered-isolated",records:3,same:true});
 });
