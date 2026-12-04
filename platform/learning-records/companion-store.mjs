@@ -247,11 +247,14 @@ export async function openLearningRecords({scope:input,signal,assertActive}) {
   // learning writer, an authorization decision, or application of a reading
   // resolution. Parent variants must already exist in this exact scope and
   // target; ordering by committed sequence prevents cyclic parent chains.
-  async function retainTypedEvent(input) {
+  async function retainTypedEvent(input,{expectedUpper}={}) {
     check();
     const sealed=await verifyTypedEvent(input,scope);
     if(sealed.record.source_type==="legacy-personal-assessment")
       fail("Historical personal attempts require their source archive.");
+    if(expectedUpper!==undefined&&(!positive(expectedUpper)||
+        !["reading-change","progress-resolution"].includes(sealed.record.kind)))
+      fail("Expected journal checkpoint is only supported for explicit reading changes.");
     check();
     const retainedAt=new Date().toISOString(),record=sealed.record;
     return transaction(["variants","identities","counters"],"readwrite",({get,put,add,finish})=>{
@@ -279,7 +282,18 @@ export async function openLearningRecords({scope:input,signal,assertActive}) {
             next(i+1);
           });
         }
-        next(0);
+        if(expectedUpper===undefined||sequence===expectedUpper)next(0);
+        else {
+          // A lost acknowledgement must still allow an exact retry. A new
+          // reading decision from stale heads must not commit over newer facts.
+          get("variants",key(record.event_id.toLowerCase(),sealed.digest),old=>{
+            if(!old)fail("Reading history changed; refresh before choosing again.");
+            if(canonicalRecordJSON(old.sealed.record)!==canonicalRecordJSON(record)||old.sealed.digest!==sealed.digest)
+              fail("Retained variant integrity mismatch.");
+            finish({outcome:"duplicate",event_id:record.event_id,digest:sealed.digest,sequence:old.sequence,
+              retained_at:old.retained_at??null});
+          });
+        }
       });
     });
   }
