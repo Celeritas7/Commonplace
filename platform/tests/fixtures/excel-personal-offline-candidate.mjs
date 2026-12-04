@@ -7,11 +7,13 @@ import {createServer} from "node:http";
 import {resolve,sep,posix} from "node:path";
 import {fileURLToPath} from "node:url";
 import {releasedControllerCandidate} from "./excel-released-controller-candidate.mjs";
+import {applyCurriculumReview} from "./excel-curriculum-controller-candidate.mjs";
 
 const ROOT=await realpath(fileURLToPath(new URL("../../../",import.meta.url)));
 export const APP="/Office_work/Excel_study/";
 const LEGACY_REVISION="25d30f50b34ead6d64dd5d5bf762cc9eb34d804bd6537375b8bebb3754698ef9";
 const REVIEW="/platform/learning-records/released-personal-study.mjs";
+const CURRICULUM_REVIEW="/platform/learning-records/curriculum-personal-review.mjs";
 const RECOVERY_SCRIPT="/platform/tests/fixtures/excel-personal-f1-review.mjs";
 const RECOVERY_SOURCE="/platform/tests/fixtures/excel-personal-f1-review.html";
 export const RECOVERY_PAGE=APP+"excel-personal-recovery-review.html";
@@ -30,7 +32,7 @@ const MODULES=new Set([
     "personal-progress-facts","personal-progress","personal-recovered","personal-review-files",
     "personal-source","personal-study-adapters","record-contracts","recovery-capture",
     "recovery-staging","recovery-validation","reference-evidence","released-personal-study",
-    "typed-events"].map(name=>"/platform/learning-records/"+name+".mjs"),
+    "typed-events","curriculum-personal-review","personal-advanced"].map(name=>"/platform/learning-records/"+name+".mjs"),
   "/platform/content/contracts.mjs","/platform/learn/progress.mjs","/platform/offline/database.mjs",
   APP+"calculation-history.mjs",APP+"curriculum.mjs",RECOVERY_SCRIPT
 ]);
@@ -90,7 +92,7 @@ function candidateWorker(text,legacy,candidate,extra){
     "  if (await digest(new TextEncoder().encode(JSON.stringify(files))) !== value.revision)");
   return Buffer.from(text);
 }
-export async function buildPersonalOfflineCandidate(){
+export async function buildPersonalOfflineCandidate({curriculumWide=false}={}){
   const oldManifest=JSON.parse(await source(manifestPath));
   if(oldManifest.version!==6||oldManifest.revision!==LEGACY_REVISION||oldManifest.files.length!==75||
       sha(JSON.stringify(oldManifest.files))!==LEGACY_REVISION)fail("Approved v6 release changed; review the candidate base");
@@ -105,11 +107,17 @@ export async function buildPersonalOfflineCandidate(){
     fail("Approved release inventory cannot be reproduced");
   const assets=new Map(legacyAssets);
   for(const file of CONTROLLERS)assets.set(APP+file,Buffer.from(await releasedControllerCandidate(file)));
-  const launcher='<section class="panel" id="r4-offline-candidate"><h2>Local persistent study candidate</h2>'+
+  if(curriculumWide)applyCurriculumReview(assets,APP);
+  let launcher='<section class="panel" id="r4-offline-candidate"><h2>Local persistent study candidate</h2>'+
     '<p>Development review with fictional records only. No account or cloud history. Download this candidate before going offline.</p>'+
     '<p><a href="Section_2_Study.html?r4-review=1">Persistent formula practice</a> · '+
     '<a href="Section_3_Study.html?r4-review=1">Persistent reference practice</a> · '+
     '<a href="excel-personal-recovery-review.html">Local backup and recovery</a></p></section>';
+  if(curriculumWide){
+    const pages=["Section_1_Study.html","Section_4_Study.html","Section_5_Study.html","Section_5_Conditional_Formatting.html","Section_5_Lookups.html","Section_6_Study.html","Section_6_PivotTables.html","Section_6_Charts.html","Section_7_Study.html","Section_7_Transform.html","Section_7_Combine.html","Section_7_Refresh.html"];
+    const labels=["Worksheet basics","Tables","IF decisions","Conditional formatting","Lookups","Conditional summaries","PivotTables","Charts","Data import","Transform data","Combine sources","Refresh and export queries"];
+    launcher=launcher.replace("</section>","<p>Additional local persistent practice:</p><ul>"+pages.map((page,i)=>'<li><a href="'+page+'?r4-review=1">'+labels[i]+'</a></li>').join("")+"</ul></section>");
+  }
   assets.set(APP+"index.html",Buffer.from(exact(assets.get(APP+"index.html").toString("utf8"),"</main>",launcher+"\n</main>")));
   let recovery=(await source(RECOVERY_SOURCE)).toString("utf8");
   const oldScripts=["formula-syntax.js","excel-curriculum.js","excel-scenarios.js","excel-formula-foundations.js"];
@@ -135,6 +143,7 @@ export async function buildPersonalOfflineCandidate(){
   }
   await includeModule(REVIEW);
   await includeModule(RECOVERY_SCRIPT);
+  if(curriculumWide)await includeModule(CURRICULUM_REVIEW);
   const extra=[...assets.keys()].filter(path=>!legacyAssets.has(path)).sort();
   const manifest=inventory(assets,7);
   if(manifest.files.length>500||manifest.bytes>64*1024*1024||manifest.files.some(file=>file.bytes>16*1024*1024))
