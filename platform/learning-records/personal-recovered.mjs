@@ -97,10 +97,10 @@ export async function copyRecoveredCheckpoint({stage,journal,destinationScope,de
   if(current.comparisonDigest!==d.comparisonDigest||!same(current.comparison,d.comparison))return {status:"stale",comparison:current};
   if(current.comparison.disposition==="already-present")return {status:"already-present"};
   if(current.comparison.disposition!=="vacant")return {status:"different",comparison:current};
-  // Only F1 draft copy and validated resume selections have a reviewed
-  // consumer now. Advanced controller restore stays inert until R4-2F.
+  // F1/F2 draft copies and validated resume selections have a loopback
+  // reviewed consumer; other controller restoration remains inert.
   const checkpoint=current.recovered.checkpoint;
-  if(checkpoint.kind==="draft"&&checkpoint.selection.family!=="f1")return {status:"controller-review-required"};
+  if(checkpoint.kind==="draft"&&!["f1","f2"].includes(checkpoint.selection.family))return {status:"controller-review-required"};
   const result=await journal.saveStudyCheckpoints([{checkpoint,expected:null,writeId,savedAt}]);
   return result.status==="saved"||result.status==="duplicate"?{status:"copied",row:result.rows[0]}:{status:"stale"};
 }

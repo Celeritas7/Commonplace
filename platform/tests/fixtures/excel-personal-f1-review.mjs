@@ -63,7 +63,7 @@ function lock(){
   $("prepare-set").disabled=blocked||!exportPlan;
   $("recover-progress").disabled=blocked||!recoveryReady;
   $("copy-recovered").disabled=blocked||!recoveryDecision||recoveryDecision.comparison.disposition!=="vacant"||
-    recoveryDecision.recovered.checkpoint.kind==="draft"&&recoveryDecision.recovered.checkpoint.selection.family!=="f1"||!$("copy-recovered-confirm").checked;
+    recoveryDecision.recovered.checkpoint.kind==="draft"&&!["f1","f2"].includes(recoveryDecision.recovered.checkpoint.selection.family)||!$("copy-recovered-confirm").checked;
   $("copy-recovered-confirm").disabled=blocked||!recoveryDecision;
   for(const b of $("recovered").querySelectorAll("button"))b.disabled=blocked||!recoveryReady;
 }
@@ -336,7 +336,7 @@ function renderComparison(result){
   const d=result.comparison.disposition;
   msg("compare-status",d==="vacant"?"No saved local checkpoint occupies this slot. You can explicitly copy this alternative; the original recovery workspace remains.":
     d==="already-present"?"The same saved contents already exist. No copy is required.":"Different saved local work exists. Both versions remain available; direct replacement is refused.");
-  if(result.recovered.checkpoint.kind==="draft"&&result.recovered.checkpoint.selection.family!=="f1")
+  if(result.recovered.checkpoint.kind==="draft"&&!["f1","f2"].includes(result.recovered.checkpoint.selection.family))
     msg("compare-status","Advanced worksheet restoration requires its controller-specific validation. Both saved versions remain available.");
 }
 async function copyCheckpoint(){
