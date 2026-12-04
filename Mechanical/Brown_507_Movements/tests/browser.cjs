@@ -77,8 +77,11 @@ const fixtureSDK = `
     await page.locator('textarea[data-id="1"]').fill('Retain before debounce');
     await page.evaluate(id => window.fixtureSwitch(id), B);
     assert.equal(await page.locator('.card').count(), 0);
-    const draft = await page.evaluate(id => JSON.parse(localStorage.getItem('mb:technical-drafts:v1:' + id)), A);
-    assert.equal(draft.drafts[1].desired.notes, 'Retain before debounce');
+    const drafts = await page.evaluate(id => Object.keys(localStorage)
+      .filter(key => key.startsWith('mb:technical-drafts:v2:' + id + ':'))
+      .map(key => JSON.parse(localStorage.getItem(key)))
+      .filter(entry => entry.kind === 'draft').map(entry => entry.draft), A);
+    assert.ok(drafts.some(draft => draft.desired.notes === 'Retain before debounce'));
     await page.locator('#reload').click();
     await page.waitForFunction(() => document.getElementById('subtitle').textContent.includes('1 loaded'));
     assert.equal(await page.locator('textarea[data-id="1"]').inputValue(), 'Original');
@@ -101,6 +104,25 @@ const fixtureSDK = `
     await page.locator('#reconcile').click();
     await page.waitForFunction(() => document.getElementById('sync-status').textContent.includes('Changes are confirmed'));
     assert.equal(writes, before); assert.equal(remote.notes, 'Lost response note');
+    // Two actual pages share recovery storage. Their competing notes remain
+    // reviewable without either auto-save dispatch replacing the other version.
+    const other = await context.newPage(); other.on('pageerror', error => errors.push(error.message));
+    await other.goto(page.url());
+    await other.waitForFunction(() => document.getElementById('subtitle').textContent.includes('1 loaded'));
+    await page.locator('[data-act="notes"]').click();
+    await other.locator('[data-act="notes"]').click();
+    await Promise.all([
+      page.locator('textarea[data-id="1"]').fill('First tab version'),
+      other.locator('textarea[data-id="1"]').fill('Second tab version')
+    ]);
+    await page.waitForFunction(() => document.getElementById('sync-status').textContent.includes('different local drafts'));
+    await other.waitForFunction(() => document.getElementById('sync-status').textContent.includes('different local drafts'));
+    assert.equal(writes, before);
+    for (const tab of [page, other]) {
+      assert.match(await tab.locator('#variants-1').textContent(), /First tab version/);
+      assert.match(await tab.locator('#variants-1').textContent(), /Second tab version/);
+    }
+    await other.close();
     await page.evaluate(() => window.fixtureSwitch(null));
     assert.equal(await page.locator('.card').count(), 0);
     assert.deepEqual(unexpected, []); assert.deepEqual(errors, []);

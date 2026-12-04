@@ -204,7 +204,7 @@ const subtitle = $("#subtitle"), search = $("#search"), toast = $("#toast");
 const toc = $("#toc"), tocList = $("#toc-list"), tocBackdrop = $("#toc-backdrop"), tocSearch = $("#toc-search");
 const sentinel = $("#sentinel");
 
-let movements = [], categories = [], userState = {};
+let movements = [], categories = [], userState = {}, localDrafts = {};
 let activeTag = null, filterBookmarks = false, hideArchived = false;
 let saveTimer = {};
 
@@ -221,7 +221,7 @@ const records = createMechanismsState({
     loadEpoch++;
     for (const timer of Object.values(saveTimer)) clearTimeout(timer);
     saveTimer = {};
-    movements = []; categories = []; userState = {}; visible = []; renderedCount = 0;
+    movements = []; categories = []; userState = {}; localDrafts = {}; visible = []; renderedCount = 0;
     grid.innerHTML = '<div class="loading">Your sign-in changed. Reload after signing in to Mechanisms.</div>';
     chips.innerHTML = ''; tocList.innerHTML = ''; stats.textContent = ''; subtitle.textContent = '';
     $("#modal").classList.remove('open'); $("#modal-img").removeAttribute('src');
@@ -231,14 +231,16 @@ const records = createMechanismsState({
   }
 });
 function friendlyError(error) {
+  if (error.code === 'MECHANISMS_LOCAL_CONFLICT') return 'This movement has different local drafts from separate tabs. Both are retained below for review; no version was sent.';
   if (error.code === 'MECHANISMS_CONFLICT') return 'The saved record changed elsewhere. Your draft is retained; review it before any retry.';
   if (error.code === 'MECHANISMS_DRAFT_STORAGE_UNAVAILABLE') return 'This browser could not retain the draft. Keep this tab open and copy your notes before leaving.';
-  if (error.code === 'MECHANISMS_RECONCILE_REQUIRED' || error.uncertain) return 'Save is unconfirmed. Your draft is retained. Use Check pending saves before retrying.';
+  if (['MECHANISMS_RECONCILE_REQUIRED', 'MECHANISMS_WRITE_UNCONFIRMED'].includes(error.code) || error.uncertain) return 'Save is unconfirmed. Your draft is retained. Use Check pending saves before retrying.';
   if (/SIGN_IN|SESSION|VERIFICATION/.test(error.code || '')) return 'Sign in to Mechanisms, then reload. Your pending changes are retained.';
   return 'Unable to confirm the request. Your draft is retained. Check your connection and try again.';
 }
 function updateSync(snapshot = records.state()) {
   userState = snapshot.rows;
+  localDrafts = snapshot.drafts;
   const list = Object.values(snapshot.drafts);
   $("#reconcile").hidden = !list.length;
   $("#retry").hidden = !list.some(d => d.status === 'pending');
@@ -249,15 +251,19 @@ function updateSync(snapshot = records.state()) {
     list.length ? `${list.length} local change(s) waiting to save.` : 'Connected to Mechanisms. Changes are confirmed when saved.';
 }
 async function savePending(id) {
+  const generation = loadEpoch, uid = records.state().owner;
   try {
     const snapshot = await records.save(id);
+    if (generation !== loadEpoch || !uid || records.state().owner !== uid || snapshot.owner !== uid) return false;
     updateSync(snapshot);
     const label = document.getElementById('saved-' + id);
     if (label) label.textContent = snapshot.drafts[id] ? 'Draft retained — waiting to save' : 'Saved';
     updateCardChrome(id);
     return !snapshot.drafts[id];
   } catch (error) {
+    if (generation !== loadEpoch || !uid || records.state().owner !== uid) return false;
     if (records.state().owner) updateSync();
+    updateCardChrome(id);
     syncStatus.textContent = friendlyError(error);
     const label = document.getElementById('saved-' + id);
     if (label) label.textContent = 'Not confirmed — draft retained';
@@ -293,7 +299,7 @@ async function loadAll() {
     renderChips(); render();
   } catch (error) {
     if (generation !== loadEpoch) return;
-    movements = []; categories = []; userState = {}; visible = []; renderedCount = 0;
+    movements = []; categories = []; userState = {}; localDrafts = {}; visible = []; renderedCount = 0;
     grid.innerHTML = '<div class="loading">Sign in to Mechanisms and reload to view your collection.</div>';
     chips.innerHTML = ''; tocList.innerHTML = ''; stats.textContent = ''; subtitle.textContent = '';
     syncStatus.textContent = friendlyError(error);
@@ -301,11 +307,19 @@ async function loadAll() {
 }
 $("#reload").onclick = loadAll;
 $("#reconcile").onclick = async () => {
+  const generation = loadEpoch, uid = records.state().owner;
   const ids = Object.keys(records.state().drafts);
   try {
-    for (const id of ids) updateSync(await records.reconcile(Number(id)));
+    for (const id of ids) {
+      const snapshot = await records.reconcile(Number(id));
+      if (generation !== loadEpoch || !uid || records.state().owner !== uid || snapshot.owner !== uid) return;
+      updateSync(snapshot);
+    }
+    if (generation !== loadEpoch || records.state().owner !== uid) return;
     render();
-  } catch (error) { syncStatus.textContent = friendlyError(error); }
+  } catch (error) {
+    if (generation === loadEpoch && uid && records.state().owner === uid) syncStatus.textContent = friendlyError(error);
+  }
 };
 $("#retry").onclick = async () => {
   const ids = Object.entries(records.state().drafts).filter(([, d]) => d.status === 'pending').map(([id]) => Number(id));
@@ -334,6 +348,14 @@ function linkRefs(desc) {
     (full, verb, n) => ids.has(+n)
       ? `${verb} <a href="#m${n}" class="xref" data-jump="${n}">${n}</a>`
       : full);
+}
+
+function draftVariants(id) {
+  const draft = localDrafts[id];
+  if (!draft?.alternatives?.length) return '';
+  const escape = value => String(value || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return '<details><summary>Retained local versions — review before saving</summary>' +
+    [draft, ...draft.alternatives].map((version, index) => `<p>Version ${index + 1}: ${version.desired.bookmarked ? 'bookmarked' : 'not bookmarked'}, ${version.desired.archived ? 'done' : 'not done'}</p><pre style="white-space:pre-wrap">${escape(version.desired.notes)}</pre>`).join('') + '</details>';
 }
 
 function cardHtml(m) {
@@ -370,6 +392,7 @@ function cardHtml(m) {
           <textarea data-id="${m.id}" rows="3" placeholder="Your study notes for #${m.number_label}…">${(state.notes||"").replace(/</g,"&lt;")}</textarea>
           <div class="saved" id="saved-${m.id}"></div>
         </div>
+        <div id="variants-${m.id}">${draftVariants(m.id)}</div>
       </div>
     </article>`;
 }
@@ -513,9 +536,12 @@ function updateCardChrome(id) {
   const ab = card.querySelector('button[data-act="archive"]');
   if (bb) { bb.classList.toggle("active", !!st.bookmarked); bb.textContent = "★ " + (st.bookmarked ? "Bookmarked" : "Bookmark"); }
   if (ab) { ab.classList.toggle("active", !!st.archived);   ab.textContent = "✓ " + (st.archived ? "Done" : "Mark done"); }
+  const variants = document.getElementById('variants-' + id);
+  if (variants) variants.innerHTML = draftVariants(id);
 }
 
 async function action(act, id, btn) {
+  const generation = loadEpoch;
   const state = userState[id] || {};
   if (act === "notes") {
     const n = document.getElementById("notes-" + id);
@@ -527,6 +553,7 @@ async function action(act, id, btn) {
   const now = !state[field];
   if (!retainEdit(id, { [field]: now })) return;
   const saved = await savePending(id);
+  if (generation !== loadEpoch) return;
   showToast(saved ? (act === 'bookmark' ? (now ? 'Bookmarked' : 'Bookmark removed') : (now ? 'Marked done' : 'Re-opened')) : 'Draft retained on this device');
   if (saved && ((filterBookmarks && !now) || (hideArchived && now))) render();
 }

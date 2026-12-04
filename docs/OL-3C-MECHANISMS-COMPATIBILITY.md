@@ -31,8 +31,15 @@ or provider/account operation is performed by these tests.
 ## Preservation and recovery
 
 Notes, bookmark changes, and archive changes are retained immediately before the
-old debounce window, in `mb:technical-drafts:v1:<verified UID>`. This is local
-recovery storage, not a server permission check. Other localStorage keys and
+old debounce window, as separate revisions in
+`mb:technical-drafts:v2:<verified UID>:<revision ID>`. Each tab writes a new unique
+key, so a stale owner snapshot cannot overwrite another tab's pending movement.
+Edits of the same movement from separate tabs remain distinct variants, are
+shown under **Retained local versions**, and are held for review without a write.
+Acknowledgements retire only their exact revision. Compact lineage markers keep
+an acknowledged or superseded revision from resurfacing without retaining every
+keystroke's full note. Existing v1 recovery blobs remain readable and unchanged.
+This is local recovery storage, not a server permission check. Other localStorage keys and
 offline packs are untouched. A newly signed-in account cannot display or submit
 another account's pending changes through this controller. Browser storage
 failure visibly blocks the save and retains the in-memory draft; the user must
@@ -76,14 +83,18 @@ The tests execute the real controller and callback helper with fictional Auth,
 HTTP, and browser-storage implementations. They cover verified initial reads,
 sign-out and wrong-account denial, stale-body suppression, draft ownership,
 reload recovery, confirmed/rejected/uncertain saves, edits during dispatch,
-remote conflicts, storage failure, and Technical-only PKCE/local sign-out. No
+remote conflicts, storage failure, independent-tab drafts, competing same-movement
+variants, exact-revision retirement, and Technical-only PKCE/local sign-out. The
+actual page's save, readback, and bookmark continuations are also exercised after
+an account boundary to ensure they cannot republish a stale snapshot. No
 hosted request, production row, provider, credential, or account is used.
 
 `node Mechanical/Brown_507_Movements/tests/browser.cjs` exercises the actual page
 in isolated Chromium with all external requests intercepted. It covers notes
 retention before the debounce timer, clearing the page on an account change,
 draft recovery under the original account, rejected/confirmed saves, and lost
-acknowledgement readback without a duplicate POST. The pull-request-only workflow
+acknowledgement readback without a duplicate POST, and competing drafts in two
+actual pages without an overwrite. The pull-request-only workflow
 installs pinned Playwright 1.56.1; no deployment job or hosted secrets are used.
 
 The canonical transport is copied without modification from

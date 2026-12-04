@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 import { createMechanismsState } from '../technical-state.mjs';
 import { createMechanismsConnection } from '../technical-connect.mjs';
 import { origin, storageKey, publishableKey } from '../technical-config.mjs';
@@ -13,7 +14,8 @@ const response = data => new Response(JSON.stringify(data), { status: 200 });
 const code = expected => error => error.code === expected;
 function memory() {
   const values = new Map([['unrelated-offline-pack', 'preserve-me']]);
-  return { values, getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
+  return { values, get length() { return values.size; }, key: index => [...values.keys()][index] ?? null,
+    getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
 }
 function fixture(shared = memory()) {
   let current = session(), callback, verified = null, nextReply = null, boundaries = 0;
@@ -204,13 +206,109 @@ test('storage failure blocks dispatch and does not erase the in-memory edit', as
 
 test('reload during a sending operation never silently makes it retryable', async () => {
   const f = fixture(); await f.controller.load(); f.controller.edit(1, { notes: 'Draft' });
-  const key = 'mb:technical-drafts:v1:' + A;
-  const saved = JSON.parse(f.shared.getItem(key)); saved.drafts[1].status = 'sending';
-  saved.drafts[1].sent = { ...saved.drafts[1].desired };
-  f.shared.setItem(key, JSON.stringify(saved));
-  const next = fixture(f.shared); await next.controller.load();
-  await assert.rejects(next.controller.save(1), code('MECHANISMS_RECONCILE_REQUIRED'));
+  f.respond = async (url, init) => {
+    if (init.method === 'POST') {
+      const next = fixture(f.shared); await next.controller.load();
+      assert.equal(next.controller.state().drafts[1].status, 'uncertain');
+      await assert.rejects(next.controller.save(1), code('MECHANISMS_RECONCILE_REQUIRED'));
+      assert.equal(next.calls.filter(call => call.init.method === 'POST').length, 0);
+    }
+    return f.reply(url, init);
+  };
+  await f.controller.save(1);
+});
+
+test('two tabs retain independent movements instead of replacing a stale owner snapshot', async () => {
+  const shared = memory(), a = fixture(shared), b = fixture(shared);
+  await Promise.all([a.controller.load(), b.controller.load()]);
+  a.controller.edit(1, { notes: 'First tab' }); b.controller.edit(2, { notes: 'Second tab' });
+  a.event('SIGNED_OUT', null); b.event('SIGNED_OUT', null);
+  const next = fixture(shared); await next.controller.load();
+  assert.equal(next.controller.state().rows[1].notes, 'First tab');
+  assert.equal(next.controller.state().rows[2].notes, 'Second tab');
+  assert.equal(next.controller.state().pending, 2);
+});
+
+test('same-movement edits from stale tabs retain both variants and block automatic saving', async () => {
+  const shared = memory(), a = fixture(shared), b = fixture(shared);
+  await Promise.all([a.controller.load(), b.controller.load()]);
+  a.controller.edit(1, { notes: 'First version' }); b.controller.edit(1, { notes: 'Second version' });
+  const next = fixture(shared); await next.controller.load();
+  const draft = next.controller.state().drafts[1];
+  assert.equal(draft.status, 'conflict');
+  assert.deepEqual([draft.desired.notes, ...draft.alternatives.map(item => item.desired.notes)].sort(),
+    ['First version', 'Second version']);
+  await assert.rejects(next.controller.save(1), code('MECHANISMS_LOCAL_CONFLICT'));
   assert.equal(next.calls.filter(call => call.init.method === 'POST').length, 0);
+});
+
+test('concurrent edits of a restored common revision preserve sibling descendants', async () => {
+  const shared = memory(), seed = fixture(shared); await seed.controller.load();
+  seed.controller.edit(1, { notes: 'Shared pending baseline' });
+  const a = fixture(shared), b = fixture(shared); await Promise.all([a.controller.load(), b.controller.load()]);
+  a.controller.edit(1, { notes: 'A descendant' }); b.controller.edit(1, { notes: 'B descendant' });
+  const next = fixture(shared); await next.controller.load();
+  const draft = next.controller.state().drafts[1];
+  assert.deepEqual([draft.desired.notes, ...draft.alternatives.map(item => item.desired.notes)].sort(),
+    ['A descendant', 'B descendant']);
+  assert.equal(draft.status, 'conflict');
+});
+
+test('an acknowledged revision never deletes another tab\'s later pending variant', async () => {
+  const shared = memory(), a = fixture(shared), b = fixture(shared);
+  await Promise.all([a.controller.load(), b.controller.load()]);
+  a.controller.edit(1, { notes: 'Dispatched' });
+  a.respond = async (url, init) => {
+    if (init.method === 'POST') b.controller.edit(1, { notes: 'Other tab still pending' });
+    return a.reply(url, init);
+  };
+  const result = await a.controller.save(1);
+  assert.equal(result.pending, 1); assert.equal(result.rows[1].notes, 'Other tab still pending');
+  const next = fixture(shared); await next.controller.load();
+  assert.equal(next.controller.state().rows[1].notes, 'Other tab still pending');
+  assert.equal(next.controller.state().drafts[1].alternatives.length, 0);
+});
+
+test('a competing draft created during preflight stops dispatch without losing either note', async () => {
+  const shared = memory(), a = fixture(shared), b = fixture(shared);
+  await Promise.all([a.controller.load(), b.controller.load()]);
+  a.controller.edit(1, { notes: 'First tab' });
+  a.respond = async (url, init) => { b.controller.edit(1, { notes: 'Competing tab' }); return a.reply(url, init); };
+  await assert.rejects(a.controller.save(1), code('MECHANISMS_LOCAL_CONFLICT'));
+  assert.equal(a.calls.filter(call => call.init.method === 'POST').length, 0);
+  assert.equal(a.controller.state().drafts[1].alternatives.length, 1);
+});
+
+test('readback retires only its exact uncertain variant while retaining a concurrent edit', async () => {
+  const shared = memory(), a = fixture(shared), b = fixture(shared);
+  await Promise.all([a.controller.load(), b.controller.load()]);
+  a.controller.edit(1, { notes: 'Uncertain' });
+  a.respond = async (url, init) => {
+    const result = await a.reply(url, init);
+    if (init.method === 'POST') throw Error('lost acknowledgement');
+    return result;
+  };
+  await assert.rejects(a.controller.save(1));
+  b.controller.edit(1, { notes: 'Separate local edit' });
+  a.respond = null;
+  const result = await a.controller.reconcile(1);
+  assert.equal(result.rows[1].notes, 'Separate local edit');
+  assert.equal(result.pending, 1);
+  const next = fixture(shared); await next.controller.load();
+  assert.equal(next.controller.state().rows[1].notes, 'Separate local edit');
+});
+
+test('legacy recovery is retained byte-for-byte while a new revision can be acknowledged', async () => {
+  const shared = memory(), legacy = JSON.stringify({ version: 1, owner: A, drafts: {
+    1: { owner: A, base: { movement_id: 1, notes: 'Original', archived: false, bookmarked: false, legacy_owner: 'keep-existing' },
+      desired: { movement_id: 1, notes: 'Legacy note', archived: false, bookmarked: false, legacy_owner: 'keep-existing' }, status: 'pending', revision: 1 }
+  } });
+  shared.setItem('mb:technical-drafts:v1:' + A, legacy);
+  const f = fixture(shared); await f.controller.load();
+  assert.equal(f.controller.state().rows[1].notes, 'Legacy note');
+  f.controller.edit(1, { notes: 'New retained revision' }); await f.controller.save(1);
+  assert.equal(shared.getItem('mb:technical-drafts:v1:' + A), legacy);
+  const next = fixture(shared); await next.controller.load(); assert.equal(next.controller.state().pending, 0);
 });
 
 test('dedicated OAuth flow uses only Technical PKCE and confirms local sign-out', async () => {
@@ -239,4 +337,49 @@ test('actual page is wired to verified controller with no anonymous REST path', 
   assert.match(source, /records\.edit\(id, patch\)/);
   const callback = readFileSync(new URL('../technical-connect.html', import.meta.url), 'utf8');
   assert.doesNotMatch(callback, /src=["'][^"']*gate\.js/);
+});
+
+test('actual page save continuation cannot restore old private state after a boundary', async () => {
+  const source = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const actual = source.slice(source.indexOf('async function savePending('), source.indexOf('function showToast('));
+  for (const rejection of [false, true]) {
+    let resolve, reject, updates = 0;
+    const pending = new Promise((yes, no) => { resolve = yes; reject = no; });
+    const label = { textContent: '' }, status = { textContent: 'Boundary message' };
+    const context = vm.createContext({ loadEpoch: 1, uid: A, syncStatus: status,
+      records: { state: () => ({ owner: context.uid }), save: () => pending },
+      updateSync: () => updates++, updateCardChrome: () => updates++, friendlyError: () => 'stale error',
+      document: { getElementById: () => label } });
+    vm.runInContext(actual, context);
+    const result = context.savePending(1);
+    if (rejection) reject(Error('old error')); else resolve({ owner: A, rows: { 1: { notes: 'private' } }, drafts: {} });
+    context.loadEpoch++; context.uid = null;
+    assert.equal(await result, false);
+    assert.equal(updates, 0); assert.equal(label.textContent, ''); assert.equal(status.textContent, 'Boundary message');
+  }
+});
+
+test('actual page readback continuation cannot update or start the next row after a boundary', async () => {
+  const source = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const actual = source.slice(source.indexOf('$("#reconcile").onclick ='), source.indexOf('$("#retry").onclick ='));
+  let resolve, calls = 0, updates = 0;
+  const pending = new Promise(yes => { resolve = yes; }), button = {}, status = { textContent: 'Boundary message' };
+  const context = vm.createContext({ loadEpoch: 1, uid: A, syncStatus: status, $: () => button,
+    records: { state: () => ({ owner: context.uid, drafts: { 1: {}, 2: {} } }), reconcile: () => { calls++; return pending; } },
+    updateSync: () => updates++, render: () => updates++, friendlyError: () => 'stale error' });
+  vm.runInContext(actual, context); const result = button.onclick();
+  resolve({ owner: A, rows: { 1: { notes: 'private' } }, drafts: {} }); context.loadEpoch++; context.uid = B;
+  await result;
+  assert.equal(calls, 1); assert.equal(updates, 0); assert.equal(status.textContent, 'Boundary message');
+});
+
+test('actual bookmark continuation cannot show a stale success or rerender after a boundary', async () => {
+  const source = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const actual = source.slice(source.indexOf('async function action('), source.indexOf('function saveNotes('));
+  let resolve, updates = 0; const pending = new Promise(yes => { resolve = yes; });
+  const context = vm.createContext({ loadEpoch: 1, userState: { 1: { bookmarked: true } },
+    retainEdit: () => true, savePending: () => pending, showToast: () => updates++, render: () => updates++,
+    filterBookmarks: true, hideArchived: false });
+  vm.runInContext(actual, context); const result = context.action('bookmark', 1);
+  resolve(true); context.loadEpoch++; await result; assert.equal(updates, 0);
 });
