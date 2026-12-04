@@ -1,7 +1,7 @@
 // R4-1C1 — detached, versioned recovery-file framing and integrity checks.
 // Neither a capture/authorization adapter nor a restore/promote API. Treat
 // every verified record as inert until the later staged recovery gate passes.
-import { canonicalRecordJSON, scopeKey, validateScope } from "./record-contracts.mjs";
+import { scopeKey, validateScope } from "./record-contracts.mjs";
 
 export const BACKUP_FORMAT="commonplace-learning-records";
 export const BACKUP_VERSION=2;
@@ -22,7 +22,7 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}
 const HASH=/^[0-9a-f]{64}$/;
 const fail=message=>{throw Error(message);};
 const plain=v=>v!==null&&typeof v==="object"&&Object.getPrototypeOf(v)===Object.prototype;
-const natural=n=>Number.isSafeInteger(n)&&n>=0;
+const natural=n=>Number.isSafeInteger(n)&&n>=0&&!Object.is(n,-0);
 function keys(v,expected){
   if(!plain(v)||Object.keys(v).length!==expected.length||!expected.every(k=>Object.hasOwn(v,k)))
     fail("Unexpected backup fields.");
