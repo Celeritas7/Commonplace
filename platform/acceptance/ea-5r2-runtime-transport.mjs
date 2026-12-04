@@ -74,13 +74,13 @@ export function createCapabilityTransport({mode,pools,execute}={}){
     finally{busy=false;}
    }});
    const output=await operation(guarded);
-   active=false;require(!failed&&!busy);
+   active=false;if(busy)destroy=true;require(!failed&&!busy);
    const commit=await run(client,'commit',[]);
    require(commit?.command==='COMMIT');
    return output;
   }catch{
    active=false;
-   if(client){try{await run(client,'rollback',[]);}catch{destroy=true;}}
+   if(client&&!destroy){try{await run(client,'rollback',[]);}catch{destroy=true;}}
    throw unavailable();
   }finally{
    active=false;

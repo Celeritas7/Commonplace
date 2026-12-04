@@ -43,6 +43,8 @@ function indexHtml(mask,context){
  return '<!doctype html><html lang="en" data-ea-locked><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="cp-ea-context" content="'+context+'"><title>Excel Study</title><style>html[data-ea-locked] body > :not(#ea-gate-status){visibility:hidden!important;pointer-events:none!important}body{font:16px system-ui;max-width:850px;margin:auto;padding:24px}li{margin:12px 0}</style><link rel="stylesheet" href="/excel/_access.css"><script src="/excel/_access.js" defer></script></head><body><aside id="ea-gate-status" role="status">Checking your online access… <a href="/account">Account / reconnect</a></aside><nav id="ea-account"><a href="/account">Account</a> · Online study</nav><main><h1>Excel Study</h1><p>Your approved sections</p><ul>'+links+'</ul></main></body></html>';
 }
 
+for(const group of [...pages,...sectionAssets])Object.freeze(group);
+Object.freeze(pages);Object.freeze(sectionAssets);Object.freeze(common);
 const mime={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8'};
 const expected=new Map();
 for(let n=1;n<=7;n++)for(const file of new Set([...common,...sectionAssets[n-1],...pages[n-1]]))expected.set(scopePath(n,file),{n,file});
