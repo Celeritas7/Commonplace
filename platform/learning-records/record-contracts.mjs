@@ -224,3 +224,13 @@ export async function compareLegacyAttempts(left, right, expectedScope) {
   if (a.record.event_id.toLowerCase() !== b.record.event_id.toLowerCase()) return "distinct";
   return a.digest === b.digest ? "duplicate" : "collision";
 }
+
+// R4-1B2 reuses the original exact central target contract without widening
+// legacy evidence validation. This checks shape/identity, not material access.
+export async function verifyCentralTarget(input) {
+  const target = copy(input);
+  validateTarget(target);
+  if (target.progress_identity !== await targetIdentity(target))
+    fail("Original progress identity mismatch.");
+  return freeze(target);
+}
