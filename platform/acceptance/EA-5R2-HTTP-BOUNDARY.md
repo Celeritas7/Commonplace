@@ -52,27 +52,49 @@ three actual independent logins after the original regression groups. It removes
 the disposable overlay and verifies restoration of the original privilege and
 catalog evidence. The original C1 fixture, audit, tests and C2 notes stay pinned.
 
-The issuer, callback, client and administrator are fixed synthetic
-example.invalid values. There is no real token exchange, listener, live
-configuration or deployment entry. The injected adapter models an already
-verified provider result, not signature verification. The synthetic page is
-not the protected curriculum bundle. Reproduce in platform with
-npm ci --ignore-scripts and node --test tests/ea-5r2*.test.mjs.
+The original synthetic verifier remains a regression fixture. The second
+Google-protocol fixture uses exact Google authorization/token/JWKS contracts,
+fake credentials and injected transport (no default network implementation).
+JOSE 6.2.18 verifies actual RS256 signatures against ephemeral test keys;
+the exact version and integrity come from an existing pinned lock entry.
+The library is a dev dependency only. Issuer, audience, azp, nonce, time,
+Google-authoritative Gmail/Workspace email, key selection, rotation, and
+bounded response checks fail closed. No provider tokens or full claims
+leave the verifier. Other mailboxes require separately reviewed ownership
+verification. Callback metadata cannot authorize a user. Duplicate/unknown
+parameters and mixed success/error are denied; cancellation and failed
+verification retire only the claimed generation.
+
+The unchanged isolated compiler and integrity validator can now supply the
+actual seven-section Excel bundle under one exact synthetic configuration.
+The new boundary serves only reviewed Excel routes; each requires current
+browser-bound learner authorization. HTML and the recheck endpoint share a
+derived context distinct from the stored digest, retaining the existing
+online/download presentation lock. No earlier Auth SDK/configuration,
+Admin Studio module graph, legacy path, worker or offline asset is served.
+The minimal account shell coordinates initial context using a same-origin
+Web Lock, or fails closed. It is not the real Admin Studio or production UI.
+
+No real Google credential, provider exchange, listener or deployment entry
+is introduced. Reproduce in platform with npm ci --ignore-scripts and
+node --test tests/ea-5r2*.test.mjs.
 Exact-head CI and manual merge are required.
 
 ## Remaining within EA-5R2
 
 Resolve the actual shared privilege boundary and incumbent compatibility
 without broad unreviewed revocation; qualify the selected hosted transport,
-actual provider/hosting and recovery. Implement maintained server-side Google
-OIDC verification, the real independent database transport, permitted
-Excel content grants/private packaging and the Admin Studio UI adapter.
-The generation fence now covers an established browser anchor in the
-disposable controller, including stale responses after commit. The real
-login UI must establish the anchor before any start, coordinate first-time
-initialization across tabs, and prove browser cookie ordering and timeout
-behavior. A missing/expired/mismatched anchor denies access; the synthetic
-HTTP handler is not a real browser/provider or hosted pooler proof.
+actual provider/hosting and recovery. Qualify the maintained verifier with
+the separately approved real Google client and transport; review real key
+caching/rate bounds, redirects, email policy and logging. Implement the
+real independent database transport, permitted section grants, private
+function-only output and the Admin Studio UI adapter.
+The generation fence covers an established browser anchor including stale
+responses after commit. The review shell coordinates first-context
+initialization where Web Locks are supported; desktop/Android/iPad cookie,
+lock, timeout and download behavior still needs acceptance. Missing/expired/
+mismatched anchor denies access. The injected transport and in-memory
+bundle are not actual provider, browser or hosted pooler proof.
 Reconcile withdrawal/renewal, audit, actual callback parameters and real-stack
 concurrency. The single anchor intentionally invalidates its previous
 learner/admin session on account switch. The flow admission capability can

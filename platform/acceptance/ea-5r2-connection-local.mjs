@@ -497,6 +497,14 @@ async function runCancellableFixture(signal){
    assert.equal((await store.adminAction(secret(),t2,'directory',{})).allowed,false);
    await store.cancel(b);
    assert.equal((await store.adminAction(b,t2,'directory',{})).allowed,false);
+   const abandoned=secret(),replacement=secret();
+   assert.equal(await store.begin(abandoned,b,n,v,'learner'),true);
+   assert.ok(await store.consume(abandoned,b));
+   assert.equal(await store.begin(replacement,b,n,v,'learner'),true);
+   await store.abandon(abandoned,b);
+   assert.ok(await store.consume(replacement,b));
+   await store.abandon(replacement,b);
+   assert.equal(await store.learnerLogin(replacement,b,mailbox,subject,t),'denied');
    const s4=secret(),t4=secret();
    assert.equal(await store.begin(s4,b,n,v,'learner'),true);
    assert.ok(await store.consume(s4,b));
@@ -514,7 +522,7 @@ async function runCancellableFixture(signal){
    }
    await denied(()=>query(pools.get('admission'),'select ea_c1.flow_finish_admin($1::text,$2::text,$3::text)',[s,b,t]),['42501']);
    // Restore only the disposable overlay, then re-run the original audit.
-   await bootstrap.query("drop function ea_c1.flow_finish_learner(text,text,text,text,text),ea_c1.flow_finish_admin(text,text,text),ea_c1.http_learner_check(text,text),ea_c1.http_admin_check(text,text),ea_c1.flow_start(text,text,text,text,text),ea_c1.flow_take(text,text),ea_c1.flow_cancel(text),ea_c1.admin_close(text),ea_c1.signup_window(integer),ea_c1.flow_can_finish(text,text,text),ea_c1.flow_bound(text,text,text),ea_c1.flow_forget(text); drop table ea_c1.oauth_flows,ea_c1.oauth_gate,ea_c1.admin_session; grant execute on function ea_c1.observe_google(text,text,text) to ea_c1_admission; grant execute on function ea_c1.check_excel(text) to ea_c1_delivery;");
+   await bootstrap.query("drop function ea_c1.flow_finish_learner(text,text,text,text,text),ea_c1.flow_finish_admin(text,text,text),ea_c1.http_learner_check(text,text),ea_c1.http_admin_check(text,text),ea_c1.flow_start(text,text,text,text,text),ea_c1.flow_take(text,text),ea_c1.flow_cancel(text),ea_c1.flow_abandon(text,text),ea_c1.admin_close(text),ea_c1.signup_window(integer),ea_c1.flow_can_finish(text,text,text),ea_c1.flow_bound(text,text,text),ea_c1.flow_forget(text); drop table ea_c1.oauth_flows,ea_c1.oauth_gate,ea_c1.admin_session; grant execute on function ea_c1.observe_google(text,text,text) to ea_c1_admission; grant execute on function ea_c1.check_excel(text) to ea_c1_delivery;");
    assert.deepEqual(await audit(),[]);
    assert.equal(await metadata(),metadataBefore);
    assert.equal(await foreignSnapshot(),foreignBefore);
