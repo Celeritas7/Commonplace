@@ -35,6 +35,11 @@ function spec(lesson){
   if(!Object.hasOwn(specs,lesson))fail("Unsupported exact F2 lesson.");
   return specs[lesson];
 }
+// Read-only quiz pin for journal projection; no grading of historical worksheets.
+export function referenceQuizPin(lesson){
+  const [question,choices,answer]=spec(lesson).quiz;
+  return {ref:ref("f2-"+lesson+"-concept-quiz"),questions:[{id:"q1",question,choices:[...choices],answer}]};
+}
 export function referenceTarget(lesson,scenario,mode){
   spec(lesson);modeCheck(mode);
   if(!F2_CONTEXTS.includes(scenario))fail("Unsupported F2 context.");

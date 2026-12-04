@@ -8,6 +8,7 @@ import { verifyCapturedRaw } from "./legacy-source.mjs";
 import { captureIdFor, captureTime, prepareLegacyRows, snapshotJSON, exactTextBytes,
   CAPTURE_MAX_ROWS, CAPTURE_MAX_BYTES, companionStreams } from "./recovery-capture.mjs";
 import { ownedKey } from "../offline/database.mjs";
+import {verifyStudyCheckpointRow} from "./personal-checkpoints.mjs";
 
 export const MAX_RECOVERY_SETS=128;
 export const PROMOTION_ROWS=100;
@@ -60,6 +61,10 @@ export async function planRecoveryCoverage(sourceScope,entries){
   }
   const required=new Set(companionStreams.map(([s])=>s));
   if(scope.kind==="central")required.add("legacy-study");
+  // Old personal v2 captures have null coverage here. Null stays "not
+  // captured", not an assertion of zero drafts. New captures enumerate
+  // this stream atomically with the journal; every split range is required.
+  else if(manifests.some(({m})=>m.coverage["progress-checkpoints"]!==null))required.add("progress-checkpoints");
   const coverage={},ranges=[];
   let total=0;
   for(const stream of STREAMS){
@@ -195,7 +200,7 @@ export async function validateRecoveryInventory(plan,{read,authorize,check}){
   const scope=validateScope(plan.scope),sk=scopeKey(scope);
   if(typeof read!=="function"||typeof check!=="function")fail("Recovery validation reader required.");
   const variants=new Map(),identities=new Map(),sources=new Map(),uniqueKeys=new Set();
-  const receipts=[];let totalBytes=0,counter=null,lastSource=null,lastRaw=null;
+  const receipts=[];let totalBytes=0,counter=null,checkpointCount=null,lastSource=null,lastRaw=null;
   const totals={attemptVariants:0,factVariants:0,collidedIdentities:0,archiveSources:0,legacyRows:0,unsupportedVariants:0};
   const central=scope.kind==="central";
   for(const range of plan.ranges){
@@ -334,10 +339,23 @@ export async function validateRecoveryInventory(plan,{read,authorize,check}){
           break;
         }
         case "journal-checkpoints":{
-          const row=parseExact(item.text);rowKey(item,row);exact(row,["key","sequence"]);
+          const row=parseExact(item.text);rowKey(item,row);exact(row,["key","sequence"],["personal_checkpoint_count"]);
           if(parseExact(item.key)!==sk||counter!==null||row.sequence!==plan.coverage["journal-variants"].upper)
             fail("Recovered journal checkpoint mismatch.");
+          if(Object.hasOwn(row,"personal_checkpoint_count")){
+            if(central||!natural(row.personal_checkpoint_count)||row.personal_checkpoint_count<1||
+              plan.coverage["progress-checkpoints"]?.upper!==row.personal_checkpoint_count)
+              fail("Personal checkpoint backup coverage is incomplete.");
+            checkpointCount=row.personal_checkpoint_count;
+          }
           counter=row.sequence;break;
+        }
+        case "progress-checkpoints":{
+          if(central)fail("Personal checkpoint cannot be restored into a central scope.");
+          const k=keyParts(item,sk,2),row=parseExact(item.text);rowKey(item,row);
+          const verified=await verifyStudyCheckpointRow(scope,row);check();
+          if(verified.key[1]!==k[1])fail("Recovered checkpoint slot mismatch.");
+          classification="personal-study-alternative";break;
         }
         case "legacy-study":{
           const row=parseExact(item.text);access=legacyArchive(row,scope,item);
@@ -353,6 +371,8 @@ export async function validateRecoveryInventory(plan,{read,authorize,check}){
   }
   if(receipts.length!==plan.total||(plan.coverage["journal-variants"].upper>0&&counter===null))
     fail("Recovered journal inventory is incomplete.");
+  if((plan.coverage["progress-checkpoints"]?.upper??0)!==(checkpointCount??0))
+    fail("Recovered personal checkpoint count is not bound to the journal capture.");
   for(const identity of identities.values())if(!identity.checked)fail("Recovered identity index is incomplete.");
   for(const v of variants.values())if(v.historical&&(!v.linked||v.createdLinks!==1))fail("Recovered legacy attempt is missing its source provenance.");
   for(const source of sources.values()){
