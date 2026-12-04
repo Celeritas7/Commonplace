@@ -167,12 +167,22 @@ begin
   else clock_timestamp()+make_interval(mins=>minutes) end where singleton;
  return found;
 end$$;
+-- Narrow Admin Studio readback; no provider subject, token, session or legacy row.
+create function ea_c1.studio_snapshot() returns jsonb
+language sql volatile security definer set search_path=pg_catalog as $$
+ select jsonb_build_object('window_open',coalesce(c.open_until>clock_timestamp(),false),
+  'open_until',c.open_until,'members',coalesce((select jsonb_agg(jsonb_build_object(
+   'id',m.id,'email',m.email,'status',m.status,'revision',m.revision,'section',m.section,
+   'identity_bound',m.subject is not null,'last_sign_in_at',m.last_sign_in,
+   'approval_expires',m.approval_expires) order by m.email) from ea_c1.members m),'[]'::jsonb))
+ from ea_c1.control c where c.singleton
+$$;
 -- Explicit new capability grants. Internal helpers never belong to runtime roles.
 revoke all on function ea_c1.flow_forget(text),ea_c1.flow_can_finish(text,text,text),ea_c1.flow_bound(text,text,text),
  ea_c1.flow_start(text,text,text,text,text),ea_c1.flow_take(text,text),ea_c1.flow_cancel(text),ea_c1.flow_abandon(text,text),
  ea_c1.flow_finish_learner(text,text,text,text,text),ea_c1.flow_finish_admin(text,text,text),
  ea_c1.http_learner_check(text,text),ea_c1.http_admin_check(text,text),ea_c1.admin_close(text),
- ea_c1.signup_window(integer) from public,anon,authenticated,authenticator,service_role;
+ ea_c1.signup_window(integer),ea_c1.studio_snapshot() from public,anon,authenticated,authenticator,service_role;
 -- Do not leave direct unfenced mint/check capabilities in this HTTP overlay.
 revoke execute on function ea_c1.observe_google(text,text,text) from ea_c1_admission;
 revoke execute on function ea_c1.check_excel(text) from ea_c1_delivery;
@@ -180,5 +190,5 @@ grant execute on function ea_c1.flow_start(text,text,text,text,text),ea_c1.flow_
  ea_c1.flow_cancel(text),ea_c1.flow_abandon(text,text),ea_c1.flow_finish_learner(text,text,text,text,text) to ea_c1_admission;
 grant execute on function ea_c1.http_learner_check(text,text) to ea_c1_delivery;
 grant execute on function ea_c1.flow_finish_admin(text,text,text),ea_c1.http_admin_check(text,text),
- ea_c1.admin_close(text),ea_c1.signup_window(integer) to ea_c1_admin;
+ ea_c1.admin_close(text),ea_c1.signup_window(integer),ea_c1.studio_snapshot() to ea_c1_admin;
 reset role;
