@@ -144,3 +144,28 @@ Approval withdrawal/renewal, incumbent Studio navigation, physical UI testing,
 actual provider/transport configuration, shared privilege resolution, private
 production packaging and recovery remain within EA-5R2. No hosted changes,
 activation or new numbered phase.
+
+## Seven-section private delivery and approval review
+
+The new opt-in disposable section compiler builds from the existing exact source
+pin. It emits seven separate route namespaces; shared curriculum definitions and
+workbook-generating code are projected at build time, not hidden after delivering
+the full bundle. Explicit source spans are pinned by SHA-256, with reviewed
+runtime/capability/rubric catalogs materialized in an isolated build context.
+Shared fictional scenario identity and generic formula/ZIP utilities are retained;
+other sections' lesson data, controllers, workbook builders and raw asset URLs
+are not served. The original full-bundle compiler and isolated EA-2–4 guards are
+unchanged. The sectioned landing and cross-section navigation show only granted
+content. Every scoped request checks the browser-bound current section mask;
+legacy full-bundle delivery requires all seven grants. The new grant function
+wraps the original revision-checked operation in the same transaction and revokes
+its direct runtime bypass. Any grant change invalidates the current session.
+
+Withdrawal expires the pending approval without releasing its bound Google
+identity; renewal preserves that binding and requires fresh verified sign-in.
+Completion checks current approval expiry and the renewed approval's sign-in
+window under a row lock. No ordinary Supabase Auth accounts are created. The
+restricted Studio gains seven section checkboxes, withdrawal and renewal.
+All changes remain disposable-only, pending exact-head CI and real browser
+acceptance. Shared project privilege closure, production transport, hosting,
+private packaging and actual provider acceptance remain NO-GO.

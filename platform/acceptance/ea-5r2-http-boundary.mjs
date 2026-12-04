@@ -4,6 +4,7 @@ import {createHash,randomBytes} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {GOOGLE_FIXTURE,createGoogleFixtureVerifier} from './ea-5r2-google-oidc.mjs';
 import {createFixtureCurriculum,ACCOUNT_PAGE,ACCOUNT_SCRIPT} from './ea-5r2-curriculum.mjs';
+import {isFixtureSectionCurriculum} from './ea-5r2-section-curriculum.mjs';
 export const FIXTURE=Object.freeze({
  origin:'https://commonplace-fixture.example.invalid',
  issuer:'https://accounts.example.invalid',
@@ -21,7 +22,7 @@ const studioRoutes=Object.freeze({
  '/admin/studio.js':Object.freeze({file:new URL('../admin/restricted-excel.mjs',import.meta.url),type:'text/javascript; charset=utf-8'}),
  '/admin/studio.css':Object.freeze({file:new URL('../admin/studio.css',import.meta.url),type:'text/css; charset=utf-8'})
 });
-const studioPage=context=>'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="cp-ea-admin-context" content="'+context+'"><title>Admin Studio · Excel learner access</title><link rel="stylesheet" href="/admin/studio.css"><script type="module" src="/admin/studio.js"></script></head><body><header class="masthead"><a class="brand" href="/account">C<span>COMMONPLACE</span></a><span class="mode">DISPOSABLE REVIEW</span></header><main><h1>Admin Studio</h1><p class="intro">Restricted Excel learner access · online only</p><div id="restricted-excel-admin"><p role="status">Checking administrator access…</p></div><p><a href="/account">Account / sign out</a></p></main></body></html>';
+const studioPage=(context,sectionPermissions)=>'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="cp-ea-admin-context" content="'+context+'"><meta name="cp-ea-section-permissions" content="'+(sectionPermissions?'seven':'full-only')+'"><title>Admin Studio · Excel learner access</title><link rel="stylesheet" href="/admin/studio.css"><script type="module" src="/admin/studio.js"></script></head><body><header class="masthead"><a class="brand" href="/account">C<span>COMMONPLACE</span></a><span class="mode">DISPOSABLE REVIEW</span></header><main><h1>Admin Studio</h1><p class="intro">Restricted Excel learner access · online only</p><div id="restricted-excel-admin"><p role="status">Checking administrator access…</p></div><p><a href="/account">Account / sign out</a></p></main></body></html>';
 const token=/^[0-9a-f]{64}$/;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const random=()=>randomBytes(32).toString('hex');
@@ -37,10 +38,12 @@ const actions=Object.freeze({
  studioCheck:{sql:'select true value',args:d=>keys(d,[])?[]:null},
  studioSnapshot:{sql:'select ea_c1.studio_snapshot() value',args:d=>keys(d,[])?[]:null},
  prepare:{sql:'select ea_c1.prepare_signup($1::text) value',args:d=>keys(d,['email'])&&mailbox(d.email)?[d.email]:null},
- complete:{sql:'select ea_c1.complete_signup($1::uuid,$2::integer) value',args:d=>keys(d,['id','revision'])&&id(d.id)&&revision(d.revision)?[d.id,d.revision]:null},
+ complete:{sql:'select ea_c1.complete_reviewed_signup($1::uuid,$2::integer) value',args:d=>keys(d,['id','revision'])&&id(d.id)&&revision(d.revision)?[d.id,d.revision]:null},
+ review:{sql:'select ea_c1.review_signup($1::uuid,$2::integer,$3::text) value',args:d=>keys(d,['id','revision','decision'])&&id(d.id)&&revision(d.revision)&&['withdraw','renew'].includes(d.decision)?[d.id,d.revision,d.decision]:null},
+ sections:{sql:'select ea_c1.save_sections($1::uuid,$2::integer,$3::text,$4::integer) value',args:d=>keys(d,['id','revision','status','mask'])&&id(d.id)&&revision(d.revision)&&['active','suspended','revoked'].includes(d.status)&&Number.isInteger(d.mask)&&d.mask>=0&&d.mask<=127&&(d.status==='active'||d.mask===0)?[d.id,d.revision,d.status,d.mask]:null},
  window:{sql:'select ea_c1.signup_window($1::integer) value',args:d=>keys(d,['minutes'])&&Number.isInteger(d.minutes)&&d.minutes>=0&&d.minutes<=15?[d.minutes]:null},
- access:{sql:'select ea_c1.save_access($1::uuid,$2::integer,$3::text,$4::text) value',args:d=>keys(d,['id','revision','status','section'])&&id(d.id)&&revision(d.revision)&&
-  ['active','suspended','revoked'].includes(d.status)&&(d.section===null||d.status==='active'&&d.section==='office.excel')?[d.id,d.revision,d.status,d.section]:null}
+ access:{sql:'select ea_c1.save_sections($1::uuid,$2::integer,$3::text,$4::integer) value',args:d=>keys(d,['id','revision','status','section'])&&id(d.id)&&revision(d.revision)&&
+  ['active','suspended','revoked'].includes(d.status)&&(d.section===null||d.status==='active'&&d.section==='office.excel')?[d.id,d.revision,d.status,d.section==='office.excel'?127:0]:null}
 });
 async function value(c,sql,args=[]){
  const r=await c.query(sql,args);
@@ -59,6 +62,7 @@ export function createFixtureStore({mode,transaction}){
   abandon:(s,b)=>run('admission','select ea_c1.flow_abandon($1::text,$2::text) value',[digest(s),digest(b)]),
   learnerLogin:(s,b,e,sub,t)=>run('admission','select ea_c1.flow_finish_learner($1::text,$2::text,$3::text,$4::text,$5::text) value',[digest(s),digest(b),e,sub,digest(t)]),
   learnerCheck:(b,t)=>run('delivery','select ea_c1.http_learner_check($1::text,$2::text) value',[digest(b),digest(t)]),
+  learnerSections:(b,t)=>run('delivery','select ea_c1.http_learner_sections($1::text,$2::text) value',[digest(b),digest(t)]),
   learnerClose:t=>run('delivery','select ea_c1.close_session($1::text) value',[digest(t)]),
   adminLogin:(s,b,t)=>run('admin','select ea_c1.flow_finish_admin($1::text,$2::text,$3::text) value',[digest(s),digest(b),digest(t)]),
   adminClose:t=>run('admin','select ea_c1.admin_close($1::text) value',[digest(t)]),
@@ -140,13 +144,15 @@ function callbackInput(u,google){
  if(error!==null&&!/^[a-zA-Z0-9_.-]{1,128}$/.test(error))return null;
  return {state,code,cancelled:error!==null};
 }
-export function createFixtureBoundary({mode,store,exchangeAndVerify,provider='synthetic',googleTransport,bundle,adminStudio=false,now=Date.now}){
+export function createFixtureBoundary({mode,store,exchangeAndVerify,provider='synthetic',googleTransport,bundle,sectionCurriculum,adminStudio=false,now=Date.now}){
  if(mode!=='disposable-only'||!store||typeof adminStudio!=='boolean'||!['synthetic','google-disposable'].includes(provider))throw Error('Disposable boundary required');
  const google=provider==='google-disposable';
  if(google?(exchangeAndVerify!==undefined||typeof googleTransport!=='function'):
   (typeof exchangeAndVerify!=='function'||googleTransport!==undefined))throw Error('Exact fixture verifier required');
  const profile=google?GOOGLE_FIXTURE:syntheticProfile;
  const verify=google?createGoogleFixtureVerifier({mode,transport:googleTransport,now}):exchangeAndVerify;
+ if(sectionCurriculum!==undefined&&(!isFixtureSectionCurriculum(sectionCurriculum)||bundle!==undefined))throw Error('Exact compiled section curriculum required');
+ const scoped=sectionCurriculum??null;
  const curriculum=bundle===undefined?null:createFixtureCurriculum(bundle);
  const cancel=async req=>{const b=cookie(req,cookies.flow);if(b)await store.cancel(b);};
  const close=async(req,p)=>{
@@ -199,7 +205,7 @@ export function createFixtureBoundary({mode,store,exchangeAndVerify,provider='sy
    set:[setCookie(cookies[p],t,p==='admin'?900:3600)]});
  }
  const paths=Object.freeze({'/admin/directory':'directory','/admin/prepare':'prepare','/admin/complete':'complete',
-  '/admin/window':'window','/admin/access':'access',...(adminStudio?{'/admin/studio/check':'studioCheck','/admin/studio/snapshot':'studioSnapshot'}:{})});
+  '/admin/window':'window','/admin/review':'review',...(scoped?{'/admin/sections':'sections'}:{'/admin/access':'access'}),...(adminStudio?{'/admin/studio/check':'studioCheck','/admin/studio/snapshot':'studioSnapshot'}:{})});
  return async function handle(req){
   try{
    const u=new URL(req.url),path=u.pathname;
@@ -220,12 +226,19 @@ export function createFixtureBoundary({mode,store,exchangeAndVerify,provider='sy
     await cancel(req);await close(req,p);
     return reply(200,{state:'closed'},{set:[clear(cookies[p])]});
    }
-   if(path==='/excel/index.html'||path==='/learner/status'||path==='/ea/session/check'||curriculum?.has(path)){
+   if(path==='/excel/index.html'||path==='/learner/status'||path==='/ea/session/check'||curriculum?.has(path)||scoped?.has(path)){
     if(!read(req)||req.headers.has('range'))return deny();
     const b=cookie(req,cookies.flow),t=cookie(req,cookies.learner);
-    if(!b||!t||await store.learnerCheck(b,t)!==true)return deny(401);
-    if(path==='/learner/status')return reply(200,{state:'ready',section:'office.excel'});
+    if(!b||!t)return deny(401);
+    const mask=scoped?await store.learnerSections(b,t):await store.learnerCheck(b,t)===true?127:0;
+    if(!Number.isInteger(mask)||mask<1||mask>127)return deny(401);
+    if(path==='/learner/status')return reply(200,{state:'ready',section:'office.excel',...(scoped?{sectionMask:mask}:{})});
     if(path==='/ea/session/check')return reply(200,{state:'ready',role:'learner',context:pageContext(t)});
+    if(scoped){
+     const asset=scoped.get(path,mask,pageContext(t));
+     if(!asset)return deny(403);
+     return reply(200,asset.body,{type:asset.type,assetHashes:asset.hashes});
+    }
     if(curriculum){
      const asset=curriculum.get(path,pageContext(t));
      if(!asset)return deny(404);
@@ -237,7 +250,7 @@ export function createFixtureBoundary({mode,store,exchangeAndVerify,provider='sy
     if(!read(req)||req.headers.has('range'))return deny();
     const b=cookie(req,cookies.flow),t=cookie(req,cookies.admin);
     if(!b||!t||!(await store.adminAction(b,t,'studioCheck',{})).allowed)return deny(401);
-    if(path==='/admin/studio')return reply(200,studioPage(adminContext(t)),{type:'text/html; charset=utf-8',assetHashes:[]});
+    if(path==='/admin/studio')return reply(200,studioPage(adminContext(t),!!scoped),{type:'text/html; charset=utf-8',assetHashes:[]});
     const asset=studioRoutes[path];
     return reply(200,readFileSync(asset.file),{type:asset.type});
    }
