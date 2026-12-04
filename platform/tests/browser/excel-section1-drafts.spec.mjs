@@ -53,8 +53,12 @@ test('R4-2K Section 1 cold-offline resume preserves unfinished guide, clipboard 
     await cold(page,url);await resume(page);await count(page,'Guide completions',1);
     await expect(page.locator('[data-guided-count]')).toContainText('4 / 4');
     await page.locator('[data-assessment-picker]').selectOption('stock-copy');await page.locator('[data-assessment-start]').click();
-    await page.locator('[data-cell="B2"]').click();await page.locator('[data-excel-tool="Copy"]').click();
-    await page.locator('[data-cell="B3"]').click();await page.locator('#b3').fill('');
+    // A table-cell centre can land on the number input's native spin button.
+    // Focus uses the released selection handler without changing the quantity.
+    await expect(page.locator('#b2')).toHaveValue('6');await page.locator('#b2').focus();
+    await expect(page.locator('[data-excel-name]')).toHaveText('B2');await expect(page.locator('#b2')).toHaveValue('6');
+    await page.locator('[data-excel-tool="Copy"]').click();await expect(page.locator('#b2')).toHaveValue('6');
+    await page.locator('#b3').focus();await expect(page.locator('[data-excel-name]')).toHaveText('B3');await page.locator('#b3').fill('');
     await page.locator('[data-excel-value]').fill('unapplied edit');await page.locator('#formula').evaluate(el=>{el.value='=SUM(';el.dispatchEvent(new Event('input',{bubbles:true}));});
     await page.getByRole('tab',{name:'Quiz',exact:true}).click();await page.locator('#quiz input[name="q1"][value="b"]').check();
     await review(page,'save-draft').click();await readySave(page);
