@@ -3,7 +3,7 @@ import { openLearningRecords } from "../../learning-records/companion-store.mjs"
 import { openRecoveryStaging } from "../../learning-records/recovery-staging.mjs";
 import { createF1Adapter, createF1SaveController, readF1Progress } from "../../learning-records/personal-f1.mjs";
 import { requireLoopbackReview, openReviewInstallation, assertSameReviewScope,
-  manifestFilename, partFilename, chooseRecoveryFiles } from "../../learning-records/personal-review-files.mjs";
+  manifestFilename, partFilename, chooseRecoverySets } from "../../learning-records/personal-review-files.mjs";
 
 const $=id=>document.getElementById(id);
 const msg=(id,value)=>{$(id).textContent=value;};
@@ -138,11 +138,20 @@ async function restore(){
     if(!selectedBackup)throw Error("Choose the original backup files first.");
     if(reviewStage)reviewStage.close();
     reviewStage=await openRecoveryStaging({sourceScope:selectedBackup.scope,installationId:scope.installation_id,...guard});
-    const staged=await reviewStage.stageBackup({manifestText:selectedBackup.manifestText,readPart:selectedBackup.readPart});
-    if(staged.status!=="integrity-verified"){
-      msg("restore-status","Recovery incomplete ("+staged.reason+"). Keep the original files and reselect the manifest with missing parts to resume.");return;
+    const ids=[],incomplete=[];
+    for(const set of selectedBackup.sets){
+      check();
+      msg("restore-status","Verifying set "+(ids.length+incomplete.length+1)+" / "+selectedBackup.sets.length+"…");
+      const staged=await reviewStage.stageBackup({manifestText:set.manifestText,readPart:set.readPart});
+      if(staged.status==="integrity-verified")ids.push(staged.manifest_sha256);
+      else incomplete.push(staged.reason);
     }
-    const prepared=await reviewStage.prepareRecovery([staged.manifest_sha256]);
+    if(incomplete.length){
+      msg("restore-status","Recovery incomplete ("+incomplete.length+" set(s): "+incomplete.join(", ")+"). Keep all original manifests; reselect them with missing parts to resume.");return;
+    }
+    let prepared;
+    try{prepared=await reviewStage.prepareRecovery(ids);}
+    catch(e){throw Error("Recovery incomplete or requires review. Keep the original files. "+String(e?.message??e));}
     recoveryId=prepared.capture_id;recoveryCursor=0;
     let status=prepared;
     while(status.status!=="recovered-isolated"){
@@ -215,9 +224,9 @@ async function init(){
   $("backup").addEventListener("click",prepareBackup);
   $("backup-files").addEventListener("change",()=>run(async()=>{
     selectedBackup=null;msg("restore-source","");msg("restore-status","");$("recovered").replaceChildren();$("more-recovered").hidden=true;
-    selectedBackup=await chooseRecoveryFiles($("backup-files").files);
+    selectedBackup=await chooseRecoverySets($("backup-files").files);
     msg("restore-source","Selected source installation: "+selectedBackup.scope.installation_id+
-      ". Local recovery installation: "+scope.installation_id+". "+selectedBackup.selectedParts+" part file(s) selected.");
+      ". Local recovery installation: "+scope.installation_id+". "+selectedBackup.sets.length+" manifest(s), "+selectedBackup.selectedParts+" part file(s) selected.");
   },"restore-status"));
   $("restore").addEventListener("click",restore);
   $("more-recovered").addEventListener("click",()=>run(recoveredPage,"restore-status"));

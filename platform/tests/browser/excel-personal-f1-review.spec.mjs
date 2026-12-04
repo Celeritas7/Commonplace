@@ -130,3 +130,41 @@ test("R4-2A backup controls round trip the exact saved history without adding re
   await expect(page.locator("#restore-status")).toContainText("Current learning journal unchanged");
   await expect(counts(page)).toContainText("Quiz attempts: 1");
 });
+
+test("R4-2B existing recovery interface accepts disjoint sets of one capture and refuses incomplete coverage",async({page})=>{
+  test.setTimeout(60000);
+  await open(page);await submit(page,"=SUM(B2:B4)");
+  await page.locator("#choices input").nth(0).check();await button(page,"Submit quiz").click();
+  await expect(counts(page)).toContainText("Quiz attempts: 1");
+  const files=await page.evaluate(async()=>{
+    const {openReviewInstallation,manifestFilename,partFilename}=await import("/platform/learning-records/personal-review-files.mjs");
+    const {openLearningRecords}=await import("/platform/learning-records/companion-store.mjs");
+    const scope=await openReviewInstallation(),signal=new AbortController().signal;
+    const journal=await openLearningRecords({scope,signal,assertActive:()=>true});
+    const captureId=crypto.randomUUID(),capture=await journal.captureRecovery({captureId});
+    const output=[];
+    try{
+      const upper=capture.coverage["journal-variants"].upper;
+      const last=Object.fromEntries(Object.entries(capture.coverage).filter(([,v])=>v!==null).map(([k,v])=>[k,{after:v.after,through:v.through}]));
+      last["journal-variants"]={after:1,through:upper};
+      for(const ranges of [{"journal-variants":{after:0,through:1}},last]){
+        const exportSetId=crypto.randomUUID();
+        const result=await journal.exportCapture(captureId,{exportSetId,ranges,writePart:(p,raw)=>output.push({name:partFilename(exportSetId,p.index),text:raw,set:exportSetId})});
+        output.push({name:manifestFilename(exportSetId),text:result.manifestText,set:exportSetId});
+      }
+      return output;
+    }finally{journal.close();}
+  });
+  const upload=items=>page.locator("#backup-files").setInputFiles(items.map(f=>({name:f.name,mimeType:"application/json",buffer:Buffer.from(f.text)})));
+  const first=files[0].set;
+  await upload(files.filter(f=>f.set===first));
+  await expect(button(page,"Recover selected backup in isolation")).toBeEnabled();
+  await button(page,"Recover selected backup in isolation").click();
+  await expect(page.locator("#restore-status")).toContainText("Recovery incomplete");
+  await upload(files);
+  await expect(page.locator("#restore-source")).toContainText("2 manifest(s)");
+  await expect(button(page,"Recover selected backup in isolation")).toBeEnabled();
+  await button(page,"Recover selected backup in isolation").click();
+  await expect(page.locator("#restore-status")).toContainText("Recovered isolated history: 2 attempt variants");
+  await expect(counts(page)).toHaveText("Saved guided tasks: 1 · Independent attempts: 0 · Quiz attempts: 1");
+});
