@@ -5,6 +5,7 @@ import { bindLegacySource, prepareLegacyCapture, planLegacyChunk, firstCursor, v
 import { preparePersonalCapture, planPersonalChunk } from "./personal-source.mjs";
 import { verifyTypedEvent, verifyLearningEvent, readingParents } from "./typed-events.mjs";
 import { buildBackupSet, STREAMS } from "./backup-format.mjs";
+import {planPersonalExportSets} from "./personal-export-plan.mjs";
 import { companionStreams, blankCoverage, fullRange, captureRow, captureIdFor, captureTime,
   prepareLegacyRows, requireUnchangedLegacy, capturedRanges, exactTextBytes, CAPTURE_MAX_ROWS, CAPTURE_MAX_BYTES } from "./recovery-capture.mjs";
 
@@ -557,46 +558,64 @@ export async function openLearningRecords({scope:input,signal,assertActive}) {
       });
     });
   }
-  async function exportCapture(captureId,{exportSetId,ranges,writePart}){
+  // Read the immutable captured rows, not the changing live journal. A
+  // single large original is allowed; all other reads remain paged.
+  async function* capturedRecords(captureId,coverage){
+    for(const stream of STREAMS){
+      const range=coverage[stream];if(!range)continue;
+      let after=range.after;
+      while(after<range.through){
+        check();
+        const page=await transaction(["captureRows"],"readonly",({tx,on,finish})=>{
+          const rows=[];let used=0;
+          const bounds=IDBKeyRange.bound(key(captureId,stream,after+1),key(captureId,stream,range.through));
+          on(tx.objectStore("captureRows").openCursor(bounds),c=>{
+            if(!c){
+              if(after+rows.length!==range.through)fail("Captured recovery record missing.");
+              finish(rows);return;
+            }
+            const item=c.value.item;
+            if(!item||item.stream!==stream||item.ordinal!==after+rows.length+1||
+               item.bytes!==exactTextBytes(item.text).length)fail("Captured recovery row invalid.");
+            if(rows.length&&(rows.length>=PAGE_ROWS||used+item.bytes>PAGE_BYTES)){finish(rows);return;}
+            rows.push(item);used+=item.bytes;
+            if(rows.length===PAGE_ROWS||used>=PAGE_BYTES){finish(rows);return;}
+            c.continue();
+          });
+        });
+        if(!page.length)fail("Captured recovery record missing.");
+        for(const item of page){check();yield item;after++;}
+      }
+    }
+  }
+  async function readyCapture(captureId){
     check();
     const meta=await readCapture(captureId);
     if(meta.status!=="capture-ready")fail("Incomplete capture is not exportable.");
+    if(meta.captureId!==captureId||scopeKey(meta.scope)!==sk)fail("Captured export scope or identity mismatch.");
+    return meta;
+  }
+  async function planPersonalExports(captureId,{maxRowsPerSet}={}){
+    personalCheckpointGuard();
+    const meta=await readyCapture(captureId);
+    async function* descriptors(){
+      for await(const {stream,ordinal,key,bytes} of capturedRecords(captureId,meta.coverage))
+        yield {stream,ordinal,key,bytes};
+    }
+    return planPersonalExportSets(meta,descriptors(),{maxRowsPerSet,check});
+  }
+  async function exportCapture(captureId,{exportSetId,ranges,writePart}){
+    const meta=await readyCapture(captureId);
     const coverage=capturedRanges(meta.coverage,ranges);
     async function* records(){
-      for(const stream of STREAMS){
-        const range=coverage[stream];if(!range)continue;
-        let after=range.after;
-        while(after<range.through){
-          check();
-          const page=await transaction(["captureRows"],"readonly",({tx,on,finish})=>{
-            const rows=[];let used=0;
-            const bounds=IDBKeyRange.bound(key(captureId,stream,after+1),key(captureId,stream,range.through));
-            on(tx.objectStore("captureRows").openCursor(bounds),c=>{
-              if(!c){
-                if(after+rows.length!==range.through)fail("Captured recovery record missing.");
-                finish(rows);return;
-              }
-              const item=c.value.item;
-              if(!item||item.stream!==stream||item.ordinal!==after+rows.length+1||
-                 item.bytes!==exactTextBytes(item.text).length)fail("Captured recovery row invalid.");
-              // One large source can exceed the ordinary page target; then
-              // return exactly one logical record (bounded by the codec).
-              if(rows.length&&(rows.length>=PAGE_ROWS||used+item.bytes>PAGE_BYTES)){finish(rows);return;}
-              rows.push(item);used+=item.bytes;
-              if(rows.length===PAGE_ROWS||used>=PAGE_BYTES){finish(rows);return;}
-              c.continue();
-            });
-          });
-          if(!page.length)fail("Captured recovery record missing.");
-          for(const {bytes:ignored,...record} of page){check();yield record;after++;}
-        }
-      }
+      for await(const {bytes:ignored,...record} of capturedRecords(captureId,coverage))
+        yield record;
     }
     const result=await buildBackupSet({scope,captureId,exportSetId,createdAt:meta.createdAt,
       coverage,records:records(),writePart,signal,assertActive:()=>{check();return true;}});
     check();return result;
   }
-  return Object.freeze({captureLegacySource,capturePersonalSource,importNext,importNextPersonal,retainTypedEvent,readPage,readVerifiedPage,readIdentity,listSources,readLinks,readSource,
-    captureRecovery,readCapture,exportCapture,readStudyCheckpoint,saveStudyCheckpoints,
+  return Object.freeze({scope,captureLegacySource,capturePersonalSource,importNext,importNextPersonal,retainTypedEvent,readPage,readVerifiedPage,readIdentity,listSources,readLinks,readSource,
+    captureRecovery,readCapture,exportCapture,planPersonalExports,readStudyCheckpoint,saveStudyCheckpoints,
     close(){closed=true;db.close();}});
 }
