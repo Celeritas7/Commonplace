@@ -616,6 +616,20 @@ async function runCancellableFixture(signal){
    assert.equal(await store.learnerLogin(s4,b,mailbox,subject,t4),'ready');
    assert.equal(await store.learnerCheck(b,t4),true);
    assert.equal(await store.learnerSections(b,t4),127);
+   const ab=secret(),as=secret(),at=secret();
+   assert.equal(await store.begin(as,ab,n,v,'admin'),true);assert.ok(await store.consume(as,ab));
+   assert.equal(await store.adminLogin(as,ab,at),true);
+   const memberNow=(await store.adminAction(ab,at,'studioSnapshot',{})).value.members.find(row=>row.id===learner);
+   const partial=(await store.adminAction(ab,at,'sections',{id:learner,revision:memberNow.revision,status:'active',mask:4})).value;
+   assert.equal(await store.learnerSections(b,t4),0);
+   const ps=secret(),pt=secret();
+   assert.equal(await store.begin(ps,b,n,v,'learner'),true);assert.ok(await store.consume(ps,b));
+   assert.equal(await store.learnerLogin(ps,b,mailbox,subject,pt),'ready');
+   assert.equal(await store.learnerSections(b,pt),4);assert.equal(await store.learnerCheck(b,pt),false);
+   assert.equal(await store.learnerSections(secret(),pt),0);
+   await store.adminAction(ab,at,'sections',{id:learner,revision:partial,status:'active',mask:127});
+   assert.equal(await store.learnerSections(b,pt),0);
+   await store.cancel(ab);
    assert.equal(await store.learnerCheck(secret(),t4),false);
    await store.cancel(b);
    assert.equal(await store.learnerCheck(b,t4),false);
@@ -628,7 +642,7 @@ async function runCancellableFixture(signal){
    }
    await denied(()=>query(pools.get('admission'),'select ea_c1.flow_finish_admin($1::text,$2::text,$3::text)',[s,b,t]),['42501']);
    // Restore only the disposable overlay, then re-run the original audit.
-   await bootstrap.query("drop function ea_c1.flow_finish_learner(text,text,text,text,text),ea_c1.flow_finish_admin(text,text,text),ea_c1.http_learner_check(text,text),ea_c1.http_admin_check(text,text),ea_c1.flow_start(text,text,text,text,text),ea_c1.flow_take(text,text),ea_c1.flow_cancel(text),ea_c1.flow_abandon(text,text),ea_c1.admin_close(text),ea_c1.signup_window(integer),ea_c1.studio_snapshot(),ea_c1.http_learner_sections(text,text),ea_c1.save_sections(uuid,integer,text,integer),ea_c1.complete_reviewed_signup(uuid,integer),ea_c1.review_signup(uuid,integer,text),ea_c1.flow_can_finish(text,text,text),ea_c1.flow_bound(text,text,text),ea_c1.flow_forget(text); drop table ea_c1.oauth_flows,ea_c1.oauth_gate,ea_c1.admin_session,ea_c1.section_grants; alter table ea_c1.members drop column approval_withdrawn; grant execute on function ea_c1.save_access(uuid,integer,text,text),ea_c1.complete_signup(uuid,integer) to ea_c1_admin; grant execute on function ea_c1.observe_google(text,text,text) to ea_c1_admission; grant execute on function ea_c1.check_excel(text) to ea_c1_delivery;");
+   await bootstrap.query("drop function ea_c1.flow_finish_learner(text,text,text,text,text),ea_c1.flow_finish_admin(text,text,text),ea_c1.http_learner_check(text,text),ea_c1.http_admin_check(text,text),ea_c1.flow_start(text,text,text,text,text),ea_c1.flow_take(text,text),ea_c1.flow_cancel(text),ea_c1.flow_abandon(text,text),ea_c1.admin_close(text),ea_c1.signup_window(integer),ea_c1.studio_snapshot(),ea_c1.http_learner_sections(text,text),ea_c1.save_sections(uuid,integer,text,integer),ea_c1.complete_reviewed_signup(uuid,integer),ea_c1.review_signup(uuid,integer,text),ea_c1.flow_can_finish(text,text,text),ea_c1.flow_bound(text,text,text),ea_c1.flow_forget(text); drop table ea_c1.oauth_flows,ea_c1.oauth_gate,ea_c1.admin_session,ea_c1.section_grants; alter table ea_c1.members drop column approval_withdrawn,drop column approval_verified; grant execute on function ea_c1.save_access(uuid,integer,text,text),ea_c1.complete_signup(uuid,integer) to ea_c1_admin; grant execute on function ea_c1.observe_google(text,text,text) to ea_c1_admission; grant execute on function ea_c1.check_excel(text) to ea_c1_delivery;");
    assert.deepEqual(await audit(),[]);
    assert.equal(await metadata(),metadataBefore);
    assert.equal(await foreignSnapshot(),foreignBefore);

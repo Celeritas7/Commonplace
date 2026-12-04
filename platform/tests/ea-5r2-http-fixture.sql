@@ -26,7 +26,8 @@ alter table ea_c1.admin_session enable row level security;
 create table ea_c1.section_grants(member_id uuid primary key references ea_c1.members(id), mask integer not null check(mask between 1 and 127));
 alter table ea_c1.section_grants enable row level security;
 insert into ea_c1.section_grants select id,127 from ea_c1.members where status='active' and section='office.excel';
-alter table ea_c1.members add column approval_withdrawn boolean not null default false;
+alter table ea_c1.members add column approval_withdrawn boolean not null default false,
+ add column approval_verified boolean not null default false;
 
 -- Internal owner-only operation. Caller holds the private flow gate.
 -- Revokes only the session issued for this browser generation, not a role,
@@ -117,6 +118,12 @@ declare result text;
 begin
  if d is null or d!~'^[0-9a-f]{64}$' or not ea_c1.flow_can_finish(s,b,'learner') then return 'denied'; end if;
  result:=ea_c1.observe_google(mailbox,subject,d);
+ -- Only this generation-fenced, provider-verified observation can qualify
+ -- a pending approval. Renewal never reuses an earlier observation.
+ if result='unassigned' then
+  update ea_c1.members m set approval_verified=true where m.email=lower(btrim($3)) and m.subject=$4
+   and m.status='pending' and not m.approval_withdrawn and m.approval_expires>clock_timestamp();
+ end if;
  update ea_c1.oauth_flows set stage='finished',nonce=null,verifier=null,
   session_digest=case when result='ready' then d else null end,
   expires_at=case when result='ready' then clock_timestamp()+interval '1 hour' else expires_at end
@@ -201,7 +208,7 @@ language plpgsql security definer set search_path=pg_catalog as $$
 begin
  perform id from ea_c1.members where id=target and revision=expected_revision and status='pending'
   and not approval_withdrawn and approval_expires>clock_timestamp() and subject is not null
-  and last_sign_in>=approval_expires-interval '24 hours' for update;
+  and approval_verified and last_sign_in is not null for update;
  if not found then raise exception 'Approval is not current' using errcode='40001'; end if;
  return ea_c1.complete_signup(target,expected_revision);
 end$$;
@@ -210,7 +217,7 @@ language plpgsql security definer set search_path=pg_catalog as $$
 declare next_revision integer;
 begin
  if decision is null or decision not in ('withdraw','renew') then raise exception 'Invalid approval review' using errcode='22023'; end if;
- update ea_c1.members set approval_withdrawn=(decision='withdraw'),
+ update ea_c1.members set approval_withdrawn=(decision='withdraw'),approval_verified=false,
   approval_expires=case when decision='withdraw' then clock_timestamp() else clock_timestamp()+interval '24 hours' end,
   revision=revision+1
  where id=target and revision=expected_revision and status='pending'
@@ -231,7 +238,7 @@ language sql volatile security definer set search_path=pg_catalog as $$
    'approval_expires',m.approval_expires,'section_mask',coalesce(g.mask,0),
    'approval_state',case when m.status<>'pending' then 'registered' when m.approval_withdrawn then 'withdrawn'
     when m.approval_expires<=clock_timestamp() then 'expired'
-    when m.subject is not null and m.last_sign_in>=m.approval_expires-interval '24 hours' then 'verified' else 'pending' end)
+    when m.subject is not null and m.approval_verified and m.last_sign_in is not null then 'verified' else 'pending' end)
     order by m.email) from ea_c1.members m left join ea_c1.section_grants g on g.member_id=m.id),'[]'::jsonb))
  from ea_c1.control c where c.singleton
 $$;
