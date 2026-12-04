@@ -10,7 +10,8 @@ import {promisify} from 'node:util';
 import pg from 'pg';
 import {
  assertConnectionArguments,assertLocalDockerContext,parseLoopbackPort,connectionOptions,
- connectionTransaction,cleanupAll,makeConnectionCertificates,ORIGINAL_SOURCES,CONNECTION_AUTHORITY
+ connectionTransaction,cleanupAll,makeConnectionCertificates,ORIGINAL_SOURCES,CONNECTION_AUTHORITY,
+ startupFailureCategory,commandFailureCategory,fixtureFailureCode,CONNECTION_IMAGE_REFERENCE
 } from '../acceptance/ea-5r2-connection-local.mjs';
 
 const endpoint={host:'127.0.0.1',port:6543},password='a'.repeat(64),dummyCa='-----BEGIN CERTIFICATE-----\nfixture\n-----END CERTIFICATE-----';
@@ -146,4 +147,31 @@ test('EA-5R2 original C1 and C2 artifacts remain exactly pinned',async()=>{
   const bytes=await readFile(new URL('../'+path,import.meta.url));
   assert.equal(createHash('sha256').update(bytes).digest('hex'),expected,path);
  }
+});
+
+test('EA-5R2 startup retry is restricted to recognized fixture startup failures',()=>{
+ for(const code of ['ECONNREFUSED','ECONNRESET','EPIPE','ETIMEDOUT','57P03','57P01'])
+  assert.equal(startupFailureCategory(Object.assign(new Error('private payload'),{code})).retry,true);
+ for(const message of ['Connection terminated unexpectedly','Connection terminated','Connection terminated due to connection timeout','timeout expired'])
+  assert.equal(startupFailureCategory(new Error(message)).retry,true);
+ for(const code of ['28P01','28000','42501','ERR_TLS_CERT_ALTNAME_INVALID','UNABLE_TO_VERIFY_LEAF_SIGNATURE','CERT_HAS_EXPIRED','XX000'])
+  assert.equal(startupFailureCategory(Object.assign(new Error('Connection terminated unexpectedly'),{code})).retry,false);
+ assert.deepEqual(startupFailureCategory(new Error('private payload')), {retry:false,category:'STARTUP_UNCLASSIFIED'});
+ assert.match(CONNECTION_IMAGE_REFERENCE,/^postgres@sha256:[a-f0-9]{64}$/);
+});
+test('EA-5R2 preparation diagnostics classify fixed categories without exposing raw error material',()=>{
+ for(const [stderr,expected] of [
+  ['toomanyrequests: private sentinel','REGISTRY_RATE_LIMIT'],
+  ['manifest unknown: private sentinel','IMAGE_MANIFEST_UNAVAILABLE'],
+  ['pull access denied private sentinel','REGISTRY_AUTH_REFUSED'],
+  ['Cannot connect to the Docker daemon private sentinel','DOCKER_DAEMON_UNAVAILABLE'],
+  ['no space left on device private sentinel','DISK_SPACE_EXHAUSTED'],
+  ['TLS handshake timeout private sentinel','COMMAND_NETWORK_TRANSIENT'],
+  ['private sentinel','LOCAL_COMMAND_FAILED']
+ ])assert.equal(commandFailureCategory({stderr}),expected);
+ assert.equal(fixtureFailureCode('pull_pinned_postgres_image',{code:'EA_CONNECTION_REGISTRY_RATE_LIMIT',message:'private sentinel'}),'EA_CONNECTION_FIXTURE_FAILED_PULL_PINNED_POSTGRES_IMAGE_REGISTRY_RATE_LIMIT');
+ assert.equal(fixtureFailureCode('wait_verified_postgres_startup',{code:'EA_CONNECTION_TLS_VERIFICATION_REFUSED',message:'private sentinel'}),'EA_CONNECTION_FIXTURE_FAILED_WAIT_VERIFIED_POSTGRES_STARTUP_TLS_VERIFICATION_REFUSED');
+ assert.equal(fixtureFailureCode('install_original_disposable_fixture',{code:'42501',detail:'private sentinel'}),'EA_CONNECTION_FIXTURE_FAILED_INSTALL_ORIGINAL_DISPOSABLE_FIXTURE_42501');
+ assert.equal(fixtureFailureCode('verify_postgres_version',{code:'EA_CONNECTION_PRIVATE_SENTINEL'}),'EA_CONNECTION_FIXTURE_FAILED_VERIFY_POSTGRES_VERSION_UNCLASSIFIED');
+ assert.equal(fixtureFailureCode('audit_original_disposable_fixture',new assert.AssertionError({message:'private sentinel'})),'EA_CONNECTION_FIXTURE_FAILED_AUDIT_ORIGINAL_DISPOSABLE_FIXTURE_ASSERTION');
 });

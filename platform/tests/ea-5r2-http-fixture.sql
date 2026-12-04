@@ -85,6 +85,16 @@ begin
  if found then perform ea_c1.flow_forget(b); end if;
 end$$;
 
+-- Retire only the claimed generation, never a replacement or finished session.
+create function ea_c1.flow_abandon(s text,b text) returns void
+language plpgsql security definer set search_path=pg_catalog as $$
+begin
+ perform singleton from ea_c1.oauth_gate where singleton for update;
+ if found then
+  delete from ea_c1.oauth_flows where state_digest=s and browser_digest=b and stage='exchanging';
+ end if;
+end$$;
+
 -- Owner-only generation check. The lock spans finalization and session mint.
 create function ea_c1.flow_can_finish(s text,b text,p text) returns boolean
 language plpgsql set search_path=pg_catalog as $$
@@ -159,7 +169,7 @@ begin
 end$$;
 -- Explicit new capability grants. Internal helpers never belong to runtime roles.
 revoke all on function ea_c1.flow_forget(text),ea_c1.flow_can_finish(text,text,text),ea_c1.flow_bound(text,text,text),
- ea_c1.flow_start(text,text,text,text,text),ea_c1.flow_take(text,text),ea_c1.flow_cancel(text),
+ ea_c1.flow_start(text,text,text,text,text),ea_c1.flow_take(text,text),ea_c1.flow_cancel(text),ea_c1.flow_abandon(text,text),
  ea_c1.flow_finish_learner(text,text,text,text,text),ea_c1.flow_finish_admin(text,text,text),
  ea_c1.http_learner_check(text,text),ea_c1.http_admin_check(text,text),ea_c1.admin_close(text),
  ea_c1.signup_window(integer) from public,anon,authenticated,authenticator,service_role;
@@ -167,7 +177,7 @@ revoke all on function ea_c1.flow_forget(text),ea_c1.flow_can_finish(text,text,t
 revoke execute on function ea_c1.observe_google(text,text,text) from ea_c1_admission;
 revoke execute on function ea_c1.check_excel(text) from ea_c1_delivery;
 grant execute on function ea_c1.flow_start(text,text,text,text,text),ea_c1.flow_take(text,text),
- ea_c1.flow_cancel(text),ea_c1.flow_finish_learner(text,text,text,text,text) to ea_c1_admission;
+ ea_c1.flow_cancel(text),ea_c1.flow_abandon(text,text),ea_c1.flow_finish_learner(text,text,text,text,text) to ea_c1_admission;
 grant execute on function ea_c1.http_learner_check(text,text) to ea_c1_delivery;
 grant execute on function ea_c1.flow_finish_admin(text,text,text),ea_c1.http_admin_check(text,text),
  ea_c1.admin_close(text),ea_c1.signup_window(integer) to ea_c1_admin;

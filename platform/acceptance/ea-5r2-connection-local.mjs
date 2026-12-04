@@ -11,6 +11,8 @@ import pg from 'pg';
 // This runner has no hosted endpoint, pooler, Vercel application, or activation path.
 // Its only administrator credential belongs to its own temporary Docker database.
 export const CONNECTION_IMAGE='postgres:17.6-bookworm';
+// Exact repository digest from the successful #277 native qualification.
+export const CONNECTION_IMAGE_REFERENCE='postgres@sha256:f3bd19c606e442c3d7bdfa8002e03fe260a1023351e0ea4598032022b68dd6e3';
 export const CONNECTION_ROLES=Object.freeze({admission:'ea_c1_admission',delivery:'ea_c1_delivery',admin:'ea_c1_admin'});
 export const CONNECTION_AUTHORITY=Object.freeze({hostedQualified:false,supavisorQualified:false,vercelQualified:false,productionQualified:false,friendAccessReady:false,deploymentAuthorized:false});
 export const ORIGINAL_SOURCES=Object.freeze({
@@ -103,9 +105,67 @@ export async function withConnectionCancellation(operation){
  finally{process.removeListener('SIGINT',cancel);process.removeListener('SIGTERM',cancel);}
 }
 
+// Classify only known error categories. Do not echo raw child output,
+// connection strings, SQL, paths, or error messages.
+export function commandFailureCategory(error){
+ const stderr=typeof error?.stderr==='string'?error.stderr:'';
+ if(error?.code==='ENOENT')return 'COMMAND_MISSING';
+ if(error?.killed===true)return 'COMMAND_TIMEOUT';
+ if(/toomanyrequests|rate limit|429 Too Many Requests/i.test(stderr))return 'REGISTRY_RATE_LIMIT';
+ if(/manifest unknown|manifest.*not found|no matching manifest/i.test(stderr))return 'IMAGE_MANIFEST_UNAVAILABLE';
+ if(/unauthorized|authentication required|pull access denied/i.test(stderr))return 'REGISTRY_AUTH_REFUSED';
+ if(/cannot connect to the docker daemon|is the docker daemon running/i.test(stderr))return 'DOCKER_DAEMON_UNAVAILABLE';
+ if(/permission denied/i.test(stderr))return 'COMMAND_PERMISSION_DENIED';
+ if(/address already in use|port is already allocated/i.test(stderr))return 'PORT_BIND_FAILED';
+ if(/no space left on device/i.test(stderr))return 'DISK_SPACE_EXHAUSTED';
+ if(/i\/o timeout|TLS handshake timeout|temporary failure in name resolution|connection reset by peer|unexpected EOF/i.test(stderr))return 'COMMAND_NETWORK_TRANSIENT';
+ return 'LOCAL_COMMAND_FAILED';
+}
 async function command(binary,args,{timeout=30000,signal}={}){
  try{signal?.throwIfAborted();return (await exec(binary,args,{timeout,signal,maxBuffer:1024*1024,encoding:'utf8',windowsHide:true})).stdout.trim();}
- catch{if(signal?.aborted)throw fixedError('EA_CONNECTION_CANCELLED');throw fixedError('EA_CONNECTION_LOCAL_COMMAND_FAILED');}
+ catch(error){if(signal?.aborted)throw fixedError('EA_CONNECTION_CANCELLED');throw fixedError('EA_CONNECTION_'+commandFailureCategory(error));}
+}
+
+// PostgreSQL's init process can briefly accept TCP then terminate a socket
+// before the permanent listener is ready. Retry only recognized pre-auth
+// transport/startup failures on this owned loopback fixture, never TLS trust,
+// authentication, authorization, configuration or SQL failures.
+export function startupFailureCategory(error){
+ const codes=new Map([['ECONNREFUSED','STARTUP_REFUSED'],['ECONNRESET','STARTUP_RESET'],
+  ['EPIPE','STARTUP_PIPE'],['ETIMEDOUT','STARTUP_TIMEOUT'],['57P03','STARTUP_NOT_READY'],
+  ['57P01','STARTUP_SHUTDOWN']]);
+ if(codes.has(error?.code))return {retry:true,category:codes.get(error.code)};
+ const messages=new Map([['Connection terminated unexpectedly','STARTUP_DISCONNECT'],
+  ['Connection terminated','STARTUP_DISCONNECT'],
+  ['Connection terminated due to connection timeout','STARTUP_TIMEOUT'],
+  ['timeout expired','STARTUP_TIMEOUT']]);
+ if(error?.code===undefined&&messages.has(error?.message))return {retry:true,category:messages.get(error.message)};
+ if(['ERR_TLS_CERT_ALTNAME_INVALID','UNABLE_TO_VERIFY_LEAF_SIGNATURE','UNABLE_TO_GET_ISSUER_CERT_LOCALLY',
+  'SELF_SIGNED_CERT_IN_CHAIN','DEPTH_ZERO_SELF_SIGNED_CERT','CERT_HAS_EXPIRED','CERT_NOT_YET_VALID'].includes(error?.code))
+  return {retry:false,category:'TLS_VERIFICATION_REFUSED'};
+ if(['28P01','28000'].includes(error?.code))return {retry:false,category:'AUTHENTICATION_REFUSED'};
+ if(error?.code==='42501')return {retry:false,category:'AUTHORIZATION_REFUSED'};
+ return {retry:false,category:'STARTUP_UNCLASSIFIED'};
+}
+export function fixtureFailureCode(stage,error){
+ // stage names are supplied only by the runner, not provider/driver output.
+ const label=/^[a-z0-9_]{1,96}$/.test(stage??'')?stage.toUpperCase():'UNKNOWN_STAGE';
+ const code=typeof error?.code==='string'?error.code:'';
+ const safeCategories=new Set([
+  'COMMAND_MISSING','COMMAND_TIMEOUT','REGISTRY_RATE_LIMIT','IMAGE_MANIFEST_UNAVAILABLE','REGISTRY_AUTH_REFUSED',
+  'DOCKER_DAEMON_UNAVAILABLE','COMMAND_PERMISSION_DENIED','PORT_BIND_FAILED','DISK_SPACE_EXHAUSTED',
+  'COMMAND_NETWORK_TRANSIENT','LOCAL_COMMAND_FAILED','ORIGINAL_SOURCE_DRIFT','IMAGE_ID_INVALID',
+  'IMAGE_DIGEST_MISMATCH','NONLOCAL_TARGET_REFUSED','DATABASE_START_FAILED','DATABASE_START_DEADLINE',
+  'STARTUP_CONTAINER_STOPPED','STARTUP_UNCLASSIFIED','TLS_VERIFICATION_REFUSED','AUTHENTICATION_REFUSED',
+  'AUTHORIZATION_REFUSED','POSTGRES_VERSION_MISMATCH','EXPECTED_REFUSAL_MISSING','POOL_LIMIT_FAILED',
+  'CLEANUP_FAILED','UNREVIEWED_ROLE_REFUSED','FIXTURE_SECRET_REQUIRED','CA_REQUIRED','CONTAINER_CUSTODY_LOST'
+ ]);
+ const prefix='EA_CONNECTION_';
+ const category=code.startsWith(prefix)?code.slice(prefix.length):'';
+ if(safeCategories.has(category))return prefix+'FIXTURE_FAILED_'+label+'_'+category;
+ if(/^[0-9A-Z]{5}$/.test(code))return prefix+'FIXTURE_FAILED_'+label+'_'+code;
+ if(error?.name==='AssertionError')return prefix+'FIXTURE_FAILED_'+label+'_ASSERTION';
+ return prefix+'FIXTURE_FAILED_'+label+'_UNCLASSIFIED';
 }
 
 export async function makeConnectionCertificates(work,signal){
@@ -176,10 +236,14 @@ async function runCancellableFixture(signal){
  const borrow=async pool=>{const client=await pool.connect();leases.add(client);return client;};
  const release=client=>{if(client&&leases.delete(client))client.release();};
  try{
+  stage='verify_original_sources';
   await verifySources();
+  stage='create_private_fixture_directory';
   work=await mkdtemp(join(tmpdir(),'ea-5r2-connection-'));await chmod(work,0o700);
   cleanup.push(async()=>{await rm(work,{recursive:true,force:true});credentialsRemoved=!(await stat(work).then(()=>true,()=>false));requireFixture(credentialsRemoved,'EA_CONNECTION_CLEANUP_FAILED');});
+  stage='create_fixture_certificates';
   const certificates=await makeConnectionCertificates(work,signal);
+  stage='write_fixture_bootstrap';
   await writeFile(join(work,'bootstrap-password'),bootstrapPassword+'\n',{mode:0o600});
   await writeFile(join(work,'pg_hba.conf'),HBA,{mode:0o600});
   await writeFile(join(work,'start.sh'),ENTRYPOINT,{mode:0o600});
@@ -193,11 +257,15 @@ async function runCancellableFixture(signal){
    const remaining=await cleanupDocker(['ps','--all','--quiet','--filter','label=org.commonplace.ea5r2-fixture='+token]);
    requireFixture(remaining==='','EA_CONNECTION_CLEANUP_FAILED');containerRemoved=true;
   });
-  await docker(['pull',CONNECTION_IMAGE],{timeout:120000});
-  // The tag is fixed, not presented as immutable; retain the resolved image identity.
-  const imageInfo=JSON.parse(await docker(['image','inspect',CONNECTION_IMAGE]));
+  stage='pull_pinned_postgres_image';
+  await docker(['pull',CONNECTION_IMAGE_REFERENCE],{timeout:120000});
+  stage='verify_pinned_postgres_image';
+  const imageInfo=JSON.parse(await docker(['image','inspect',CONNECTION_IMAGE_REFERENCE]));
   requireFixture(imageInfo.length===1&&/^sha256:[a-f0-9]{64}$/.test(imageInfo[0]?.Id),'EA_CONNECTION_IMAGE_ID_INVALID');
+  const refs=imageInfo[0].RepoDigests??[];
+  requireFixture(refs.some(ref=>ref===CONNECTION_IMAGE_REFERENCE||ref==='docker.io/library/'+CONNECTION_IMAGE_REFERENCE),'EA_CONNECTION_IMAGE_DIGEST_MISMATCH');
   // Set custody before launch so a partially successful launch is still cleaned up.
+  stage='launch_owned_postgres_container';
   containerCreated=true;
   await docker(['run','--detach','--name',container,'--label','org.commonplace.ea5r2-fixture='+token,
    '--publish','127.0.0.1::5432','--memory','512m','--cpus','2','--pids-limit','256',
@@ -205,8 +273,10 @@ async function runCancellableFixture(signal){
    '--mount','type=bind,src='+work+',dst=/run/ea-fixture,readonly',
    '--env','POSTGRES_DB='+DATABASE,'--env','POSTGRES_PASSWORD_FILE=/run/ea-fixture/bootstrap-password',
    '--env','POSTGRES_INITDB_ARGS=--auth-host=scram-sha-256 --auth-local=trust',
-   '--entrypoint','bash',CONNECTION_IMAGE,'/run/ea-fixture/start.sh'],{timeout:30000});
+   '--entrypoint','bash',imageInfo[0].Id,'/run/ea-fixture/start.sh'],{timeout:30000});
+  stage='verify_loopback_binding';
   const inspected=JSON.parse(await docker(['inspect',container]));
+  requireFixture(inspected.length===1&&inspected[0]?.Config?.Labels?.['org.commonplace.ea5r2-fixture']===token,'EA_CONNECTION_CONTAINER_CUSTODY_LOST');
   const endpoint=parseLoopbackPort(inspected[0]?.NetworkSettings?.Ports?.['5432/tcp']);
   const roleOptions=role=>connectionOptions(endpoint,CONNECTION_ROLES[role],passwords[role],certificates.ca);
   const connect=async options=>{
@@ -224,23 +294,38 @@ async function runCancellableFixture(signal){
   });
   // This credential is used only by the disposable fixture orchestrator, never a role pool.
   const bootstrapOptions={...roleOptions('admin'),user:'postgres',password:bootstrapPassword,application_name:'ea-5r2-fixture-bootstrap'};
+  stage='wait_verified_postgres_startup';
   const deadline=Date.now()+60000;
+  let startupAttempts=0;
   while(!bootstrap){
    signal.throwIfAborted();
+   startupAttempts++;
    try{bootstrap=await connect(bootstrapOptions);}catch(error){
-    requireFixture(['ECONNREFUSED','ECONNRESET','57P03'].includes(error.code)&&Date.now()<deadline,'EA_CONNECTION_DATABASE_START_FAILED');
+    signal.throwIfAborted();
+    const {retry,category}=startupFailureCategory(error);
+    if(!retry)throw fixedError('EA_CONNECTION_'+category);
+    // Fail immediately if our owned container has exited. No log/secret output.
+    const state=await docker(['inspect','--format','{{.State.Status}}',container],{timeout:5000});
+    requireFixture(state==='running','EA_CONNECTION_STARTUP_CONTAINER_STOPPED');
+    if(Date.now()>=deadline)throw fixedError('EA_CONNECTION_DATABASE_START_DEADLINE');
+    if(startupAttempts===1||startupAttempts%20===0)process.stdout.write('EA-5R2 STARTUP WAIT '+category+'\n');
     await delay(250);
    }
   }
+  stage='verify_postgres_version';
   await rm(join(work,'bootstrap-password')); // No bootstrap secret persists after startup.
   const version=(await query(bootstrap,"select current_setting('server_version') version,current_setting('server_version_num')::integer number")).rows[0];
   requireFixture(version.number===170006,'EA_CONNECTION_POSTGRES_VERSION_MISMATCH');
+  stage='read_disposable_fixture_sources';
   const originalFixture=await readFile(join(platform,'tests/ea-5r2c1-private-learner-fixture.sql'),'utf8');
   const originalAudit=await readFile(join(platform,'tests/ea-5r2c1-role-audit.sql'),'utf8');
   const connectionFixture=await readFile(join(platform,'tests/ea-5r2-connection-fixture.sql'),'utf8');
   const connectionAudit=await readFile(join(platform,'tests/ea-5r2-connection-audit.sql'),'utf8');
+  stage='install_original_disposable_fixture';
   await bootstrap.query(originalFixture);
+  stage='audit_original_disposable_fixture';
   assert.deepEqual((await bootstrap.query(originalAudit)).rows,[]);
+  stage='install_disposable_login_fixture';
   await bootstrap.query(connectionFixture);
   // SQL utility commands cannot bind a password parameter. format() quotes it on the
   // private connection, and neither the resulting statement nor error detail is logged.
@@ -249,11 +334,13 @@ async function runCancellableFixture(signal){
    const sql=await value(bootstrap,"select format('alter role %I password %L',$1::text,$2::text) value",[role,password]);
    await query(bootstrap,sql);
   };
+  stage='assign_disposable_login_credentials';
   for(const role of Object.keys(CONNECTION_ROLES))await setPassword(CONNECTION_ROLES[role],passwords[role]);
   await setPassword('ea_c1_owner',ownerPassword);
   const makePool=role=>{
    const pool=new pg.Pool(roleOptions(role));pool.on('error',()=>{poolErrors++;});pools.set(role,pool);return pool;
   };
+  stage='create_disposable_role_pools';
   for(const role of Object.keys(CONNECTION_ROLES))makePool(role);
   const rpc=async(role,index,args)=>value(pools.get(role),CAPABILITIES[index].sql,args??CAPABILITIES[index].values);
   const audit=async()=>(await query(bootstrap,connectionAudit)).rows;
@@ -270,6 +357,7 @@ async function runCancellableFixture(signal){
    'routines',(select jsonb_agg(jsonb_build_array(p.oid::regprocedure::text,p.proacl,pg_get_functiondef(p.oid)) order by p.oid) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='ea_c1'),
    'schemas',(select jsonb_agg(jsonb_build_array(nspname,nspacl) order by nspname) from pg_namespace where nspname in ('ea_c1','public','auth','storage')),
    'tables',(select jsonb_agg(jsonb_build_array(c.oid::regclass::text,c.relacl,c.relrowsecurity) order by c.oid) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('ea_c1','public','auth','storage') and c.relkind='r'))::text value`);
+  stage='capture_disposable_baseline';
   const foreignBefore=await foreignSnapshot(),metadataBefore=await metadata();
 
   await group('independent_login_tls_and_effective_privileges',async()=>{
@@ -497,6 +585,14 @@ async function runCancellableFixture(signal){
    assert.equal((await store.adminAction(secret(),t2,'directory',{})).allowed,false);
    await store.cancel(b);
    assert.equal((await store.adminAction(b,t2,'directory',{})).allowed,false);
+   const abandoned=secret(),replacement=secret();
+   assert.equal(await store.begin(abandoned,b,n,v,'learner'),true);
+   assert.ok(await store.consume(abandoned,b));
+   assert.equal(await store.begin(replacement,b,n,v,'learner'),true);
+   await store.abandon(abandoned,b);
+   assert.ok(await store.consume(replacement,b));
+   await store.abandon(replacement,b);
+   assert.equal(await store.learnerLogin(replacement,b,mailbox,subject,t),'denied');
    const s4=secret(),t4=secret();
    assert.equal(await store.begin(s4,b,n,v,'learner'),true);
    assert.ok(await store.consume(s4,b));
@@ -514,7 +610,7 @@ async function runCancellableFixture(signal){
    }
    await denied(()=>query(pools.get('admission'),'select ea_c1.flow_finish_admin($1::text,$2::text,$3::text)',[s,b,t]),['42501']);
    // Restore only the disposable overlay, then re-run the original audit.
-   await bootstrap.query("drop function ea_c1.flow_finish_learner(text,text,text,text,text),ea_c1.flow_finish_admin(text,text,text),ea_c1.http_learner_check(text,text),ea_c1.http_admin_check(text,text),ea_c1.flow_start(text,text,text,text,text),ea_c1.flow_take(text,text),ea_c1.flow_cancel(text),ea_c1.admin_close(text),ea_c1.signup_window(integer),ea_c1.flow_can_finish(text,text,text),ea_c1.flow_bound(text,text,text),ea_c1.flow_forget(text); drop table ea_c1.oauth_flows,ea_c1.oauth_gate,ea_c1.admin_session; grant execute on function ea_c1.observe_google(text,text,text) to ea_c1_admission; grant execute on function ea_c1.check_excel(text) to ea_c1_delivery;");
+   await bootstrap.query("drop function ea_c1.flow_finish_learner(text,text,text,text,text),ea_c1.flow_finish_admin(text,text,text),ea_c1.http_learner_check(text,text),ea_c1.http_admin_check(text,text),ea_c1.flow_start(text,text,text,text,text),ea_c1.flow_take(text,text),ea_c1.flow_cancel(text),ea_c1.flow_abandon(text,text),ea_c1.admin_close(text),ea_c1.signup_window(integer),ea_c1.flow_can_finish(text,text,text),ea_c1.flow_bound(text,text,text),ea_c1.flow_forget(text); drop table ea_c1.oauth_flows,ea_c1.oauth_gate,ea_c1.admin_session; grant execute on function ea_c1.observe_google(text,text,text) to ea_c1_admission; grant execute on function ea_c1.check_excel(text) to ea_c1_delivery;");
    assert.deepEqual(await audit(),[]);
    assert.equal(await metadata(),metadataBefore);
    assert.equal(await foreignSnapshot(),foreignBefore);
@@ -523,15 +619,14 @@ async function runCancellableFixture(signal){
   });
   summary={protocol:'ea-5r2.direct-postgres-connection.v1',phase:'EA-5R2',mode:'synthetic-disposable-direct-postgres',
    status:'qualified-disposable-only',directPostgresQualified:true,...CONNECTION_AUTHORITY,
-   server:{imageTag:CONNECTION_IMAGE,imageId:imageInfo[0].Id,imageRepoDigests:(imageInfo[0].RepoDigests??[]).filter(value=>/^(?:docker.io\/library\/)?postgres@sha256:[a-f0-9]{64}$/.test(value)),version:version.version,versionNumber:version.number},
+   server:{imageTag:CONNECTION_IMAGE,imageReference:CONNECTION_IMAGE_REFERENCE,imageId:imageInfo[0].Id,imageRepoDigests:(imageInfo[0].RepoDigests??[]).filter(value=>/^(?:docker.io\/library\/)?postgres@sha256:[a-f0-9]{64}$/.test(value)),version:version.version,versionNumber:version.number},
    evidence:{groups:groups.length,checks:groups,sqlCalls:queries,expectedDenials:denials,independentLogins:3,ownerLogin:false,maxConnectionsPerRole:2,
     strictCertificateAndHostname:true,plaintextRefused:true,originalSourcesUnchanged:true,foreignRowsUnchanged:true,originalPrivateContractsUnchanged:true,
     httpGenerationFenceQualifiedDisposableOnly:true,actualGoogleVerification:false,actualHostingEntitlementVerified:false,hostedPublicPrivilegeClosureVerified:false}};
  }catch(error){
   // Never surface SQL, connection configuration, filesystem contents or credential errors.
   if(signal.aborted)throw fixedError('EA_CONNECTION_CANCELLED');
-  if(typeof error?.code==='string'&&/^[0-9A-Z]{5}$/.test(error.code))throw fixedError('EA_CONNECTION_FIXTURE_FAILED_'+stage.toUpperCase()+'_'+error.code);
-  throw fixedError('EA_CONNECTION_FIXTURE_FAILED_'+stage.toUpperCase());
+  throw fixedError(fixtureFailureCode(stage,error));
  }finally{await cleanupAll(cleanup);}
  requireFixture(containerRemoved&&credentialsRemoved,'EA_CONNECTION_CLEANUP_FAILED');
  return {...summary,cleanup:{containerRemoved,credentialsRemoved,connectionsClosed:true}};
