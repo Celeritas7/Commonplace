@@ -8,7 +8,10 @@ import { buildBackupSet, STREAMS } from "./backup-format.mjs";
 import { companionStreams, blankCoverage, fullRange, captureRow, captureIdFor, captureTime,
   prepareLegacyRows, requireUnchangedLegacy, capturedRanges, exactTextBytes, CAPTURE_MAX_ROWS, CAPTURE_MAX_BYTES } from "./recovery-capture.mjs";
 
-export const JOURNAL_DB_VERSION = 2;
+// v3 adds only the detached personal checkpoint store. U8 stays at v1.
+import {prepareStudyCheckpoint,verifyStudyCheckpointRow,validateCheckpointSlot,
+  compareCheckpointCandidate,checkpointToken} from "./personal-checkpoints.mjs";
+export const JOURNAL_DB_VERSION = 3;
 export const PAGE_ROWS = 100;
 export const PAGE_BYTES = 1024 * 1024;
 const stores = ["variants","identities","sources","rawSources","links","counters"];
@@ -44,7 +47,7 @@ function openDatabase(name) {
       for(const name of stores)if(!db.objectStoreNames.contains(name))db.createObjectStore(name,{keyPath:"key"});
       const variants=request.transaction.objectStore("variants");
       if(!variants.indexNames.contains("sequence"))variants.createIndex("sequence",["scope","sequence"],{unique:true});
-      for(const name of ["captureMeta","captureRows"])if(!db.objectStoreNames.contains(name))db.createObjectStore(name,{keyPath:"key"});
+      for(const name of ["captureMeta","captureRows","studyCheckpoints"])if(!db.objectStoreNames.contains(name))db.createObjectStore(name,{keyPath:"key"});
     };
     request.onblocked=()=>{blocked=true;reject(Error("Close older learning-record tabs and retry."));};
     request.onerror=()=>reject(request.error);
@@ -386,28 +389,85 @@ export async function openLearningRecords({scope:input,signal,assertActive}) {
       });
     });
   }
-  // Capture all six companion stores in ONE transaction. Cursor-copy into
+  function personalCheckpointGuard(){
+    check();if(scope.kind==="central")fail("Personal study checkpoints cannot use a central account.");
+  }
+  async function readStudyCheckpoint(slot){
+    personalCheckpointGuard();validateCheckpointSlot(slot);
+    const raw=await transaction(["studyCheckpoints"],"readonly",({get,finish})=>
+      get("studyCheckpoints",key(slot),row=>finish(row??null)));
+    if(raw===null)return null;
+    const row=await verifyStudyCheckpointRow(scope,raw);personalCheckpointGuard();
+    if(row.key[1]!==slot)fail("Study checkpoint key mismatch.");
+    return row;
+  }
+  // Prepare and hash every candidate before opening the write transaction.
+  // One or two distinct slots (draft + resume) commit together. A stale
+  // decision or a partial duplicate batch never overwrites another tab.
+  async function saveStudyCheckpoints(requests){
+    personalCheckpointGuard();
+    if(!Array.isArray(requests)||requests.length<1||requests.length>2)fail("One or two study checkpoint writes required.");
+    const prepared=await Promise.all(requests.map(r=>prepareStudyCheckpoint(scope,r)));
+    const slots=prepared.map(p=>p.row.key[1]);
+    if(new Set(slots).size!==slots.length||new Set(prepared.map(p=>p.row.write_id)).size!==slots.length)fail("Duplicate checkpoint slot or write identity.");
+    const prior=await Promise.all(slots.map(slot=>readStudyCheckpoint(slot)));
+    personalCheckpointGuard();
+    return transaction(["studyCheckpoints"],"readwrite",({get,put,finish})=>{
+      const decisions=[],current=[];
+      function next(i){
+        if(i===prepared.length){
+          if(decisions.includes("stale")||decisions.includes("duplicate")&&decisions.includes("new")){
+            finish({status:"stale",current:current.map((r,i)=>({slot:slots[i],token:checkpointToken(r??null)}))});return;
+          }
+          if(decisions.every(d=>d==="duplicate")){finish({status:"duplicate",rows:prepared.map(p=>p.row)});return;}
+          for(const p of prepared)put("studyCheckpoints",p.row);
+          finish({status:"saved",rows:prepared.map(p=>p.row)});return;
+        }
+        get("studyCheckpoints",prepared[i].row.key,row=>{
+          // A concurrent commit since the verified read requires review,
+          // except for an exact idempotent retry of this same candidate.
+          const unchanged=canonicalRecordJSON(row??null)===canonicalRecordJSON(prior[i]);
+          const decision=compareCheckpointCandidate(scope,row,prepared[i]);
+          decisions.push(unchanged||decision==="duplicate"?decision:"stale");current.push(row);next(i+1);
+        });
+      }
+      next(0);
+    });
+  }
+  // Capture all companion stores, including personal draft/resume rows,
+  // in ONE transaction. Old v2 captures explicitly omit this new stream. Cursor-copy into
   // the additive snapshot stores; never collect the journal into an array.
   // The captured counter/variant index and mutable import metadata share
   // this transaction's committed cut. Fail closed on a row/byte limit.
   function captureJournal(captureId,createdAt) {
-    return transaction([...stores,"captureMeta","captureRows"],"readwrite",({tx,on,get,add,finish})=>{
+    const streams=scope.kind==="central"?companionStreams:[...companionStreams,["progress-checkpoints","studyCheckpoints"]];
+    const names=scope.kind==="central"?stores:[...stores,"studyCheckpoints"];
+    return transaction([...names,"captureMeta","captureRows"],"readwrite",({tx,on,get,add,finish})=>{
       const ck=key(captureId);
       get("captureMeta",ck,existing=>{
         if(existing)fail("Capture ID already used; keep its original snapshot.");
         get("counters",sk,counter=>{
           const upper=counter?.sequence??0;
           if(!positive(upper))fail("Invalid captured journal upper checkpoint.");
-          let rows=0,bytes=0;
+          let rows=0,bytes=0,checkpointCount=0;
           const coverage=blankCoverage();
+          function appendCaptured(stream,ordinal,row,primaryKey){
+            const item=captureRow(stream,ordinal,row,primaryKey,sk);
+            rows++;bytes+=item.bytes;
+            if(rows>CAPTURE_MAX_ROWS||bytes>CAPTURE_MAX_BYTES)
+              fail("Recovery snapshot bound reached; no original records removed.");
+            add("captureRows",{key:key(captureId,stream,ordinal),item});
+          }
           function next(index){
-            if(index===companionStreams.length){
+            if(index===streams.length){
               if(coverage["journal-variants"].count!==upper)fail("Captured journal sequence is incomplete.");
+              if(scope.kind!=="central"&&coverage["progress-checkpoints"].count!==checkpointCount)
+                fail("Captured personal checkpoint coverage mismatch.");
               const meta={key:ck,captureId,createdAt,scope,status:"journal-captured",
                 coverage,journalUpper:upper,rows,bytes};
               add("captureMeta",meta);finish(meta);return;
             }
-            const [stream,name]=companionStreams[index],source=tx.objectStore(name);
+            const [stream,name]=streams[index],source=tx.objectStore(name);
             let ordinal=0,request;
             if(name==="variants"){
               // Enumerate every scoped sequence, not only the declared upper.
@@ -420,6 +480,10 @@ export async function openLearningRecords({scope:input,signal,assertActive}) {
             }
             on(request,c=>{
               if(!c){
+                // A draft can precede the first submitted attempt. Its
+                // captured coverage still needs a required-stream marker.
+                if(name==="counters"&&checkpointCount>0&&!ordinal)
+                  appendCaptured(stream,++ordinal,{key:sk,sequence:0,personal_checkpoint_count:checkpointCount},sk);
                 coverage[stream]=fullRange(ordinal);
                 if(name==="variants"){
                   // Detect a damaged row omitted by the sequence index.
@@ -430,15 +494,15 @@ export async function openLearningRecords({scope:input,signal,assertActive}) {
                 }else next(index+1);
                 return;
               }
-              const item=captureRow(stream,++ordinal,c.value,c.primaryKey,sk);
-              rows++;bytes+=item.bytes;
-              if(rows>CAPTURE_MAX_ROWS||bytes>CAPTURE_MAX_BYTES)
-                fail("Recovery snapshot bound reached; no original records removed.");
-              add("captureRows",{key:key(captureId,stream,ordinal),item});
+              const row=name==="counters"&&checkpointCount>0?{...c.value,personal_checkpoint_count:checkpointCount}:c.value;
+              appendCaptured(stream,++ordinal,row,c.primaryKey);
               c.continue();
             });
           }
-          next(0);
+          if(scope.kind==="central")next(0);
+          else on(tx.objectStore("studyCheckpoints").count(IDBKeyRange.bound([sk],[sk,[]],false,true)),n=>{
+            checkpointCount=n;next(0);
+          });
         });
       });
     });
@@ -533,6 +597,6 @@ export async function openLearningRecords({scope:input,signal,assertActive}) {
     check();return result;
   }
   return Object.freeze({captureLegacySource,capturePersonalSource,importNext,importNextPersonal,retainTypedEvent,readPage,readVerifiedPage,readIdentity,listSources,readLinks,readSource,
-    captureRecovery,readCapture,exportCapture,
+    captureRecovery,readCapture,exportCapture,readStudyCheckpoint,saveStudyCheckpoints,
     close(){closed=true;db.close();}});
 }

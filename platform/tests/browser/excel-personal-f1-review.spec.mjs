@@ -168,3 +168,39 @@ test("R4-2B existing recovery interface accepts disjoint sets of one capture and
   await expect(page.locator("#restore-status")).toContainText("Recovered isolated history: 2 attempt variants");
   await expect(counts(page)).toHaveText("Saved guided tasks: 1 · Independent attempts: 0 · Quiz attempts: 1");
 });
+
+test("R4-2D explicit draft saves and resume survive reload without submitting an assessment",async({page,context})=>{
+  await open(page);
+  await page.getByLabel("Professional context").selectOption("jp-ph-trade");
+  await page.getByRole("combobox",{name:"Formula skill",exact:true}).selectOption("average");
+  await page.getByLabel("Study mode").selectOption("independent");
+  await page.getByLabel("B2 value").fill("123");
+  await formula(page).fill("=AVERAGE(B2:B4)");
+  await page.locator("#choices input").nth(1).check();
+  await context.setOffline(true);
+  await button(page,"Save worksheet and resume place").click();
+  await expect(page.locator("#draft-status")).toContainText("Worksheet and resume saved on this device");
+  await expect(counts(page)).toHaveText("Saved guided tasks: 0 · Independent attempts: 0 · Quiz attempts: 0");
+  await context.setOffline(false);
+  await page.reload();await expect(page.locator("#workspace")).toBeVisible();
+  await expect(page.getByLabel("Professional context")).toHaveValue("jp-ph-trade");
+  await expect(page.getByRole("combobox",{name:"Formula skill",exact:true})).toHaveValue("average");
+  await expect(page.getByLabel("Study mode")).toHaveValue("independent");
+  await expect(page.getByLabel("B2 value")).toHaveValue("123");
+  await expect(formula(page)).toHaveValue("=AVERAGE(B2:B4)");
+  await expect(page.locator("#choices input").nth(1)).toBeChecked();
+  await expect(counts(page)).toHaveText("Saved guided tasks: 0 · Independent attempts: 0 · Quiz attempts: 0");
+  await expect(page.locator("#curriculum-progress")).toContainText("0 / 39 independent curriculum tasks");
+});
+test("R4-2D stale tab cannot replace saved study place; explicit load preserves the committed draft",async({page,context})=>{
+  await open(page);const second=await context.newPage();await open(second);
+  await formula(page).fill("=SUM(B2:B4)");await button(page,"Save worksheet and resume place").click();
+  await expect(page.locator("#draft-status")).toContainText("Worksheet and resume saved");
+  await formula(second).fill("=COUNT(B2:B4)");await button(second,"Save worksheet and resume place").click();
+  await expect(second.locator("#draft-status")).toContainText("changed in another tab");
+  await expect(formula(second)).toHaveValue("=COUNT(B2:B4)");
+  await button(second,"Load saved worksheet").click();
+  await expect(second.locator("#draft-status")).toContainText("Loaded saved worksheet revision 1");
+  await expect(formula(second)).toHaveValue("=SUM(B2:B4)");
+  await second.close();
+});

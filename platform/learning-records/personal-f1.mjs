@@ -29,6 +29,12 @@ export function f1Target(lesson,scenario){
 }
 function targetKey(t){return canonicalRecordJSON(t);}
 function questionSet(lesson){return ref("f1-"+lesson+"-concept-quiz");}
+// Read the immutable released question identity without invoking an evaluator.
+export function f1QuizPin(lesson){
+  if(!F1_LESSONS.includes(lesson))fail("Unsupported exact F1 quiz.");
+  const [question,choices,answer]=QUIZZES[lesson];
+  return {ref:questionSet(lesson),questions:[{id:"concept",question,choices:[...choices],answer}]};
+}
 function base(scope,eventId,kind,source_type,target,payload){
   return {schema_version:1,canonicalization_version:1,adapter_version:1,section_id:"office.excel",
     scope,event_id:eventId,kind,source_type,target,payload};

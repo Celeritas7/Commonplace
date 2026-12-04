@@ -1,7 +1,9 @@
 // Test-only local review of real F1 content, journal writes and recovery.
 import { openLearningRecords } from "../../learning-records/companion-store.mjs";
 import { openRecoveryStaging } from "../../learning-records/recovery-staging.mjs";
-import { createF1Adapter, createF1SaveController, readF1Progress } from "../../learning-records/personal-f1.mjs";
+import { createF1Adapter, createF1SaveController } from "../../learning-records/personal-f1.mjs";
+import {readPersonalProgress} from "../../learning-records/personal-progress.mjs";
+import {createStudyCheckpoint,studyCheckpointSlot,checkpointToken} from "../../learning-records/personal-checkpoints.mjs";
 import { requireLoopbackReview, openReviewInstallation, assertSameReviewScope,
   manifestFilename, partFilename, chooseRecoverySets } from "../../learning-records/personal-review-files.mjs";
 
@@ -9,6 +11,7 @@ const $=id=>document.getElementById(id);
 const msg=(id,value)=>{$(id).textContent=value;};
 const controller=new AbortController(),signal=controller.signal;
 let journal,scope,adapter,saver,progress,exercise,working=false,selectedBackup,reviewStage,recoveryId,recoveryCursor=0;
+let resumeRow=null,draftRow=null,draftSlot=null,pendingCheckpoint=null;
 const urls=[];
 const values=()=>[0,1,2].map(i=>$("value-"+i).value);
 const choice=()=>({lesson:$("lesson").value,scenario:$("scenario").value,mode:$("mode").value});
@@ -32,7 +35,7 @@ function li(parent,text){
 }
 function currentTarget(){const c=choice();return progress?.targets.find(t=>t.lesson===c.lesson&&t.scenario===c.scenario);}
 function lock(){
-  const pending=!!saver?.pending,blocked=working||pending;
+  const pending=!!saver?.pending,blocked=working||pending||!!pendingCheckpoint;
   for(const id of ["scenario","lesson","mode","formula","value-0","value-1","value-2","apply","submit","reset","quiz","refresh","backup","backup-files"])
     $(id).disabled=blocked;
   for(const input of $("choices").querySelectorAll("input"))input.disabled=blocked;
@@ -45,23 +48,34 @@ function lock(){
   $("release-panel").hidden=!pending;$("release").disabled=working||!pending||!$("release-confirm").checked;
   $("restore").disabled=blocked||!selectedBackup;
   $("more-recovered").disabled=blocked;
+  $("save-draft").disabled=working||pending;
+  $("save-draft").textContent=pendingCheckpoint?"Retry same draft save":"Save worksheet and resume place";
+  $("load-draft").disabled=blocked;
+  $("copy-draft").disabled=working||pending;
+  $("release-draft").hidden=!pendingCheckpoint;
+  $("release-draft").disabled=working||pending;
 }
 function renderProgress(){
   const c=choice(),target=currentTarget();
   if(!progress||!target){lock();return;}
-  const targets=progress.targets.filter(t=>t.scenario===c.scenario);
+  const contextTargets=progress.targets.filter(t=>t.scenario===c.scenario);
+  const targets=contextTargets.filter(t=>t.family==="f1");
+  const practice=contextTargets.filter(t=>["practice","assessment"].includes(t.kind));
+  msg("curriculum-progress",practice.filter(t=>t.independentPassed).length+" / "+practice.length+" independent curriculum tasks passed in this context. Guided completions: "+contextTargets.reduce((n,t)=>n+t.guidedCompleted,0)+". Reading and quiz results are separate.");
+  msg("curriculum-summary","Best and latest eligible results are kept per exact lesson and professional context. Historical imported assessments without a verified current rubric: "+progress.counts.historical+".");
   const passed=targets.filter(t=>t.independentPassed).length;
   $("progress").value=passed;
   msg("skill-heading",passed+" / 5 independent formula skills passed in this context (plan v1)");
   $("skills").replaceChildren();
   for(const t of targets){
     const latest=t.latestIndependent?" · latest "+t.latestIndependent.score+"/"+t.latestIndependent.maxScore:"";
-    li($("skills"),t.lesson.toUpperCase()+" — "+(t.independentPassed?"Passed":"Not yet passed")+latest);
+    const best=t.bestIndependent?" · best "+t.bestIndependent.score+"/"+t.bestIndependent.maxScore:"";
+    li($("skills"),t.lesson.toUpperCase()+" — "+(t.independentPassed?"Passed":"Not yet passed")+latest+best);
   }
   msg("reading-status","Reading: "+target.reading.replaceAll("-"," "));
-  msg("counts","Saved guided tasks: "+progress.guided+" · Independent attempts: "+progress.independent+" · Quiz attempts: "+progress.quiz);
+  msg("counts","Saved guided tasks: "+progress.counts.guided+" · Independent attempts: "+progress.counts.independent+" · Quiz attempts: "+progress.counts.quiz);
   msg("coverage","Local review history through checkpoint "+progress.upper+
-    ". "+progress.collisionVariants+" collided variants; "+progress.unsupported+" unsupported records; "+progress.other+" other records. Not a cloud or lifetime-history claim.");
+    ". "+progress.counts.collisionVariants+" collided variants; "+progress.counts.unsupported+" unsupported records; "+progress.counts.other+" other records. Not a cloud or lifetime-history claim.");
   $("history").replaceChildren();
   for(const item of progress.recent)li($("history"),item.scenario+" · "+item.lesson.toUpperCase()+" · "+item.mode+
     " · "+item.score+"/"+item.maxScore);
@@ -71,6 +85,9 @@ function renderProgress(){
 }
 function start(){
   const c=choice();exercise=adapter.exercise(c.lesson,c.scenario,c.mode);
+  const slot=studyCheckpointSlot("draft",c.lesson,c.scenario,c.mode);
+  if(slot!==draftSlot){draftRow=null;draftSlot=slot;}
+  msg("draft-status","Current inputs are not yet saved. Load a previous draft or explicitly save this worksheet.");
   msg("context",exercise.scenario.context);msg("concept",exercise.lesson.concept);
   msg("instruction",exercise.instruction);
   for(let i=0;i<3;i++){msg("label-"+i,exercise.scenario.labels[i]);$("value-"+i).value=exercise.values[i];}
@@ -84,7 +101,7 @@ function start(){
   msg("quiz-feedback","");renderProgress();
 }
 async function refresh(){
-  progress=await readF1Progress(journal,adapter,{check});renderProgress();
+  progress=await readPersonalProgress(journal,scope,{check});renderProgress();
 }
 async function run(work,report="save-status"){
   if(working)return;
@@ -112,6 +129,71 @@ function reading(marked,resolve){
     msg("save-status","Refresh reading progress and review any conflicting choices first.");return;
   }
   return submit(()=>adapter.reading({...c,marked,heads:t.heads,resolve}),upper);
+}
+function currentDraft(){
+  const selected=$("choices").querySelector("input:checked");
+  return createStudyCheckpoint({kind:"draft",...choice(),view:"practice",
+    state:{values:values(),formula:$("formula").value,quizChoice:selected?Number(selected.value):null}});
+}
+function applyDraft(row){
+  const v=row.checkpoint.state;
+  v.values.forEach((value,i)=>{$("value-"+i).value=value;});
+  $("formula").value=v.formula;
+  for(const input of $("choices").querySelectorAll("input"))input.checked=v.quizChoice!==null&&Number(input.value)===v.quizChoice;
+  msg("calculation","");draftRow=row;
+}
+function describeResume(row){
+  if(!row)return "No saved resume place.";
+  const s=row.checkpoint.selection;
+  return "Latest saved place: "+s.lesson+" · "+s.scenario+" · "+s.mode+" (revision "+row.revision+").";
+}
+async function loadDraft(){
+  const [draft,resume]=await Promise.all([journal.readStudyCheckpoint(draftSlot),journal.readStudyCheckpoint("resume")]);
+  resumeRow=resume;draftRow=draft;
+  if(draft)applyDraft(draft);
+  msg("draft-status",(draft?"Loaded saved worksheet revision "+draft.revision+". ":"No saved worksheet for this selection. Current inputs kept. ")+describeResume(resume));
+}
+async function restoreResume(){
+  resumeRow=await journal.readStudyCheckpoint("resume");
+  if(!resumeRow)return;
+  const s=resumeRow.checkpoint.selection;
+  if(s.family!=="f1"){msg("draft-status",describeResume(resumeRow)+" This F1 review cannot open that lesson.");return;}
+  $("scenario").value=s.scenario;$("lesson").value=s.lesson;$("mode").value=s.mode;
+  start();
+  const draft=await journal.readStudyCheckpoint(draftSlot);
+  if(draft){applyDraft(draft);msg("draft-status","Resumed saved worksheet revision "+draft.revision+". No assessment was submitted.");}
+  else msg("draft-status","Resumed saved topic. No worksheet draft was saved for it.");
+}
+async function saveDraft(){
+  return run(async()=>{
+    if(!pendingCheckpoint){
+      const savedAt=new Date().toISOString(),draft=currentDraft(),resume=createStudyCheckpoint({kind:"resume",...choice(),view:"practice"});
+      pendingCheckpoint=[
+        {checkpoint:draft,expected:checkpointToken(draftRow),writeId:crypto.randomUUID(),savedAt},
+        {checkpoint:resume,expected:checkpointToken(resumeRow),writeId:crypto.randomUUID(),savedAt}
+      ];
+    }
+    msg("draft-status","Saving worksheet and resume place…");
+    let result;
+    try{result=await journal.saveStudyCheckpoints(pendingCheckpoint);}
+    catch(e){msg("draft-status","Draft save not confirmed. Retry this same save or export a copy before closing. "+String(e?.message??e));return;}
+    pendingCheckpoint=null;
+    if(result.status==="stale"){
+      msg("draft-status","Saved draft or resume place changed in another tab. Current unsaved inputs kept. Export a copy before loading the newer saved worksheet.");return;
+    }
+    if(!["saved","duplicate"].includes(result.status))throw Error("Unconfirmed draft receipt.");
+    draftRow=result.rows.find(row=>row.checkpoint.kind==="draft");resumeRow=result.rows.find(row=>row.checkpoint.kind==="resume");
+    msg("draft-status","Worksheet and resume saved on this device (revision "+draftRow.revision+"). No assessment was submitted.");
+  },"draft-status");
+}
+function copyDraft(){
+  try{
+    const checkpoint=pendingCheckpoint?.[0].checkpoint??currentDraft();
+    const a=downloadLink(JSON.stringify({format:"commonplace-unsaved-study-draft",version:1,checkpoint}),
+      "excel-unsaved-draft-"+crypto.randomUUID()+".json");
+    document.body.append(a);a.click();a.remove();
+    msg("draft-status","Draft copy offered for download. This is not a complete learning-history backup or confirmation of a save.");
+  }catch(e){msg("draft-status",String(e?.message??e));}
 }
 async function prepareBackup(){
   return run(async()=>{
@@ -159,8 +241,9 @@ async function restore(){
       status=await reviewStage.promoteRecoveryNext(recoveryId);
     }
     $("recovered").replaceChildren();
+    const drafts=status.coverage["progress-checkpoints"];
     msg("restore-status","Recovered isolated history: "+status.totals.attemptVariants+" attempt variants; "+
-      status.totals.factVariants+" learning facts. Current learning journal unchanged.");
+      status.totals.factVariants+" learning facts. "+(drafts===null?"Older backup: worksheet and resume coverage not included.":drafts.count+" saved worksheet/resume alternatives.")+" Current learning journal unchanged.");
     await recoveredPage();
   },"restore-status");
 }
@@ -172,6 +255,9 @@ async function recoveredPage(){
     if(r.stream==="journal-variants"){
       const v=JSON.parse(r.text);
       detail+=" · "+v.sealed.record.kind+" · "+v.sealed.record.event_id;
+    }else if(r.stream==="progress-checkpoints"){
+      const v=JSON.parse(r.text),s=v.checkpoint.selection;
+      detail+=" · "+v.checkpoint.kind+" · "+s.lesson+" · "+s.scenario+" · "+s.mode+" · revision "+v.revision;
     }
     li($("recovered"),r.stream+" · "+detail);
   }
@@ -189,6 +275,9 @@ async function init(){
   $("scenario").value="general-office";$("lesson").value="sum";
   for(const id of ["scenario","lesson","mode"])$(id).addEventListener("change",start);
   $("reset").addEventListener("click",start);
+  const dirty=()=>{if(!pendingCheckpoint)msg("draft-status","Current worksheet or quiz selection has unsaved changes. Save explicitly to retain this draft.");};
+  for(const id of ["formula","value-0","value-1","value-2"])$(id).addEventListener("input",dirty);
+  $("choices").addEventListener("change",dirty);
   $("apply").addEventListener("click",()=>{
     try{const result=engine.evaluate($("formula").value,values());msg("calculation","Preview only: "+(result.error??result.result));}
     catch(e){msg("calculation",e.message);}
@@ -221,6 +310,14 @@ async function init(){
     run(refresh);
   });
   $("refresh").addEventListener("click",()=>run(refresh,"coverage"));
+  $("save-draft").addEventListener("click",saveDraft);
+  $("load-draft").addEventListener("click",()=>run(loadDraft,"draft-status"));
+  $("copy-draft").addEventListener("click",copyDraft);
+  $("release-draft").addEventListener("click",()=>{
+    if(!pendingCheckpoint)return;
+    pendingCheckpoint=null;
+    msg("draft-status","Unconfirmed save request released. Current inputs remain; an earlier commit may still exist. Export a copy or load the saved version before replacing it.");lock();
+  });
   $("backup").addEventListener("click",prepareBackup);
   $("backup-files").addEventListener("change",()=>run(async()=>{
     selectedBackup=null;msg("restore-source","");msg("restore-status","");$("recovered").replaceChildren();$("more-recovered").hidden=true;
@@ -231,7 +328,11 @@ async function init(){
   $("restore").addEventListener("click",restore);
   $("more-recovered").addEventListener("click",()=>run(recoveredPage,"restore-status"));
   msg("scope","Personal review installation "+scope.installation_id+" · local device only");
-  start();await refresh();$("workspace").hidden=false;
+  start();
+  try{await restoreResume();}catch(e){
+    check();msg("draft-status","Saved draft or resume could not be verified. Existing records retained; learning history remains available. "+String(e?.message??e));
+  }
+  await refresh();$("workspace").hidden=false;
 }
 window.addEventListener("pagehide",()=>{controller.abort();journal?.close();reviewStage?.close();clearDownloads();},{once:true});
 init().catch(e=>{msg("fatal","Review unavailable. Existing records were not cleared. "+String(e?.message??e));$("fatal").hidden=false;});

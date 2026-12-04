@@ -64,7 +64,7 @@ test("R4-1C2 real capture freezes journal, mutable provenance, pending study val
       wholeProgress:JSON.stringify(study.find(x=>x.key===f.row.key)?.data)===JSON.stringify(f.row.data),
       noOther:study.length===3,denied,pack,newNote:newNote.value.text,still:JSON.stringify(still)===JSON.stringify(f.row.data)};
   });
-  expect(result).toMatchObject({version:2,ready:"capture-ready",saved:"capture-ready",upper:2,current:6,
+  expect(result).toMatchObject({version:3,ready:"capture-ready",saved:"capture-ready",upper:2,current:6,
     integrity:"integrity-verified",capturedMetaSame:true,sourceRaw:true,links:2,oldNote:"原本のメモ・halaga ₱",
     bookmark:true,wholeProgress:true,noOther:true,denied:true,pack:{marker:"pack untouched"},newNote:"newer note",still:true});
   expect(result.coverage["journal-variants"]).toEqual({after:0,through:2,upper:2,count:2});
