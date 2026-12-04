@@ -396,8 +396,9 @@ export async function openLearningRecords({scope:input,signal,assertActive}) {
             const [stream,name]=companionStreams[index],source=tx.objectStore(name);
             let ordinal=0,request;
             if(name==="variants"){
-              if(!upper){coverage[stream]=fullRange(0);next(index+1);return;}
-              request=source.index("sequence").openCursor(IDBKeyRange.bound(key(1),key(upper)));
+              // Enumerate every scoped sequence, not only the declared upper.
+              // A corrupted counter must not hide retained variants.
+              request=source.index("sequence").openCursor(IDBKeyRange.bound([sk],[sk,[]],false,true));
             }else if(name==="counters"){
               request=source.openCursor(IDBKeyRange.only(sk));
             }else{

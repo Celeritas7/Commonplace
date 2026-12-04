@@ -13,7 +13,7 @@ const fail=message=>{throw Error(message);};
 const plain=v=>v!==null&&typeof v==="object"&&Object.getPrototypeOf(v)===Object.prototype;
 const natural=v=>Number.isSafeInteger(v)&&v>=0&&!Object.is(v,-0);
 export function captureIdFor(id){
-  if(typeof id!=="string"||!UUID.test(id))fail("Invalid recovery capture identity.");
+  if(typeof id!=="string"||!UUID.test(id)||id!==id.toLowerCase())fail("Invalid recovery capture identity.");
   return id;
 }
 export function captureTime(v){
