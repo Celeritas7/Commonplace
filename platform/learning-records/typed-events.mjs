@@ -4,6 +4,7 @@
 import { canonicalRecordJSON, recordDigest, validateScope, scopeKey,
   verifyCentralTarget, verifyLegacyAssignedAttempt } from "./record-contracts.mjs";
 import { validateMappedCriteria, mapRecordedCriteria } from "./criterion-map.mjs";
+import { validateReferenceAttempt } from "./reference-evidence.mjs";
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ID=/^[a-z][a-z0-9.-]{0,99}$/;
@@ -198,6 +199,8 @@ async function validateTyped(input,expectedScope){
         if(scope.kind==="central")await verifyCentralTarget(r.target);
         else personalTarget(r.target,{formula:true});
         formulaPayload(p,scope.kind==="central");break;
+      case "native-reference":
+        localScope(scope);validateReferenceAttempt(r.target,p);break;
       case "native-quiz":
         localScope(scope);personalTarget(r.target);quizPayload(p);break;
       case "legacy-personal-assessment":
