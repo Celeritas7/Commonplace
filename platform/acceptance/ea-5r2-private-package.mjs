@@ -30,6 +30,11 @@ export async function preparePrivateFunctionPayload({mode,sourceCommit}={}){
   ['excel-review.func/ea-5r2-private-assets-runtime.mjs',loader],
   ['excel-review.func/index.mjs',Buffer.from("export default function(){return new Response('Unavailable',{status:503,headers:{'Cache-Control':'private, no-store','Content-Type':'text/plain; charset=utf-8'}});}\n")]
  ]);
+ // Include only the explicitly reviewed server module graph, never raw sources,
+ // repository fixtures or credentials. Runtime dependency versions are exact.
+ for(const name of ['ea-5r2-role-contract.mjs','ea-5r2-capability-store.mjs','ea-5r2-request-core.mjs','ea-5r2-google-oidc.mjs','ea-5r2-runtime-transport.mjs','ea-5r2-prepared-gateway.mjs','ea-5r2-node-review-adapter.mjs'])
+  files.set('excel-review.func/'+name,await readFile(new URL('./'+name,import.meta.url)));
+ files.set('excel-review.func/package.json',Buffer.from(JSON.stringify({private:true,type:'module',dependencies:{jose:'6.2.18',pg:'8.23.1'}})));
  const inventory=[...files].map(([path,b])=>Object.freeze({path,bytes:b.length,sha256:sha(b)}));
  return Object.freeze({metadata,inventory:Object.freeze(inventory),file:path=>files.has(path)?Buffer.from(files.get(path)):null,
   deploymentAllowed:false,activationAllowed:false,publicAssetCount:0});

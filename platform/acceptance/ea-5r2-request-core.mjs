@@ -1,0 +1,198 @@
+// Review-only pure request engine. No listener, credentials, compiler or live transport.
+import {createHash,randomBytes} from 'node:crypto';
+const token=/^[0-9a-f]{64}$/;
+const random=()=>randomBytes(32).toString('hex');
+const digest=s=>createHash('sha256').update(s,'utf8').digest('hex');
+const pkce=s=>createHash('sha256').update(s,'utf8').digest('base64url');
+const mailbox=x=>typeof x==='string'&&x.length<=254&&/^[^@\s]+@[^@\s]+$/.test(x)&&x===x.toLowerCase();
+const pageContext=t=>digest('ea5r2-page-context-v1:'+t);
+const adminContext=t=>digest('ea5r2-admin-context-v1:'+t);
+const studioPage=(context,sectionPermissions)=>'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="cp-ea-admin-context" content="'+context+'"><meta name="cp-ea-section-permissions" content="'+(sectionPermissions?'seven':'full-only')+'"><title>Admin Studio · Excel learner access</title><link rel="stylesheet" href="/admin/studio.css"><script type="module" src="/admin/studio.js"></script></head><body><header class="masthead"><a class="brand" href="/account">C<span>COMMONPLACE</span></a><span class="mode">DISPOSABLE REVIEW</span></header><main><h1>Admin Studio</h1><p class="intro">Restricted Excel learner access · online only</p><div id="restricted-excel-admin"><p role="status">Checking administrator access…</p></div><p><a href="/account">Account / sign out</a></p></main></body></html>';
+function cookie(req,name){
+ const list=(req.headers.get('cookie')??'').split(';').map(x=>x.trim()).filter(x=>x.startsWith(name+'='));
+ if(list.length!==1)return null;
+ const v=list[0].slice(name.length+1);
+ return token.test(v)?v:null;
+}
+const hasCookie=(req,name)=>(req.headers.get('cookie')??'').split(';').some(x=>x.trim().startsWith(name+'='));
+const setCookie=(name,v,sec)=>name+'='+v+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age='+sec;
+const clear=name=>setCookie(name,'',0);
+function reply(status,data,{location,set=[],type,assetHashes,accountIssuer}={}){
+ const headers=new Headers({'Cache-Control':'private, no-store, max-age=0','Pragma':'no-cache','Vary':'Cookie',
+  'Content-Type':type??'application/json; charset=utf-8','Referrer-Policy':'no-referrer',
+  'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Cross-Origin-Resource-Policy':'same-origin',
+  'Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
+ if(assetHashes)headers.set('Content-Security-Policy',"default-src 'none'; script-src 'self' "+assetHashes.join(' ')+"; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
+ if(accountIssuer)headers.set('Content-Security-Policy',"default-src 'none'; script-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self' "+accountIssuer);
+ if(location)headers.set('Location',location);
+ for(const c of set)headers.append('Set-Cookie',c);
+ return new Response(type?data:JSON.stringify(data),{status,headers});
+}
+const deny=(status=403,set=[])=>reply(status,{state:'denied'},{set});
+const post=(req,origin)=>req.method==='POST'&&req.headers.get('origin')===origin&&
+ (!req.headers.has('sec-fetch-site')||req.headers.get('sec-fetch-site')==='same-origin');
+const read=(req,origin)=>req.method==='GET'&&(!req.headers.has('origin')||req.headers.get('origin')===origin)&&
+ !['cross-site','same-site'].includes(req.headers.get('sec-fetch-site'));
+async function boundedJSON(req){
+ if(!/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(req.headers.get('content-type')??''))return null;
+ const length=req.headers.get('content-length');
+ if(length!==null&&(!/^\d+$/.test(length)||Number(length)>4096))return null;
+ if(!req.body)return null;
+ const reader=req.body.getReader(),chunks=[];
+ let total=0;
+ try{
+  while(true){
+   const {done,value}=await reader.read();if(done)break;
+   total+=value.byteLength;
+   if(total>4096){await reader.cancel();return null;}
+   chunks.push(Buffer.from(value));
+  }
+  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+ }catch{return null;}finally{reader.releaseLock();}
+}
+// Additional constraints AFTER the trusted adapter verifies the token.
+// This synthetic adapter contract is NOT a JWT signature verifier.
+function validClaims(c,nonce,now,profile){
+ const t=Math.floor(now()/1000);
+ return c?.iss===profile.issuer&&c.aud===profile.clientId&&c.nonce===nonce&&c.email_verified===true&&
+  mailbox(c.email)&&typeof c.sub==='string'&&c.sub.length>=1&&c.sub.length<=255&&
+  Number.isSafeInteger(c.exp)&&c.exp>t&&c.exp<=t+7200&&
+  Number.isSafeInteger(c.iat)&&c.iat<=t+60&&c.iat>=t-600&&c.exp>c.iat;
+}
+// Callback metadata never supplies identity or permission.
+function callbackInput(u,google){
+ if(u.search.length>8192||u.hash)return null;
+ const entries=[...u.searchParams],names=new Set(entries.map(([k])=>k));
+ if(entries.length!==names.size||entries.length>8||entries.some(([,v])=>v.length>2048))return null;
+ const state=u.searchParams.get('state'),code=u.searchParams.get('code'),error=u.searchParams.get('error');
+ if(!token.test(state??'')||(code===null)===(error===null))return null;
+ const metadata=google?['scope','authuser','prompt','hd','iss']:[];
+ const allowed=new Set(code!==null?['state','code',...metadata]:['state','error','error_description','error_uri',...metadata]);
+ if(entries.some(([k])=>!allowed.has(k)))return null;
+ const callbackIssuer=u.searchParams.get('iss');
+ if(callbackIssuer!==null&&callbackIssuer!=='https://accounts.google.com')return null;
+ if(code!==null&&!/^[\x21-\x7e]{1,2048}$/.test(code))return null;
+ if(error!==null&&!/^[a-zA-Z0-9_.-]{1,128}$/.test(error))return null;
+ return {state,code,cancelled:error!==null};
+}
+export function createRequestCore({origin,administrator,cookies,profile,verify,store,scoped=null,curriculum=null,adminStudio=false,google=false,readShell,now=Date.now}){
+ if(typeof origin!=='string'||!origin.endsWith('.example.invalid')||new URL(origin).origin!==origin||!origin.startsWith('https://')||typeof verify!=='function'||typeof readShell!=='function')throw Error('Synthetic review origin required');
+ const callback=origin+'/auth/callback';
+ const cancel=async req=>{const b=cookie(req,cookies.flow);if(b)await store.cancel(b);};
+ const close=async(req,p)=>{
+  const t=cookie(req,cookies[p]);if(t)await (p==='learner'?store.learnerClose(t):store.adminClose(t));
+ };
+ // Establish a browser anchor before starting OAuth. Subsequent login,
+ // callback and logout responses never replace or clear the anchor.
+ function context(req){
+  if(!post(req,origin))return deny();
+  if(cookie(req,cookies.flow))return reply(200,{state:'context'});
+  if(hasCookie(req,cookies.flow))return deny();
+  return reply(200,{state:'context'},{set:[setCookie(cookies.flow,random(),7200)]});
+ }
+ async function start(req,p){
+  if(!post(req,origin))return deny();
+  const b=cookie(req,cookies.flow);
+  if(!b)return deny();
+  await close(req,p);
+  const s=random(),n=random(),v=random();
+  if(await store.begin(s,b,n,v,p)!==true)return reply(503,{state:'unavailable'});
+  const u=new URL(profile.authorizationEndpoint);
+  for(const [k,x] of Object.entries({client_id:profile.clientId,redirect_uri:callback,response_type:'code',scope:'openid email',
+    state:s,nonce:n,code_challenge:pkce(v),code_challenge_method:'S256',prompt:'select_account'}))u.searchParams.set(k,x);
+  return reply(303,{state:'redirect'},{location:u.href,set:[clear(cookies[p])]});
+ }
+ async function finish(req,u){
+  const b=cookie(req,cookies.flow),input=callbackInput(u,google);
+  if(req.method!=='GET'||!b||!input)return deny(403);
+  const {state:s,code,cancelled}=input;
+  const flow=await store.consume(s,b);
+  if(!flow||!token.test(flow.nonce??'')||!token.test(flow.verifier??'')||!['learner','admin'].includes(flow.purpose))
+   return deny(403);
+  const abandon=async()=>{await store.abandon(s,b);return deny(403);};
+  if(cancelled)return await abandon();
+  let claims;
+  try{claims=await verify({code,codeVerifier:flow.verifier,nonce:flow.nonce,redirectUri:callback,clientId:profile.clientId});}
+  catch{await store.abandon(s,b);return reply(503,{state:'unavailable'});}
+  if(!validClaims(claims,flow.nonce,now,profile))return await abandon();
+  const t=random(),p=flow.purpose;
+  if(p==='admin'){
+   if(claims.email!==administrator.email||claims.sub!==administrator.sub)return await abandon();
+   if(await store.adminLogin(s,b,t)!==true)return await abandon();
+  }else{
+   if(claims.sub===administrator.sub||claims.email===administrator.email)return await abandon();
+   const result=await store.learnerLogin(s,b,claims.email,claims.sub,t);
+   if(result==='unassigned')return reply(403,{state:'unassigned'});
+   if(result!=='ready')return await abandon();
+  }
+  return reply(303,{state:'ready'},{location:p==='admin'?(adminStudio?'/admin/studio':'/admin/directory'):'/excel/index.html',
+   set:[setCookie(cookies[p],t,p==='admin'?900:3600)]});
+ }
+ const paths=Object.freeze({'/admin/directory':'directory','/admin/prepare':'prepare','/admin/complete':'complete',
+  '/admin/window':'window','/admin/review':'review',...(scoped?{'/admin/sections':'sections'}:{'/admin/access':'access'}),...(adminStudio?{'/admin/studio/check':'studioCheck','/admin/studio/snapshot':'studioSnapshot'}:{})});
+ return async function handle(req){
+  try{
+   const u=new URL(req.url),path=u.pathname;
+   if(u.origin!==origin||req.headers.has('host')&&req.headers.get('host')!==new URL(origin).host)return deny(421);
+   if(path==='/auth/callback')return await finish(req,u);
+   if(u.search||u.hash)return deny(404);
+   if(path==='/account'||path==='/account.js'){
+    if(!read(req,origin))return deny();
+    const asset=readShell(path);if(!asset)return deny(404);
+    return reply(200,asset.body,{type:asset.type,...(path==='/account'?{accountIssuer:profile.issuer}:{})});
+   }
+   if(path==='/auth/context')return context(req);
+   if(path==='/auth/learner/start')return await start(req,'learner');
+   if(path==='/auth/admin/start')return await start(req,'admin');
+   if(path==='/learner/logout'||path==='/admin/logout'){
+    if(!post(req,origin))return deny();
+    const p=path.startsWith('/admin/')?'admin':'learner';
+    await cancel(req);await close(req,p);
+    return reply(200,{state:'closed'},{set:[clear(cookies[p])]});
+   }
+   if(path==='/excel/index.html'||path==='/learner/status'||path==='/ea/session/check'||curriculum?.has(path)||scoped?.has(path)){
+    if(!read(req,origin)||req.headers.has('range'))return deny();
+    const b=cookie(req,cookies.flow),t=cookie(req,cookies.learner);
+    if(!b||!t)return deny(401);
+    const mask=scoped?await store.learnerSections(b,t):await store.learnerCheck(b,t)===true?127:0;
+    if(!Number.isInteger(mask)||mask<1||mask>127)return deny(401);
+    if(path==='/learner/status')return reply(200,{state:'ready',section:'office.excel',...(scoped?{sectionMask:mask}:{})});
+    if(path==='/ea/session/check')return reply(200,{state:'ready',role:'learner',context:pageContext(t)});
+    if(scoped){
+     const asset=scoped.get(path,mask,pageContext(t));
+     if(!asset)return deny(403);
+     return reply(200,asset.body,{type:asset.type,assetHashes:asset.hashes});
+    }
+    if(curriculum){
+     const asset=curriculum.get(path,pageContext(t));
+     if(!asset)return deny(404);
+     return reply(200,asset.body,{type:asset.type,assetHashes:asset.hashes});
+    }
+    return reply(200,'<!doctype html><title>Disposable Excel proof</title><h1>Excel Study fixture</h1>',{type:'text/html; charset=utf-8'});
+   }
+   if(adminStudio&&(path==='/admin/studio'||['/admin/studio.js','/admin/studio.css'].includes(path))){
+    if(!read(req,origin)||req.headers.has('range'))return deny();
+    const b=cookie(req,cookies.flow),t=cookie(req,cookies.admin);
+    if(!b||!t||(await store.adminAction(b,t,'studioCheck',{})).value!==true)return deny(401);
+    if(path==='/admin/studio')return reply(200,studioPage(adminContext(t),!!scoped),{type:'text/html; charset=utf-8',assetHashes:[]});
+    const asset=readShell(path);if(!asset)return deny(404);
+    return reply(200,asset.body,{type:asset.type});
+   }
+   if(Object.hasOwn(paths,path)){
+    const op=paths[path],b=cookie(req,cookies.flow),t=cookie(req,cookies.admin);
+    if(!b||!t)return deny(401);
+    // A stale administrator page may not act with a replacement session's cookies.
+    if(adminStudio&&req.headers.get('x-cp-admin-context')!==adminContext(t))return deny(401);
+    const reading=['directory','studioCheck','studioSnapshot'].includes(op);
+    if(reading?!read(req,origin):!post(req,origin))return deny();
+    const data=reading?{}:await boundedJSON(req);
+    if(data===null)return deny(400);
+    const r=await store.adminAction(b,t,op,data);
+    if(r.invalid)return deny(400);
+    if(!r.allowed)return deny(401);
+    return reply(200,{state:'ok',value:r.value});
+   }
+   return deny(404);
+  }catch{return reply(503,{state:'unavailable'});}
+ };
+}
