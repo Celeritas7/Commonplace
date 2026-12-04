@@ -99,6 +99,8 @@ export function captureRow(stream,ordinal,row,primaryKey,sk){
   if(key.length>2048)fail("Recovery row key exceeds bound.");
   // Raw sources are exact text, not JSON reserialization. Other streams
   // retain the whole detached store row, including its original key.
+  if(stream==="source-text"&&Object.keys(row).sort().join(",")!=="key,raw")
+    fail("Unsupported raw source envelope; original retained.");
   const text=stream==="source-text"?row.raw:snapshotJSON(row);
   const bytes=exactTextBytes(text).length;
   return {stream,ordinal,key,text,bytes};
@@ -125,7 +127,7 @@ export function prepareLegacyRows(input,scopeInput){
   let total=0,previous=null;
   return input.map((row,i)=>{
     validateStudyRow(row,scope);
-    if(previous!==null&&indexedDB.cmp(row.key,previous)<=0)
+    if(previous!==null&&row.key<=previous)
       fail("Legacy study inventory is not unique and ordered.");
     previous=row.key;
     const text=snapshotJSON(row),bytes=exactTextBytes(text).length;

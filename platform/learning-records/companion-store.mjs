@@ -6,7 +6,7 @@ import { preparePersonalCapture, planPersonalChunk } from "./personal-source.mjs
 import { verifyTypedEvent, verifyLearningEvent, readingParents } from "./typed-events.mjs";
 import { buildBackupSet, STREAMS } from "./backup-format.mjs";
 import { companionStreams, blankCoverage, fullRange, captureRow, captureIdFor, captureTime,
-  prepareLegacyRows, requireUnchangedLegacy, capturedRanges, CAPTURE_MAX_ROWS, CAPTURE_MAX_BYTES } from "./recovery-capture.mjs";
+  prepareLegacyRows, requireUnchangedLegacy, capturedRanges, exactTextBytes, CAPTURE_MAX_ROWS, CAPTURE_MAX_BYTES } from "./recovery-capture.mjs";
 
 export const JOURNAL_DB_VERSION = 2;
 export const PAGE_ROWS = 100;
@@ -405,7 +405,17 @@ export async function openLearningRecords({scope:input,signal,assertActive}) {
               request=source.openCursor(IDBKeyRange.bound([sk],[sk,[]],false,true));
             }
             on(request,c=>{
-              if(!c){coverage[stream]=fullRange(ordinal);next(index+1);return;}
+              if(!c){
+                coverage[stream]=fullRange(ordinal);
+                if(name==="variants"){
+                  // Detect a damaged row omitted by the sequence index.
+                  on(source.count(IDBKeyRange.bound([sk],[sk,[]],false,true)),count=>{
+                    if(count!==ordinal)fail("Captured variant index coverage mismatch.");
+                    next(index+1);
+                  });
+                }else next(index+1);
+                return;
+              }
               const item=captureRow(stream,++ordinal,c.value,c.primaryKey,sk);
               rows++;bytes+=item.bytes;
               if(rows>CAPTURE_MAX_ROWS||bytes>CAPTURE_MAX_BYTES)
@@ -477,17 +487,30 @@ export async function openLearningRecords({scope:input,signal,assertActive}) {
     async function* records(){
       for(const stream of STREAMS){
         const range=coverage[stream];if(!range)continue;
-        for(let ordinal=range.after+1;ordinal<=range.through;ordinal++){
+        let after=range.after;
+        while(after<range.through){
           check();
-          const item=await transaction(["captureRows"],"readonly",({get,finish})=>{
-            get("captureRows",key(captureId,stream,ordinal),row=>{
-              if(!row||row.item.stream!==stream||row.item.ordinal!==ordinal)
-                fail("Captured recovery record missing.");
-              finish(row.item);
+          const page=await transaction(["captureRows"],"readonly",({tx,on,finish})=>{
+            const rows=[];let used=0;
+            const bounds=IDBKeyRange.bound(key(captureId,stream,after+1),key(captureId,stream,range.through));
+            on(tx.objectStore("captureRows").openCursor(bounds),c=>{
+              if(!c){
+                if(after+rows.length!==range.through)fail("Captured recovery record missing.");
+                finish(rows);return;
+              }
+              const item=c.value.item;
+              if(!item||item.stream!==stream||item.ordinal!==after+rows.length+1||
+                 item.bytes!==exactTextBytes(item.text).length)fail("Captured recovery row invalid.");
+              // One large source can exceed the ordinary page target; then
+              // return exactly one logical record (bounded by the codec).
+              if(rows.length&&(rows.length>=PAGE_ROWS||used+item.bytes>PAGE_BYTES)){finish(rows);return;}
+              rows.push(item);used+=item.bytes;
+              if(rows.length===PAGE_ROWS||used>=PAGE_BYTES){finish(rows);return;}
+              c.continue();
             });
           });
-          const {bytes:ignored,...record}=item;
-          yield record;
+          if(!page.length)fail("Captured recovery record missing.");
+          for(const {bytes:ignored,...record} of page){check();yield record;after++;}
         }
       }
     }
