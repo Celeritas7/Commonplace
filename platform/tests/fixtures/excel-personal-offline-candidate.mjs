@@ -28,6 +28,7 @@ const MIME={".html":"text/html; charset=utf-8",".js":"application/javascript; ch
 // repository files. Existing v6 public static dependencies are already pinned.
 const MODULES=new Set([
   ...["advanced-curriculum-pins","advanced-evidence","backup-format","companion-store",
+    "central-bridge-contract","central-comparison-token",
     "criterion-map","legacy-source","personal-checkpoints","personal-export-plan","personal-f1",
     "personal-progress-facts","personal-progress","personal-recovered","personal-review-files","personal-backup-files",
     "personal-source","personal-study-adapters","record-contracts","recovery-capture",

@@ -21,6 +21,12 @@ test("standalone study release is deterministic, complete and independent of tes
   assert.equal(hash(JSON.stringify(a.candidate.manifest.files)),a.candidate.manifest.revision);
   assert.ok(a.extra.includes(PERSONAL_PAGE));
   assert.ok(a.extra.includes("/platform/learning-records/personal-device-runtime.mjs"));
+  // The shared journal/recovery reader needs these two data-only validators.
+  // The personal package still has no assigned host, U8 draft adapter or view.
+  for(const name of ["central-bridge-contract","central-comparison-token"])
+    assert.ok(a.extra.includes("/platform/learning-records/"+name+".mjs"));
+  for(const name of ["central-assigned-host","central-assigned-view","central-draft-store","central-reconciliation","central-comparison"])
+    assert.ok(!a.candidate.assets.has("/platform/learning-records/"+name+".mjs"));
   assert.ok(a.extra.every(path=>!/^\/platform\/(?:tests|admin|auth|supabase)\//.test(path)));
   for(const path of [PERSONAL_PAGE,...PERSONAL_STUDY_PAGES.map(page=>APP+page)]){
     const html=a.candidate.assets.get(path).toString();

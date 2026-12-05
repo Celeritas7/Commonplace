@@ -9,6 +9,7 @@ import { captureIdFor, captureTime, prepareLegacyRows, snapshotJSON, exactTextBy
   CAPTURE_MAX_ROWS, CAPTURE_MAX_BYTES, companionStreams } from "./recovery-capture.mjs";
 import { ownedKey } from "../offline/database.mjs";
 import {verifyStudyCheckpointRow} from "./personal-checkpoints.mjs";
+import {verifyCentralBridgeRow} from "./central-bridge-contract.mjs";
 
 export const MAX_RECOVERY_SETS=128;
 export const PROMOTION_ROWS=100;
@@ -37,8 +38,8 @@ function parseExact(raw){
   return value;
 }
 // All six companion streams must be represented, and central captures must
-// also include the owned Excel study stream. The other three stream types
-// have no current stores: they remain explicitly outside this implementation.
+// also include the owned Excel study stream. New central captures additionally
+// enumerate their local-only draft bridges; old captures retain null coverage.
 export async function planRecoveryCoverage(sourceScope,entries){
   const scope=validateScope(sourceScope);
   if(!Array.isArray(entries)||!entries.length||entries.length>MAX_RECOVERY_SETS)
@@ -60,7 +61,10 @@ export async function planRecoveryCoverage(sourceScope,entries){
     exports.add(m.export_set_id);manifests.push({id:e.id,m});
   }
   const required=new Set(companionStreams.map(([s])=>s));
-  if(scope.kind==="central")required.add("legacy-study");
+  if(scope.kind==="central"){
+    required.add("legacy-study");
+    if(manifests.some(({m})=>m.coverage["delivery-metadata"]!==null))required.add("delivery-metadata");
+  }
   // Old personal v2 captures have null coverage here. Null stays "not
   // captured", not an assertion of zero drafts. New captures enumerate
   // this stream atomically with the journal; every split range is required.
@@ -200,7 +204,7 @@ export async function validateRecoveryInventory(plan,{read,authorize,check}){
   const scope=validateScope(plan.scope),sk=scopeKey(scope);
   if(typeof read!=="function"||typeof check!=="function")fail("Recovery validation reader required.");
   const variants=new Map(),identities=new Map(),sources=new Map(),uniqueKeys=new Set();
-  const receipts=[];let totalBytes=0,counter=null,checkpointCount=null,lastSource=null,lastRaw=null;
+  const receipts=[];let totalBytes=0,counter=null,checkpointCount=null,bridgeCount=null,lastSource=null,lastRaw=null;
   const totals={attemptVariants:0,factVariants:0,collidedIdentities:0,archiveSources:0,legacyRows:0,unsupportedVariants:0};
   const central=scope.kind==="central";
   for(const range of plan.ranges){
@@ -250,7 +254,7 @@ export async function validateRecoveryInventory(plan,{read,authorize,check}){
           }
           const vk=JSON.stringify([k[1],k[2]]);
           const identity=identities.get(k[1])??{count:0,checked:false};
-          variants.set(vk,{sequence:ordinal,eventId:k[1],access,historical,originalDigest,creation:identity.count?"collision":"new",createdLinks:0,
+          variants.set(vk,{sequence:ordinal,eventId:k[1],access,locator,historical,originalDigest,creation:identity.count?"collision":"new",createdLinks:0,
             sourceType:r.source_type,linked:0,classification,
             reading:!!verified&&["reading-change","progress-resolution"].includes(r.kind),
             target:verified?canonicalRecordJSON(r.target):null});
@@ -339,7 +343,7 @@ export async function validateRecoveryInventory(plan,{read,authorize,check}){
           break;
         }
         case "journal-checkpoints":{
-          const row=parseExact(item.text);rowKey(item,row);exact(row,["key","sequence"],["personal_checkpoint_count"]);
+          const row=parseExact(item.text);rowKey(item,row);exact(row,["key","sequence"],["personal_checkpoint_count","central_bridge_count"]);
           if(parseExact(item.key)!==sk||counter!==null||row.sequence!==plan.coverage["journal-variants"].upper)
             fail("Recovered journal checkpoint mismatch.");
           if(Object.hasOwn(row,"personal_checkpoint_count")){
@@ -347,6 +351,12 @@ export async function validateRecoveryInventory(plan,{read,authorize,check}){
               plan.coverage["progress-checkpoints"]?.upper!==row.personal_checkpoint_count)
               fail("Personal checkpoint backup coverage is incomplete.");
             checkpointCount=row.personal_checkpoint_count;
+          }
+          if(Object.hasOwn(row,"central_bridge_count")){
+            if(!central||!natural(row.central_bridge_count)||row.central_bridge_count<1||
+                plan.coverage["delivery-metadata"]?.upper!==row.central_bridge_count)
+              fail("Central bridge backup coverage is incomplete.");
+            bridgeCount=row.central_bridge_count;
           }
           counter=row.sequence;break;
         }
@@ -361,6 +371,20 @@ export async function validateRecoveryInventory(plan,{read,authorize,check}){
           const row=parseExact(item.text);access=legacyArchive(row,scope,item);
           classification="legacy-study-alternative";totals.legacyRows++;break;
         }
+        case "delivery-metadata":{
+          if(!central)fail("Central bridge metadata cannot be recovered into a personal scope.");
+          const k=keyParts(item,sk,3),row=parseExact(item.text);rowKey(item,row);
+          const variant=variants.get(JSON.stringify([k[1],k[2]]));
+          if(!variant||variant.sourceType!=="native-formula"||!variant.access)
+            fail("Recovered central bridge is missing its submitted attempt.");
+          access=variant.access;await requireRecoveryAccess(access,authorize,check);
+          const original=await verifyStagedItem(await read(variant.locator),variant.locator,scope);check();
+          const event=parseExact(original.text).sealed;
+          await verifyCentralBridgeRow(scope,row,{event});check();
+          // Recovery preserves the exact pending/completed intent as inert
+          // evidence. It never drains a bridge or writes into the live U8 DB.
+          classification="central-draft-alternative";break;
+        }
         default:fail("Unsupported recovery stream.");
       }
       await requireRecoveryAccess(access,authorize,check);
@@ -373,6 +397,8 @@ export async function validateRecoveryInventory(plan,{read,authorize,check}){
     fail("Recovered journal inventory is incomplete.");
   if((plan.coverage["progress-checkpoints"]?.upper??0)!==(checkpointCount??0))
     fail("Recovered personal checkpoint count is not bound to the journal capture.");
+  if((plan.coverage["delivery-metadata"]?.upper??0)!==(bridgeCount??0))
+    fail("Recovered central bridge count is not bound to the journal capture.");
   for(const identity of identities.values())if(!identity.checked)fail("Recovered identity index is incomplete.");
   for(const v of variants.values())if(v.historical&&(!v.linked||v.createdLinks!==1))fail("Recovered legacy attempt is missing its source provenance.");
   for(const source of sources.values()){

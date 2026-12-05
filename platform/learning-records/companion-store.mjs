@@ -1,5 +1,5 @@
-// R4-1B1/B2: companion IndexedDB only; not imported by any live application.
-// All writes are synthetic/explicit caller operations. Never touch U8 stores.
+// Scoped companion journal and recovery storage. The caller establishes access;
+// this module never touches U8 stores or grants account/material authority.
 import { canonicalRecordJSON, scopeKey, validateScope, EVENT_BYTES } from "./record-contracts.mjs";
 import { bindLegacySource, prepareLegacyCapture, planLegacyChunk, firstCursor, verifyCapturedRaw } from "./legacy-source.mjs";
 import { preparePersonalCapture, planPersonalChunk } from "./personal-source.mjs";
@@ -12,7 +12,11 @@ import { companionStreams, blankCoverage, fullRange, captureRow, captureIdFor, c
 // v3 adds only the detached personal checkpoint store. U8 stays at v1.
 import {prepareStudyCheckpoint,verifyStudyCheckpointRow,validateCheckpointSlot,
   compareCheckpointCandidate,checkpointToken} from "./personal-checkpoints.mjs";
+import {prepareCentralBridgeSubmission,verifyCentralBridgeRow,centralBridgeIdentity,
+  sameCentralBridgeIntent,centralBridgeSummary,validateCentralBridgeSourceKey} from "./central-bridge-contract.mjs";
+import {canonicalCentralSource} from "./central-comparison-token.mjs";
 export const JOURNAL_DB_VERSION = 3;
+export const CENTRAL_JOURNAL_DB_VERSION = 4;
 export const PAGE_ROWS = 100;
 export const PAGE_BYTES = 1024 * 1024;
 const stores = ["variants","identities","sources","rawSources","links","counters"];
@@ -37,9 +41,9 @@ export function journalDatabaseName(input) {
   if(s.kind==="personal")return "commonplace-lr:personal:"+s.installation_id;
   return "commonplace-lr:sample:"+s.namespace;
 }
-function openDatabase(name) {
+function openDatabase(name,version) {
   return new Promise((resolve,reject)=>{
-    const request=indexedDB.open(name,JOURNAL_DB_VERSION);
+    const request=indexedDB.open(name,version);
     let blocked=false;
     request.onupgradeneeded=()=>{
       const db=request.result;
@@ -49,6 +53,13 @@ function openDatabase(name) {
       const variants=request.transaction.objectStore("variants");
       if(!variants.indexNames.contains("sequence"))variants.createIndex("sequence",["scope","sequence"],{unique:true});
       for(const name of ["captureMeta","captureRows","studyCheckpoints"])if(!db.objectStoreNames.contains(name))db.createObjectStore(name,{keyPath:"key"});
+      // Central-only v4 never upgrades the separate personal/sample v3 DBs.
+      if(version===CENTRAL_JOURNAL_DB_VERSION){
+        const bridges=db.objectStoreNames.contains("centralBridges")?request.transaction.objectStore("centralBridges"):
+          db.createObjectStore("centralBridges",{keyPath:"key"});
+        if(!bridges.indexNames.contains("bySourceStatus"))
+          bridges.createIndex("bySourceStatus",["source_key","status","event_id","digest"],{unique:true});
+      }
     };
     request.onblocked=()=>{blocked=true;reject(Error("Close older learning-record tabs and retry."));};
     request.onerror=()=>reject(request.error);
@@ -62,8 +73,7 @@ function openDatabase(name) {
 }
 
 // Scope is bound when opened and all keys include it. The explicit guard is
-// a future host integration seam, not a substitute for verified account/material
-// authorization. No live host calls this API in R4-1B1.
+// supplied by the host and does not replace verified account/material access.
 export async function openLearningRecords({scope:input,signal,assertActive}) {
   const scope=validateScope(input), sk=scopeKey(scope);
   if(!signal||typeof signal.addEventListener!=="function"||typeof assertActive!=="function")
@@ -73,7 +83,7 @@ export async function openLearningRecords({scope:input,signal,assertActive}) {
     if(closed||signal.aborted||assertActive(scope)!==true)fail("Learning-record scope is inactive.");
   };
   check();
-  const db=await openDatabase(journalDatabaseName(scope));
+  const db=await openDatabase(journalDatabaseName(scope),scope.kind==="central"?CENTRAL_JOURNAL_DB_VERSION:JOURNAL_DB_VERSION);
   try {check();}catch(e){db.close();throw e;}
   const key=(...parts)=>[sk,...parts];
   const transaction=(names,mode,work)=>new Promise((resolve,reject)=>{
@@ -302,6 +312,115 @@ export async function openLearningRecords({scope:input,signal,assertActive}) {
     });
   }
 
+  function centralBridgeGuard(){
+    check();if(scope.kind!=="central")fail("Central draft bridges cannot use a personal or sample workspace.");
+  }
+  async function retainCentralSubmission(input){
+    centralBridgeGuard();
+    if(!input||Object.getPrototypeOf(input)!==Object.prototype||
+        Object.keys(input).sort().join(",")!=="bridge,event")fail("A frozen central event and draft bridge are required.");
+    const prepared=await prepareCentralBridgeSubmission({scope,event:input.event,bridge:input.bridge});
+    centralBridgeGuard();
+    const {sealed,row}=prepared;
+    const receipt=await transaction(["variants","identities","counters","centralBridges"],"readwrite",({get,put,add,finish})=>{
+      get("centralBridges",row.key,existing=>{
+        if(existing&&!sameCentralBridgeIntent(existing,row))
+          fail("This submitted attempt already has a different frozen draft bridge.");
+        get("counters",sk,counter=>{
+          const sequence=counter?.sequence??0;
+          if(!positive(sequence))fail("Invalid journal sequence.");
+          insertVariant({get,put,add},sealed,sequence,row.retained_at,(outcome,nextSequence,variant)=>{
+            // Event + exact source token + candidate + pending marker share one
+            // commit. An abort/quota failure cannot expose a half-saved attempt.
+            if(!existing)add("centralBridges",row);
+            put("counters",{key:sk,sequence:nextSequence});
+            finish({outcome,event_id:sealed.record.event_id,digest:sealed.digest,sequence:variant.sequence,
+              retained_at:variant.retained_at??null,bridge:existing??row});
+          });
+        });
+      });
+    });
+    const bridge=await verifyCentralBridgeRow(scope,receipt.bridge,{event:sealed});
+    centralBridgeGuard();return {...receipt,bridge};
+  }
+  async function readCentralBridge(pointer){
+    centralBridgeGuard();const identity=centralBridgeIdentity(pointer),k=key(identity.event_id,identity.digest);
+    const found=await transaction(["centralBridges","variants"],"readonly",({get,finish})=>{
+      get("centralBridges",k,row=>{
+        if(!row){finish(null);return;}
+        get("variants",k,variant=>{
+          if(!variant)fail("Retained central bridge is missing its submitted attempt.");
+          finish({row,event:variant.sealed});
+        });
+      });
+    });
+    if(found===null)return null;
+    const verified=await verifyCentralBridgeRow(scope,found.row,{event:found.event});
+    centralBridgeGuard();return verified;
+  }
+  async function readCentralBridges({after=null,limit=PAGE_ROWS,maxBytes=PAGE_BYTES,sourceKey,status}={}){
+    centralBridgeGuard();boundPage(limit,maxBytes);
+    const filtered=sourceKey!==undefined||status!==undefined;
+    if(filtered){
+      if(sourceKey===undefined||!["pending","complete","retained"].includes(status))
+        fail("A central bridge source key and exact status are required together.");
+      validateCentralBridgeSourceKey(scope,sourceKey);
+    }
+    const previous=after===null?null:centralBridgeIdentity(after);
+    const page=await transaction(["centralBridges"],"readonly",({tx,on,finish})=>{
+      const pointers=[];let next=previous,used=512;
+      const prefix=filtered?[sourceKey,status]:[sk];
+      const lower=previous?[...prefix,previous.event_id,previous.digest]:prefix;
+      const source=tx.objectStore("centralBridges"),reader=filtered?source.index("bySourceStatus"):source;
+      on(reader.openCursor(IDBKeyRange.bound(lower,[...prefix,[]],true,true)),cursor=>{
+        if(!cursor){finish({pointers,next,complete:true});return;}
+        if(filtered&&(cursor.value.source_key!==sourceKey||cursor.value.status!==status))
+          fail("Central bridge filter index mismatch.");
+        const summary=centralBridgeSummary(cursor.value),size=bytesOf(summary)+1;
+        if(pointers.length===limit||used+size>maxBytes){
+          if(!pointers.length)fail("A central bridge summary exceeds the page bound.");
+          finish({pointers,next,complete:false});return;
+        }
+        const pointer=centralBridgeIdentity({event_id:summary.event_id,digest:summary.digest});
+        pointers.push(pointer);next=pointer;used+=size;cursor.continue();
+      });
+    });
+    // Full intents may contain a source-sized history token. Verify one at a
+    // time and expose bounded summaries, never accumulate those full sources.
+    const rows=[];let bytes=512;
+    for(const pointer of page.pointers){
+      const bridge=await readCentralBridge(pointer);
+      if(!bridge)fail("Central bridge inventory changed; retry the page.");
+      // A concurrent settlement may move an entry out of this status range.
+      // Keep advancing its cursor without exposing a different status/target.
+      if(filtered&&(bridge.source_key!==sourceKey||bridge.status!==status))continue;
+      const summary=centralBridgeSummary(bridge);bytes+=bytesOf(summary)+1;
+      if(bytes>maxBytes)fail("Central bridge summaries changed; retry the page.");
+      rows.push(summary);
+    }
+    centralBridgeGuard();return {rows,next:page.next,complete:page.complete,bytes};
+  }
+  async function settleCentralBridge(pointer,outcome){
+    centralBridgeGuard();
+    if(!["complete","retained"].includes(outcome))fail("Invalid central bridge settlement.");
+    const before=await readCentralBridge(pointer);
+    if(!before)fail("Central draft bridge is unavailable.");
+    if(before.status!=="pending")return before;
+    const settledAt=new Date().toISOString();
+    await transaction(["centralBridges"],"readwrite",({get,put,finish})=>{
+      get("centralBridges",before.key,current=>{
+        if(!current||!sameCentralBridgeIntent(current,before))fail("Central draft bridge changed; review its retained attempt.");
+        if(current.status!=="pending"){finish();return;}
+        if(canonicalCentralSource(current)!==canonicalCentralSource(before))
+          fail("Central draft bridge checkpoint changed; retry its review.");
+        put("centralBridges",{...current,status:outcome,settled_at:settledAt});finish();
+      });
+    });
+    // Terminal states are monotonic. A concurrent settle wins without reviving
+    // or deleting an alternative; the caller receives the actual saved state.
+    return readCentralBridge(pointer);
+  }
+
   // Immutable variant pages use a captured upper sequence, not client time.
   // Collision count and source statuses are separately read mutable metadata;
   // this is not the consistent multi-store backup snapshot required by R4-1C.
@@ -441,8 +560,9 @@ export async function openLearningRecords({scope:input,signal,assertActive}) {
   // The captured counter/variant index and mutable import metadata share
   // this transaction's committed cut. Fail closed on a row/byte limit.
   function captureJournal(captureId,createdAt) {
-    const streams=scope.kind==="central"?companionStreams:[...companionStreams,["progress-checkpoints","studyCheckpoints"]];
-    const names=scope.kind==="central"?stores:[...stores,"studyCheckpoints"];
+    const central=scope.kind==="central";
+    const streams=central?[...companionStreams,["delivery-metadata","centralBridges"]]:[...companionStreams,["progress-checkpoints","studyCheckpoints"]];
+    const names=central?[...stores,"centralBridges"]:[...stores,"studyCheckpoints"];
     return transaction([...names,"captureMeta","captureRows"],"readwrite",({tx,on,get,add,finish})=>{
       const ck=key(captureId);
       get("captureMeta",ck,existing=>{
@@ -450,7 +570,7 @@ export async function openLearningRecords({scope:input,signal,assertActive}) {
         get("counters",sk,counter=>{
           const upper=counter?.sequence??0;
           if(!positive(upper))fail("Invalid captured journal upper checkpoint.");
-          let rows=0,bytes=0,checkpointCount=0;
+          let rows=0,bytes=0,checkpointCount=0,bridgeCount=0;
           const coverage=blankCoverage();
           function appendCaptured(stream,ordinal,row,primaryKey){
             const item=captureRow(stream,ordinal,row,primaryKey,sk);
@@ -464,6 +584,8 @@ export async function openLearningRecords({scope:input,signal,assertActive}) {
               if(coverage["journal-variants"].count!==upper)fail("Captured journal sequence is incomplete.");
               if(scope.kind!=="central"&&coverage["progress-checkpoints"].count!==checkpointCount)
                 fail("Captured personal checkpoint coverage mismatch.");
+              if(central&&coverage["delivery-metadata"].count!==bridgeCount)
+                fail("Captured central bridge coverage mismatch.");
               const meta={key:ck,captureId,createdAt,scope,status:"journal-captured",
                 coverage,journalUpper:upper,rows,bytes};
               add("captureMeta",meta);finish(meta);return;
@@ -483,8 +605,9 @@ export async function openLearningRecords({scope:input,signal,assertActive}) {
               if(!c){
                 // A draft can precede the first submitted attempt. Its
                 // captured coverage still needs a required-stream marker.
-                if(name==="counters"&&checkpointCount>0&&!ordinal)
-                  appendCaptured(stream,++ordinal,{key:sk,sequence:0,personal_checkpoint_count:checkpointCount},sk);
+                if(name==="counters"&&(checkpointCount>0||bridgeCount>0)&&!ordinal)
+                  appendCaptured(stream,++ordinal,{key:sk,sequence:0,
+                    ...(central?{central_bridge_count:bridgeCount}:{personal_checkpoint_count:checkpointCount})},sk);
                 coverage[stream]=fullRange(ordinal);
                 if(name==="variants"){
                   // Detect a damaged row omitted by the sequence index.
@@ -495,12 +618,15 @@ export async function openLearningRecords({scope:input,signal,assertActive}) {
                 }else next(index+1);
                 return;
               }
-              const row=name==="counters"&&checkpointCount>0?{...c.value,personal_checkpoint_count:checkpointCount}:c.value;
+              const row=name==="counters"&&checkpointCount>0?{...c.value,personal_checkpoint_count:checkpointCount}:
+                name==="counters"&&bridgeCount>0?{...c.value,central_bridge_count:bridgeCount}:c.value;
               appendCaptured(stream,++ordinal,row,c.primaryKey);
               c.continue();
             });
           }
-          if(scope.kind==="central")next(0);
+          if(central)on(tx.objectStore("centralBridges").count(IDBKeyRange.bound([sk],[sk,[]],false,true)),n=>{
+            bridgeCount=n;next(0);
+          });
           else on(tx.objectStore("studyCheckpoints").count(IDBKeyRange.bound([sk],[sk,[]],false,true)),n=>{
             checkpointCount=n;next(0);
           });
@@ -616,6 +742,7 @@ export async function openLearningRecords({scope:input,signal,assertActive}) {
     check();return result;
   }
   return Object.freeze({scope,captureLegacySource,capturePersonalSource,importNext,importNextPersonal,retainTypedEvent,readPage,readVerifiedPage,readIdentity,listSources,readLinks,readSource,
+    retainCentralSubmission,readCentralBridge,readCentralBridges,settleCentralBridge,
     captureRecovery,readCapture,exportCapture,planPersonalExports,readStudyCheckpoint,saveStudyCheckpoints,
     close(){closed=true;db.close();}});
 }
