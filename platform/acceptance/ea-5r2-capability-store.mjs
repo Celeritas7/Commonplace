@@ -1,0 +1,64 @@
+// Fixed capabilities shared by disposable and prepared review paths.
+import {createHash} from 'node:crypto';
+import {PREPARED_ROLES,PREPARED_SCHEMA} from './ea-5r2-role-contract.mjs';
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const digest=s=>createHash('sha256').update(s,'utf8').digest('hex');
+const keys=(x,k)=>x!==null&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===k.length&&k.every(v=>Object.hasOwn(x,v));
+const mailbox=x=>typeof x==='string'&&x.length<=254&&/^[^@\s]+@[^@\s]+$/.test(x)&&x===x.toLowerCase();
+const revision=x=>Number.isInteger(x)&&x>=1&&x<=2147483647;
+const id=x=>typeof x==='string'&&uuid.test(x);
+export const FIXTURE_ROLES=Object.freeze({admission:'ea_c1_admission',delivery:'ea_c1_delivery',admin:'ea_c1_admin'});
+const actions=Object.freeze({
+ directory:{sql:'select ea_c1.directory() value',args:d=>keys(d,[])?[]:null},
+ studioCheck:{sql:'select true value',args:d=>keys(d,[])?[]:null},
+ studioSnapshot:{sql:'select ea_c1.studio_snapshot() value',args:d=>keys(d,[])?[]:null},
+ prepare:{sql:'select ea_c1.prepare_signup($1::text) value',args:d=>keys(d,['email'])&&mailbox(d.email)?[d.email]:null},
+ complete:{sql:'select ea_c1.complete_reviewed_signup($1::uuid,$2::integer) value',args:d=>keys(d,['id','revision'])&&id(d.id)&&revision(d.revision)?[d.id,d.revision]:null},
+ review:{sql:'select ea_c1.review_signup($1::uuid,$2::integer,$3::text) value',args:d=>keys(d,['id','revision','decision'])&&id(d.id)&&revision(d.revision)&&['withdraw','renew'].includes(d.decision)?[d.id,d.revision,d.decision]:null},
+ sections:{sql:'select ea_c1.save_sections($1::uuid,$2::integer,$3::text,$4::integer) value',args:d=>keys(d,['id','revision','status','mask'])&&id(d.id)&&revision(d.revision)&&['active','suspended','revoked'].includes(d.status)&&Number.isInteger(d.mask)&&d.mask>=0&&d.mask<=127&&(d.status==='active'||d.mask===0)?[d.id,d.revision,d.status,d.mask]:null},
+ window:{sql:'select ea_c1.signup_window($1::integer) value',args:d=>keys(d,['minutes'])&&Number.isInteger(d.minutes)&&d.minutes>=0&&d.minutes<=15?[d.minutes]:null},
+ access:{sql:'select ea_c1.save_sections($1::uuid,$2::integer,$3::text,$4::integer) value',args:d=>keys(d,['id','revision','status','section'])&&id(d.id)&&revision(d.revision)&&
+  ['active','suspended','revoked'].includes(d.status)&&(d.section===null||d.status==='active'&&d.section==='office.excel')?[d.id,d.revision,d.status,d.section==='office.excel'?127:0]:null}
+});
+async function value(c,sql,args=[]){
+ const r=await c.query(sql,args);
+ if(!Array.isArray(r?.rows)||r.rows.length!==1||!Object.hasOwn(r.rows[0],'value'))throw Error('Fixture result mismatch');
+ return r.rows[0].value;
+}
+// Fixed SQL and separate capability transports. Only disposable runners may
+// supply this transaction adapter; SET LOCAL ROLE is not a live login proof.
+export function createFixtureStore({mode,transaction}){
+ if(mode!=='disposable-only'||typeof transaction!=='function')throw Error('Disposable store required');
+ return createCapabilityStore(transaction,FIXTURE_ROLES,'ea_c1');
+}
+// Same fixed operations, distinct candidate namespace and independently held roles.
+// No driver, connection string or environment lookup is available in this store.
+export function createPreparedStore({mode,transaction}){
+ if(mode!=='review-only'||typeof transaction!=='function')throw Error('Review store required');
+ return createCapabilityStore(transaction,PREPARED_ROLES,PREPARED_SCHEMA);
+}
+function createCapabilityStore(transaction,roles,namespace){
+ const scopedValue=(c,sql,args)=>value(c,sql.replaceAll('ea_c1.',namespace+'.'),args);
+ const run=(role,sql,args)=>transaction(roles[role],c=>scopedValue(c,sql,args));
+ return Object.freeze({
+  begin:(s,b,n,v,p)=>run('admission','select ea_c1.flow_start($1::text,$2::text,$3::text,$4::text,$5::text) value',[digest(s),digest(b),n,v,p]),
+  consume:(s,b)=>run('admission','select ea_c1.flow_take($1::text,$2::text) value',[digest(s),digest(b)]),
+  cancel:b=>run('admission','select ea_c1.flow_cancel($1::text) value',[digest(b)]),
+  abandon:(s,b)=>run('admission','select ea_c1.flow_abandon($1::text,$2::text) value',[digest(s),digest(b)]),
+  learnerLogin:(s,b,e,sub,t)=>run('admission','select ea_c1.flow_finish_learner($1::text,$2::text,$3::text,$4::text,$5::text) value',[digest(s),digest(b),e,sub,digest(t)]),
+  learnerCheck:(b,t)=>run('delivery','select ea_c1.http_learner_check($1::text,$2::text) value',[digest(b),digest(t)]),
+  learnerSections:(b,t)=>run('delivery','select ea_c1.http_learner_sections($1::text,$2::text) value',[digest(b),digest(t)]),
+  learnerClose:t=>run('delivery','select ea_c1.close_session($1::text) value',[digest(t)]),
+  adminLogin:(s,b,t)=>run('admin','select ea_c1.flow_finish_admin($1::text,$2::text,$3::text) value',[digest(s),digest(b),digest(t)]),
+  adminClose:t=>run('admin','select ea_c1.admin_close($1::text) value',[digest(t)]),
+  adminAction:(b,t,op,data)=>{
+   if(!Object.hasOwn(actions,op))throw Error('Unknown operation');
+   const a=actions[op],args=a.args(data);
+   if(args===null)return Promise.resolve({allowed:false,invalid:true});
+   return transaction(roles.admin,async c=>{
+    if(await scopedValue(c,'select ea_c1.http_admin_check($1::text,$2::text) value',[digest(b),digest(t)])!==true)return {allowed:false};
+    return {allowed:true,value:await scopedValue(c,a.sql,args)};
+   });
+  }
+ });
+}

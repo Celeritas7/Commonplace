@@ -2,9 +2,8 @@
 // migration or incumbent grant change is made by this module.
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-export const PREPARED_SCHEMA='cp_excel_private';
-export const PREPARED_ROLES=Object.freeze({admission:'cp_excel_admission',delivery:'cp_excel_delivery',admin:'cp_excel_admin'});
-export const PREPARED_OWNER='cp_excel_owner';
+import {PREPARED_SCHEMA,PREPARED_ROLES,PREPARED_OWNER} from './ea-5r2-role-contract.mjs';
+export {PREPARED_SCHEMA,PREPARED_ROLES,PREPARED_OWNER} from './ea-5r2-role-contract.mjs';
 export const PRIVATE_SCHEMA_SOURCE=Object.freeze({
  base:'08e6ba2ae4350a4d1cc00d34fe0b32b2047d07e3',
  overlay:'5b3cb2fd718eee6d46cc1cae974032f9ed270ce2'

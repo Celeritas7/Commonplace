@@ -210,3 +210,43 @@ origin/alias, private-output and existing-site compatibility review remain
 necessary. No repository visibility change is authorized. The review bundle
 is not an active production gateway and does not make a provider call. Current
 provider eligibility and account-specific quota evidence remain unverified.
+
+## Integrated inactive gateway review
+
+The request engine and fixed capability store are separated from the older
+compiler and fixture loader without changing the isolated EA-2–4 gateway.
+The integrated review gateway loads the sealed function payload, constructs the
+prepared namespace store and the bounded transaction adapter, and uses the same
+signed JOSE verification and durable generation fence. The account/admin assets
+come from the verified payload rather than repository paths. Its one synthetic
+HTTPS origin, client, administrator and cookie namespace are distinct from the
+older fixture; no user-supplied real identity, credential, host, environment
+configuration or default network adapter is accepted. The function-shaped Node
+adapter validates the exact host, relative request target, method and bounded
+headers/body, ignores forwarded routing claims and preserves Set-Cookie fields.
+The existing review package now includes the exact server module graph and an
+explicit pinned runtime dependency manifest, but the default index still returns
+503 and no Vercel routing/build configuration or deployment command is emitted.
+A bounded/coalesced per-instance JWKS cache is exercised in this synthetic path;
+provider cache semantics, global admission limits and real credentials still
+require separate review. The offline Google configuration shape contract
+requires a dedicated HTTPS origin, exact callback, Google client ID and original
+administrator subject/email; it does not attest ownership or provider settings.
+
+The shared database authority hold remains: no installed ACL or routine has been
+cleared by these changes. No actual project inspection, grant, provider call,
+secret upload, hosted deployment, or activation is performed. A live release
+still needs exact incumbent/extension/PUBLIC closure and recovery evidence,
+reviewed dedicated origin/host eligibility, actual pooler and Google acceptance.
+Do not add a new numbered phase or treat the review package as production.
+
+The integrated review path permits only top-level document navigation to the
+exact account/learner/admin landing pages when Google redirect metadata remains
+cross-site. It still denies cross-site scripts, APIs, range requests and writes;
+current cookie/session authorization and frame denial apply. The Node adapter
+bounds body duration and rejects ambiguous transfer framing. The new end-to-end
+review test loads the emitted function module graph from a temporary directory
+with only its pinned JOSE dependency and the sealed asset payload, injects
+synthetic signed tokens, and uses PGlite with transaction-local session-role
+switching as a disposable SQL witness (not independent TCP login proof). The
+native separate-login transport qualification remains independently required.

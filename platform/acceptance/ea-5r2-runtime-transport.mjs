@@ -1,7 +1,7 @@
 // Inactive server transport candidate. No connection is opened here. The
 // selected host must come from exact separately reviewed Connect-panel evidence.
 import {createHash} from 'node:crypto';
-import {PREPARED_ROLES,PREPARED_SCHEMA} from './ea-5r2-private-schema.mjs';
+import {PREPARED_ROLES,PREPARED_SCHEMA} from './ea-5r2-role-contract.mjs';
 export const PROJECT_REF='wylxvmkcrexwfpjpbhyy';
 const FIXTURE_ROLES=Object.freeze({admission:'ea_c1_admission',delivery:'ea_c1_delivery',admin:'ea_c1_admin'});
 const keys=(x,k)=>x!==null&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===k.length&&k.every(v=>Object.hasOwn(x,v));

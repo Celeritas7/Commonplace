@@ -10,6 +10,8 @@ export const GOOGLE_FIXTURE=Object.freeze({
  redirectUri:'https://commonplace-fixture.example.invalid/auth/callback'
 });
 const fixtureSecret='not-a-real-google-credential-ea5r2';
+export const GOOGLE_REVIEW=Object.freeze({...GOOGLE_FIXTURE,clientId:'ea5r2-prepared-review.apps.googleusercontent.com',redirectUri:'https://commonplace-review.example.invalid/auth/callback'});
+const reviewSecret='not-a-real-google-credential-prepared-review';
 const hex=/^[0-9a-f]{64}$/;
 const codePattern=/^[\x21-\x7e]{1,2048}$/;
 const kid=/^[A-Za-z0-9_.-]{1,128}$/;
@@ -59,29 +61,55 @@ function keySet(data){
  }
  return keys;
 }
-function identity(p,nonce,now){
+function identity(p,nonce,now,profile){
  const t=Math.floor(now()/1000);
  if(p.nonce!==nonce||p.email_verified!==true||
   typeof p.email!=='string'||p.email.length>254||!/^[^@\s]+@[^@\s]+$/.test(p.email)||
   typeof p.sub!=='string'||p.sub.length<1||p.sub.length>255||
   !Number.isSafeInteger(p.iat)||p.iat>t+60||p.iat<t-600||
   !Number.isSafeInteger(p.exp)||p.exp<=t||p.exp>t+7200||p.exp<=p.iat||
-  p.aud!==GOOGLE_FIXTURE.clientId||p.azp!==undefined&&p.azp!==GOOGLE_FIXTURE.clientId)return null;
+  p.aud!==profile.clientId||p.azp!==undefined&&p.azp!==profile.clientId)return null;
  const email=p.email.toLowerCase(),domain=email.split('@')[1];
  // Conservative email admission: Gmail or verified Workspace hosted domain.
  // Third-party mailbox ownership requires separately reviewed verification.
  if(domain!=='gmail.com'&&!(typeof p.hd==='string'&&p.hd.toLowerCase()===domain))return null;
- return Object.freeze({iss:GOOGLE_FIXTURE.issuer,aud:GOOGLE_FIXTURE.clientId,sub:p.sub,
+ return Object.freeze({iss:profile.issuer,aud:profile.clientId,sub:p.sub,
   email,email_verified:true,nonce,iat:p.iat,exp:p.exp});
 }
 export function createGoogleFixtureVerifier({mode,transport,now=Date.now}){
  if(mode!=='disposable-only'||typeof transport!=='function'||typeof now!=='function')throw Error('Disposable Google transport required');
+ return makeVerifier(GOOGLE_FIXTURE,fixtureSecret,transport,now,false);
+}
+export function createGoogleReviewVerifier({mode,transport,now=Date.now}={}){
+ if(mode!=='review-only'||typeof transport!=='function'||typeof now!=='function')throw Error('Injected review Google transport required');
+ return makeVerifier(GOOGLE_REVIEW,reviewSecret,transport,now,true);
+}
+function makeVerifier(profile,secret,transport,now,cacheKeys){
+ // Bounded per-instance key cache, no stale fallback or retry on failure.
+ // Unknown key refresh is coalesced and rate bounded; this is not a global
+ // provider quota or a production cache-policy attestation.
+ let cached=null,expiresAt=0,refreshAfter=0,loading=null;
+ async function keysFor(id){
+  if(!cacheKeys)return keySet(await jsonAt(transport,profile.jwksEndpoint,{method:'GET',headers:{Accept:'application/json'}}));
+  const t=now();
+  if(cached&&t<expiresAt&&cached.some(k=>k.kid===id))return cached;
+  if(loading)return loading;
+  if(t<refreshAfter)return null;
+  refreshAfter=t+15000;
+  loading=(async()=>{
+   cached=null;expiresAt=0;
+   const keys=keySet(await jsonAt(transport,profile.jwksEndpoint,{method:'GET',headers:{Accept:'application/json'}}));
+   if(keys){cached=keys;expiresAt=now()+60000;}
+   return keys;
+  })();
+  try{return await loading;}finally{loading=null;}
+ }
  return async function exchangeAndVerify({code,codeVerifier,nonce,redirectUri,clientId}){
   if(typeof code!=='string'||!codePattern.test(code)||!hex.test(codeVerifier??'')||!hex.test(nonce??'')||
-   redirectUri!==GOOGLE_FIXTURE.redirectUri||clientId!==GOOGLE_FIXTURE.clientId)return null;
-  const result=await jsonAt(transport,GOOGLE_FIXTURE.tokenEndpoint,{method:'POST',
+   redirectUri!==profile.redirectUri||clientId!==profile.clientId)return null;
+  const result=await jsonAt(transport,profile.tokenEndpoint,{method:'POST',
    headers:{Accept:'application/json','Content-Type':'application/x-www-form-urlencoded'},
-   body:new URLSearchParams({code,client_id:clientId,client_secret:fixtureSecret,redirect_uri:redirectUri,
+   body:new URLSearchParams({code,client_id:clientId,client_secret:secret,redirect_uri:redirectUri,
     grant_type:'authorization_code',code_verifier:codeVerifier}).toString()});
   const idToken=result?.id_token;
   if(typeof idToken!=='string'||idToken.length>16000||!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(idToken))return null;
@@ -91,17 +119,17 @@ export function createGoogleFixtureVerifier({mode,transport,now=Date.now}){
   try{header=decodeProtectedHeader(idToken);}catch{return null;}
   if(header.alg!=='RS256'||!kid.test(header.kid??'')||header.typ!==undefined&&header.typ!=='JWT'||
    Object.keys(header).some(k=>!['alg','kid','typ'].includes(k)))return null;
-  const keys=keySet(await jsonAt(transport,GOOGLE_FIXTURE.jwksEndpoint,{method:'GET',headers:{Accept:'application/json'}}));
+  const keys=await keysFor(header.kid);
   if(!keys||!keys.some(k=>k.kid===header.kid))return null;
   let payload;
   try{
    ({payload}=await jwtVerify(idToken,createLocalJWKSet({keys}),{
-    algorithms:['RS256'],issuer:[GOOGLE_FIXTURE.issuer,'accounts.google.com'],audience:clientId,
+    algorithms:['RS256'],issuer:[profile.issuer,'accounts.google.com'],audience:clientId,
     requiredClaims:['iss','aud','sub','iat','exp','nonce','email','email_verified'],
     currentDate:new Date(now()),maxTokenAge:600,clockTolerance:0
    }));
   }catch{return null;}
   // No ID, access or refresh token and no full provider claims leave this adapter.
-  return identity(payload,nonce,now);
+  return identity(payload,nonce,now,profile);
  };
 }
