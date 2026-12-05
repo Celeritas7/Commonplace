@@ -33,3 +33,32 @@ export async function preparePrivateSchemaCandidate({mode}={}){
  return Object.freeze({sql,sha256:digest(sql),sourceSha256:Object.freeze({base:digest(base),overlay:digest(overlay)}),
   namespace:PREPARED_SCHEMA,roles:Object.freeze(roles),hostedInstallationAuthorized:false,publicPrivilegeClosureVerified:false});
 }
+
+// Supabase PostgreSQL 16+ operators are not superusers. Creating a role
+// does not automatically confer SET ROLE authority. This candidate grants
+// the installer authority over the newly created private owner only, never
+// an incumbent or managed role. All application roles remain NOLOGIN.
+export async function prepareHttpsSchemaCandidate({mode}={}){
+ if(mode!=='review-only')unavailable();
+ const base=await preparePrivateSchemaCandidate({mode});
+ const bridge=await readFile(new URL('./ea-5r2-https-schema.sql',import.meta.url),'utf8');
+ const anchor='create schema '+PREPARED_SCHEMA+' authorization '+PREPARED_OWNER+';';
+ const initial=anchor+'\nrevoke all on schema '+PREPARED_SCHEMA+' from public;\ngrant usage on schema '+PREPARED_SCHEMA+' to '+Object.values(PREPARED_ROLES).join(',')+';\nset role '+PREPARED_OWNER+';';
+ const rpcAnchor='create schema cp_excel_rpc_private authorization '+PREPARED_OWNER+';';
+ const rpcInitial=rpcAnchor+'\nrevoke all on schema cp_excel_rpc_private from public,anon,authenticated,authenticator,service_role;\ngrant usage on schema cp_excel_rpc_private to anon;\n\nset role '+PREPARED_OWNER+';';
+ if(base.sql.split(initial).length!==2||bridge.split(rpcInitial).length!==2)unavailable();
+ const ownerSet='set role '+PREPARED_OWNER+';';
+ // The operator creates both schemas using its existing database CREATE
+ // authority. The owner itself then performs all grants on its new objects.
+ const privateSql=base.sql.replace(initial,
+  'grant '+PREPARED_OWNER+' to current_user with inherit false, set true;\n'+anchor+'\n'+ownerSet+'\n'+
+  'revoke all on schema '+PREPARED_SCHEMA+' from public;\ngrant usage on schema '+PREPARED_SCHEMA+' to '+Object.values(PREPARED_ROLES).join(',')+';');
+ const bridgeSql=bridge.replace(rpcInitial,rpcAnchor+'\n'+ownerSet+'\n'+
+  'revoke all on schema cp_excel_rpc_private from public,anon,authenticated,authenticator,service_role;\ngrant usage on schema cp_excel_rpc_private to anon;');
+ // Installation is all-or-nothing. No managed-schema ACL modifications and
+ // no changes to the original direct-login candidate.
+ const sql='begin;\n'+privateSql+'\n'+bridgeSql+'\ncommit;\n';
+ return Object.freeze({...base,sql,sha256:digest(sql),bridgeSha256:digest(bridgeSql),
+  installerOwnerSetRequired:true,managedSchemaChangesRequired:false,
+  hostedInstallationAuthorized:false});
+}
