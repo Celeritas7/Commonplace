@@ -22,7 +22,8 @@ function checkCheckout(commit){
 export async function prepareInstallationHandoff(input){
  if(!exact(input,['mode','sourceCommit','google','connection'])||input.mode!=='review-only'||
   !/^[a-f0-9]{40}$/.test(input.sourceCommit??'')||!exact(input.connection,['review','ca']))reject();
- const {sourceCommit,google,connection}=input;
+ // Snapshot the private input before any asynchronous build operation.
+ const {sourceCommit,google,connection}=structuredClone(input);
  // The previous validators remain the authority for shape checks. These
  // deliberately fake passwords only exercise option validation; no pool
  // is instantiated and no option, credential or raw configuration is emitted.
