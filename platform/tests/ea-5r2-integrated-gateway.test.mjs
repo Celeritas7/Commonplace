@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createHash} from 'node:crypto';
+import {createHash,randomBytes,createHmac} from 'node:crypto';
 import {mkdtemp,mkdir,writeFile,readFile,cp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,dirname} from 'node:path';
@@ -8,11 +8,12 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {Readable} from 'node:stream';
 import {generateKeyPair,exportJWK,SignJWT} from 'jose';
 import {PGlite} from '@electric-sql/pglite';
-import {preparePrivateSchemaCandidate,PREPARED_ROLES} from '../acceptance/ea-5r2-private-schema.mjs';
-import {preparePrivateFunctionPayload} from '../acceptance/ea-5r2-private-package.mjs';
+import {preparePrivateSchemaCandidate,prepareHttpsSchemaCandidate,PREPARED_ROLES} from '../acceptance/ea-5r2-private-schema.mjs';
+import {preparePrivateFunctionPayload,prepareHttpsFunctionPayload} from '../acceptance/ea-5r2-private-package.mjs';
 import {GOOGLE_REVIEW,createGoogleReviewVerifier} from '../acceptance/ea-5r2-google-oidc.mjs';
 import {REVIEW,reviewGoogleConfiguration} from '../acceptance/ea-5r2-prepared-gateway.mjs';
 import {PROJECT_REF} from '../acceptance/ea-5r2-runtime-transport.mjs';
+import {HTTPS_RPC_URL} from '../acceptance/ea-5r2-https-transport.mjs';
 
 const sourceCommit='2a490b818981106d6a7fa8346b86c19b13890820';
 const {origin,cookies,administrator}=REVIEW;
@@ -172,7 +173,7 @@ function getCookie(r,name){
 }
 function withCookies(anchor,session){return anchor+'; '+session;}
 const navigation={'Sec-Fetch-Site':'cross-site','Sec-Fetch-Mode':'navigate','Sec-Fetch-Dest':'document'};
-test('EA-5R2 integrated sealed Node review: signed identity, approval, section delivery, restart, suspension and HTTP denial',async()=>{
+for(const https of [false,true])test('EA-5R2 integrated sealed Node review: signed identity, approval, section delivery, restart, suspension and HTTP denial'+(https?' (EA-5R4 HTTPS)':''),async()=>{
  const work=await mkdtemp(join(tmpdir(),'cp-integrated-gateway-'));
  let db;
  try{
@@ -190,12 +191,59 @@ test('EA-5R2 integrated sealed Node review: signed identity, approval, section d
    'create table public.incumbent_witness(id int primary key,note text); insert into public.incumbent_witness values(1,\'SYNTHETIC_KEEP\'); '+
    'grant usage on schema public to authenticated; revoke usage,create on schema public from public; revoke create,temporary on database postgres from public; '+
    'create schema auth; revoke usage,create on schema auth from public; create table auth.users(id int primary key); insert into auth.users values(1);');
-  const candidate=await preparePrivateSchemaCandidate({mode:'review-only'});
-  await db.exec(candidate.sql);
-  for(const role of Object.values(PREPARED_ROLES))await db.exec('alter role '+role+' login;');
-  const fixture=fixturePools(db),{pools}=fixture;
-  await db.exec('grant connect on database postgres to '+Object.values(PREPARED_ROLES).join(',')+';');
-  const pack=await preparePrivateFunctionPayload({mode:'review-only',sourceCommit});
+  let fixture, pools, invoke, incumbentAcl, httpsConfig;
+  if(!https){
+   const candidate=await preparePrivateSchemaCandidate({mode:'review-only'});
+   await db.exec(candidate.sql);
+   for(const role of Object.values(PREPARED_ROLES))await db.exec('alter role '+role+' login;');
+   fixture=fixturePools(db);pools=fixture.pools;
+   await db.exec('grant connect on database postgres to '+Object.values(PREPARED_ROLES).join(',')+';');
+  }else{
+   // Reproduce the managed-schema obstacle without changing its permissions.
+   await db.exec("grant usage on schema public to anon; create schema synthetic_managed; grant usage on schema synthetic_managed to public;");
+   const acl=async()=>(await db.query("select nspname,nspacl::text acl from pg_namespace where nspname in ('public','auth','synthetic_managed') order by nspname")).rows;
+   incumbentAcl=await acl();
+   const candidate=await prepareHttpsSchemaCandidate({mode:'review-only'});
+   await db.exec(candidate.sql);
+   assert.equal((await db.query("select pg_has_role(current_user,'cp_excel_owner','SET') value")).rows[0].value,true);
+   const secrets=Object.fromEntries(['admission','delivery','admin'].map(cap=>[cap,randomBytes(32).toString('hex')]));
+   await db.transaction(async tx=>{
+    await tx.exec('set local role cp_excel_owner');
+    for(const [cap,key] of Object.entries(secrets))await tx.query('insert into cp_excel_rpc_private.capability_keys values($1,decode($2,\'hex\'))',[cap,key]);
+   });
+   let diagnostic='https-not-started';
+   const rpc=async(body,role='anon')=>db.transaction(async tx=>{
+    await tx.exec('set local role '+role);
+    return (await tx.query('select public.cp_excel_https_v1($1::text,$2::bigint,$3::text,$4::text,$5::text) value',[body.capability,body.issued_at,body.nonce,body.request,body.proof])).rows[0].value;
+   });
+   const signed=(cap,op,args,issued_at=Math.floor(Date.now()/1000))=>{
+    const nonce=randomBytes(32).toString('hex'),request=JSON.stringify({op,args});
+    return {capability:cap,issued_at,nonce,request,proof:createHmac('sha256',Buffer.from(secrets[cap],'hex')).update(['cp-excel-rpc-v1',cap,String(issued_at),nonce,request].join('\n')).digest('hex')};
+   };
+   const body=signed('delivery','http_learner_sections',['a'.repeat(64),'b'.repeat(64)]);
+   assert.deepEqual(await rpc({...body,proof:'0'.repeat(64)}),{accepted:false});
+   assert.deepEqual(await rpc({...body,request:JSON.stringify({op:'close_session',args:['b'.repeat(64)]})}),{accepted:false});
+   assert.deepEqual(await rpc(signed('delivery','admin_action',['a','b','directory',[]])),{accepted:false});
+   assert.deepEqual(await rpc(signed('delivery','http_learner_sections',['a','b'],Math.floor(Date.now()/1000)-60)),{accepted:false});
+   assert.deepEqual(await rpc(body),{accepted:true,value:0});
+   assert.deepEqual(await rpc(body),{accepted:false});
+   await assert.rejects(()=>rpc(signed('delivery','http_learner_sections',['a','b']),'authenticated'),e=>e.code==='42501');
+   for(const table of ['cp_excel_rpc_private.capability_keys','cp_excel_private.members','public.incumbent_witness','auth.users']){
+    await assert.rejects(()=>db.transaction(async tx=>{await tx.exec('set local role anon');await tx.query('select * from '+table);}),e=>e.code==='42501');
+   }
+   assert.deepEqual(await acl(),incumbentAcl);
+   assert.equal((await db.query("select count(*)::int n from pg_roles where rolname like 'cp_excel_%' and rolcanlogin")).rows[0].n,0);
+   assert.equal((await db.query("select has_schema_privilege('cp_excel_delivery','synthetic_managed','USAGE') value")).rows[0].value,true);
+   const transport=async(url,opts)=>{
+    assert.equal(url,HTTPS_RPC_URL);assert.equal(opts.method,'POST');assert.equal(opts.redirect,'error');assert.equal(opts.cache,'no-store');
+    assert.equal(opts.headers.Authorization,undefined);assert.ok(opts.headers.apikey.startsWith('sb_publishable_'));
+    for(const secret of Object.values(secrets))assert.ok(!opts.body.includes(secret));
+    try{return json(await rpc(JSON.parse(opts.body)));}catch(error){diagnostic='https-sql:'+String(error.code??'unknown');throw error;}
+   };
+   fixture={diagnostic:()=>diagnostic};
+   httpsConfig={mode:'review-only',projectRef:PROJECT_REF,publishableKey:'sb_publishable_fixture_only_1234567890',keys:secrets,transport};
+  }
+  const pack=await (https?prepareHttpsFunctionPayload:preparePrivateFunctionPayload)({mode:'review-only',sourceCommit});
   const dir=join(work,'excel-review.func');
   for(const file of pack.inventory){
    const dest=join(work,file.path),bytes=pack.file(file.path);
@@ -208,9 +256,13 @@ test('EA-5R2 integrated sealed Node review: signed identity, approval, section d
   const manifest=JSON.parse(await readFile(join(dir,'package.json'),'utf8'));
   const joseManifest=JSON.parse(await readFile(join(dir,'node_modules/jose/package.json'),'utf8'));
   assert.equal(joseManifest.version,manifest.dependencies.jose);
-  const {createPreparedReviewGateway}=await import(pathToFileURL(join(dir,'ea-5r2-prepared-gateway.mjs')).href);
+  const {createPreparedReviewGateway,createPreparedHttpsReviewGateway}=await import(pathToFileURL(join(dir,'ea-5r2-prepared-gateway.mjs')).href);
   const {createReviewNodeHandler}=await import(pathToFileURL(join(dir,'ea-5r2-node-review-adapter.mjs')).href);
   const payload=await readFile(join(dir,'private-assets.json'));
+  if(https){
+   const {createReviewHttpsTransport}=await import(pathToFileURL(join(dir,'ea-5r2-https-transport.mjs')).href);
+   invoke=createReviewHttpsTransport(httpsConfig);
+  }
   let grant=null,tokenCalls=0,keyCalls=0;
   const now=Date.now;
   const googleTransport=async(url,opts)=>{
@@ -230,12 +282,13 @@ test('EA-5R2 integrated sealed Node review: signed identity, approval, section d
    const token=await sign(claims,grant.forged?1:0);
    return json({id_token:token,access_token:'never-emit-provider-token',refresh_token:'never-emit-refresh-token'});
   };
-  const options={mode:'review-only',payload,metadata:pack.metadata,pools,googleTransport,now};
-  const fresh=()=>createReviewNodeHandler({mode:'review-only',gateway:createPreparedReviewGateway(options)});
+  const options={mode:'review-only',payload,metadata:pack.metadata,...(https?{invoke}:{pools}),googleTransport,now};
+  const createGateway=https?createPreparedHttpsReviewGateway:createPreparedReviewGateway;
+  const fresh=()=>createReviewNodeHandler({mode:'review-only',gateway:createGateway(options)});
   let handler=fresh();
-  assert.throws(()=>createPreparedReviewGateway({...options,mode:'production'}));
-  assert.throws(()=>createPreparedReviewGateway({...options,origin:'https://live.example.org'}));
-  assert.throws(()=>createPreparedReviewGateway({...options,metadata:{...pack.metadata,expectedSha256:'0'.repeat(64)}}));
+  assert.throws(()=>createGateway({...options,mode:'production'}));
+  assert.throws(()=>createGateway({...options,origin:'https://live.example.org'}));
+  assert.throws(()=>createGateway({...options,metadata:{...pack.metadata,expectedSha256:'0'.repeat(64)}}));
   assert.throws(()=>createReviewNodeHandler({mode:'review-only',gateway:async()=>new Response('bypass')}));
   const call=async(path,opts)=>{
    const response=await nodeCall(handler,path,opts);
@@ -367,5 +420,6 @@ test('EA-5R2 integrated sealed Node review: signed identity, approval, section d
    [{session_name:'postgres',effective_name:'postgres'}]);
   assert.deepEqual((await db.query('select * from public.incumbent_witness')).rows,[{id:1,note:'SYNTHETIC_KEEP'}]);
   assert.deepEqual((await db.query('select * from auth.users')).rows,[{id:1}]);
+  if(https)assert.deepEqual((await db.query("select nspname,nspacl::text acl from pg_namespace where nspname in ('public','auth','synthetic_managed') order by nspname")).rows,incumbentAcl);
  }finally{try{await db?.close();}finally{await rm(work,{recursive:true,force:true});}}
 });

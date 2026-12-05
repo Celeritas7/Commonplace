@@ -4,8 +4,8 @@
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {preparePrivateSchemaCandidate} from './ea-5r2-private-schema.mjs';
-import {preparePrivateFunctionPayload} from './ea-5r2-private-package.mjs';
+import {preparePrivateSchemaCandidate,prepareHttpsSchemaCandidate} from './ea-5r2-private-schema.mjs';
+import {preparePrivateFunctionPayload,prepareHttpsFunctionPayload} from './ea-5r2-private-package.mjs';
 import {reviewGoogleConfiguration} from './ea-5r2-prepared-gateway.mjs';
 import {preparedPoolOptions,PROJECT_REF} from './ea-5r2-runtime-transport.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url));
@@ -61,4 +61,36 @@ export async function prepareInstallationHandoff(input){
  return Object.freeze({manifest,manifestSha256:sha(JSON.stringify(manifest)),
   // Source-pinned review artifacts, not executable installation instructions.
   schema,payload});
+}
+
+// The alternative transport needs no pooler credentials or managed-schema
+// changes. The output is still review-only and contains no seeded key.
+export async function prepareHttpsInstallationHandoff(input){
+ if(!exact(input,['mode','sourceCommit','google','connection'])||input.mode!=='review-only'||
+  !/^[a-f0-9]{40}$/.test(input.sourceCommit??'')||!exact(input.connection,['projectRef','apiOrigin']))reject();
+ const {sourceCommit,google,connection}=structuredClone(input);
+ reviewGoogleConfiguration(google);
+ if(connection.projectRef!==PROJECT_REF||connection.apiOrigin!=='https://'+PROJECT_REF+'.supabase.co')reject();
+ checkCheckout(sourceCommit);
+ const [schema,payload]=await Promise.all([
+  prepareHttpsSchemaCandidate({mode:'review-only'}),
+  prepareHttpsFunctionPayload({mode:'review-only',sourceCommit})
+ ]);
+ checkCheckout(sourceCommit);
+ if(schema.hostedInstallationAuthorized!==false||payload.deploymentAllowed!==false||payload.activationAllowed!==false||payload.publicAssetCount!==0)reject();
+ const inventory=Object.freeze(payload.inventory.map(f=>Object.freeze({...f})));
+ for(const item of inventory){
+  const bytes=payload.file(item.path);
+  if(!bytes||bytes.length!==item.bytes||sha(bytes)!==item.sha256||!item.path.startsWith('excel-review.func/'))reject();
+ }
+ const manifest=Object.freeze({
+  version:1,status:'HOLD_HTTPS_INSTALLATION_HANDOFF_ONLY',sourceCommit,projectRef:PROJECT_REF,
+  configurationBinding:sha(JSON.stringify({google,connection})),privateSchemaSha256:schema.sha256,bridgeSha256:schema.bridgeSha256,
+  privatePayloadSha256:payload.metadata.expectedSha256,manifestRevision:payload.metadata.manifestRevision,
+  inventory,publicAssetCount:0,configurationShapeVerified:true,trackedCheckoutMatched:true,
+  managedSchemaChangesRequired:false,capabilityKeysSeeded:false,hostedRpcVerified:false,
+  sharedSecurityClosureVerified:false,hostedRollbackVerified:false,actualGoogleSettingsVerified:false,
+  actualHostingVerified:false,hostedInstallationAuthorized:false,deploymentAllowed:false,activationAllowed:false
+ });
+ return Object.freeze({manifest,manifestSha256:sha(JSON.stringify(manifest)),schema,payload});
 }

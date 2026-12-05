@@ -37,9 +37,18 @@ export function createPreparedStore({mode,transaction}){
  if(mode!=='review-only'||typeof transaction!=='function')throw Error('Review store required');
  return createCapabilityStore(transaction,PREPARED_ROLES,PREPARED_SCHEMA);
 }
-function createCapabilityStore(transaction,roles,namespace){
+// Review-only HTTPS path. All existing validation and browser/session digests
+// are shared with the SQL store. Admin validation and mutation travel in one
+// fixed RPC, never two independent HTTP transactions.
+export function createPreparedHttpsStore({mode,invoke}={}){
+ if(mode!=='review-only'||typeof invoke!=='function')throw Error('Review HTTPS store required');
+ return createCapabilityStore(null,PREPARED_ROLES,PREPARED_SCHEMA,invoke);
+}
+function createCapabilityStore(transaction,roles,namespace,invoke){
  const scopedValue=(c,sql,args)=>value(c,sql.replaceAll('ea_c1.',namespace+'.'),args);
- const run=(role,sql,args)=>transaction(roles[role],c=>scopedValue(c,sql,args));
+ const run=(role,sql,args)=>invoke
+  ?invoke(role,/^select ea_c1\.([a-z_]+)\(/.exec(sql)[1],args)
+  :transaction(roles[role],c=>scopedValue(c,sql,args));
  return Object.freeze({
   begin:(s,b,n,v,p)=>run('admission','select ea_c1.flow_start($1::text,$2::text,$3::text,$4::text,$5::text) value',[digest(s),digest(b),n,v,p]),
   consume:(s,b)=>run('admission','select ea_c1.flow_take($1::text,$2::text) value',[digest(s),digest(b)]),
@@ -55,6 +64,7 @@ function createCapabilityStore(transaction,roles,namespace){
    if(!Object.hasOwn(actions,op))throw Error('Unknown operation');
    const a=actions[op],args=a.args(data);
    if(args===null)return Promise.resolve({allowed:false,invalid:true});
+   if(invoke)return invoke('admin','admin_action',[digest(b),digest(t),op==='access'?'sections':op,args]);
    return transaction(roles.admin,async c=>{
     if(await scopedValue(c,'select ea_c1.http_admin_check($1::text,$2::text) value',[digest(b),digest(t)])!==true)return {allowed:false};
     return {allowed:true,value:await scopedValue(c,a.sql,args)};
