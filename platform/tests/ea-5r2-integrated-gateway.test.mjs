@@ -173,8 +173,19 @@ function getCookie(r,name){
 function withCookies(anchor,session){return anchor+'; '+session;}
 const navigation={'Sec-Fetch-Site':'cross-site','Sec-Fetch-Mode':'navigate','Sec-Fetch-Dest':'document'};
 test('EA-5R2 integrated sealed Node review: signed identity, approval, section delivery, restart, suspension and HTTP denial',async()=>{
- const db=new PGlite(),work=await mkdtemp(join(tmpdir(),'cp-integrated-gateway-'));
+ const work=await mkdtemp(join(tmpdir(),'cp-integrated-gateway-'));
+ let db;
  try{
+  // PGlite 0.3.15 initializes a fresh cluster in template1. Database selection
+  // takes effect when loading initialized data, so reopen its postgres database
+  // before applying the real prepared transport's identity and privilege checks.
+  const seed=new PGlite();let data;
+  try{data=await seed.dumpDataDir('none');}finally{await seed.close();}
+  db=new PGlite({loadDataDir:data,database:'postgres'});
+  assert.equal((await db.query('select current_database() name')).rows[0].name,'postgres');
+  // Prime the session setting as well as the bootstrap identity so SET LOCAL
+  // SESSION AUTHORIZATION restores postgres on both commit and rollback.
+  await db.exec('set session authorization postgres;');
   await db.exec('create role anon nologin; create role authenticated nologin; create role authenticator nologin; create role service_role nologin; '+
    'create table public.incumbent_witness(id int primary key,note text); insert into public.incumbent_witness values(1,\'SYNTHETIC_KEEP\'); '+
    'grant usage on schema public to authenticated; revoke usage,create on schema public from public; revoke create,temporary on database postgres from public; '+
@@ -310,7 +321,9 @@ test('EA-5R2 integrated sealed Node review: signed identity, approval, section d
   assert.equal((await call('/admin/studio/snapshot',{session:adminSession,headers:{'X-CP-Admin-Context':'f'.repeat(64)}})).status,401);
   assert.equal((await call('/admin/logout',{method:'POST',session:adminSession})).status,200);
   assert.equal((await call('/admin/studio',{session:adminSession})).status,401);
+  assert.deepEqual((await db.query('select session_user::text session_name,current_user::text effective_name')).rows,
+   [{session_name:'postgres',effective_name:'postgres'}]);
   assert.deepEqual((await db.query('select * from public.incumbent_witness')).rows,[{id:1,note:'SYNTHETIC_KEEP'}]);
   assert.deepEqual((await db.query('select * from auth.users')).rows,[{id:1}]);
- }finally{await db.close();await rm(work,{recursive:true,force:true});}
+ }finally{try{await db?.close();}finally{await rm(work,{recursive:true,force:true});}}
 });
