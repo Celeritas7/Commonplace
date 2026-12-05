@@ -20,6 +20,45 @@ function statement(op){
  return op.operation==='grant'?'grant '+op.privilege+' on '+target+' to '+recipient:
   'revoke '+op.privilege+' on '+target+' from '+recipient+' restrict';
 }
+// Test ordinary PostgreSQL owner authority, not hosted managed-role support.
+async function rehearseOwnerAuthority(query,value){
+ await query('begin');
+ try{
+  await query('create role ea_authority_owner nologin noinherit; create role ea_authority_operator nologin noinherit; create role ea_authority_unassigned nologin noinherit; create role ea_authority_incumbent nologin noinherit;');
+  await query('grant ea_authority_owner to ea_authority_operator with inherit false, set true');
+  await query('create schema ea_authority_fixture authorization ea_authority_owner; grant usage on schema ea_authority_fixture to public');
+  const acl=()=>value("select nspacl::text value from pg_namespace where nspname='ea_authority_fixture'");
+  const original=await acl();assert.equal(typeof original,'string');
+  await query('set local session authorization ea_authority_unassigned');
+  assert.equal(await value('select session_user::text value'),'ea_authority_unassigned');
+  assert.equal(await value("select pg_has_role(session_user,'ea_authority_owner','SET') value"),false);
+  assert.equal(await value("select has_schema_privilege(current_user,'ea_authority_fixture','USAGE WITH GRANT OPTION') value"),false);
+  // No authority: retain the incumbent ACL; never treat a warning/no-op as success.
+  assert.equal(await acl(),original);
+  await query('reset session authorization');
+  assert.equal(await value('select session_user::text value'),'postgres');
+  await query('set local session authorization ea_authority_operator');
+  assert.equal(await value('select session_user::text value'),'ea_authority_operator');
+  assert.equal(await value("select pg_has_role(session_user,'ea_authority_owner','SET') value"),true);
+  assert.equal(await value("select has_schema_privilege(current_user,'ea_authority_fixture','USAGE WITH GRANT OPTION') value"),false);
+  await query('set local role ea_authority_owner');
+  assert.equal(await value('select current_user::text value'),'ea_authority_owner');
+  assert.equal(await value('select session_user::text value'),'ea_authority_operator');
+  assert.equal(await value("select has_schema_privilege(current_user,'ea_authority_fixture','USAGE WITH GRANT OPTION') value"),true);
+  // Grant the synthetic incumbent first, then remove PUBLIC; restore in reverse.
+  await query('grant usage on schema ea_authority_fixture to ea_authority_incumbent');
+  await query('revoke usage on schema ea_authority_fixture from public restrict');
+  assert.equal(await value("select has_schema_privilege('ea_authority_incumbent','ea_authority_fixture','USAGE') value"),true);
+  assert.equal(await value("select has_schema_privilege('ea_authority_unassigned','ea_authority_fixture','USAGE') value"),false);
+  await query('grant usage on schema ea_authority_fixture to public');
+  await query('revoke usage on schema ea_authority_fixture from ea_authority_incumbent restrict');
+  assert.equal(await acl(),original);
+ }finally{await query('rollback');}
+ assert.equal(await value('select session_user::text value'),'postgres');
+ assert.equal(await value('select current_user::text value'),'postgres');
+ assert.equal(await value("select count(*)::int value from pg_roles where rolname in ('ea_authority_owner','ea_authority_operator','ea_authority_unassigned','ea_authority_incumbent')"),0);
+ assert.equal(await value("select count(*)::int value from pg_namespace where nspname='ea_authority_fixture'"),0);
+}
 export async function runNativePreservation({mode,client,setStage}={}){
  const p=client?.connectionParameters;
  if(mode!=='owned-disposable-only'||p?.host!=='127.0.0.1'||p.database!=='postgres'||p.user!=='postgres'||
@@ -48,6 +87,8 @@ export async function runNativePreservation({mode,client,setStage}={}){
  // the state of a default or shared database when preparing the witness.
  assert.equal(typeof dbAcl,'string');
  assert.equal(await value("select has_database_privilege('ea_c1_delivery',current_database(),'TEMPORARY') value"),false);
+ setStage('preservation_native_owner_authority');
+ await rehearseOwnerAuthority(query,value);
  setStage('preservation_native_setup');
  for(const role of fixtureRoles)await query('create role '+quote(role)+' nologin inherit');
  await query('grant incumbent_parent to incumbent_child');

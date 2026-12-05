@@ -310,6 +310,16 @@ test('EA-5R2 integrated sealed Node review: signed identity, approval, section d
   assert.equal((await call('/excel/section-7/Section_7_Refresh.html',{session:learnerSession,headers:navigation})).status,403);
   assert.equal((await call('/excel/index.html',{session:learnerSession,headers:{Range:'bytes=0-100'}})).status,403);
   assert.equal((await call('/admin/studio',{session:learnerSession})).status,401);
+  // Independently anchored synthetic browser contexts must not share an
+  // authorization decision, even when the gateway process remains warm.
+  const unrelatedAnchor=await anchor();
+  assert.equal((await call('/excel/index.html',{session:adminSession})).status,401);
+  assert.equal((await call('/learner/status',{session:unrelatedAnchor})).status,401);
+  assert.equal((await call('/learner/status',{session:withCookies(unrelatedAnchor,getCookie(login,cookies.learner))})).status,401);
+  assert.equal((await call('/admin/studio',{session:withCookies(unrelatedAnchor,getCookie(adminLogin,cookies.admin))})).status,401);
+  // The denied requests must leave both legitimate sessions usable.
+  assert.equal((await call('/learner/status',{session:learnerSession})).status,200);
+  assert.equal((await call('/admin/studio',{session:adminSession})).status,200);
   for(const path of ['/private-assets.json','/excel/excel-curriculum.js','/Office_work/Excel_study/index.html','/rest/v1/incumbent_witness'])
    assert.equal((await call(path,{session:learnerSession})).status,404,path);
   assert.equal(keyCalls,1);
