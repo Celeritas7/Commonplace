@@ -69,7 +69,7 @@ test("R4-1C2 real capture freezes journal, mutable provenance, pending study val
     bookmark:true,wholeProgress:true,noOther:true,denied:true,pack:{marker:"pack untouched"},newNote:"newer note",still:true});
   expect(result.coverage["journal-variants"]).toEqual({after:0,through:2,upper:2,count:2});
   expect(result.coverage["legacy-study"].count).toBe(3);
-  expect(result.coverage["delivery-metadata"]).toEqual({after:0,through:0,upper:0,count:0});
+  expect(result.coverage["delivery-metadata"]).toEqual({after:0,through:2,upper:2,count:2});
 });
 test("R4-1C2 old-client U8 change refuses export, and interrupted capture never modifies original rows",async({page})=>{
   await load(page);

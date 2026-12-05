@@ -10,6 +10,7 @@ import { captureIdFor, captureTime, prepareLegacyRows, snapshotJSON, exactTextBy
 import { ownedKey } from "../offline/database.mjs";
 import {verifyStudyCheckpointRow} from "./personal-checkpoints.mjs";
 import {verifyCentralBridgeRow} from "./central-bridge-contract.mjs";
+import {verifyCentralAppendRow,verifyCentralStreamRow,verifyCentralDiscoveryRow,verifyCentralRetryRow} from "./central-transport-contract.mjs";
 
 export const MAX_RECOVERY_SETS=128;
 export const PROMOTION_ROWS=100;
@@ -204,7 +205,9 @@ export async function validateRecoveryInventory(plan,{read,authorize,check}){
   const scope=validateScope(plan.scope),sk=scopeKey(scope);
   if(typeof read!=="function"||typeof check!=="function")fail("Recovery validation reader required.");
   const variants=new Map(),identities=new Map(),sources=new Map(),uniqueKeys=new Set();
-  const receipts=[];let totalBytes=0,counter=null,checkpointCount=null,bridgeCount=null,lastSource=null,lastRaw=null;
+  const receipts=[];let totalBytes=0,counter=null,checkpointCount=null,bridgeCount=null,appendCount=null,streamCount=null,lastSource=null,lastRaw=null;
+  const deliveryCounts={bridges:0,appends:0,streams:0},serverReceipts=new Map(),serverIdentities=new Set(),serverStreams=[];
+  const sourceLinks=new Set(),appendPointers=new Set();
   const totals={attemptVariants:0,factVariants:0,collidedIdentities:0,archiveSources:0,legacyRows:0,unsupportedVariants:0};
   const central=scope.kind==="central";
   for(const range of plan.ranges){
@@ -336,6 +339,7 @@ export async function validateRecoveryInventory(plan,{read,authorize,check}){
             const original=pointer(lastRaw,row.path);
             if(await recordDigest(original)!==v.originalDigest)fail("Recovered source link original evidence mismatch.");
             v.linked++;
+            sourceLinks.add(JSON.stringify([row.eventId,row.digest,row.sourceId,row.ordinal]));
           }else if((row.outcome==="empty"&&row.reason!==null)||
               (row.outcome==="quarantined"&&(typeof row.reason!=="string"||!row.reason||row.reason.length>256)))
             fail("Invalid recovered archive reason.");
@@ -343,7 +347,8 @@ export async function validateRecoveryInventory(plan,{read,authorize,check}){
           break;
         }
         case "journal-checkpoints":{
-          const row=parseExact(item.text);rowKey(item,row);exact(row,["key","sequence"],["personal_checkpoint_count","central_bridge_count"]);
+          const row=parseExact(item.text);rowKey(item,row);exact(row,["key","sequence"],
+            ["personal_checkpoint_count","central_bridge_count","central_append_count","central_stream_count"]);
           if(parseExact(item.key)!==sk||counter!==null||row.sequence!==plan.coverage["journal-variants"].upper)
             fail("Recovered journal checkpoint mismatch.");
           if(Object.hasOwn(row,"personal_checkpoint_count")){
@@ -353,10 +358,14 @@ export async function validateRecoveryInventory(plan,{read,authorize,check}){
             checkpointCount=row.personal_checkpoint_count;
           }
           if(Object.hasOwn(row,"central_bridge_count")){
-            if(!central||!natural(row.central_bridge_count)||row.central_bridge_count<1||
-                plan.coverage["delivery-metadata"]?.upper!==row.central_bridge_count)
+            if(!central||!natural(row.central_bridge_count)||row.central_bridge_count<1)
               fail("Central bridge backup coverage is incomplete.");
             bridgeCount=row.central_bridge_count;
+          }
+          for(const field of ["central_append_count","central_stream_count"]){
+            if(!Object.hasOwn(row,field))continue;
+            if(!central||!natural(row[field])||row[field]<1)fail("Central transport backup coverage is incomplete.");
+            if(field==="central_append_count")appendCount=row[field];else streamCount=row[field];
           }
           counter=row.sequence;break;
         }
@@ -372,8 +381,46 @@ export async function validateRecoveryInventory(plan,{read,authorize,check}){
           classification="legacy-study-alternative";totals.legacyRows++;break;
         }
         case "delivery-metadata":{
-          if(!central)fail("Central bridge metadata cannot be recovered into a personal scope.");
-          const k=keyParts(item,sk,3),row=parseExact(item.text);rowKey(item,row);
+          if(!central)fail("Central delivery metadata cannot be recovered into a personal scope.");
+          const row=parseExact(item.text);rowKey(item,row);
+          if(row.type==="central-append"){
+            const k=keyParts(item,sk,4),variant=variants.get(JSON.stringify([k[2],k[3]]));
+            if(k[1]!=="append"||!variant||!variant.access)fail("Recovered central append is missing its exact journal variant.");
+            access=variant.access;await requireRecoveryAccess(access,authorize,check);
+            const original=await verifyStagedItem(await read(variant.locator),variant.locator,scope);check();
+            const verified=await verifyCentralAppendRow(scope,row,{event:parseExact(original.text).sealed});check();
+            appendPointers.add(JSON.stringify([verified.event_id,verified.digest]));
+            if(verified.status==="accepted"){
+              const receipt=verified.response.receipt,byCursor=serverReceipts.get(verified.target_key)??new Map();
+              if(byCursor.has(receipt.cursor)||serverIdentities.has(receipt.event_id))fail("Recovered central server cursor or identity identifies multiple events.");
+              serverIdentities.add(receipt.event_id);
+              byCursor.set(receipt.cursor,verified.event_id+":"+verified.digest);serverReceipts.set(verified.target_key,byCursor);
+              variant.serverReceipt=true;
+            }
+            deliveryCounts.appends++;classification="central-append-alternative";break;
+          }
+          if(["central-stream","central-discovery","central-retry"].includes(row.type)){
+            const verified=row.type==="central-stream"?await verifyCentralStreamRow(scope,row):row.type==="central-discovery"?
+              await verifyCentralDiscoveryRow(scope,row):await verifyCentralRetryRow(scope,row);check();
+            access=targetAccess(scope,{target:verified.target});
+            if(row.type==="central-stream")serverStreams.push(verified);
+            else if(row.type==="central-discovery"){
+              if(verified.upper>plan.coverage["journal-variants"].upper)fail("Recovered central discovery is ahead of its journal.");
+              const p=verified.pending;
+              if(p!==null){
+                const v=variants.get(JSON.stringify([p.event_id,p.digest]));
+                if(!v||v.sequence!==p.sequence||v.target!==verified.target_key||
+                    (p.after!==null&&!sourceLinks.has(JSON.stringify([p.event_id,p.digest,p.after.source_id,p.after.ordinal]))))
+                  fail("Recovered central discovery continuation is missing its exact source evidence.");
+              }
+            }else if(verified.after!==null){
+              const pointer=JSON.stringify([verified.after.event_id,verified.after.digest]),v=variants.get(pointer);
+              if(!appendPointers.has(pointer)||v?.target!==verified.target_key)fail("Recovered central retry cursor is missing its frozen intent.");
+            }
+            deliveryCounts.streams++;classification="central-stream-alternative";break;
+          }
+          if(Object.hasOwn(row,"type"))fail("Unsupported recovered central delivery metadata.");
+          const k=keyParts(item,sk,3);
           const variant=variants.get(JSON.stringify([k[1],k[2]]));
           if(!variant||variant.sourceType!=="native-formula"||!variant.access)
             fail("Recovered central bridge is missing its submitted attempt.");
@@ -383,7 +430,7 @@ export async function validateRecoveryInventory(plan,{read,authorize,check}){
           await verifyCentralBridgeRow(scope,row,{event});check();
           // Recovery preserves the exact pending/completed intent as inert
           // evidence. It never drains a bridge or writes into the live U8 DB.
-          classification="central-draft-alternative";break;
+          deliveryCounts.bridges++;classification="central-draft-alternative";break;
         }
         default:fail("Unsupported recovery stream.");
       }
@@ -397,10 +444,18 @@ export async function validateRecoveryInventory(plan,{read,authorize,check}){
     fail("Recovered journal inventory is incomplete.");
   if((plan.coverage["progress-checkpoints"]?.upper??0)!==(checkpointCount??0))
     fail("Recovered personal checkpoint count is not bound to the journal capture.");
-  if((plan.coverage["delivery-metadata"]?.upper??0)!==(bridgeCount??0))
-    fail("Recovered central bridge count is not bound to the journal capture.");
+  if((plan.coverage["delivery-metadata"]?.upper??0)!==(bridgeCount??0)+(appendCount??0)+(streamCount??0)||
+      deliveryCounts.bridges!==(bridgeCount??0)||deliveryCounts.appends!==(appendCount??0)||deliveryCounts.streams!==(streamCount??0))
+    fail("Recovered central delivery count is not bound to the journal capture.");
+  for(const stream of serverStreams){
+    const byCursor=serverReceipts.get(stream.target_key)??new Map(),through=BigInt(stream.after);
+    if(through>BigInt(byCursor.size))fail("Recovered central checkpoint is missing downloaded event receipts.");
+    for(let cursor=1;cursor<=Number(through);cursor++)if(!byCursor.has(String(cursor)))
+      fail("Recovered central checkpoint has a gap in downloaded event receipts.");
+  }
   for(const identity of identities.values())if(!identity.checked)fail("Recovered identity index is incomplete.");
-  for(const v of variants.values())if(v.historical&&(!v.linked||v.createdLinks!==1))fail("Recovered legacy attempt is missing its source provenance.");
+  for(const v of variants.values())if(v.historical&&(!v.linked||v.createdLinks!==1)&&!v.serverReceipt)
+    fail("Recovered legacy attempt is missing its source provenance or exact server receipt.");
   for(const source of sources.values()){
     if(!source.rawLocator||source.seen!==source.meta.cursor.ordinal||!same(source.counts,source.meta.counts))
       fail("Recovered source archive or provenance inventory is incomplete.");

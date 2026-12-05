@@ -21,7 +21,7 @@ const CONTROLLERS=["excel-formula-page.js","excel-reference-page.js",
 // Dependency discovery cannot widen the package to arbitrary repository code.
 const MODULES=new Set([
   ...["advanced-curriculum-pins","advanced-evidence","backup-format","companion-store",
-    "central-bridge-contract","central-comparison-token",
+    "central-bridge-contract","central-comparison-token","central-transport-contract",
     "criterion-map","legacy-source","personal-checkpoints","personal-export-plan","personal-f1",
     "personal-progress-facts","personal-progress","personal-recovered","personal-review-files",
     "personal-source","personal-study-adapters","record-contracts","recovery-capture",

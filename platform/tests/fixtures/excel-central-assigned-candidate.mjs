@@ -5,10 +5,13 @@ import {createHash} from "node:crypto";
 
 export const ASSIGNED_SOURCE_SHA="f972081ef5db303bd1619f7b96edaa939fd474432e241cca0bfa0c556f903b15";
 export const CENTRAL_ASSIGNED_FIXTURE="/platform/tests/fixtures/excel-central-assigned.html";
+export const CENTRAL_TRANSPORT_FIXTURE="/platform/tests/fixtures/excel-central-transport.html";
 const sourceURL=new URL("../../../Office_work/Excel_study/assigned-lesson.mjs",import.meta.url);
 const hash=value=>createHash("sha256").update(value).digest("hex");
 
-export async function centralAssignedCandidate(input){
+export async function centralAssignedCandidate(input,{transport=false}={}){
+  if(typeof transport!=="boolean")throw Error("Explicit local candidate mode required.");
+  const fixture=transport?CENTRAL_TRANSPORT_FIXTURE:CENTRAL_ASSIGNED_FIXTURE;
   let source=input??await readFile(sourceURL,"utf8");
   if(hash(source)!==ASSIGNED_SOURCE_SHA)throw Error("Assigned controller source changed; review the local overlay before applying it.");
   const replace=(before,after)=>{
@@ -17,7 +20,7 @@ export async function centralAssignedCandidate(input){
   };
   replace("  { state, onChange = () => {} } = {},", "  { state, onChange = () => {}, submission, onSaved = () => {}, signal, assertActive } = {},");
   replace("  const prepared = prepareExcelExercise(bundle),", `  if(location.protocol!=="http:" || !["127.0.0.1","localhost","[::1]"].includes(location.hostname) ||
-      location.pathname!==${JSON.stringify(CENTRAL_ASSIGNED_FIXTURE)})
+      location.pathname!==${JSON.stringify(fixture)})
     throw Error("Central assigned review is available only in the explicit local fixture.");
   if(!submission || typeof submission.freeze!=="function" || typeof submission.save!=="function" ||
       !signal || typeof assertActive!=="function")throw Error("A verified local host is required.");
@@ -155,15 +158,24 @@ export async function centralAssignedCandidate(input){
     };
   };
   return dispose;`);
+  if(transport){
+    source=source.replace("New submissions are saved in the local journal. Cloud history is not enabled.",
+      "New submissions are saved on this device and queued for history sync.");
+    source=source.replace("Saved on this device; cloud history not enabled.","Saved on this device; queued for history sync.");
+    source=source.replace("Attempt saved; worksheet draft needs review. Cloud history is not enabled.",
+      "Attempt saved and queued for sync; worksheet draft needs review.");
+  }
   return source;
 }
 
-export async function routeCentralAssignedCandidate(page){
-  const source=await centralAssignedCandidate();
+export async function routeCentralAssignedCandidate(page,{transport=false}={}){
+  const source=await centralAssignedCandidate(undefined,{transport});
+  const fixture=transport?CENTRAL_TRANSPORT_FIXTURE:CENTRAL_ASSIGNED_FIXTURE,
+    runtime=transport?"/platform/tests/fixtures/excel-central-transport-runtime.mjs":"/platform/tests/fixtures/excel-central-assigned-runtime.mjs";
   await page.route("http://127.0.0.1:4173/Office_work/Excel_study/assigned-lesson.mjs",async route=>{
     let ref;try{ref=new URL(route.request().headers().referer);}catch{await route.continue();return;}
     if(route.request().frame()!==page.mainFrame() || ref.origin!=="http://127.0.0.1:4173" ||
-        ![CENTRAL_ASSIGNED_FIXTURE,"/platform/tests/fixtures/excel-central-assigned-runtime.mjs"].includes(ref.pathname)){
+        ![fixture,runtime].includes(ref.pathname)){
       await route.continue();return;
     }
     await route.fulfill({status:200,contentType:"application/javascript; charset=utf-8",body:source});

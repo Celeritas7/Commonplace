@@ -12,6 +12,7 @@ import {openCentralDraftStore} from "./central-draft-store.mjs";
 import {createCentralReconciler} from "./central-reconciliation.mjs";
 import {prepareCentralComparison} from "./central-comparison.mjs";
 import {canonicalCentralSource,prepareCentralComparisonToken,verifyCentralComparisonToken} from "./central-comparison-token.mjs";
+import {openCentralJournalTransport} from "./central-transport-client.mjs";
 
 const clone=value=>structuredClone(value);
 const same=(a,b)=>canonicalRecordJSON(a)===canonicalRecordJSON(b);
@@ -20,12 +21,12 @@ const fail=message=>{throw Error(message);};
 function freeze(value){if(value&&typeof value==="object"){Object.values(value).forEach(freeze);Object.freeze(value);}return value;}
 
 export async function openCentralAssignedJournal({context,session,store,namespace,db,materialId,
-    journalFactory=openLearningRecords}){
+    journalFactory=openLearningRecords,transportRequest=null}){
   if(!context?.ticket?.signal||typeof session?.check!=="function"||typeof store?.ticket!=="function"||
       typeof db?.update!=="function"||!context.client)fail("An existing verified learning session is required.");
   const scope=validateScope({kind:"central",namespace,owner_id:context.userId}),sk=scopeKey(scope);
   const controller=new AbortController(),prepared=new WeakSet(),writer=crypto.randomUUID();
-  let closed=false,journal,material,lesson,binding,target,drafts,reconciler,knownRow;
+  let closed=false,failedAuthorization=false,journal,material,lesson,binding,target,drafts,reconciler,knownRow,transport;
   let queue=Promise.resolve(),draftGeneration=0;
   const aborted=()=>close();
   context.ticket.signal.addEventListener("abort",aborted,{once:true});
@@ -55,7 +56,12 @@ export async function openCentralAssignedJournal({context,session,store,namespac
           canonicalCentralSource(current.payload)!==canonicalCentralSource(material.payload)))
         fail("The assigned material version changed. Reopen the lesson before continuing.");
       return current;
-    }catch(error){close();throw error;}
+    }catch(error){
+      // Closing a view while its material read is in flight is cancellation,
+      // not failed online verification. Keep that owner's valid saved pack.
+      if(!closed)failedAuthorization=true;
+      close();throw error;
+    }
   }
   const enqueue=work=>{
     const next=queue.catch(()=>{}).then(()=>{check();return work();});
@@ -208,6 +214,27 @@ export async function openCentralAssignedJournal({context,session,store,namespac
     }
     return {outcomes,next:page.next,complete:page.complete};
   }
+  async function sync(options){
+    check();if(!transport)fail("Central history sync is not configured for this candidate.");
+    try{
+      if(context.offline)throw Object.assign(Error("Reconnect and verify this account online before syncing saved history."),{code:"CENTRAL_TRANSPORT_OFFLINE"});
+      const reconciliation=await reconcile();check();
+      const result=await transport.sync(options);check();return {...result,reconciliation};
+    }catch(error){
+      if((error.code==="CENTRAL_TRANSPORT_DENIED"||failedAuthorization)&&!context.offline){
+        // Only the still-current owner may be locked. An obsolete response
+        // must never lock or block a newly selected account's saved pack.
+        try{
+          session.check(context);
+          const ticket=store.ticket();
+          if(ticket.owner===scope.owner_id&&ticket.signal===context.ticket.signal&&!ticket.signal.aborted){
+            close();await session.deny?.();
+          }
+        }catch{}
+      }
+      throw error;
+    }
+  }
   try{
     material=await authorize();check();
     lesson=await lessonFromMaterial(context,material,"office.excel",EXCEL_PHASE_A_CAPABILITIES);check();
@@ -236,9 +263,17 @@ export async function openCentralAssignedJournal({context,session,store,namespac
     knownRow=drafts.initial;
     if(!reconciliation){reconciliation=await reconciler.reconcile();check();}
     const bridges=await resumeBridges();check();
+    if(transportRequest!==null){
+      transport=await openCentralJournalTransport({scope,target,journal,request:transportRequest,
+        signal:controller.signal,assertActive,authorize:async()=>{
+          check();
+          if(context.offline)throw Object.assign(Error("Verify this account online before syncing saved history."),{code:"CENTRAL_TRANSPORT_OFFLINE"});
+          await authorize();check();
+        }});check();
+    }
     return Object.freeze({scope,binding,material:freeze(clone(material)),lesson:freeze(clone(lesson)),
       target,signal:controller.signal,state:freeze(clone(knownRow.data.value)),reconciliation,bridges,
       submission:Object.freeze({freeze:freezeSubmission,save:saveSubmission}),saveDraft,reconcile,readPage,compare,resolve,
-      resumeBridges,getState:()=>{check();return clone(knownRow.data.value);},close});
+      resumeBridges,sync,getState:()=>{check();return clone(knownRow.data.value);},close});
   }catch(error){close();throw error;}
 }
