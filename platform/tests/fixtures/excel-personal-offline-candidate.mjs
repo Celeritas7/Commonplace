@@ -29,7 +29,7 @@ const MIME={".html":"text/html; charset=utf-8",".js":"application/javascript; ch
 const MODULES=new Set([
   ...["advanced-curriculum-pins","advanced-evidence","backup-format","companion-store",
     "criterion-map","legacy-source","personal-checkpoints","personal-export-plan","personal-f1",
-    "personal-progress-facts","personal-progress","personal-recovered","personal-review-files",
+    "personal-progress-facts","personal-progress","personal-recovered","personal-review-files","personal-backup-files",
     "personal-source","personal-study-adapters","record-contracts","recovery-capture",
     "recovery-staging","recovery-validation","reference-evidence","released-personal-study",
     "typed-events","curriculum-personal-review","personal-advanced","table-draft","query-drafts","section1-drafts"].map(name=>"/platform/learning-records/"+name+".mjs"),

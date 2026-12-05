@@ -6,6 +6,7 @@ import {createF1Adapter,createF1SaveController} from "./personal-f1.mjs";
 import {createF2Adapter} from "./personal-study-adapters.mjs";
 import {createPersonalFactAdapter} from "./personal-progress-facts.mjs";
 import {readPersonalProgress,personalStudySelection} from "./personal-progress.mjs";
+import {canonicalRecordJSON} from "./record-contracts.mjs";
 import {createStudyCheckpoint,studyCheckpointSlot,checkpointToken} from "./personal-checkpoints.mjs";
 import {requireLoopbackReview,openReviewInstallation,assertSameReviewScope} from "./personal-review-files.mjs";
 
@@ -17,21 +18,29 @@ export function requireReleasedReview(locationValue=globalThis.location){
 function element(tag,text){
   const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;
 }
-export async function attachReleasedPersonalStudy({family,engine,scenarios,selection,readDraft,restore}){
-  requireReleasedReview();
+const reviewRuntime=Object.freeze({
+  check:requireReleasedReview,openInstallation:openReviewInstallation,assertScope:assertSameReviewScope,
+  title:"Local persistent study review",opening:"Opening local review…",
+  intro:"Development review only — device-local, not an account. The original session display below is separate; only a confirmed local receipt means a durable submission. Do not enter real personal data.",
+  backupLabel:"Open local backup and recovery review",backupHref:"../../platform/tests/fixtures/excel-personal-f1-review.html",
+  closed:"Local review closed. Reopen the lesson.",ready:"Local review ready. No cloud history or account changes.",
+  unavailable:"Local review unavailable; no durable submission enabled.",otherPage:"Open that lesson in local review mode before resuming."
+});
+export async function attachReleasedPersonalStudy({family,engine,scenarios,selection,readDraft,restore,runtime=reviewRuntime}){
+  runtime.check();
   if(!["f1","f2"].includes(family))fail("Unsupported released controller.");
   const aborter=new AbortController(),signal=aborter.signal;
-  const check=()=>{requireReleasedReview();if(signal.aborted)fail("Local review closed. Reopen the lesson.");};
+  const check=()=>{runtime.check();if(signal.aborted)fail(runtime.closed);};
   const panel=element("section");panel.className="panel";panel.id="r4-released-review";panel.setAttribute("aria-labelledby","r4-review-title");
-  const heading=element("h2","Local persistent study review");heading.id="r4-review-title";
-  const status=element("p","Opening local review…");status.id="r4-review-status";status.setAttribute("role","status");
+  const heading=element("h2",runtime.title);heading.id="r4-review-title";
+  const status=element("p",runtime.opening);status.id="r4-review-status";status.setAttribute("role","status");
   const progressText=element("p","Local history not loaded.");progressText.id="r4-review-progress";
   const resumeText=element("p","No resume place loaded.");resumeText.id="r4-review-resume-status";
   const controls=element("div");controls.className="actions";
   const confirmLabel=element("label"),confirm=element("input");confirm.type="checkbox";confirm.id="r4-review-confirm-load";
   confirmLabel.append(confirm,document.createTextNode(" Replace current unsaved editor inputs when explicitly loading a saved worksheet."));
-  const backup=element("a","Open local backup and recovery review");backup.href=new URL("../../platform/tests/fixtures/excel-personal-f1-review.html",location.href).href;backup.target="_blank";backup.rel="noopener";
-  panel.append(heading,element("p","Development review only — device-local, not an account. The original session display below is separate; only a confirmed local receipt means a durable submission. Do not enter real personal data."),status,progressText,resumeText,confirmLabel,controls,backup);
+  const backup=element("a",runtime.backupLabel);backup.href=new URL(runtime.backupHref,location.href).href;backup.target="_blank";backup.rel="noopener";
+  panel.append(heading,element("p",runtime.intro),status,progressText,resumeText,confirmLabel,controls,backup);
   (document.querySelector("main")||document.body).prepend(panel);
   let journal,scope,adapter,saver,facts,progress,resumeRow,working=false,pendingDraft=null,exportedPending=false;
   const observed=new Map();
@@ -105,10 +114,12 @@ export async function attachReleasedPersonalStudy({family,engine,scenarios,selec
     try{a.click();}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
   }
   function draft(){return createStudyCheckpoint({kind:"draft",...current(),state:readDraft()});}
+  function signature(){return canonicalRecordJSON(draft());}
   function slot(s){return studyCheckpointSlot("draft",s.lesson,s.scenario,s.mode);}
-  async function loadSelection(s){
+  async function loadSelection(s,editorBefore){
     if(!confirm.checked)fail("Confirm replacement of current unsaved editor inputs.");
     const key=slot(s),row=await journal.readStudyCheckpoint(key);check();
+    if(!confirm.checked||signature()!==editorBefore)fail("Editor or confirmation changed during the read. Current inputs retained; review again.");
     if(row){restore(row.checkpoint.selection,row.checkpoint.state);}
     else{restore(s,null);}
     observed.set(key,checkpointToken(row));confirm.checked=false;
@@ -151,12 +162,12 @@ export async function attachReleasedPersonalStudy({family,engine,scenarios,selec
     const row=result.rows.find(r=>r.checkpoint.kind==="draft");resumeRow=result.rows.find(r=>r.checkpoint.kind==="resume");
     observed.set(key,checkpointToken(row));say("Worksheet and resume saved on this device. No assessment was submitted.");render();
   }));
-  button("load","Load saved worksheet",()=>run(()=>loadSelection(current())));
+  button("load","Load saved worksheet",()=>run(()=>loadSelection(current(),signature())));
   button("resume","Resume saved place",()=>run(async()=>{
-    const row=await journal.readStudyCheckpoint("resume");resumeRow=row;if(!row){say("No saved resume place.");return;}
+    const before=signature(),row=await journal.readStudyCheckpoint("resume");check();resumeRow=row;if(!row){say("No saved resume place.");return;}
     const s=row.checkpoint.selection;
-    if(s.family!==family){say("Saved place is in "+s.page+". Open that lesson in local review mode before resuming.");render();return;}
-    await loadSelection(s);
+    if(s.family!==family){say("Saved place is in "+s.page+". "+runtime.otherPage);render();return;}
+    await loadSelection(s,before);
   }));
   for(const [id,marked] of [["mark",true],["unmark",false]])button(id,marked?"Mark lesson as studied":"Mark lesson as not studied",()=>run(async()=>{
     if(!progress)fail("Refresh local history first.");
@@ -171,17 +182,22 @@ export async function attachReleasedPersonalStudy({family,engine,scenarios,selec
     say("Original checklist archived without adoption or assessment credit. Original localStorage value unchanged.");
   }));
   confirm.addEventListener("change",lock);
-  window.addEventListener("pagehide",()=>{aborter.abort();journal?.close();},{once:true});
+  // A history-cache suspension retains the live editor and frozen retries.
+  // Closing them here would restore a ready-looking but unusable page on Back.
+  window.addEventListener("pagehide",event=>{if(!event.persisted){aborter.abort();journal?.close();}});
+  window.addEventListener("pageshow",event=>{
+    if(event.persisted&&available())void run(async()=>{resumeRow=await journal.readStudyCheckpoint("resume");await refresh();});
+  });
   lock();
   try{
-    scope=await openReviewInstallation();check();
-    journal=await openLearningRecords({scope,signal,assertActive:s=>{check();return assertSameReviewScope(s,scope);}});
+    scope=await runtime.openInstallation();check();
+    journal=await openLearningRecords({scope,signal,assertActive:s=>{check();return runtime.assertScope(s,scope);}});
     adapter=(family==="f1"?createF1Adapter:createF2Adapter)({scope,engine,scenarios});
     facts=createPersonalFactAdapter({scope});saver=createF1SaveController({scope,journal,check});
     resumeRow=await journal.readStudyCheckpoint("resume");
-    await refresh();say("Local review ready. No cloud history or account changes.");
+    await refresh();say(runtime.ready);
   }catch(e){
-    aborter.abort();journal?.close();say("Local review unavailable; no durable submission enabled. "+e.message);lock();throw e;
+    aborter.abort();journal?.close();say(runtime.unavailable+" "+e.message);lock();throw e;
   }
   return Object.freeze({available,submitAssessment:e=>submit("assessment",e),submitQuiz:e=>submit("quiz",e),selectionChanged:render});
 }

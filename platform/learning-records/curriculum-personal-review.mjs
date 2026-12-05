@@ -21,25 +21,33 @@ function guard(){
   requireLoopbackReview();
   if(new URLSearchParams(location.search).get("r4-review")!=="1")fail("Explicit local review required.");
 }
-export async function attachCurriculumPersonalReview({family,engine,scenarios,selection,assessmentLessons,guidedLessons,guidedEngine,output,draftController=null}){
-  guard();
+const reviewRuntime=Object.freeze({
+  check:guard,openInstallation:openReviewInstallation,assertScope:assertSameReviewScope,
+  title:"Local persistent curriculum review",opening:"Opening local review…",
+  intro:"Development review with fictional practice records only. Scores are self-assessments; only confirmed receipts are saved. No account or cloud sync.",
+  backupLabel:"Open local backup and recovery review",backupHref:"excel-personal-recovery-review.html",
+  closed:"Local review closed.",ready:"Local curriculum review ready. No cloud history or account changes.",
+  unavailable:"Local review unavailable; no durable submission enabled.",otherPage:"Open that lesson in local review mode before resuming."
+});
+export async function attachCurriculumPersonalReview({family,engine,scenarios,selection,assessmentLessons,guidedLessons,guidedEngine,output,draftController=null,runtime=reviewRuntime}){
+  runtime.check();
   const ordinary=["table","decision","conditional","lookup","summary","pivot","chart","import","transform","combine"];
   if(!ordinary.includes(family)&&!["section1","query"].includes(family))fail("Unsupported curriculum review family.");
   const aborter=new AbortController(),signal=aborter.signal;
-  const check=()=>{guard();if(signal.aborted)fail("Local review closed.");};
+  const check=()=>{runtime.check();if(signal.aborted)fail(runtime.closed);};
   const panel=node("section");panel.className="panel";panel.id="r4-curriculum-review";panel.setAttribute("aria-labelledby","r4-curriculum-heading");
-  const heading=node("h2","Local persistent curriculum review");heading.id="r4-curriculum-heading";
-  const status=node("p","Opening local review…");status.id="r4-curriculum-status";status.setAttribute("role","status");
+  const heading=node("h2",runtime.title);heading.id="r4-curriculum-heading";
+  const status=node("p",runtime.opening);status.id="r4-curriculum-status";status.setAttribute("role","status");
   const counts=node("p","Local records not loaded.");counts.id="r4-curriculum-counts";
   const target=node("p","");target.id="r4-curriculum-target";
   const controls=node("div");controls.className="actions";
-  const backup=node("a","Open local backup and recovery review");backup.href=new URL("excel-personal-recovery-review.html",location.href).href;
+  const backup=node("a",runtime.backupLabel);backup.href=new URL(runtime.backupHref,location.href).href;
   backup.target="_blank";backup.rel="noopener";
   const topic=node("select");topic.setAttribute("aria-label","Reading topic");topic.id="r4-curriculum-reading-topic";
   if(family==="section1")for(const [value,label] of [["section1-cells","Cells and ranges"],["section1-sum","SUM formula"]]){
     const option=node("option",label);option.value=value;topic.append(option);
   }
-  panel.append(heading,node("p","Development review with fictional practice records only. Scores are self-assessments; only confirmed receipts are saved. No account or cloud sync. "+(draftController?"Save worksheets explicitly before closing.":"Complex worksheet drafts remain session-only.")),status,counts,target);
+  panel.append(heading,node("p",runtime.intro+(draftController?" Save worksheets explicitly before closing.":" Complex worksheet drafts remain session-only.")),status,counts,target);
   const resumeStatus=node("p","No saved resume place.");resumeStatus.id="r4-curriculum-resume-status";
   const confirmation=node("label"),confirm=node("input");confirm.type="checkbox";confirm.id="r4-curriculum-confirm-load";
   confirmation.append(confirm,document.createTextNode(" Explicitly replace current unsaved editor inputs when loading."));
@@ -237,7 +245,7 @@ export async function attachCurriculumPersonalReview({family,engine,scenarios,se
       const before=signature(),row=await journal.readStudyCheckpoint("resume");check();resumeRow=row;
       if(!row){say("No saved resume place.");return;}
       const s=row.checkpoint.selection;
-      if(s.family!==family&&!(family==="query"&&s.family==="output")){say("Saved place is in "+s.page+". Open that lesson in local review mode before resuming.");render();return;}
+      if(s.family!==family&&!(family==="query"&&s.family==="output")){say("Saved place is in "+s.page+". "+runtime.otherPage);render();return;}
       await load(s,before);
     }));
     button("export-draft","Export worksheet copy",()=>{
@@ -258,17 +266,23 @@ export async function attachCurriculumPersonalReview({family,engine,scenarios,se
   topic.addEventListener("change",changed);
   document.addEventListener("click",changed);
   document.addEventListener("change",changed);
-  window.addEventListener("pagehide",()=>{aborter.abort();journal?.close();document.removeEventListener("click",changed);document.removeEventListener("change",changed);},{once:true});
+  window.addEventListener("pagehide",event=>{
+    if(event.persisted)return;
+    aborter.abort();journal?.close();document.removeEventListener("click",changed);document.removeEventListener("change",changed);
+  });
+  window.addEventListener("pageshow",event=>{
+    if(event.persisted&&available())void run(async()=>{if(draftController)resumeRow=await journal.readStudyCheckpoint("resume");await refresh();});
+  });
   lock();
   try{
-    scope=await openReviewInstallation();check();
-    journal=await openLearningRecords({scope,signal,assertActive:s=>{check();return assertSameReviewScope(s,scope);}});
+    scope=await runtime.openInstallation();check();
+    journal=await openLearningRecords({scope,signal,assertActive:s=>{check();return runtime.assertScope(s,scope);}});
     saver=createF1SaveController({scope,journal,check});facts=createPersonalFactAdapter({scope});
     if(family==="section1")adapter=createSection1Adapter({scope,assessmentEngine:engine,scenarios,assessmentLessons});
     else if(family!=="query")adapter=createAdvancedAdapter({scope,family,engine,scenarios});
     if(draftController)resumeRow=await journal.readStudyCheckpoint("resume");
-    await refresh();say("Local curriculum review ready. No cloud history or account changes.");
-  }catch(e){aborter.abort();journal?.close();say("Local review unavailable; no durable submission enabled. "+e.message);lock();throw e;}
+    await refresh();say(runtime.ready);
+  }catch(e){aborter.abort();journal?.close();say(runtime.unavailable+" "+e.message);lock();throw e;}
   return Object.freeze({available,assessment,quiz,sectionAssessment,guideStarted,guideAccepted,selectionChanged:changed,
     tableDraftCapture:v=>{check();return encodeTableDraft(v);},
     tableDraft:(selected,state)=>{check();return reconstructTableDraft(engine,selected,state);},
