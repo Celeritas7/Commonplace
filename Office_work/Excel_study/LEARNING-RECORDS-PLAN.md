@@ -301,6 +301,16 @@ checks only the row's last operation; it is not permanent idempotency for all
 attempts. A new protocol requires an additive schema/API review and separate
 hosted approval. Existing immutable migrations are not edited.
 
+**Implementation follow-up, 2026-12-05 (Japan):**
+[R4-4 central append transport](R4-4-CENTRAL-APPEND-TRANSPORT.md) implements an
+uninstalled service-only SQL candidate, trusted JS gateway, durable per-event
+receipts, exact owner/material authorization contexts and bounded commit-visible
+read cursors. Local fixtures cover the gateway, companion delivery/checkpoint
+transactions and native PostgreSQL races. The current transport accepts only
+central native-formula and legacy assigned calculation attempts; the broader
+fact/reporting contracts below remain future work. Hosted installation and
+public writer activation are separate decisions.
+
 ### Append contract
 
 The server derives owner from the authenticated caller, compares expected owner,
@@ -601,8 +611,11 @@ above remains historical. [R4-2L](R4-2L-STANDALONE-PERSONAL-RELEASE.md) records 
 standalone personal-study candidate. [R4-3](R4-3-CENTRAL-JOURNAL-RECONCILIATION.md)
 combines the central journal/reconciliation and conflict-comparison packages in
 one repository candidate, using verified fictional sessions and local/CI tests.
+[R4-4](R4-4-CENTRAL-APPEND-TRANSPORT.md) adds the isolated central append/read
+transport, durable receipts and central companion version-5 delivery/checkpoint
+metadata. Its service gateway and SQL candidate are not packaged or installed.
 The public assigned writer, hosted append transport and reporting are not
-activated by those implementation packages.
+activated by these implementation packages.
 
 Before enabling any new journal writer, its compatible reader, import/export,
 storage-failure handling and rollback reader must exist together. A local-only

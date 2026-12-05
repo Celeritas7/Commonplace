@@ -115,13 +115,13 @@ test("R4-3 complete recovery retains draft bridges as inert evidence and require
   assert.equal(result.receipts.find(r=>r.stream==="delivery-metadata").access.material_id,f.event.record.target.material_id);
   await assert.rejects(()=>qualify(f,{authorize:()=>false}),/authorized/);
   await assert.rejects(()=>qualify(f,{records:f.records.filter(r=>r.stream!=="delivery-metadata"),
-    coverage:{...f.coverage,"delivery-metadata":null}}),/bridge backup coverage/);
+    coverage:{...f.coverage,"delivery-metadata":null}}),/delivery count/);
   const missingMarker=f.records.map(r=>{
     if(r.stream!=="journal-checkpoints")return r;
     const value=JSON.parse(r.text);delete value.central_bridge_count;
     return {...r,text:JSON.stringify(value)};
   });
-  await assert.rejects(()=>qualify(f,{records:missingMarker}),/bridge count/);
+  await assert.rejects(()=>qualify(f,{records:missingMarker}),/delivery count/);
   const corrupt=f.records.map(r=>{
     if(r.stream!=="delivery-metadata")return r;
     const value=JSON.parse(r.text);value.candidate.worksheet.values[0]="999";

@@ -49,7 +49,7 @@ test("R4-3 central event and draft marker commit together; quota and marker fail
     sameDigest:true,markerFailed:true,pending:"pending",complete:"complete",terminal:"complete"});
 });
 
-test("R4-3 only the central companion upgrades to v4; old U8 and personal v3 remain readable with their original data",async({page})=>{
+test("R4-3 bridge schema survives central v5; old U8 and personal v3 remain readable with their original data",async({page})=>{
   await load(page);
   const result=await page.evaluate(async()=>{
     const l=window.cb,f=await l.centralSubmissionFixture(),sk=l.scopeKey(f.scope),name=l.journalDatabaseName(f.scope);
@@ -83,13 +83,13 @@ test("R4-3 only the central companion upgrades to v4; old U8 and personal v3 rem
       const r=indexedDB.open(dbName,version);r.onerror=()=>reject(r.error);r.onsuccess=()=>{
         const db=r.result;resolve({version:db.version,stores:[...db.objectStoreNames]});db.close();};
     });
-    const central=await info(name,4),local=await info(l.journalDatabaseName(personal),3),u8=await info("commonplace-u8:"+f.scope.namespace,1);
+    const central=await info(name,l.CENTRAL_JOURNAL_DB_VERSION),local=await info(l.journalDatabaseName(personal),3),u8=await info("commonplace-u8:"+f.scope.namespace,1);
     const reopened=await l.openOwnedDatabase(f.scope.namespace),unchanged=await reopened.get("study",f.row.key),pack=await reopened.get("packs","old-shell-pack");reopened.close();
     return {central:central.version,hasBridge:central.stores.includes("centralBridges"),personal:local.version,
       personalHasBridge:local.stores.includes("centralBridges"),u8:u8.version,personalDenied,upper:kept.upper,
       oldEvent:kept.rows[0].sealed.digest===f.event.digest,unchanged:JSON.stringify(unchanged)===JSON.stringify(f.row.data),pack};
   });
-  expect(result).toEqual({central:4,hasBridge:true,personal:3,personalHasBridge:false,u8:1,personalDenied:true,
+  expect(result).toEqual({central:5,hasBridge:true,personal:3,personalHasBridge:false,u8:1,personalDenied:true,
     upper:2,oldEvent:true,unchanged:true,pack:{revision:"fixed-v1"}});
 });
 
@@ -204,7 +204,7 @@ test("R4-3 recovery captures bridge states with their journal and promotes only 
     let progress=await stage.promoteRecoveryNext(captureId);
     while(progress.status!=="recovered-isolated")progress=await stage.promoteRecoveryNext(captureId);
     const recovered=await stage.readRecoveredPage(captureId);
-    const alternatives=recovered.rows.filter(r=>r.stream==="delivery-metadata");
+    const alternatives=recovered.rows.filter(r=>r.classification==="central-draft-alternative");
     const rows=alternatives.map(r=>JSON.parse(r.text));
     const live=await s.readCentralBridge({event_id:f.event.record.event_id,digest:f.event.digest});
     const current=await old.get("study",f.row.key);stage.close();s.close();old.close();
@@ -213,7 +213,7 @@ test("R4-3 recovery captures bridge states with their journal and promotes only 
       sameFrozen:rows.some(r=>r.candidate_digest===submitted.bridge.candidate_digest),live:live.status,
       unchanged:JSON.stringify(current)===JSON.stringify(f.row.data),completeHistory:progress.completeHistory,liveRestored:progress.liveRestored};
   });
-  expect(result).toMatchObject({coverage:{after:0,through:2,upper:2,count:2},recovered:"recovered-isolated",
+  expect(result).toMatchObject({coverage:{after:0,through:4,upper:4,count:4},recovered:"recovered-isolated",
     classifications:["central-draft-alternative","central-draft-alternative"],states:["pending","retained"],
     sameFrozen:true,live:"complete",unchanged:true,completeHistory:false,liveRestored:false});
 });
