@@ -8,7 +8,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {Readable} from 'node:stream';
 import {generateKeyPair,exportJWK,SignJWT} from 'jose';
 import {PGlite} from '@electric-sql/pglite';
-import {preparePrivateSchemaCandidate,PREPARED_ROLES} from '../acceptance/ea-5r2-private-schema.mjs';
+import {preparePrivateSchemaCandidate,prepareHttpsSchemaCandidate,PREPARED_ROLES} from '../acceptance/ea-5r2-private-schema.mjs';
 import {preparePrivateFunctionPayload,prepareHttpsFunctionPayload} from '../acceptance/ea-5r2-private-package.mjs';
 import {GOOGLE_REVIEW,createGoogleReviewVerifier} from '../acceptance/ea-5r2-google-oidc.mjs';
 import {REVIEW,reviewGoogleConfiguration} from '../acceptance/ea-5r2-prepared-gateway.mjs';
@@ -191,10 +191,10 @@ for(const https of [false,true])test('EA-5R2 integrated sealed Node review: sign
    'create table public.incumbent_witness(id int primary key,note text); insert into public.incumbent_witness values(1,\'SYNTHETIC_KEEP\'); '+
    'grant usage on schema public to authenticated; revoke usage,create on schema public from public; revoke create,temporary on database postgres from public; '+
    'create schema auth; revoke usage,create on schema auth from public; create table auth.users(id int primary key); insert into auth.users values(1);');
-  const candidate=await preparePrivateSchemaCandidate({mode:'review-only'});
-  await db.exec(candidate.sql);
   let fixture, pools, invoke, incumbentAcl, httpsConfig;
   if(!https){
+   const candidate=await preparePrivateSchemaCandidate({mode:'review-only'});
+   await db.exec(candidate.sql);
    for(const role of Object.values(PREPARED_ROLES))await db.exec('alter role '+role+' login;');
    fixture=fixturePools(db);pools=fixture.pools;
    await db.exec('grant connect on database postgres to '+Object.values(PREPARED_ROLES).join(',')+';');
@@ -203,9 +203,14 @@ for(const https of [false,true])test('EA-5R2 integrated sealed Node review: sign
    await db.exec("grant usage on schema public to anon; create schema synthetic_managed; grant usage on schema synthetic_managed to public;");
    const acl=async()=>(await db.query("select nspname,nspacl::text acl from pg_namespace where nspname in ('public','auth','synthetic_managed') order by nspname")).rows;
    incumbentAcl=await acl();
-   await db.exec(await readFile(new URL('../acceptance/ea-5r2-https-schema.sql',import.meta.url),'utf8'));
+   const candidate=await prepareHttpsSchemaCandidate({mode:'review-only'});
+   await db.exec(candidate.sql);
+   assert.equal((await db.query("select pg_has_role(current_user,'cp_excel_owner','SET') value")).rows[0].value,true);
    const secrets=Object.fromEntries(['admission','delivery','admin'].map(cap=>[cap,randomBytes(32).toString('hex')]));
-   for(const [cap,key] of Object.entries(secrets))await db.query('insert into cp_excel_rpc_private.capability_keys values($1,decode($2,\'hex\'))',[cap,key]);
+   await db.transaction(async tx=>{
+    await tx.exec('set local role cp_excel_owner');
+    for(const [cap,key] of Object.entries(secrets))await tx.query('insert into cp_excel_rpc_private.capability_keys values($1,decode($2,\'hex\'))',[cap,key]);
+   });
    let diagnostic='https-not-started';
    const rpc=async(body,role='anon')=>db.transaction(async tx=>{
     await tx.exec('set local role '+role);
