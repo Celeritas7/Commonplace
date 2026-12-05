@@ -596,6 +596,14 @@ preservation requirements remain in force. This does not start implementation.
 | Central append transport | New additive migrations/APIs and bounded cursor/receipt behavior, exact grants/RLS, revocation races, local isolated stack and recovery tests; hosted installation remains a separately approved G0/G1-dependent action |
 | Admin Studio reporting in G/H | Explicit report permission, exact curriculum-plan denominators, bounded summary/drill-downs, private-data exclusions, historical-access policy and freshness/coverage labels |
 
+**Implementation follow-up, 2026-12-05 (Japan):** the original planning audit
+above remains historical. [R4-2L](R4-2L-STANDALONE-PERSONAL-RELEASE.md) records the
+standalone personal-study candidate. [R4-3](R4-3-CENTRAL-JOURNAL-RECONCILIATION.md)
+combines the central journal/reconciliation and conflict-comparison packages in
+one repository candidate, using verified fictional sessions and local/CI tests.
+The public assigned writer, hosted append transport and reporting are not
+activated by those implementation packages.
+
 Before enabling any new journal writer, its compatible reader, import/export,
 storage-failure handling and rollback reader must exist together. A local-only
 implementation can report **Saved on this device; cloud history not enabled**.

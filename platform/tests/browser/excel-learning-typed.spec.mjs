@@ -121,7 +121,7 @@ test("R4-1B2 real IndexedDB: old legacy records and new typed records share one 
     // Deliberately damage one synthetic row to simulate an unsupported future
     // schema. The raw record remains available for recovery and is not graded.
     const database=await new Promise((resolve,reject)=>{
-      const request=indexedDB.open(lr.journalDatabaseName(scope),lr.JOURNAL_DB_VERSION);
+      const request=indexedDB.open(lr.journalDatabaseName(scope),lr.CENTRAL_JOURNAL_DB_VERSION);
       request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);
     });
     await new Promise((resolve,reject)=>{
