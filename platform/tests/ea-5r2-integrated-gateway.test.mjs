@@ -318,6 +318,38 @@ test('EA-5R2 integrated sealed Node review: signed identity, approval, section d
   row=(await admin('studio/snapshot',undefined)).members.find(x=>x.id===id);
   await admin('sections',{id,revision:row.revision,status:'suspended',mask:0});
   assert.equal((await call('/excel/index.html',{session:learnerSession})).status,401);
+  // Combined acceptance: suspension, restart, restoration and revocation
+  // with the existing synthetic learner and sealed gateway.
+  handler=fresh();
+  assert.equal((await call('/learner/status',{session:learnerSession})).status,401);
+  assert.equal((await finish(l,await begin('learner',l),learner)).status,403);
+  row=(await admin('studio/snapshot',undefined)).members.find(x=>x.id===id);
+  await admin('sections',{id,revision:row.revision,status:'active',mask:1});
+  assert.equal((await call('/excel/index.html',{session:learnerSession})).status,401);
+  const restored=await finish(l,await begin('learner',l),learner);
+  assert.equal(restored.status,303);
+  const restoredSession=withCookies(l,getCookie(restored,cookies.learner));
+  assert.deepEqual(parse(await call('/learner/status',{session:restoredSession})),{state:'ready',section:'office.excel',sectionMask:1});
+  assert.equal((await call('/excel/section-1/Section_1_Study.html',{session:restoredSession})).status,200);
+  assert.equal((await call('/excel/section-7/Section_7_Refresh.html',{session:restoredSession})).status,403);
+  assert.match(landing.headers['cache-control'],/private, no-store/);
+  assert.equal(landing.headers.vary,'Cookie');
+  const loggedOut=await call('/learner/logout',{method:'POST',session:restoredSession});
+  assert.equal(loggedOut.status,200);
+  assert.equal(getCookie(loggedOut,cookies.learner),null);
+  handler=fresh();
+  assert.equal((await call('/excel/index.html',{session:restoredSession})).status,401);
+  const finalLogin=await finish(l,await begin('learner',l),learner);
+  assert.equal(finalLogin.status,303);
+  const finalSession=withCookies(l,getCookie(finalLogin,cookies.learner));
+  assert.equal((await call('/excel/index.html',{session:finalSession})).status,200);
+  row=(await admin('studio/snapshot',undefined)).members.find(x=>x.id===id);
+  await admin('sections',{id,revision:row.revision,status:'revoked',mask:0});
+  handler=fresh();
+  assert.equal((await call('/excel/index.html',{session:finalSession})).status,401);
+  assert.equal((await finish(l,await begin('learner',l),learner)).status,403);
+  row=(await admin('studio/snapshot',undefined)).members.find(x=>x.id===id);
+  assert.equal(row.status,'revoked');assert.equal(row.section_mask,0);
   assert.equal((await call('/admin/studio/snapshot',{session:adminSession,headers:{'X-CP-Admin-Context':'f'.repeat(64)}})).status,401);
   assert.equal((await call('/admin/logout',{method:'POST',session:adminSession})).status,200);
   assert.equal((await call('/admin/studio',{session:adminSession})).status,401);
