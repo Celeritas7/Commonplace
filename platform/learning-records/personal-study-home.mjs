@@ -241,7 +241,7 @@ async function init(){
     msg("resume-status","Saved resume place could not be loaded. Existing saved worksheets were retained.");
   }
   check();
-  msg("scope","Stored in this browser on this device. No account or cloud sync is enabled.");
+  msg("scope","Study records are stored in this browser on this device. They are not synced to an account.");
   $("workspace").hidden=false;lock();
 }
 window.addEventListener("pagehide",event=>{

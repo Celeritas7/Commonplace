@@ -8,6 +8,7 @@ import {fileURLToPath} from "node:url";
 import {spawnSync} from "node:child_process";
 import {APP,PERSONAL_PAGE,buildPersonalStudyRelease,writePersonalStudyRelease,personalStudyReleaseReport} from "../excel-release/build.mjs";
 import {V6_REVISION,V6_WORKER_SHA256} from "../excel-release/worker.mjs";
+import {PERSONAL_STUDY_PAGES} from "../excel-release/experience.mjs";
 const ROOT=fileURLToPath(new URL("../../",import.meta.url));
 const hash=value=>createHash("sha256").update(value).digest("hex");
 const controllers=["formula","reference","table","decision","conditional","lookup","summary","pivot","chart","import","transform","combine","query"];
@@ -21,6 +22,11 @@ test("standalone study release is deterministic, complete and independent of tes
   assert.ok(a.extra.includes(PERSONAL_PAGE));
   assert.ok(a.extra.includes("/platform/learning-records/personal-device-runtime.mjs"));
   assert.ok(a.extra.every(path=>!/^\/platform\/(?:tests|admin|auth|supabase)\//.test(path)));
+  for(const path of [PERSONAL_PAGE,...PERSONAL_STUDY_PAGES.map(page=>APP+page)]){
+    const html=a.candidate.assets.get(path).toString();
+    assert.match(html,/<head>\s*<script src="\.\.\/\.\.\/_lib\/gate\.js"><\/script>/,
+      "Study page must retain the existing Commonplace sign-in gate: "+path);
+  }
   for(const [path,bytes] of a.legacy.assets){
     assert.deepEqual(bytes,await readFile(resolve(ROOT,"."+path)),"Original source changed: "+path);
     assert.ok(a.candidate.assets.has(path),"Missing original resource: "+path);

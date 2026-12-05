@@ -16,6 +16,8 @@ Backup captures cover learning records, source archives, and saved worksheet/res
 
 Records are local to this browser installation and origin. A separate atomic IndexedDB identity keeps simultaneous first-open tabs on the same installation. The synthetic review identity and older checklist are not adopted or reset. Invalid identity data fails without replacing it, and blocked/unresponsive initialization reports an error rather than hanging indefinitely. The runtime admits HTTPS or loopback only under `/Office_work/Excel_study/`; the source dashboard template under `platform/learning-records/` cannot initialize a writer.
 
+The generated dashboard retains the same sign-in gate as the existing study pages. That existing site sign-in does not synchronize or change ownership of the device-only learning records.
+
 Existing limits remain: the complete checkpoint envelope is at most 32 KiB; table/query operation transcripts are bounded; imported local-file previews are not included in sample worksheet recovery; and query export eligibility requires a new explicit export after restoration. Physical/native Excel and iPad acceptance remain deferred.
 
 ## Build and review
