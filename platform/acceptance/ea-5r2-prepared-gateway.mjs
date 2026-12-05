@@ -1,7 +1,7 @@
 // Single sealed-payload review gateway. No live configuration, default network,
 // credential discovery, database pool creation, server listener or deploy entry.
 import {createRequestCore} from './ea-5r2-request-core.mjs';
-import {createPreparedStore} from './ea-5r2-capability-store.mjs';
+import {createPreparedStore,createPreparedHttpsStore} from './ea-5r2-capability-store.mjs';
 import {createGoogleReviewVerifier,GOOGLE_REVIEW} from './ea-5r2-google-oidc.mjs';
 import {restorePrivateFunctionPayload} from './ea-5r2-private-assets-runtime.mjs';
 import {createCapabilityTransport,PROJECT_REF} from './ea-5r2-runtime-transport.mjs';
@@ -42,6 +42,20 @@ export function createPreparedReviewGateway(options){
  const assets=restorePrivateFunctionPayload(payload,metadata);
  const transaction=createCapabilityTransport({mode:'review-only',pools});
  const store=createPreparedStore({mode:'review-only',transaction});
+ const verify=createGoogleReviewVerifier({mode:'review-only',transport:googleTransport,now});
+ const handle=createRequestCore({...REVIEW,profile:GOOGLE_REVIEW,verify,store,
+  scoped:assets.curriculum,adminStudio:true,google:true,readShell:assets.shell,landingNavigation:true,now});
+ handlers.add(handle);return handle;
+}
+
+// Same sealed curriculum, browser guards and independently signed Google
+// verification; only the injected disposable database transport differs.
+export function createPreparedHttpsReviewGateway(options){
+ if(!exact(options,['mode','payload','metadata','invoke','googleTransport','now'])||
+  options.mode!=='review-only'||typeof options.invoke!=='function'||typeof options.googleTransport!=='function'||typeof options.now!=='function')bad();
+ const {payload,metadata,invoke,googleTransport,now}=options;
+ const assets=restorePrivateFunctionPayload(payload,metadata);
+ const store=createPreparedHttpsStore({mode:'review-only',invoke});
  const verify=createGoogleReviewVerifier({mode:'review-only',transport:googleTransport,now});
  const handle=createRequestCore({...REVIEW,profile:GOOGLE_REVIEW,verify,store,
   scoped:assets.curriculum,adminStudio:true,google:true,readShell:assets.shell,landingNavigation:true,now});
