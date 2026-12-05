@@ -80,3 +80,18 @@ authorized. EA-5R5 device acceptance, EA-5R6 actual friend enrollment and
 activation, EA-5R7 handover. No new numbered gate. Actual hosted operation,
 anonymous API safety, runtime TLS, pooler identity, Google settings,
 dedicated origin and no-cost hosting eligibility remain unverified.
+
+### CI correction — native catalog rehearsal
+
+The initial #290 run failed in the disposable catalog mutation (`XX000`,
+`tuple concurrently deleted`) and capture shape validation. Explicitly serialize
+role OIDs as JSON numbers; continue rejecting nonnumeric/out-of-range IDs. The
+planner's positive, inverse, drift, malformed input and collision assertions
+remain in the normal Node suite with a deterministic complete witness. The real
+metadata query, actual role inheritance, schema and database ACL changes,
+foreign-routine denial, exact inverse and original row/privilege preservation
+now run in the mandatory native connection qualification workflow using the
+existing owned PostgreSQL 17.6/TLS container's separate `postgres` database.
+Do not substitute a mock identity or skip the native group. The prior fixture's
+cross-database fence is restored and its original audit rerun before cleanup.
+No hosted SQL or production authority changes; CI must confirm the correction.

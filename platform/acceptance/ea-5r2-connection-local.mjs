@@ -8,6 +8,7 @@ import {join,resolve} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import pg from 'pg';
 import {createCapabilityTransport} from './ea-5r2-runtime-transport.mjs';
+import {runNativePreservation} from './ea-5r2-preservation-native.mjs';
 
 // This runner has no hosted endpoint, pooler, Vercel application, or activation path.
 // Its only administrator credential belongs to its own temporary Docker database.
@@ -664,12 +665,26 @@ async function runCancellableFixture(signal){
    assert.equal(poolErrors,0);
    await verifySources();
   });
+  // Run the complete new preservation rehearsal against the actual catalog.
+  // The earlier runner already fenced the otherwise unused postgres database;
+  // use that owned database only, not the original application fixture.
+  await group('native_shared_privilege_preservation_and_inverse',async()=>{
+   const isolated=await connect({...bootstrapOptions,database:'postgres'});
+   try{
+    await runNativePreservation({mode:'owned-disposable-only',client:isolated,setStage:name=>{stage=name;}});
+   }finally{await close(isolated);}
+   assert.deepEqual(await audit(),[]);
+   assert.equal(await metadata(),metadataBefore);
+   assert.equal(await foreignSnapshot(),foreignBefore);
+   assert.equal(poolErrors,0);
+   await verifySources();
+  });
   summary={protocol:'ea-5r2.direct-postgres-connection.v1',phase:'EA-5R2',mode:'synthetic-disposable-direct-postgres',
    status:'qualified-disposable-only',directPostgresQualified:true,...CONNECTION_AUTHORITY,
    server:{imageTag:CONNECTION_IMAGE,imageReference:CONNECTION_IMAGE_REFERENCE,imageId:imageInfo[0].Id,imageRepoDigests:(imageInfo[0].RepoDigests??[]).filter(value=>/^(?:docker.io\/library\/)?postgres@sha256:[a-f0-9]{64}$/.test(value)),version:version.version,versionNumber:version.number},
    evidence:{groups:groups.length,checks:groups,sqlCalls:queries,expectedDenials:denials,independentLogins:3,ownerLogin:false,maxConnectionsPerRole:2,
     strictCertificateAndHostname:true,plaintextRefused:true,originalSourcesUnchanged:true,foreignRowsUnchanged:true,originalPrivateContractsUnchanged:true,
-    httpGenerationFenceQualifiedDisposableOnly:true,actualGoogleVerification:false,actualHostingEntitlementVerified:false,hostedPublicPrivilegeClosureVerified:false}};
+    httpGenerationFenceQualifiedDisposableOnly:true,preservationInverseQualifiedDisposableOnly:true,actualGoogleVerification:false,actualHostingEntitlementVerified:false,hostedPublicPrivilegeClosureVerified:false}};
  }catch(error){
   // Never surface SQL, connection configuration, filesystem contents or credential errors.
   if(signal.aborted)throw fixedError('EA_CONNECTION_CANCELLED');

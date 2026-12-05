@@ -56,7 +56,11 @@ select case when not (select valid from context) then
  jsonb_build_object('version',1,'status','HOLD_INVALID_CONTEXT')
 else jsonb_build_object('version',1,'status','HOLD_METADATA_ONLY',
  'database',current_database(),'server_version',current_setting('server_version_num')::integer,
- 'roles',(select coalesce(jsonb_agg(to_jsonb(r) order by r.name),'[]'::jsonb) from roles r),
+ -- OID has a PostgreSQL-specific JSON representation. The portable capture
+ -- contract requires an explicit numeric value, not a type-dependent string.
+ 'roles',(select coalesce(jsonb_agg(jsonb_build_object('oid',r.oid::bigint,
+  'name',r.name,'superuser',r.superuser,'login',r.login,'inherit',r.inherit,
+  'bypass_rls',r.bypass_rls) order by r.name),'[]'::jsonb) from roles r),
  'memberships',(select coalesce(jsonb_agg(jsonb_build_object(
   'role',pg_get_userbyid(m.roleid),'member',pg_get_userbyid(m.member),
   'grantor',pg_get_userbyid(m.grantor),'admin',m.admin_option,

@@ -19,7 +19,7 @@ function check(c){
  require(exact(c,['version','status','database','server_version','roles','memberships','schemas','database_acl','matrix'])&&
   c.version===1&&c.status==='HOLD_METADATA_ONLY'&&name(c.database)&&Number.isInteger(c.server_version)&&c.server_version>=160000);
  require(Array.isArray(c.roles)&&c.roles.length>=1&&c.roles.length<=limits.roles&&
-  c.roles.every(r=>exact(r,['oid','name','superuser','login','inherit','bypass_rls'])&&Number.isInteger(r.oid)&&r.oid>0&&name(r.name)&&
+  c.roles.every(r=>exact(r,['oid','name','superuser','login','inherit','bypass_rls'])&&Number.isSafeInteger(r.oid)&&r.oid>0&&r.oid<=4294967295&&name(r.name)&&
    ['superuser','login','inherit','bypass_rls'].every(k=>bool(r[k])))&&unique(c.roles,r=>r.name)&&unique(c.roles,r=>r.oid));
  const roleNames=new Set(c.roles.map(r=>r.name));
  require(Array.isArray(c.memberships)&&c.memberships.length<=limits.memberships&&c.memberships.every(m=>
