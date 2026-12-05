@@ -122,8 +122,11 @@ reset role;
 -- It provides no table access or shared administrator identity. The private
 -- verifier independently authenticates every request before dispatch.
 create function public.cp_excel_https_v1(capability text,issued_at bigint,nonce text,request text,proof text) returns jsonb
-language sql volatile security invoker set search_path=pg_catalog,pg_temp as $$
- select cp_excel_rpc_private.invoke($1,$2,$3,$4,$5)
-$$;
+language plpgsql volatile security invoker set search_path=pg_catalog,pg_temp as $
+begin
+ -- Resolve the private call under the invoker at execution, not under the
+ -- non-inheriting installation operator during SQL-body validation.
+ return cp_excel_rpc_private.invoke($1,$2,$3,$4,$5);
+end$;
 revoke all on function public.cp_excel_https_v1(text,bigint,text,text,text) from public,anon,authenticated,authenticator,service_role;
 grant execute on function public.cp_excel_https_v1(text,bigint,text,text,text) to anon;
