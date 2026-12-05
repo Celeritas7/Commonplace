@@ -2,10 +2,9 @@
 // credential discovery, migration execution or production authorization.
 // The caller keeps the resulting package and configuration review private.
 import {createHash} from 'node:crypto';
-import {readFile} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {preparePrivateSchemaCandidate} from './ea-5r2-private-schema.mjs';
+import {preparePrivateSchemaCandidate,prepareHttpsSchemaCandidate} from './ea-5r2-private-schema.mjs';
 import {preparePrivateFunctionPayload,prepareHttpsFunctionPayload} from './ea-5r2-private-package.mjs';
 import {reviewGoogleConfiguration} from './ea-5r2-prepared-gateway.mjs';
 import {preparedPoolOptions,PROJECT_REF} from './ea-5r2-runtime-transport.mjs';
@@ -73,14 +72,11 @@ export async function prepareHttpsInstallationHandoff(input){
  reviewGoogleConfiguration(google);
  if(connection.projectRef!==PROJECT_REF||connection.apiOrigin!=='https://'+PROJECT_REF+'.supabase.co')reject();
  checkCheckout(sourceCommit);
- const [base,payload,bridge]=await Promise.all([
-  preparePrivateSchemaCandidate({mode:'review-only'}),
-  prepareHttpsFunctionPayload({mode:'review-only',sourceCommit}),
-  readFile(new URL('./ea-5r2-https-schema.sql',import.meta.url),'utf8')
+ const [schema,payload]=await Promise.all([
+  prepareHttpsSchemaCandidate({mode:'review-only'}),
+  prepareHttpsFunctionPayload({mode:'review-only',sourceCommit})
  ]);
  checkCheckout(sourceCommit);
- const sql=base.sql+'\n'+bridge;
- const schema=Object.freeze({...base,sql,sha256:sha(sql),bridgeSha256:sha(bridge)});
  if(schema.hostedInstallationAuthorized!==false||payload.deploymentAllowed!==false||payload.activationAllowed!==false||payload.publicAssetCount!==0)reject();
  const inventory=Object.freeze(payload.inventory.map(f=>Object.freeze({...f})));
  for(const item of inventory){
