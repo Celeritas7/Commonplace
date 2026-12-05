@@ -65,27 +65,91 @@ test('EA-5R2 review JOSE cache: coalesced fetch, bounded unknown-key rotation, n
  assert.equal(keyCalls,3);assert.equal(await verify(args),null);assert.equal(keyCalls,3);
 });
 
-// The pool facade uses the real disposable SQL definitions and transaction
-// identity checks. SET LOCAL SESSION AUTHORIZATION is an in-process fixture,
-// not a real connection/login or hosted Supavisor acceptance.
+// Use PGlite's transaction client, rather than passing an open SQL transaction
+// across independent top-level db.exec/db.query calls. The real transport's
+// identity, role flags, membership and privilege predicates stay mandatory.
+// This is only a disposable in-process facade, not hosted LOGIN/TLS proof.
 function fixturePools(db){
- let tail=Promise.resolve();
+ let diagnostic='not-started';
+ const rollbackMarker=Symbol('fixture rollback');
+ const mark=(stage,error)=>{
+  diagnostic=stage+(typeof error?.code==='string'&&/^[0-9A-Z]{5}$/.test(error.code)?':'+error.code:'');
+ };
  const pools=Object.fromEntries(Object.values(PREPARED_ROLES).map(role=>[role,{
   connect:async()=>{
-   const prior=tail;let unlock;tail=new Promise(resolve=>{unlock=resolve;});await prior;
-   let released=false;
+   let tx=null,finished=null,finish=null,started=false,settled=false,released=false;
+   const settle=action=>{if(!settled&&finish){settled=true;finish(action);}};
    return {
     query:async({text,values})=>{
      assert.equal(released,false);
-     if(text==='begin'){await db.exec('begin; set local session authorization '+role+';');return {command:'BEGIN',rows:[]};}
-     if(text==='commit'||text==='rollback'){await db.exec(text);return {command:text.toUpperCase(),rows:[]};}
-     return db.query(text,values);
+     let stage='unknown';
+     try{
+      if(text==='begin'){
+       stage='begin';
+       assert.equal(started,false);started=true;
+       let ready,refuse;
+       const open=new Promise((resolve,reject)=>{ready=resolve;refuse=reject;});
+       const stop=new Promise(resolve=>{finish=resolve;});
+       finished=db.transaction(async client=>{
+        try{
+         tx=client;
+         await client.exec('set local session authorization '+role);
+         // This is a real SQL observation, not a fabricated session identity.
+         const identity=(await client.query('select session_user::text as session_name,current_user::text as effective_name')).rows[0];
+         assert.equal(identity.session_name,role,'fixture session authorization');
+         assert.equal(identity.effective_name,role,'fixture effective authorization');
+         ready();
+         if(await stop==='rollback')throw rollbackMarker;
+        }catch(error){refuse(error);throw error;}
+       }).then(()=>({ok:true}),error=>{
+        refuse(error);
+        return {ok:error===rollbackMarker,error};
+       });
+       await open;
+       return {command:'BEGIN',rows:[]};
+      }
+      if(text==='commit'||text==='rollback'){
+       stage=text;
+       assert.ok(finished);
+       settle(text);
+       const outcome=await finished;tx=null;
+       if(!outcome.ok&&text==='commit')throw outcome.error;
+       if(!outcome.ok&&text==='rollback')throw outcome.error;
+       return {command:text.toUpperCase(),rows:[]};
+      }
+      assert.ok(tx);assert.equal(settled,false);
+      if(text.startsWith('set local ')){
+       stage='transaction-control';
+       assert.deepEqual(values,[]);
+       await tx.exec(text);
+       return {command:'SET',rows:[]};
+      }
+      stage=text.startsWith('select session_user::text ')?'identity-and-privileges':'capability-query';
+      const result=await tx.query(text,values);
+      if(stage==='identity-and-privileges'){
+       const r=result.rows[0];
+       // Explicit fixture diagnostics supplement the unchanged runtime checks.
+       assert.equal(result.rows.length,1,'fixture identity row count');
+       assert.equal(r.session_name,role,'fixture session role');
+       assert.equal(r.effective_name,role,'fixture effective role');
+       assert.equal(r.database_name,'postgres','fixture database');
+       for(const key of ['safe_role','no_memberships','no_temp_or_create','no_foreign_schema']){
+        if(r[key]!==true){stage='identity-'+key;assert.equal(r[key],true,'fixture predicate '+key);}
+       }
+      }
+      return result;
+     }catch(error){mark(stage,error);throw error;}
     },
-    release:()=>{assert.equal(released,false);released=true;unlock();}
+    release:()=>{
+     assert.equal(released,false);released=true;
+     // If the transport destroys a failed connection, terminate only this
+     // fixture transaction. No subsequent request may reuse its client.
+     settle('rollback');
+    }
    };
   }
  }]));
- return pools;
+ return {pools,diagnostic:()=>diagnostic};
 }
 async function nodeCall(handler,path,{method='GET',session,body,headers={},rawHeaders,requestHost=host}={}){
  const content=body===undefined?Buffer.alloc(0):Buffer.from(typeof body==='string'?body:JSON.stringify(body));
@@ -113,12 +177,13 @@ test('EA-5R2 integrated sealed Node review: signed identity, approval, section d
  try{
   await db.exec('create role anon nologin; create role authenticated nologin; create role authenticator nologin; create role service_role nologin; '+
    'create table public.incumbent_witness(id int primary key,note text); insert into public.incumbent_witness values(1,\'SYNTHETIC_KEEP\'); '+
-   'grant usage on schema public to authenticated; revoke usage on schema public from public; revoke create,temporary on database postgres from public; '+
-   'create schema auth; create table auth.users(id int primary key); insert into auth.users values(1);');
+   'grant usage on schema public to authenticated; revoke usage,create on schema public from public; revoke create,temporary on database postgres from public; '+
+   'create schema auth; revoke usage,create on schema auth from public; create table auth.users(id int primary key); insert into auth.users values(1);');
   const candidate=await preparePrivateSchemaCandidate({mode:'review-only'});
   await db.exec(candidate.sql);
   for(const role of Object.values(PREPARED_ROLES))await db.exec('alter role '+role+' login;');
-  const pools=fixturePools(db);
+  const fixture=fixturePools(db),{pools}=fixture;
+  await db.exec('grant connect on database postgres to '+Object.values(PREPARED_ROLES).join(',')+';');
   const pack=await preparePrivateFunctionPayload({mode:'review-only',sourceCommit});
   const dir=join(work,'excel-review.func');
   for(const file of pack.inventory){
@@ -161,7 +226,11 @@ test('EA-5R2 integrated sealed Node review: signed identity, approval, section d
   assert.throws(()=>createPreparedReviewGateway({...options,origin:'https://live.example.org'}));
   assert.throws(()=>createPreparedReviewGateway({...options,metadata:{...pack.metadata,expectedSha256:'0'.repeat(64)}}));
   assert.throws(()=>createReviewNodeHandler({mode:'review-only',gateway:async()=>new Response('bypass')}));
-  const call=(path,opts)=>nodeCall(handler,path,opts);
+  const call=async(path,opts)=>{
+   const response=await nodeCall(handler,path,opts);
+   assert.notEqual(response.status,503,'Unexpected unavailable response; disposable database stage: '+fixture.diagnostic());
+   return response;
+  };
   async function anchor(){
    const r=await call('/auth/context',{method:'POST'});
    assert.equal(r.status,200);const a=getCookie(r,cookies.flow);assert.ok(a);return a;
