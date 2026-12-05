@@ -30,11 +30,11 @@ test('EA-5R2 preservation supplement: full incumbent ACL evidence, no row data, 
    "create function fenced_public.read_note() returns text language sql security definer set search_path=pg_catalog as $$select note from fenced_public.notes$$; "+
    "create function fenced_network.wrapper() returns text language sql security definer set search_path=pg_catalog as $$select fenced_public.read_note()$$; "+
    "grant usage on schema fenced_public,fenced_network to public; grant usage on schema fenced_public to incumbent_parent; "+
-   "revoke create on schema public from public;");
+   "revoke usage,create on schema public from public;");
   // Explicit database ACL (null/default representation cannot be recovered
   // exactly with inverse GRANTs). Preserve CONNECT; never modify other DBs.
   const dbName=(await db.query('select current_database() name')).rows[0].name;
-  await db.exec('grant temporary on database '+quote(dbName)+' to public');
+  await db.exec('revoke temporary on database '+quote(dbName)+' from public; grant temporary on database '+quote(dbName)+' to public');
   assert.equal((await db.query(sql)).rows[0].capture.status,'HOLD_INVALID_CONTEXT');
   const before=await capture(db);assert.deepEqual(await capture(db),before);
   assert.doesNotMatch(JSON.stringify(before),/SYNTHETIC_PRIVATE_VALUE|read_note\(\)|wrapper\(\)/);
