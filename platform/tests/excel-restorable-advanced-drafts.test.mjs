@@ -15,7 +15,7 @@ test("R4-2I restorable advanced checkpoint contract accepts exact fields and dis
     ["chart",W.CommonplaceExcelChartFoundations.exercise("chart-group-amounts",scenario,1,mode),x=>({current:{...x.values,D2:"bad"},config:x.lesson.goal,configDraft:{...x.lesson.goal,type:"bar"},snapshot:W.CommonplaceExcelChartFoundations.capture(x.values),insight:"row:0",quizChoice:null})],
     ["import",W.CommonplaceExcelImportFoundations.exercise("preview-delimited-data",scenario,1,mode),x=>({sourceKind:"sample",source:"unfinished,source",settings:{delimiter:x.delimiter,headers:true},preview:W.CommonplaceExcelImportFoundations.preview(x.source,{delimiter:x.delimiter,headers:true}),quizChoice:null})]
   ];
-  assert.deepEqual(cases.map(c=>c[0]),RESTORABLE_ADVANCED_FAMILIES.filter(f=>!["transform","combine"].includes(f)));
+  assert.deepEqual(cases.map(c=>c[0]),RESTORABLE_ADVANCED_FAMILIES.filter(f=>!["transform","combine","table","query","output","section1"].includes(f)));
   for(const [family,x,make] of cases){
     const c=draft(x.lesson.id,make(x));
     assert.equal(c.selection.family,family);
@@ -33,7 +33,7 @@ test("R4-2I restorable advanced checkpoint contract accepts exact fields and dis
 test("R4-2I unsupported inert envelopes remain readable but are not eligible for copy",()=>{
   const c=draft("repeatable-query-refresh",{text:"",draft:{},state:null,comparison:"",observedFailures:[],quizChoices:[null,null,null],answer:""});
   assert.equal(canCopyPersonalCheckpoint(c),false);
-  assert.throws(()=>validateRestorableAdvancedDraft(c),/no reviewed draft restore/);
+  assert.throws(()=>validateRestorableAdvancedDraft(c),/Unexpected query recovery fields/);
   assert.equal(canCopyPersonalCheckpoint(createStudyCheckpoint({kind:"resume",lesson:"repeatable-query-refresh",scenario,mode,view:"files"})),true);
   assert.throws(()=>draft("preview-delimited-data",{sourceKind:"local",source:"private file",settings:{delimiter:",",headers:true},preview:null,quizChoice:null}),/Local file/);
 });
