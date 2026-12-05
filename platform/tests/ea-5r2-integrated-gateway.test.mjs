@@ -9,11 +9,11 @@ import {Readable} from 'node:stream';
 import {generateKeyPair,exportJWK,SignJWT} from 'jose';
 import {PGlite} from '@electric-sql/pglite';
 import {preparePrivateSchemaCandidate,PREPARED_ROLES} from '../acceptance/ea-5r2-private-schema.mjs';
-import {preparePrivateFunctionPayload} from '../acceptance/ea-5r2-private-package.mjs';
+import {preparePrivateFunctionPayload,prepareHttpsFunctionPayload} from '../acceptance/ea-5r2-private-package.mjs';
 import {GOOGLE_REVIEW,createGoogleReviewVerifier} from '../acceptance/ea-5r2-google-oidc.mjs';
 import {REVIEW,reviewGoogleConfiguration} from '../acceptance/ea-5r2-prepared-gateway.mjs';
 import {PROJECT_REF} from '../acceptance/ea-5r2-runtime-transport.mjs';
-import {HTTPS_RPC_URL,createReviewHttpsTransport} from '../acceptance/ea-5r2-https-transport.mjs';
+import {HTTPS_RPC_URL} from '../acceptance/ea-5r2-https-transport.mjs';
 
 const sourceCommit='2a490b818981106d6a7fa8346b86c19b13890820';
 const {origin,cookies,administrator}=REVIEW;
@@ -193,7 +193,7 @@ for(const https of [false,true])test('EA-5R2 integrated sealed Node review: sign
    'create schema auth; revoke usage,create on schema auth from public; create table auth.users(id int primary key); insert into auth.users values(1);');
   const candidate=await preparePrivateSchemaCandidate({mode:'review-only'});
   await db.exec(candidate.sql);
-  let fixture, pools, invoke, incumbentAcl;
+  let fixture, pools, invoke, incumbentAcl, httpsConfig;
   if(!https){
    for(const role of Object.values(PREPARED_ROLES))await db.exec('alter role '+role+' login;');
    fixture=fixturePools(db);pools=fixture.pools;
@@ -236,9 +236,9 @@ for(const https of [false,true])test('EA-5R2 integrated sealed Node review: sign
     try{return json(await rpc(JSON.parse(opts.body)));}catch(error){diagnostic='https-sql:'+String(error.code??'unknown');throw error;}
    };
    fixture={diagnostic:()=>diagnostic};
-   invoke=createReviewHttpsTransport({mode:'review-only',projectRef:PROJECT_REF,publishableKey:'sb_publishable_fixture_only_1234567890',keys:secrets,transport});
+   httpsConfig={mode:'review-only',projectRef:PROJECT_REF,publishableKey:'sb_publishable_fixture_only_1234567890',keys:secrets,transport};
   }
-  const pack=await preparePrivateFunctionPayload({mode:'review-only',sourceCommit});
+  const pack=await (https?prepareHttpsFunctionPayload:preparePrivateFunctionPayload)({mode:'review-only',sourceCommit});
   const dir=join(work,'excel-review.func');
   for(const file of pack.inventory){
    const dest=join(work,file.path),bytes=pack.file(file.path);
@@ -254,6 +254,10 @@ for(const https of [false,true])test('EA-5R2 integrated sealed Node review: sign
   const {createPreparedReviewGateway,createPreparedHttpsReviewGateway}=await import(pathToFileURL(join(dir,'ea-5r2-prepared-gateway.mjs')).href);
   const {createReviewNodeHandler}=await import(pathToFileURL(join(dir,'ea-5r2-node-review-adapter.mjs')).href);
   const payload=await readFile(join(dir,'private-assets.json'));
+  if(https){
+   const {createReviewHttpsTransport}=await import(pathToFileURL(join(dir,'ea-5r2-https-transport.mjs')).href);
+   invoke=createReviewHttpsTransport(httpsConfig);
+  }
   let grant=null,tokenCalls=0,keyCalls=0;
   const now=Date.now;
   const googleTransport=async(url,opts)=>{
