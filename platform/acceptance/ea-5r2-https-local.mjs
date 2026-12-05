@@ -2,8 +2,7 @@
 // Never uses a hosted URL, project credential, provider exchange or live data.
 import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
-import {readFile} from 'node:fs/promises';
-import {preparePrivateSchemaCandidate} from './ea-5r2-private-schema.mjs';
+import {prepareHttpsSchemaCandidate} from './ea-5r2-private-schema.mjs';
 import {createPreparedHttpsStore} from './ea-5r2-capability-store.mjs';
 import {HTTPS_RPC_URL,createReviewHttpsTransport} from './ea-5r2-https-transport.mjs';
 import {PROJECT_REF} from './ea-5r2-runtime-transport.mjs';
@@ -15,13 +14,13 @@ export async function ea5r4HttpsLocalAcceptance({sql,check,anon,fetchLocal,remem
  await check('EA-5R4 actual local PostgREST signed private RPC and atomic admin lifecycle',async()=>{
   const incumbent=()=>sql("select jsonb_build_object('members',(select count(*) from public.cp_memberships),'auth',(select count(*) from auth.users),'state',(select count(*) from public.cp_study_state),'public_acl',(select nspacl::text from pg_namespace where nspname='public'))::text");
   const before=await incumbent();
-  const candidate=await preparePrivateSchemaCandidate({mode:'review-only'});
+  const candidate=await prepareHttpsSchemaCandidate({mode:'review-only'});
   await sql(candidate.sql);
-  await sql(await readFile(new URL('./ea-5r2-https-schema.sql',import.meta.url),'utf8'));
+  assert.equal(await sql("select pg_has_role(current_user,'cp_excel_owner','SET')"),'t');
   const keys=Object.fromEntries(['admission','delivery','admin'].map(cap=>[cap,token()]));
   for(const [cap,key] of Object.entries(keys)){
    rememberSecret(key);
-   await sql("insert into cp_excel_rpc_private.capability_keys values('"+cap+"',decode('"+key+"','hex'));");
+   await sql("begin; set local role cp_excel_owner; insert into cp_excel_rpc_private.capability_keys values('"+cap+"',decode('"+key+"','hex')); commit;");
   }
   await sql("notify pgrst, 'reload schema';");
   const headers={apikey:anon,Authorization:'Bearer '+anon,'Content-Type':'application/json','Content-Profile':'public'};
