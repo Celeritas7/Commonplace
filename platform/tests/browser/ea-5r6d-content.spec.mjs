@@ -70,8 +70,18 @@ test('mobile content editor previews typed blocks and publishes a quiz without e
  const panel=page.locator('.ea-content-manager'),editor=panel.locator('form');
  await expect(panel.getByRole('heading',{name:'Learning Content Editor'})).toBeVisible();
  await editor.getByLabel('Content title').fill('Stock exercise');
- await editor.getByLabel('Content type').selectOption('quiz');
- await editor.getByLabel('Lesson',{exact:true}).selectOption('Section_1_Study.html');
+ // Stable accessible names are required even while the selected option changes.
+ for(const name of ['Content type','Excel section','Lesson','Professional audience'])
+  await expect(editor.getByRole('combobox',{name,exact:true})).toHaveCount(1);
+ await editor.getByRole('combobox',{name:'Content type',exact:true}).selectOption('quiz');
+ const lesson=editor.getByRole('combobox',{name:'Lesson',exact:true});
+ await editor.getByRole('combobox',{name:'Excel section',exact:true}).selectOption('5');
+ await expect(lesson.locator('option[value="Section_5_Lookups.html"]')).toHaveCount(1);
+ await lesson.selectOption('Section_5_Lookups.html');
+ await expect(lesson).toHaveValue('Section_5_Lookups.html');
+ await editor.getByRole('combobox',{name:'Excel section',exact:true}).selectOption('1');
+ await lesson.selectOption('Section_1_Study.html');
+ await expect(lesson).toHaveValue('Section_1_Study.html');
  await editor.getByLabel('Explanation or instructions').fill('Add the amounts.');
  await editor.getByRole('button',{name:'Add table / dataset'}).click();
  await editor.getByLabel('Row 1 column 1',{exact:true}).fill('001');

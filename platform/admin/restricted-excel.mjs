@@ -362,7 +362,8 @@ export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.conf
    const lessonFiles=[['Section_1_Study.html'],['Section_2_Study.html'],['Section_3_Study.html'],['Section_4_Study.html'],['Section_5_Study.html','Section_5_Conditional_Formatting.html','Section_5_Lookups.html'],['Section_6_Study.html','Section_6_PivotTables.html','Section_6_Charts.html'],['Section_7_Study.html','Section_7_Transform.html','Section_7_Combine.html','Section_7_Refresh.html']];
    const editor=el('form',undefined,'ea-package-editor'),heading=el('h3','New learning content');
    editor.append(heading);
-   const field=(root,label,tag,max)=>{const wrap=el('label',label),node=el(tag);if(max)node.maxLength=max;wrap.append(node);root.append(wrap);return node;};
+   // Keep the accessible name independent of the select's option text.
+   const field=(root,label,tag,max)=>{const wrap=el('label',label),node=el(tag);node.setAttribute('aria-label',label);if(max)node.maxLength=max;wrap.append(node);root.append(wrap);return node;};
    const option=(node,value,label)=>{const o=el('option',label);o.value=String(value);node.append(o);};
    const title=field(editor,'Content title','input',100),kind=field(editor,'Content type','select'),section=field(editor,'Excel section','select'),lesson=field(editor,'Lesson','select'),audience=field(editor,'Professional audience','select');
    title.required=true;
