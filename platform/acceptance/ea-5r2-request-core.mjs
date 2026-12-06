@@ -2,6 +2,7 @@
 import {createHash,randomBytes} from 'node:crypto';
 import {validPackageAccess,projectAssignedAsset} from './ea-5r6b-packages.mjs';
 import {projectContentAsset} from './ea-5r6d-content.mjs';
+import {validPerformanceCommand,validPerformanceRecord,performanceReceipt,performanceSectionRevision,projectPerformanceAsset,performancePage,PERFORMANCE_BROWSER} from './ea-5r6e-performance.mjs';
 const token=/^[0-9a-f]{64}$/;
 const random=()=>randomBytes(32).toString('hex');
 const digest=s=>createHash('sha256').update(s,'utf8').digest('hex');
@@ -92,13 +93,15 @@ export function createHostedRequestCore(options){
   options.profile?.redirectUri!==options.origin+'/auth/callback')throw Error('Hosted configuration required');
  return requestCore({...options,hosted:true});
 }
-function requestCore({origin,administrator,cookies,profile,verify,store,scoped=null,curriculum=null,adminStudio=false,google=false,readShell,landingNavigation=false,now=Date.now,hosted=false,presentation=null,packagesEnabled=false,workbookReview=null,contentEnabled=false}){
+function requestCore({origin,administrator,cookies,profile,verify,store,scoped=null,curriculum=null,adminStudio=false,google=false,readShell,landingNavigation=false,now=Date.now,hosted=false,presentation=null,packagesEnabled=false,workbookReview=null,contentEnabled=false,performanceEnabled=false}){
  const validOrigin=typeof origin==='string'&&new URL(origin).origin===origin&&origin.startsWith('https://')&&
   (hosted?/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.vercel\.app$/.test(origin)&&origin!=='https://commonplace-gamma.vercel.app':origin.endsWith('.example.invalid'));
  if(!validOrigin||typeof verify!=='function'||typeof readShell!=='function')throw Error(hosted?'Exact configured origin required':'Synthetic review origin required');
  if(typeof packagesEnabled!=='boolean'||packagesEnabled&&(!scoped||!adminStudio||typeof store.learnerPackage!=='function'))throw Error('Package configuration required');
  if(workbookReview&&(hosted||!packagesEnabled||typeof workbookReview.handles!=='function'||typeof workbookReview.handle!=='function'))throw Error('Disposable workbook review only');
  if(typeof contentEnabled!=='boolean'||contentEnabled&&(!packagesEnabled||typeof store.learnerContent!=='function'))throw Error('Content configuration required');
+ if(typeof performanceEnabled!=='boolean'||performanceEnabled&&(!contentEnabled||typeof store.learnerPerformance!=='function'||typeof scoped.inventory!=='function'))throw Error('Performance configuration required');
+ const revisions=performanceEnabled?Array.from({length:7},(_,i)=>performanceSectionRevision(scoped,i+1)):[];
  const callback=origin+'/auth/callback';
  // Only hosted browser document navigations receive presentation responses.
  // API calls and existing synthetic review contracts retain JSON.
@@ -180,7 +183,7 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
    set:[setCookie(cookies[p],t,p==='admin'?900:3600)]});
  }
  const paths=Object.freeze({'/admin/directory':'directory','/admin/prepare':'prepare','/admin/complete':'complete',
-  '/admin/window':'window','/admin/review':'review',...(scoped?{'/admin/sections':'sections'}:{'/admin/access':'access'}),...(adminStudio?{'/admin/studio/check':'studioCheck','/admin/studio/snapshot':'studioSnapshot'}:{}),...(packagesEnabled?{'/admin/packages':'packageSnapshot','/admin/packages/publish':'packagePublish','/admin/packages/assign':'packageAssign'}:{}),...(contentEnabled?{'/admin/content':'contentSnapshot','/admin/content/save':'contentSave','/admin/content/transition':'contentTransition'}:{})});
+  '/admin/window':'window','/admin/review':'review',...(scoped?{'/admin/sections':'sections'}:{'/admin/access':'access'}),...(adminStudio?{'/admin/studio/check':'studioCheck','/admin/studio/snapshot':'studioSnapshot'}:{}),...(packagesEnabled?{'/admin/packages':'packageSnapshot','/admin/packages/publish':'packagePublish','/admin/packages/assign':'packageAssign'}:{}),...(contentEnabled?{'/admin/content':'contentSnapshot','/admin/content/save':'contentSave','/admin/content/transition':'contentTransition'}:{}),...(performanceEnabled?{'/admin/performance':'adminPerformance'}:{})});
  return async function handle(req){
   try{
    const u=new URL(req.url),path=u.pathname;
@@ -220,6 +223,22 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
     if(ui&&documentNavigation(req))return reply(303,{state:'closed'},{location:ui.loginPath(p),set:[clear(cookies[p])]});
     return reply(200,{state:'closed'},{set:[clear(cookies[p])]});
    }
+   if(performanceEnabled&&['/learner/performance','/learner/performance.js','/learner/performance/data'].includes(path)){
+    const b=cookie(req,cookies.flow),t=cookie(req,cookies.learner);
+    if(!b||!t||req.headers.has('range'))return deny(401);
+    if(path==='/learner/performance/data'){
+     if(!post(req,origin)||req.headers.get('x-cp-learner-context')!==pageContext(t))return deny();
+     const q=await boundedJSON(req);if(!validPerformanceCommand(q))return deny(400);
+     if(validPerformanceRecord(q)&&(q.pageRevision!==revisions[q.section-1]||!scoped.has('/excel/section-'+q.section+'/'+q.lesson)))return deny(409);
+     const value=await store.learnerPerformance(b,t,q);
+     if(value===null)return deny(403);
+     if(validPerformanceRecord(q)&&(!performanceReceipt(value)||value.eventId!==q.eventId))return deny(503);
+     return reply(200,{state:'ok',value});
+    }
+    if(!read(req,origin)||!validPackageAccess(await store.learnerPackage(b,t)))return deny(401);
+    return path.endsWith('.js')?reply(200,PERFORMANCE_BROWSER,{type:'text/javascript; charset=utf-8'}):
+     reply(200,performancePage(pageContext(t)),{type:'text/html; charset=utf-8',assetHashes:[]});
+   }
    if(path==='/excel/index.html'||path==='/learner/status'||path==='/ea/session/check'||curriculum?.has(path)||scoped?.has(path)){
     if(!pageRead(req,path)||req.headers.has('range'))return learnerFailure(req,path,403);
     const b=cookie(req,cookies.flow),t=cookie(req,cookies.learner);
@@ -239,8 +258,9 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
      if(lesson){
       const records=await store.learnerContent(b,t,Number(lesson[1]),lesson[2]);
       if(records===null)return learnerFailure(req,path,401);
-      asset=projectContentAsset(path,asset,records,packageAccess);
+      asset=projectContentAsset(path,asset,records,packageAccess,{performance:performanceEnabled});
      }
+     if(performanceEnabled&&path.endsWith('.html'))asset=projectPerformanceAsset(path,asset,lesson?revisions[Number(lesson[1])-1]:null);
      if(workbookReview&&path.endsWith('.html')){
       const n=/^\/excel\/section-([1-7])\//.exec(path);
       const link='<p class="ea-assigned-package"><a href="/learner/workbooks'+(n?'/section-'+n[1]:'')+'">Assigned workbooks</a></p>';
@@ -261,6 +281,7 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
     if(!b||!t||(await store.adminAction(b,t,'studioCheck',{})).value!==true)return path==='/admin/studio'?pageFailure(req,401,'admin'):deny(401);
     if(path==='/admin/studio'){
      let body=studioPage(adminContext(t),!!scoped,packagesEnabled);
+     if(performanceEnabled)body=body.replace('</head>','<meta name="cp-ea-performance" content="enabled"></head>');
      if(contentEnabled)body=body.replace('</head>','<meta name="cp-ea-content" content="enabled"></head>');
      if(workbookReview)body=body.replace('</head>','<meta name="cp-ea-workbooks" content="review"></head>');
      if(hosted)body=body.replace('DISPOSABLE REVIEW','ONLINE ONLY');

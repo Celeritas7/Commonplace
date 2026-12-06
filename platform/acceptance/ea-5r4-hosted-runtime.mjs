@@ -49,7 +49,9 @@ export function createHostedHandler({env,payload,metadata,transport,now=Date.now
   if(packageFlag!==undefined&&!['true','false'].includes(packageFlag))fail();
   const contentFlag=env.CP_EXCEL_CONTENT_ENABLED;
   if(contentFlag!==undefined&&!['true','false'].includes(contentFlag)||contentFlag==='true'&&packageFlag!=='true')fail();
-  const gateway=createHostedRequestCore({contentEnabled:contentFlag==='true',packagesEnabled:packageFlag==='true',mode:'hosted-candidate',origin,administrator,cookies:HOSTED_COOKIES,
+  const performanceFlag=env.CP_EXCEL_PERFORMANCE_ENABLED;
+  if(performanceFlag!==undefined&&!['true','false'].includes(performanceFlag)||performanceFlag==='true'&&contentFlag!=='true')fail();
+  const gateway=createHostedRequestCore({performanceEnabled:performanceFlag==='true',contentEnabled:contentFlag==='true',packagesEnabled:packageFlag==='true',mode:'hosted-candidate',origin,administrator,cookies:HOSTED_COOKIES,
    profile,verify,store,scoped:assets.curriculum,adminStudio:true,google:true,readShell,landingNavigation:true,now,presentation});
   return createOriginBoundNodeHandler({origin,gateway});
  }catch{return unavailable;}

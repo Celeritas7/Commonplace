@@ -2,7 +2,7 @@
 // listener or deployed handler. Never construct a target from forwarded host,
 // scheme or user supplied absolute URL. Preserve multiple Set-Cookie headers.
 import {REVIEW,isPreparedReviewGateway} from './ea-5r2-prepared-gateway.mjs';
-const headerNames=new Set(['host','origin','cookie','content-type','content-length','transfer-encoding','content-encoding','sec-fetch-site','sec-fetch-mode','sec-fetch-dest','accept','range','x-cp-admin-context']);
+const headerNames=new Set(['host','origin','cookie','content-type','content-length','transfer-encoding','content-encoding','sec-fetch-site','sec-fetch-mode','sec-fetch-dest','accept','range','x-cp-admin-context','x-cp-learner-context']);
 const denied=(status)=>new Response(JSON.stringify({state:'denied'}),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'"}});
 async function collect(req){
  const chunks=[];let length=0,timer;

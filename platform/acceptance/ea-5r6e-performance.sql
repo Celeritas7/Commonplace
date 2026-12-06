@@ -95,7 +95,7 @@ begin
    and (allowed_mask & (1<<(e.section-1)))<>0 and (pkg is null or e.package_id=pkg and e.package_version=pv)
   order by e.seq limit 51
  ), first_page as (select * from selected order by seq limit 50)
- select jsonb_build_object('through',cursor_through,'events',coalesce((select jsonb_agg(cp_excel_private.performance_receipt(e) order by e.seq) from first_page e),'[]'::jsonb),
+ select jsonb_build_object('through',cursor_through,'events',coalesce((select jsonb_agg(cp_excel_private.performance_receipt(row(e.*)::cp_excel_private.performance_events) order by e.seq) from first_page e),'[]'::jsonb),
   'nextAfter',case when (select count(*) from selected)>50 then (select max(seq) from first_page) else null end) into result;
  return result;
 end$$;
