@@ -48,7 +48,7 @@ export function transitionContentArgs(d){
 }
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const titles={explanation:'Explanation',example:'Professional example',dataset:'Dataset',guided:'Guided practice',assignment:'Independent assignment',quiz:'Quiz questions',solution:'Solution and explanation'};
-export function projectContentAsset(path,asset,records,access){
+export function projectContentAsset(path,asset,records,access,{performance=false}={}){
  const m=/^\/excel\/section-([1-7])\/([^/]+\.html)$/.exec(path);
  if(!m)return asset;
  const n=Number(m[1]);
@@ -57,13 +57,14 @@ export function projectContentAsset(path,asset,records,access){
    (v.packageId===''||v.packageId===access.package.id&&v.packageVersion===access.package.version))||
   new Set(records.map(v=>v.id)).size!==records.length)throw Error('Invalid content projection');
  if(!records.length)return asset;
- const block=b=>{
+ const block=(b,index,id)=>{
   if(b.kind==='paragraph')return '<p class="ea-content-text">'+esc(b.text)+'</p>';
   if(b.kind==='formula')return '<pre><code>'+esc(b.text)+'</code></pre>';
   if(b.kind==='table')return '<div class="ea-content-scroll"><table><thead><tr>'+b.headers.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+b.rows.map(row=>'<tr>'+row.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+  if(performance)return '<fieldset class="ea-quiz-question" data-ea-question><legend>'+esc(b.prompt)+'</legend>'+b.choices.map((c,i)=>'<label><input type="radio" name="ea-q-'+id+'-'+index+'" value="'+i+'"> '+esc(c)+'</label>').join('')+'</fieldset>';
   return '<p class="ea-content-text"><strong>'+esc(b.prompt)+'</strong></p><ol type="A">'+b.choices.map(c=>'<li>'+esc(c)+'</li>').join('')+'</ol>';
  };
- const markup='<section class="ea-content-supplements" aria-label="Additional learning content"><h2>Additional learning content</h2><p>Prepared by your administrator. The original Excel lesson is unchanged.</p>'+records.map(v=>'<details class="ea-content-card" data-content-id="'+v.id+'" data-content-version="'+v.version+'"><summary>'+esc(v.title)+' <small> · '+titles[v.kind]+' · v'+v.version+'</small></summary>'+v.blocks.map(block).join('')+(v.kind==='quiz'?'<p><small>Review questions only. Scored attempts and learning history are not enabled yet.</small></p>':'')+'</details>').join('')+'</section>';
+ const markup='<section class="ea-content-supplements" aria-label="Additional learning content"><h2>Additional learning content</h2><p>Prepared by your administrator. The original Excel lesson is unchanged.</p>'+records.map(v=>'<details class="ea-content-card" data-content-id="'+v.id+'" data-content-version="'+v.version+'"><summary>'+esc(v.title)+' <small> · '+titles[v.kind]+' · v'+v.version+'</small></summary>'+v.blocks.map((b,i)=>block(b,i,v.id)).join('')+(performance?(v.kind==='quiz'?'<button type="button" data-ea-record="quiz">Submit quiz attempt</button><p data-ea-result role="status"></p>':['explanation','example','dataset','guided','assignment'].includes(v.kind)?'<button type="button" data-ea-record="material">Mark material complete</button><p data-ea-result role="status"></p>':''):(v.kind==='quiz'?'<p><small>Review questions only. Scored attempts and learning history are not enabled yet.</small></p>':''))+'</details>').join('')+'</section>';
  const css='<style>.ea-content-supplements{margin:18px 0;padding:16px;border:1px solid #c9dacd;border-radius:12px;background:#f4f8f4;color:#184d37;overflow-wrap:anywhere;min-width:0}.ea-content-supplements h2{font-size:1.15rem;margin:0 0 8px}.ea-content-card{background:white;border:1px solid #c9dacd;border-radius:8px;padding:12px;margin:8px 0}.ea-content-card summary{cursor:pointer;font-weight:600}.ea-content-card small{font-weight:400}.ea-content-text{white-space:pre-wrap}.ea-content-scroll{overflow-x:auto;max-width:100%}.ea-content-scroll table{border-collapse:collapse;width:auto;min-width:0}.ea-content-scroll td,.ea-content-scroll th{border:1px solid #c9dacd;padding:6px 10px}.ea-content-card pre{white-space:pre-wrap;overflow-wrap:anywhere}</style>';
  let body=String(asset.body);
  if(!body.includes('</head>')||!/<\/(?:main|body)>/i.test(body))throw Error('Unreviewed lesson document');

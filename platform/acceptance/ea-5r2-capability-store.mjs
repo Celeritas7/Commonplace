@@ -3,6 +3,7 @@ import {createHash} from 'node:crypto';
 import {PREPARED_ROLES,PREPARED_SCHEMA} from './ea-5r2-role-contract.mjs';
 import {publishArgs,assignArgs} from './ea-5r6b-packages.mjs';
 import {saveContentArgs,transitionContentArgs,validLessonTarget} from './ea-5r6d-content.mjs';
+import {validPerformanceCommand,adminPerformanceArgs} from './ea-5r6e-performance.mjs';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const digest=s=>createHash('sha256').update(s,'utf8').digest('hex');
 const keys=(x,k)=>x!==null&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===k.length&&k.every(v=>Object.hasOwn(x,v));
@@ -20,6 +21,7 @@ const actions=Object.freeze({
  contentSnapshot:{sql:'select ea_c1.content_snapshot() value',args:d=>keys(d,[])?[]:null},
  contentSave:{sql:'select ea_c1.content_save($1::jsonb) value',args:saveContentArgs},
  contentTransition:{sql:'select ea_c1.content_transition($1::jsonb) value',args:transitionContentArgs},
+ adminPerformance:{sql:'select ea_c1.admin_performance($1::uuid,$2::jsonb) value',args:adminPerformanceArgs},
  prepare:{sql:'select ea_c1.prepare_signup($1::text) value',args:d=>keys(d,['email'])&&mailbox(d.email)?[d.email]:null},
  complete:{sql:'select ea_c1.complete_reviewed_signup($1::uuid,$2::integer) value',args:d=>keys(d,['id','revision'])&&id(d.id)&&revision(d.revision)?[d.id,d.revision]:null},
  review:{sql:'select ea_c1.review_signup($1::uuid,$2::integer,$3::text) value',args:d=>keys(d,['id','revision','decision'])&&id(d.id)&&revision(d.revision)&&['withdraw','renew','reapprove'].includes(d.decision)?[d.id,d.revision,d.decision]:null},
@@ -71,6 +73,7 @@ function createCapabilityStore(transaction,roles,namespace,invoke){
   learnerSections:(b,t)=>run('delivery','select ea_c1.http_learner_sections($1::text,$2::text) value',[digest(b),digest(t)]),
   learnerPackage:(b,t)=>run('delivery','select ea_c1.http_learner_package($1::text,$2::text) value',[digest(b),digest(t)]),
   learnerContent:(b,t,n,lesson)=>validLessonTarget(n,lesson)&&lesson!==''?run('delivery','select ea_c1.http_learner_content($1::text,$2::text,$3::integer,$4::text) value',[digest(b),digest(t),n,lesson]):Promise.resolve(null),
+  learnerPerformance:(b,t,q)=>validPerformanceCommand(q)?run('delivery','select ea_c1.http_learner_performance($1::text,$2::text,$3::jsonb) value',[digest(b),digest(t),q]):Promise.resolve(null),
   learnerClose:t=>run('delivery','select ea_c1.close_session($1::text) value',[digest(t)]),
   adminLogin:(s,b,t)=>run('admin','select ea_c1.flow_finish_admin($1::text,$2::text,$3::text) value',[digest(s),digest(b),digest(t)]),
   adminClose:t=>run('admin','select ea_c1.admin_close($1::text) value',[digest(t)]),
