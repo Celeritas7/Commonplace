@@ -74,6 +74,9 @@ export function createRestrictedAdminAPI({context,transport=globalThis.fetch,onl
   return blob;
  }
  return Object.freeze({
+  contentSnapshot:()=>request('/admin/content'),
+  saveContent:d=>request('/admin/content/save','POST',d),
+  transitionContent:d=>request('/admin/content/transition','POST',d),
   workbookSnapshot:()=>request('/admin/workbooks'),
   workbookAction:d=>request('/admin/workbooks/action','POST',d),
   workbookUpload:(v,kind,file,expected)=>workbookFile('/admin/workbooks/upload/'+v.id+'/'+v.version+'/'+kind,'POST',file,expected),
@@ -116,7 +119,7 @@ export function createRestrictedAdminAPI({context,transport=globalThis.fetch,onl
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const button=(title,fn,cls)=>{const b=el('button',title,cls);b.type='button';b.addEventListener('click',fn);return b;};
 const time=x=>date(x)?new Date(x).toLocaleString():'Not recorded';
-export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.confirm(message),sectionPermissions=false,packagesEnabled=false,workbooksEnabled=false}={}){
+export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.confirm(message),sectionPermissions=false,packagesEnabled=false,workbooksEnabled=false,contentEnabled=false}={}){
  let epoch=0,busy=false,disposed=false,ready=false,view='overview';
  root.classList.add('ea-admin-workspace');
  const notice=el('p','Verifying administrator access…','notice');notice.setAttribute('role','status');
@@ -138,12 +141,14 @@ export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.conf
    if(disposed||current!==epoch)return;
    const workbooks=workbooksEnabled?await api.workbookSnapshot():null;
    if(disposed||current!==epoch)return;
-   render(snapshot,packages,workbooks);ready=true;notice.textContent=mutation?'Saved. Current access verified.':'Administrator access verified.';
+   const contentCatalog=contentEnabled?await api.contentSnapshot():null;
+   if(disposed||current!==epoch)return;
+   render(snapshot,packages,workbooks,contentCatalog);ready=true;notice.textContent=mutation?'Saved. Current access verified.':'Administrator access verified.';
   }catch{if(!disposed&&current===epoch)clear('Access or save could not be confirmed. Reload saved access before retrying; do not repeat a mutation blindly.');}
   finally{if(!disposed&&current===epoch){busy=false;controls(false);}}
  }
  function act(message,mutation){if(!busy&&ready&&confirm(message))void load(mutation);}
- function render(data,catalog,workbooks){
+ function render(data,catalog,workbooks,contentCatalog){
   const packages=catalog?.versions??[],assignments=new Map((catalog?.assignments??[]).map(a=>[a.id,a]));
   const versionMap=new Map(packages.map(p=>[packageKey(p),p]));
   const latest=[...packages].filter(p=>!packages.some(q=>q.id===p.id&&q.version>p.version));
@@ -348,17 +353,169 @@ export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.conf
    }
    workbookPanel.append(editor,history);edit(null);
   }
+  const contentPanel=el('section',undefined,'panel ea-packages ea-content-manager');
+  if(contentCatalog!==null){
+   if(!Array.isArray(contentCatalog)||contentCatalog.length>120||contentCatalog.some(v=>!v||typeof v.id!=='string'||!uuid.test(v.id)||!revision(v.version)||!revision(v.revision)||!['draft','published','archived'].includes(v.status)||!Array.isArray(v.blocks)||!v.blocks.length||v.blocks.length>12||typeof v.title!=='string'||!Number.isInteger(v.section)||v.section<1||v.section>7))throw Error('Invalid content catalog.');
+   contentPanel.append(el('h2','Learning Content Editor'),el('p','Add material to the existing released lessons. Choose a shared concept or one exact professional package version. Publishing a revision replaces its previous publication but retains the earlier content and quiz keys.','muted'),
+    el('p',contentCatalog.length+' / 120 saved versions · Short data-only blocks; use multiple independent items for longer lessons.','access-preview'));
+   const types={explanation:'Lesson explanation',example:'Professional example',dataset:'Custom dataset',guided:'Guided practice',assignment:'Independent assignment',quiz:'Quiz question bank',solution:'Separate solution and explanation'};
+   const lessonFiles=[['Section_1_Study.html'],['Section_2_Study.html'],['Section_3_Study.html'],['Section_4_Study.html'],['Section_5_Study.html','Section_5_Conditional_Formatting.html','Section_5_Lookups.html'],['Section_6_Study.html','Section_6_PivotTables.html','Section_6_Charts.html'],['Section_7_Study.html','Section_7_Transform.html','Section_7_Combine.html','Section_7_Refresh.html']];
+   const editor=el('form',undefined,'ea-package-editor'),heading=el('h3','New learning content');
+   editor.append(heading);
+   // Keep the accessible name independent of the select's option text.
+   const field=(root,label,tag,max)=>{const wrap=el('label',label),node=el(tag);node.setAttribute('aria-label',label);if(max)node.maxLength=max;wrap.append(node);root.append(wrap);return node;};
+   const option=(node,value,label)=>{const o=el('option',label);o.value=String(value);node.append(o);};
+   const title=field(editor,'Content title','input',100),kind=field(editor,'Content type','select'),section=field(editor,'Excel section','select'),lesson=field(editor,'Lesson','select'),audience=field(editor,'Professional audience','select');
+   title.required=true;
+   for(const [k,label] of Object.entries(types))option(kind,k,label);
+   sectionNames.forEach((name,i)=>option(section,i+1,'Section '+(i+1)+' · '+name));
+   option(audience,'shared','Shared concept · all learners with this section');
+   for(const p of packages)option(audience,packageKey(p),p.title+' · v'+p.version);
+   function fillLessons(value=''){lesson.replaceChildren();option(lesson,'','Entire section');for(const file of lessonFiles[Number(section.value)-1]??[])option(lesson,file,file.replace(/\.html$/,'').replaceAll('_',' '));lesson.value=value;}
+   section.addEventListener('change',()=>fillLessons());
+   const blocksBox=el('div',undefined,'ea-content-blocks'),addBar=el('div',undefined,'ea-content-actions'),previewBox=el('div',undefined,'ea-content-preview');
+   let editing=null,revise=false,blocks=[];
+   function refreshBlocks(){blocksBox.replaceChildren(...blocks.map((b,i)=>{b.label.textContent='Block '+(i+1)+' · '+b.name;return b.node;}));}
+   function createBlock(data){
+    const node=el('section',undefined,'ea-content-block'),name={paragraph:'Text / instructions',formula:'Formula (display only)',table:'Table / dataset',question:'Quiz question'}[data.kind],label=el('h4',name),tools=el('div',undefined,'ea-content-actions');
+    node.append(label);
+    let block,read;
+    if(data.kind==='paragraph'||data.kind==='formula'){
+     const value=field(node,data.kind==='formula'?'Excel formula beginning with =':'Explanation or instructions','textarea',data.kind==='formula'?300:1200);
+     value.value=data.text??'';value.rows=data.kind==='formula'?2:4;value.required=true;
+     read=()=>({kind:data.kind,text:value.value.trim()});
+    }else if(data.kind==='table'){
+     const scroll=el('div',undefined,'ea-content-table-scroll'),table=el('table',undefined,'ea-content-table'),head=el('thead'),body=el('tbody'),row=el('tr');
+     head.append(row);table.append(head,body);scroll.append(table);node.append(el('p','Edit cells directly. Mark numeric values with the Number checkbox; formulas in tables remain text.','muted'),scroll);
+     let headers=[...(data.headers??['Item','Amount'])],rows=(data.rows??[['',0]]).map(r=>[...r]),inputs=[];
+     function renderTable(){
+      row.replaceChildren();body.replaceChildren();inputs=[];
+      headers.forEach((v,j)=>{const cell=el('th'),input=el('input');input.value=v;input.maxLength=60;input.setAttribute('aria-label','Column '+(j+1)+' name');input.addEventListener('input',()=>headers[j]=input.value);cell.append(input);row.append(cell);});
+      rows.forEach((r,i)=>{const tr=el('tr'),line=[];r.forEach((v,j)=>{
+       const td=el('td'),input=el('input'),toggle=el('input'),wrap=el('label','Number');
+       input.value=String(v);input.maxLength=160;input.setAttribute('aria-label','Row '+(i+1)+' column '+(j+1));
+       toggle.type='checkbox';toggle.checked=typeof v==='number';toggle.setAttribute('aria-label','Row '+(i+1)+' column '+(j+1)+' number');wrap.prepend(toggle);
+       td.append(input,wrap);tr.append(td);line.push({input,toggle});
+      });inputs.push(line);body.append(tr);});
+     }
+     function readTable(){
+      const result=inputs.map(line=>line.map(({input,toggle})=>{
+       if(!toggle.checked)return input.value;
+       const raw=input.value.trim(),v=Number(raw);
+       if(!raw||!Number.isFinite(v)||Math.abs(v)>1e12)throw Error('Enter a valid number in every marked numeric cell.');
+       return v;
+      }));
+      return {kind:'table',headers:headers.map(h=>h.trim()),rows:result};
+     }
+     function resize(fn){try{rows=readTable().rows;fn();renderTable();}catch(e){notice.textContent=e.message;}}
+     tools.append(button('Add row',()=>resize(()=>{if(rows.length<16)rows.push(headers.map(()=>''));}),'secondary'),
+      button('Remove last row',()=>resize(()=>{if(rows.length>1)rows.pop();}),'secondary'),
+      button('Add column',()=>resize(()=>{if(headers.length<8){headers.push('Column '+(headers.length+1));rows.forEach(r=>r.push(''));}}),'secondary'),
+      button('Remove last column',()=>resize(()=>{if(headers.length>1){headers.pop();rows.forEach(r=>r.pop());}}),'secondary'));
+     renderTable();read=readTable;
+    }else if(data.kind==='question'){
+     const prompt=field(node,'Question','textarea',600);prompt.rows=3;prompt.value=data.prompt??'';prompt.required=true;
+     const choices=Array.from({length:6},(_,i)=>{const c=field(node,'Choice '+String.fromCharCode(65+i)+(i<2?' (required)':''),'textarea',200);c.rows=1;c.value=data.choices?.[i]??'';return c;});
+     const answer=field(node,'Correct choice · private','select');
+     for(let i=0;i<6;i++)option(answer,i,String.fromCharCode(65+i));answer.value=String(data.answer??0);
+     const explanation=field(node,'Correct-answer explanation · private','textarea',600);explanation.value=data.explanation??'';explanation.rows=3;explanation.required=true;
+     read=()=>{
+      const values=choices.map(c=>c.value.trim());while(values.length&&!values.at(-1))values.pop();
+      if(values.length<2||values.some(v=>!v)||new Set(values).size!==values.length||Number(answer.value)>=values.length||!prompt.value.trim()||!explanation.value.trim())throw Error('Use 2–6 consecutive distinct choices, a correct choice and an explanation.');
+      return {kind:'question',prompt:prompt.value.trim(),choices:values,answer:Number(answer.value),explanation:explanation.value.trim()};
+     };
+    }else throw Error('Unsupported content block.');
+    block={node,name,label,read};
+    function move(offset){const i=blocks.indexOf(block),j=i+offset;if(j>=0&&j<blocks.length){[blocks[i],blocks[j]]=[blocks[j],blocks[i]];refreshBlocks();}}
+    tools.append(button('Move up',()=>move(-1),'secondary'),button('Move down',()=>move(1),'secondary'),button('Remove block',()=>{blocks=blocks.filter(b=>b!==block);refreshBlocks();},'secondary'));node.append(tools);
+    return block;
+   }
+   function add(kind){if(blocks.length>=12){notice.textContent='Use up to 12 blocks per content item.';return;}blocks.push(createBlock({kind}));refreshBlocks();}
+   for(const [k,label] of [['paragraph','Add text'],['formula','Add formula'],['table','Add table / dataset'],['question','Add quiz question']])addBar.append(button(label,()=>{if(k==='question'&&(editing?.kind??kind.value)!=='quiz'){notice.textContent='Select Quiz question bank as the content type first.';return;}add(k);},'secondary'));
+   function read(){
+    const type=editing?.kind??kind.value,material=blocks.map(b=>b.read()),t=title.value.trim();
+    if(!t||!material.length)throw Error('Enter a title and at least one block.');
+    for(const b of material){
+     if(b.kind==='paragraph'&&!b.text)throw Error('Text blocks cannot be empty.');
+     if(b.kind==='formula'&&(!b.text.startsWith('=')||/[\r\n\t]/.test(b.text)))throw Error('Enter a single Excel formula beginning with =.');
+     if(b.kind==='table'&&(b.headers.some(h=>!h)||new Set(b.headers).size!==b.headers.length))throw Error('Use distinct, nonempty table column names.');
+     if(b.kind==='question'&&type!=='quiz')throw Error('Quiz questions require the Quiz question bank type.');
+    }
+    if(type==='quiz'&&!material.some(b=>b.kind==='question'))throw Error('Add at least one quiz question.');
+    if(type==='dataset'&&!material.some(b=>b.kind==='table'))throw Error('Add at least one table.');
+    if(new TextEncoder().encode(JSON.stringify(material)).length>2600)throw Error('This item is too long. Split it into independent content items.');
+    const p=audience.value==='shared'?null:versionMap.get(audience.value);
+    if(!editing&&audience.value!=='shared'&&!p)throw Error('Select a reviewed package version.');
+    return {op:editing?revise?'revise':'edit':'new',id:editing?.id??'',version:editing?.version??0,expected:editing?.revision??0,
+     section:editing?.section??Number(section.value),lesson:editing?.lesson??lesson.value,packageId:editing?.packageId??p?.id??'',packageVersion:editing?.packageVersion??p?.version??0,
+     kind:type,title:t,blocks:material};
+   }
+   function preview(material,target,privateReview){
+    target.replaceChildren(el('h4','Preview · '+material.title));
+    for(const b of material.blocks){
+     if(b.kind==='paragraph')target.append(el('p',b.text,'ea-content-text'));
+     else if(b.kind==='formula')target.append(el('pre',b.text));
+     else if(b.kind==='table'){
+      const scroll=el('div',undefined,'ea-content-table-scroll'),table=el('table',undefined,'ea-content-table'),head=el('thead'),body=el('tbody'),tr=el('tr');
+      for(const h of b.headers)tr.append(el('th',h));head.append(tr);
+      for(const row of b.rows){const line=el('tr');for(const c of row)line.append(el('td',String(c)));body.append(line);}
+      table.append(head,body);scroll.append(table);target.append(scroll);
+     }else if(b.kind==='question'){
+      target.append(el('p',b.prompt,'ea-content-text'));const list=el('ol');list.type='A';for(const c of b.choices)list.append(el('li',c));target.append(list);
+      if(privateReview)target.append(el('p','Private answer: '+String.fromCharCode(65+b.answer)+' · '+b.explanation,'access-preview'));
+     }
+    }
+   }
+   function edit(v,next=false){
+    editing=v;revise=next;heading.textContent=!v?'New learning content':next?'Create revision of '+v.title:'Edit draft · '+v.title;
+    title.value=v?.title??'';kind.value=v?.kind??'explanation';section.value=String(v?.section??1);fillLessons(v?.lesson??'');
+    audience.value=v?(v.packageId?v.packageId+'@'+v.packageVersion:'shared'):defaultPackage+'@1';
+    if(!audience.value)audience.value='shared';
+    kind.disabled=section.disabled=lesson.disabled=audience.disabled=!!v;
+    blocks=(v?.blocks??[{kind:'paragraph',text:''}]).map(createBlock);refreshBlocks();previewBox.replaceChildren();
+   }
+   const save=el('button','Save content draft');save.type='submit';
+   const actions=el('div',undefined,'ea-content-actions');
+   actions.append(button('Preview learner content',()=>{try{preview(read(),previewBox,false);}catch(e){notice.textContent=e.message;}},'secondary'),
+    button('Preview private answers',()=>{try{preview(read(),previewBox,true);}catch(e){notice.textContent=e.message;}},'secondary'),save,button('New content item',()=>edit(null),'secondary'));
+   editor.append(blocksBox,addBar,el('p','Images and file attachments will use the shared private file pipeline; no external image URLs are accepted.','muted'),actions,previewBox);
+   editor.addEventListener('submit',event=>{event.preventDefault();try{const d=read();act('Save '+d.title+' as a private draft?',()=>api.saveContent(d));}catch(e){notice.textContent=e.message;}});
+   const history=el('div',undefined,'ea-package-list'),filterBar=el('div',undefined,'ea-content-actions'),filter=field(filterBar,'Filter content type','select'),search=field(filterBar,'Find content','input');
+   option(filter,'','All content types');for(const [k,label] of Object.entries(types))option(filter,k,label);
+   function showHistory(){
+    history.replaceChildren();
+    for(const v of contentCatalog.filter(v=>(!filter.value||v.kind===filter.value)&&v.title.toLowerCase().includes(search.value.trim().toLowerCase())).sort((a,b)=>a.title.localeCompare(b.title)||b.version-a.version)){
+     const card=el('details',undefined,'ea-package-item'),summary=el('summary',v.title+' · v'+v.version+' · '+v.status),detail=el('div',undefined,'ea-package-detail'),shown=el('div',undefined,'ea-content-preview');
+     const audienceName=v.packageId?(versionMap.get(v.packageId+'@'+v.packageVersion)?.title??'Unavailable package')+' · v'+v.packageVersion:'Shared concept';
+     detail.append(el('p',types[v.kind]+' · Section '+v.section+' · '+(v.lesson||'Entire section')+' · '+audienceName,'muted'),
+      button('Preview learner content',()=>preview(v,shown,false),'secondary'));
+     if(v.kind==='quiz')detail.append(button('Preview private answers',()=>preview(v,shown,true),'secondary'));
+     detail.append(shown);
+     const current=contentCatalog.find(q=>q.id===v.id&&q.status==='published')?.version??0;
+     function transition(op){const msg=op==='archive'?'Archive this publication and hide it from learners?':(op==='restore'?'Restore':'Publish')+' '+v.title+' v'+v.version+' for '+audienceName+'? '+(current?'The current publication v'+current+' will be archived.':'')+' Original lesson material remains unchanged.';
+      act(msg,()=>api.transitionContent({op,id:v.id,version:v.version,expected:v.revision,expectedCurrent:current}));}
+     if(v.status==='draft')detail.append(button('Edit content draft',()=>{edit(v);editor.scrollIntoView({block:'start'});},'secondary'),button('Publish reviewed content',()=>transition('publish')));
+     if(v.status==='published')detail.append(button('Archive content',()=>transition('archive'),'secondary'));
+     if(v.status==='archived')detail.append(button('Restore publication',()=>transition('restore'),'secondary'));
+     if(v.status!=='draft'&&v.version===Math.max(...contentCatalog.filter(q=>q.id===v.id).map(q=>q.version)))detail.append(button('Create next content revision',()=>{edit(v,true);editor.scrollIntoView({block:'start'});},'secondary'));
+     card.append(summary,detail);history.append(card);
+    }
+    if(!history.children.length)history.append(el('p','No matching saved content.','muted'));
+   }
+   filter.addEventListener('change',showHistory);search.addEventListener('input',showHistory);
+   contentPanel.append(editor,el('h3','Content library and version history'),filterBar,history);edit(null);showHistory();
+  }
   const overview=el('section',undefined,'panel ea-overview');overview.append(el('p','COMMONPLACE · LEARNING MANAGEMENT','eyebrow'),el('h2','Manage Excel Study'),el('p','Review learner access and prepare learning content in one workspace.','muted'));
   const stats=el('div',undefined,'ea-stats');
   for(const [title,status] of [['Active learners','active'],['Pending approval','pending'],['Suspended','suspended'],['Revoked','revoked']]){const metric=el('div',undefined,'ea-stat');metric.append(el('strong',String(data.members.filter(row=>row.status===status).length)),el('span',title));stats.append(metric);}overview.append(stats);
   const areas=el('div',undefined,'ea-area-grid');
-  for(const [title,description,target] of [['Learners','Review identities, section permissions and account lifecycle.','learners'],['Registration & settings',emailOnly?'Approve, withdraw or renew individual email invitations.':'Approve email addresses and manage the current signup window.','registration'],['Learning packages','Professional profiles and individual content assignments.',catalog?'packages':null],['Workbooks','Upload, generate, publish and version Excel files.',workbooks?'workbooks':null],['Lessons','Manage study explanations and business examples.'],['Assessments','Manage guided practice, assignments and quiz questions.'],['Performance','Review learner progress and assessment history.'],['Offline packages','Manage authorized downloads and updates.']]){
+  for(const [title,description,target] of [['Learners','Review identities, section permissions and account lifecycle.','learners'],['Registration & settings',emailOnly?'Approve, withdraw or renew individual email invitations.':'Approve email addresses and manage the current signup window.','registration'],['Learning packages','Professional profiles and individual content assignments.',catalog?'packages':null],['Workbooks','Upload, generate, publish and version Excel files.',workbooks?'workbooks':null],['Lessons','Manage study explanations and business examples.',contentCatalog!==null?'content':null],['Assessments','Manage guided practice, assignments and quiz questions.',contentCatalog!==null?'content':null],['Performance','Review learner progress and assessment history.'],['Offline packages','Manage authorized downloads and updates.']]){
    const area=target?button('',()=>showView(target),'ea-area ea-area-action'):el('article',undefined,'ea-area ea-area-planned');area.append(el('strong',title),el('span',description),el('span',target?'Open workspace':'Planned · Not available yet','ea-area-status'));areas.append(area);
   }overview.append(areas);
-  const nav=el('nav',undefined,'ea-workspace-nav');nav.setAttribute('aria-label','Admin Studio workspace');const views={overview,learners:people,registration:enrollment,...(catalog?{packages:library}:{}),...(workbooks?{workbooks:workbookPanel}:{})};const tabs={};
-  for(const [key,title] of [['overview','Overview'],['learners','Learners'],['registration','Registration & settings'],...(catalog?[['packages','Learning packages']]:[]),...(workbooks?[['workbooks','Workbooks']]:[])]){tabs[key]=button(title,()=>showView(key),'secondary');nav.append(tabs[key]);}
+  const nav=el('nav',undefined,'ea-workspace-nav');nav.setAttribute('aria-label','Admin Studio workspace');const views={overview,learners:people,registration:enrollment,...(catalog?{packages:library}:{}),...(workbooks?{workbooks:workbookPanel}:{}),...(contentCatalog!==null?{content:contentPanel}:{})};const tabs={};
+  for(const [key,title] of [['overview','Overview'],['learners','Learners'],['registration','Registration & settings'],...(catalog?[['packages','Learning packages']]:[]),...(workbooks?[['workbooks','Workbooks']]:[]),...(contentCatalog!==null?[['content','Learning content']]:[])]){tabs[key]=button(title,()=>showView(key),'secondary');nav.append(tabs[key]);}
   function showView(key){if(!Object.hasOwn(views,key))return;view=key;for(const k of Object.keys(views)){views[k].hidden=k!==key;if(k===key)tabs[k].setAttribute('aria-current','page');else tabs[k].removeAttribute('aria-current');}}
-  content.replaceChildren(nav,overview,people,enrollment,...(catalog?[library]:[]),...(workbooks?[workbookPanel]:[]));showView(Object.hasOwn(views,view)?view:'overview');
+  content.replaceChildren(nav,overview,people,enrollment,...(catalog?[library]:[]),...(workbooks?[workbookPanel]:[]),...(contentCatalog!==null?[contentPanel]:[]));showView(Object.hasOwn(views,view)?view:'overview');
  }
  const hide=()=>clear('Administrator view locked. Reload to verify access.');
  const visibility=()=>{if(document.visibilityState==='hidden')hide();else void load();};
@@ -379,7 +536,7 @@ export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.conf
 if(typeof document!=='undefined'){
  const root=document.getElementById('restricted-excel-admin');
  if(root){
-  try{mountRestrictedExcelAdmin(root,createRestrictedAdminAPI({context:document.querySelector('meta[name="cp-ea-admin-context"]')?.content}),{sectionPermissions:document.querySelector('meta[name="cp-ea-section-permissions"]')?.content==='seven',packagesEnabled:document.querySelector('meta[name="cp-ea-packages"]')?.content==='enabled',workbooksEnabled:document.querySelector('meta[name="cp-ea-workbooks"]')?.content==='review'});}
+  try{mountRestrictedExcelAdmin(root,createRestrictedAdminAPI({context:document.querySelector('meta[name="cp-ea-admin-context"]')?.content}),{sectionPermissions:document.querySelector('meta[name="cp-ea-section-permissions"]')?.content==='seven',packagesEnabled:document.querySelector('meta[name="cp-ea-packages"]')?.content==='enabled',workbooksEnabled:document.querySelector('meta[name="cp-ea-workbooks"]')?.content==='review',contentEnabled:document.querySelector('meta[name="cp-ea-content"]')?.content==='enabled'});}
   catch{root.textContent='Administrator access unavailable. Reopen Account.';}
  }
 }

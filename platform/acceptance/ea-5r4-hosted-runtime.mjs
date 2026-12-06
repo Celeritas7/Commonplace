@@ -47,7 +47,9 @@ export function createHostedHandler({env,payload,metadata,transport,now=Date.now
   };
   const packageFlag=env.CP_EXCEL_PACKAGES_ENABLED;
   if(packageFlag!==undefined&&!['true','false'].includes(packageFlag))fail();
-  const gateway=createHostedRequestCore({packagesEnabled:packageFlag==='true',mode:'hosted-candidate',origin,administrator,cookies:HOSTED_COOKIES,
+  const contentFlag=env.CP_EXCEL_CONTENT_ENABLED;
+  if(contentFlag!==undefined&&!['true','false'].includes(contentFlag)||contentFlag==='true'&&packageFlag!=='true')fail();
+  const gateway=createHostedRequestCore({contentEnabled:contentFlag==='true',packagesEnabled:packageFlag==='true',mode:'hosted-candidate',origin,administrator,cookies:HOSTED_COOKIES,
    profile,verify,store,scoped:assets.curriculum,adminStudio:true,google:true,readShell,landingNavigation:true,now,presentation});
   return createOriginBoundNodeHandler({origin,gateway});
  }catch{return unavailable;}
