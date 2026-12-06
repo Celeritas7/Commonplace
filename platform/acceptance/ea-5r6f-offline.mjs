@@ -37,6 +37,15 @@ export function buildOfflineLesson(scoped,snapshot,n,file){
   if(!a)throw Error('Missing offline resource');
   return {name,code:Buffer.from(projectAssignedAsset(target,a,access).body).toString('utf8')};
  };
+ body=body.replace(/(<a\b[^>]*?)\bhref="([^"]+)"/gi,(tag,before,href)=>href.startsWith('#')?tag:before+'aria-disabled="true" title="Use saved study navigation outside this lesson"');
+ body=body.replaceAll('Practice stays in this open lesson','Practice stays in this open saved lesson').replaceAll('Saved on this device</span>','Practice stays in this open saved lesson</span>');
+ body=body.replace(/<link\b[^>]*>/gi,tag=>{
+  const ref=/\bhref="([^"]+)"/i.exec(tag);
+  if(!ref||!/rel="stylesheet"/i.test(tag))throw Error('Unreviewed offline stylesheet');
+  if(ref[1].endsWith('/_access.css'))return '';
+  const {code}=local(ref[1]);if(/<\/style/i.test(code))throw Error('Unexpected style closing tag');
+  return '<style>'+code+'</style>';
+ });
  body=body.replace(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi,(tag,attrs)=>{
   const src=/\bsrc="([^"]+)"/i.exec(attrs);
   if(!src)return tag;
@@ -46,15 +55,6 @@ export function buildOfflineLesson(scoped,snapshot,n,file){
   if(/<\/script/i.test(code))throw Error('Unexpected script closing tag');
   return '<script>'+code+'</script>';
  });
- body=body.replace(/<link\b[^>]*>/gi,tag=>{
-  const ref=/\bhref="([^"]+)"/i.exec(tag);
-  if(!ref||!/rel="stylesheet"/i.test(tag))throw Error('Unreviewed offline stylesheet');
-  if(ref[1].endsWith('/_access.css'))return '';
-  const {code}=local(ref[1]);if(/<\/style/i.test(code))throw Error('Unexpected style closing tag');
-  return '<style>'+code+'</style>';
- });
- body=body.replace(/(<a\b[^>]*?)\bhref="([^"]+)"/gi,(tag,before,href)=>href.startsWith('#')?tag:before+'aria-disabled="true" title="Use saved study navigation outside this lesson"');
- body=body.replaceAll('Practice stays in this open lesson','Practice stays in this open saved lesson').replaceAll('Saved on this device</span>','Practice stays in this open saved lesson</span>');
  if(/<script\b[^>]*\bsrc=|<link\b|<base\b|<iframe\b|<object\b|<embed\b/i.test(body))throw Error('Unexpected offline dependency');
  const hashes=[...body.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(x=>csp(x[1]));
  const packet={schema:1,section:n,lesson:file,pageRevision:performanceSectionRevision(scoped,n),html:body,hashes:[...new Set(hashes)],records};

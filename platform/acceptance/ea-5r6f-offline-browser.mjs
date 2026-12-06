@@ -214,7 +214,7 @@ function appRuntime(){
  }
  async function readBytes(response,expected){
   const length=response.headers.get('content-length');
-  if(!response.ok||response.redirected||length!==null&&Number(length)!==expected||!response.body)throw Error('Lesson download refused.');
+  if(!response.ok||response.redirected||length!==null&&!response.headers.get('content-encoding')&&Number(length)!==expected||!response.body)throw Error('Lesson download refused.');
   const reader=response.body.getReader(),bytes=new Uint8Array(expected);let offset=0;
   try{while(true){const {done,value}=await reader.read();if(done)break;if(offset+value.byteLength>expected){await reader.cancel();throw Error('Lesson size changed.');}bytes.set(value,offset);offset+=value.byteLength;}}
   finally{reader.releaseLock();}
@@ -260,13 +260,13 @@ function appRuntime(){
   await count(p.t.owner);
  }
  async function onlineAction(mode){
-  if(busy||!navigator.onLine)return;busy=true;const w=++work;controls(null);
+  if(busy||!navigator.onLine)return;busy=true;const w=++work;let error=null;controls(null);
   try{
    const p=await renew(w);
    if(mode==='download')await doDownload(w,p);
    const v=await C.progress(generation);await syncRows(w,v);
-  }catch(e){if(w===work){const p=await currentStatus();status.textContent=e.message||'Download or permission check interrupted.';if(p?.ready&&navigator.onLine)open.disabled=true;}}
-  finally{if(w===work){busy=false;controller=null;await currentStatus().catch(()=>controls(null));}}
+  }catch(e){error=e.message||'Download or permission check interrupted.';}
+  finally{if(w===work){busy=false;controller=null;await currentStatus().catch(()=>controls(null));if(error)status.textContent=error;}}
  }
  async function localLock(){
   ++work;busy=false;controller?.abort();controller=null;context=null;closeReader();
