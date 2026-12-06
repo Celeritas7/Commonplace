@@ -56,7 +56,11 @@ test('account native form POSTs preserve exact Origin and browser anchor',async(
   await expect(button).toBeEnabled();
   await Promise.all([page.waitForNavigation(),button.click()]);
   const actual=observed.at(-1);
-  expect(actual).toMatchObject({path,origin,site:'same-origin',anchor:true,status,policy:'no-referrer'});
+  expect(actual).toMatchObject({path,origin,anchor:true,status,policy:'no-referrer'});
+  // Chromium's intercepted requests may not expose Fetch Metadata via
+  // Playwright allHeaders(). Never synthesize it here: check it when visible,
+  // and exercise its rejection/acceptance separately against the real core.
+  expect([undefined,'same-origin']).toContain(actual.site);
   if(status===303){
    const redirect=new URL(actual.location);
    expect(redirect.origin).toBe(issuer);
@@ -79,4 +83,23 @@ test('null and foreign Origin remain denied, even with a valid-shaped anchor',as
   }
  }
  expect(operations).toEqual([]);
+});
+
+test('Fetch Metadata enforcement remains independent of exact Origin',async()=>{
+ const {handle,operations}=fixture();
+ const anchor=cookies.flow+'='+'a'.repeat(64);
+ const send=(path,site,cookie=anchor)=>handle(new Request(origin+path,{method:'POST',headers:{
+  Origin:origin,'Sec-Fetch-Site':site,Cookie:cookie
+ }}));
+ for(const path of ['/auth/admin/start','/auth/learner/start','/admin/logout','/learner/logout','/auth/context']){
+  for(const site of ['cross-site','same-site','none']){
+   const response=await send(path,site);
+   expect(response.status).toBe(403);
+   expect(await response.json()).toEqual({state:'denied'});
+  }
+ }
+ expect(operations).toEqual([]);
+ expect((await send('/auth/admin/start','same-origin','')).status).toBe(403);
+ expect((await send('/auth/admin/start','same-origin')).status).toBe(303);
+ expect(operations).toEqual(['admin']);
 });
