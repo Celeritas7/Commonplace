@@ -131,7 +131,7 @@ function sharedRuntime(config){
      Date.now()>=t.expiresAt||Date.now()<s.result.lastSeen-60000){abort(Error('Saved permission changed or expired.'));return;}
     const box=tx.objectStore('outbox'),count=box.getAll();
     count.onsuccess=()=>{
-     if(count.result.filter(v=>v.owner===t.owner).length>=2000){abort(Error('Local progress limit reached. Sync or export before further work. No records removed.'));return;}
+     if(count.result.filter(v=>v.owner===t.owner).length>=2000){abort(Error('Local progress retention limit reached. No records removed. Review with your administrator.'));return;}
      box.add({owner:t.owner,packageId:t.packageId,packageVersion:t.packageVersion,ticket:m.ticket,event,savedAt:Date.now(),receipt:null},owned(t.owner,event.eventId));set(true);
     };
    };
@@ -247,7 +247,7 @@ function appRuntime(){
  }
  async function syncRows(w,p){
   if(!navigator.onLine||!context)return;
-  const rows=await count(p.t.owner);
+  const rows=await count(p.t.owner);let deferred=0;
   for(const row of rows.filter(r=>!r.receipt&&r.packageId===p.t.packageId&&r.packageVersion===p.t.packageVersion)){
    if(w!==work||!navigator.onLine)return;
    try{
@@ -255,9 +255,9 @@ function appRuntime(){
     if(v.state!=='ok'||v.value?.eventId!==row.event.eventId||v.value.packageId!==row.packageId||v.value.packageVersion!==row.packageVersion)throw Error();
     if(w!==work)return;
     await C.acknowledge(generation,p.t.owner,row.event.eventId,v.value);
-   }catch{pending.textContent='Some progress could not be synchronized. Pending work is retained; check current lesson/package access.';return;}
+   }catch{deferred++;}
   }
-  await count(p.t.owner);
+  await count(p.t.owner);if(deferred)pending.textContent+=' '+deferred+' record(s) could not be confirmed; retained for review.';
  }
  async function onlineAction(mode){
   if(busy||!navigator.onLine)return;busy=true;const w=++work;let error=null;controls(null);
@@ -272,6 +272,16 @@ function appRuntime(){
   ++work;busy=false;controller?.abort();controller=null;context=null;closeReader();
   const next=await C.block();generation=next.generation;announce();await currentStatus();
  }
+ async function grantFrame(gen,sha){
+  const worker=navigator.serviceWorker.controller;
+  if(!worker)throw Error('Saved-study worker is not ready.');
+  return new Promise((resolve,reject)=>{
+   const port=new MessageChannel(),timer=setTimeout(()=>{port.port1.close();reject(Error('Saved lesson could not be opened. Choose it again.'));},8000);
+   port.port1.onmessage=e=>{clearTimeout(timer);port.port1.close();const grant=e.data?.grant;
+    if(typeof grant!=='string'||!/^[a-f0-9-]{36}$/.test(grant))reject(Error('Saved lesson access denied.'));else resolve(grant);};
+   worker.postMessage({op:'view',generation:gen,sha},[port.port2]);
+  });
+ }
  async function renderLesson(){
   const a=active,viewEpoch=++tabEpoch;if(!a||navigator.onLine)return;
   frame.replaceChildren();actions.replaceChildren();studyStatus.textContent='';
@@ -282,7 +292,9 @@ function appRuntime(){
    if(!p)throw Error('Lesson missing or damaged. Reconnect and resume download.');
    await C.current(a.generation,['offline']);
    if(active!==a||tabEpoch!==viewEpoch||navigator.onLine)return;
-   const iframe=el('iframe');iframe.title=title(entry.lesson);iframe.setAttribute('sandbox','allow-scripts allow-downloads');iframe.src='/saved-study/view/'+entry.sha256+'.html';frame.append(iframe);
+   const grant=await grantFrame(a.generation,entry.sha256);
+   if(active!==a||tabEpoch!==viewEpoch||navigator.onLine)return;
+   const iframe=el('iframe');iframe.title=title(entry.lesson);iframe.setAttribute('sandbox','allow-scripts allow-downloads');iframe.src='/saved-study/view/'+grant+'/'+entry.sha256+'.html';frame.append(iframe);
    function record(kind,v,answers){
     return async b=>{
      b.disabled=true;
@@ -347,9 +359,9 @@ function appRuntime(){
   controls(null);
   try{
    if(!('serviceWorker' in navigator))throw Error('This browser does not support offline study.');
-   if(navigator.onLine){await navigator.serviceWorker.register('/saved-study/sw.js',{scope:'/saved-study/'});}
+   if(navigator.onLine){await navigator.serviceWorker.register('/saved-study/sw.js',{scope:'/saved-study/',updateViaCache:'none'});}
    await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(Error('Saved-study shell is not ready. Connect and reopen.')),15000))]);
-   if(!navigator.serviceWorker.controller)await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Reload once to finish offline setup.')),10000);navigator.serviceWorker.addEventListener('controllerchange',()=>{clearTimeout(timer);resolve();},{once:true});});
+   if(!navigator.serviceWorker.controller)await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Reload once to finish offline setup.')),10000);const changed=()=>{clearTimeout(timer);resolve();};navigator.serviceWorker.addEventListener('controllerchange',changed,{once:true});if(navigator.serviceWorker.controller){navigator.serviceWorker.removeEventListener('controllerchange',changed);changed();}});
    workerReady=!!navigator.serviceWorker.controller;
    if(navigator.onLine){try{await navigator.storage?.persist?.();}catch{}await onlineAction('refresh');}
    else await currentStatus();
@@ -372,19 +384,41 @@ function workerRuntime(config){
   await self.skipWaiting();
  })()));
  self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
+ // Navigation fetch events may have an empty clientId. Issue a short-lived
+ // single-use frame grant via a message from the exact controlled reader,
+ // rather than trusting a navigation URL or an absent initiating client ID.
+ const grants=new Map();
+ self.addEventListener('message',event=>{
+  if(event.data?.op!=='view'||!event.ports[0])return;
+  event.waitUntil((async()=>{
+   const port=event.ports[0];
+   try{
+    const source=event.source;
+    if(!source||typeof source.url!=='string'||new URL(source.url).origin!==origin||new URL(source.url).pathname!=='/saved-study/'||!C.hex(event.data.sha))throw Error();
+    const {s,m,t}=await C.current(event.data.generation,['offline']);
+    const entry=m.items.find(e=>e.sha256===event.data.sha);
+    if(!entry||!await C.packet(t.owner,entry))throw Error();
+    await C.current(s.generation,['offline']);
+    const now=Date.now();
+    for(const [key,g] of grants)if(g.until<=now)grants.delete(key);
+    if(grants.size>=32)throw Error();
+    const grant=crypto.randomUUID();
+    grants.set(grant,{generation:s.generation,sha:entry.sha256,until:now+30000});
+    port.postMessage({grant});
+   }catch{port.postMessage({denied:true});}
+  })());
+ });
  async function serve(event,path){
   try{
    if(Object.hasOwn(publicFiles,path)){
     const cache=await caches.open(cacheName);return await verifyPublic(path,await cache.match(path));
    }
-   const view=/^\/saved-study\/view\/([a-f0-9]{64})\.html$/.exec(path);
-   // Private view is an opaque sandbox frame inside the explicit reader, not
-   // a directly navigable cached page or an online gateway fallback.
-   if(!view||event.request.destination!=='iframe'||!event.clientId)return deny();
-   const parent=await self.clients.get(event.clientId);
-   if(!parent||new URL(parent.url).origin!==origin||new URL(parent.url).pathname!=='/saved-study/')return deny();
-   const selected=await C.selection();
-   const {s,m,t}=await C.current(selected?.generation,['offline']),entry=m.items.find(e=>e.sha256===view[1]);
+   const view=/^\/saved-study\/view\/([a-f0-9-]{36})\/([a-f0-9]{64})\.html$/.exec(path);
+   // The private frame is never a top-level navigation or network fallback.
+   if(!view||!['iframe','frame'].includes(event.request.destination)||event.request.mode!=='navigate')return deny();
+   const grant=grants.get(view[1]);grants.delete(view[1]);
+   if(!grant||grant.sha!==view[2]||grant.until<=Date.now())return deny();
+   const {s,m,t}=await C.current(grant.generation,['offline']),entry=m.items.find(e=>e.sha256===view[2]);
    if(!entry)return deny();
    const p=await C.packet(t.owner,entry);if(!p)return deny();
    await C.current(s.generation,['offline']);await C.touch(s.generation,'offline');
