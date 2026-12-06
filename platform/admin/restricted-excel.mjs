@@ -17,7 +17,9 @@ const member=m=>object(m,['id','email','status','revision','section','identity_b
  (m.section_mask===0)===(m.section===null)&&['pending','verified','withdrawn','expired','registered'].includes(m.approval_state)&&
  (m.status==='pending')===(m.approval_state!=='registered');
 export function validateStudioSnapshot(x){
- if(!object(x,['window_open','open_until','members'])||typeof x.window_open!=='boolean'||
+ const legacy=object(x,['window_open','open_until','members']);
+ const emailOnly=object(x,['window_open','open_until','members','registration_mode'])&&x.registration_mode==='email-approval'&&x.window_open===false&&x.open_until===null;
+ if((!legacy&&!emailOnly)||typeof x.window_open!=='boolean'||
   !(x.open_until===null||date(x.open_until))||x.window_open&&x.open_until===null||
   !Array.isArray(x.members)||!x.members.every(member)||
   new Set(x.members.map(m=>m.id)).size!==x.members.length||
@@ -26,7 +28,7 @@ export function validateStudioSnapshot(x){
 }
 export function createRestrictedAdminAPI({context,transport=globalThis.fetch,online=()=>globalThis.navigator?.onLine!==false}={}){
  if(!hex.test(context??'')||typeof transport!=='function')throw Error('Invalid administrator context.');
- let disposed=false;
+ let disposed=false,registrationMode='legacy-window';
  async function request(path,method='GET',data){
   if(disposed||!online())throw Error('Administrator access unavailable. Reopen Account.');
   const options={method,credentials:'same-origin',cache:'no-store',redirect:'error',
@@ -40,13 +42,13 @@ export function createRestrictedAdminAPI({context,transport=globalThis.fetch,onl
   return result.value;
  }
  return Object.freeze({
-  snapshot:async()=>validateStudioSnapshot(await request('/admin/studio/snapshot')),
+  snapshot:async()=>{const result=validateStudioSnapshot(await request('/admin/studio/snapshot'));registrationMode=result.registration_mode??'legacy-window';return result;},
   verify:async()=>{if(await request('/admin/studio/check')!==true)throw Error('Administrator access unavailable.');},
   prepare:async mailbox=>{if(!email(mailbox))throw Error('Enter a valid email address.');
    const value=await request('/admin/prepare','POST',{email:mailbox});if(typeof value!=='string'||!uuid.test(value))throw Error('Unconfirmed approval.');return value;},
-  window:async minutes=>{if(!Number.isInteger(minutes)||minutes<0||minutes>15)throw Error('Invalid enrollment window.');
+  window:async minutes=>{if(registrationMode!=='legacy-window'||!Number.isInteger(minutes)||minutes<0||minutes>15)throw Error('Invalid enrollment window.');
    if(await request('/admin/window','POST',{minutes})!==true)throw Error('Unconfirmed enrollment window.');},
-  review:async(row,decision)=>{if(!member(row)||row.status!=='pending'||!['withdraw','renew'].includes(decision))throw Error('Invalid approval review.');
+  review:async(row,decision)=>{if(!member(row)||!(row.status==='pending'&&['withdraw','renew'].includes(decision)||registrationMode==='email-approval'&&row.status==='revoked'&&decision==='reapprove'))throw Error('Invalid approval review.');
    if(await request('/admin/review','POST',{id:row.id,revision:row.revision,decision})!==row.revision+1)throw Error('Unconfirmed approval review.');},
   complete:async row=>{if(!member(row)||row.status!=='pending'||row.approval_state!=='verified'||!row.identity_bound||!row.last_sign_in_at)throw Error('Verified sign-in required.');
    if(await request('/admin/complete','POST',{id:row.id,revision:row.revision})!==row.revision+1)throw Error('Unconfirmed registration.');},
@@ -91,10 +93,11 @@ export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.conf
  }
  function act(message,mutation){if(!busy&&ready&&confirm(message))void load(mutation);}
  function render(data){
+  const emailOnly=data.registration_mode==='email-approval';
   const enrollment=el('section',undefined,'panel ea-registration');
-  enrollment.append(el('h2','Registration & access settings'),el('p','Approve an individual Google email first. The current registration service also requires a temporary signup window for the first verified sign-in. Existing active learners do not need this window.','muted'));
+  enrollment.append(el('h2','Registration & access settings'),el('p',emailOnly?'Approve an individual Google email. The learner can verify their identity whenever convenient before the individual approval expires. Verification alone does not grant study access.':'Approve an individual Google email first. The current registration service also requires a temporary signup window for the first verified sign-in. Existing active learners do not need this window.','muted'));
   const steps=el('ol',undefined,'ea-enrollment-steps');
-  for(const step of ['Prepare individual email approval (valid for 24 hours).','Open signup for 10 minutes when the learner is ready to sign in.','In Learners, reload access and register the verified identity.','Select Excel sections and activate the learner.'])steps.append(el('li',step));
+  for(const step of ['Prepare individual email approval (valid for 24 hours).',emailOnly?'Ask the learner to sign in before the approval expires.':'Open signup for 10 minutes when the learner is ready to sign in.','In Learners, reload access and register the verified identity.','Select Excel sections and activate the learner.'])steps.append(el('li',step));
   enrollment.append(steps);
   const open=button('Open for 10 minutes',()=>act('Open approved Google signup for 10 minutes?',()=>api.window(10)));
   const close=button('Close signup',()=>act('Close new Google signup?',()=>api.window(0)),'secondary');
@@ -106,7 +109,8 @@ export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.conf
    if(email(value))act('Prepare a 24-hour approval for '+value+'? This does not grant access.',()=>api.prepare(value));});
   const approval=el('div',undefined,'ea-settings-block');approval.append(el('h3','1. Individual email approval'),form);
   const windowBox=el('div',undefined,'ea-settings-block');windowBox.append(el('h3','2. First sign-in window'),el('p',data.window_open?'Signup open until '+time(data.open_until):'Signup closed','access-preview'),toolbar,el('p','Only individually approved, unexpired identities can register.','muted'));
-  enrollment.append(approval,windowBox);
+  enrollment.append(approval);if(!emailOnly)enrollment.append(windowBox);
+  else enrollment.append(el('p','Individual email approval is required. Withdraw or renew pending approvals from Learners.','access-preview'));
   const people=el('section',undefined,'panel ea-people');people.append(el('h2','Learners'),
    el('p',sectionPermissions?'Select only the approved Excel sections. A saved change invalidates the existing learner session.':'Only the entire reviewed Excel bundle is available in this mode. Individual grants are unavailable.','muted'));
   const filters=el('div',undefined,'ea-filters');
@@ -130,7 +134,7 @@ export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.conf
     card.append(el('p','Approval expires: '+time(row.approval_expires),'muted'));
     card.append(el('p','Approval: '+row.approval_state,'muted'));
     if(row.approval_state==='verified'){card.append(el('p','Google identity is verified. Register the learner before granting study sections.','ea-next-step'),button('Register suspended learner',()=>act('Register '+row.email+' as suspended with no study access?',()=>api.complete(row))));}
-    else if(row.approval_state==='pending')card.append(el('p','Ask the learner to sign in with this exact email during the registration window, then reload saved access.','ea-next-step'));
+    else if(row.approval_state==='pending')card.append(el('p',emailOnly?'Ask the learner to sign in with this exact email before approval expires, then reload saved access.':'Ask the learner to sign in with this exact email during the registration window, then reload saved access.','ea-next-step'));
     if(row.approval_state!=='withdrawn')card.append(button('Withdraw approval',()=>act('Withdraw approval for '+row.email+'?',()=>api.review(row,'withdraw')),'secondary'));
     if(['withdrawn','expired'].includes(row.approval_state))card.append(button('Renew for 24 hours',()=>act('Renew approval for '+row.email+'? A new verified sign-in is required.',()=>api.review(row,'renew')),'secondary'));
    }else if(row.status==='active'||row.status==='suspended'){
@@ -148,9 +152,10 @@ export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.conf
     }else actions.append(button('Grant Excel Study (all seven sections)',()=>act('Activate all seven reviewed Excel sections for '+row.email+'?',()=>api.save(row,'active','office.excel'))));
     const disable=status=>sectionPermissions?api.saveSections(row,status,0):api.save(row,status,null);
     actions.append(button('Suspend access',()=>act('Suspend '+row.email+' and invalidate their current learner session?',()=>disable('suspended')),'secondary'),
-     button('Revoke access',()=>act('Revoke '+row.email+' permanently? Delivered files cannot be recalled.',()=>disable('revoked')),'secondary ea-danger'));
+     button('Revoke access',()=>act('Revoke '+row.email+'? '+(emailOnly?'Fresh approval and verified Google sign-in will be required for future access.':'Revocation is permanent under the current policy.')+' Delivered files cannot be recalled.',()=>disable('revoked')),'secondary ea-danger'));
     card.append(actions);
-   }else card.append(el('p','Revoked. The current registration service does not permit reapproval. No study access remains.','muted'));
+   }else if(emailOnly){card.append(el('p','Revoked. No study access remains. Fresh approval requires the same verified Google identity and a new sign-in.','muted'),button('Prepare fresh approval',()=>act('Prepare a new 24-hour approval for '+row.email+'? The same original Google identity must sign in again. No study access is granted.',()=>api.review(row,'reapprove'))));}
+   else card.append(el('p','Revoked. The current registration service does not permit reapproval. No study access remains.','muted'));
    entry.append(summary,card);entries.push({row,entry});directory.append(entry);
   }
   function applyFilters(){let visible=0;const q=search.value.trim().toLowerCase();for(const {row,entry} of entries){const show=(filter.value==='all'||filter.value===row.status)&&row.email.includes(q);entry.hidden=!show;if(show)visible++;}matches.textContent=visible+' of '+entries.length+' learners';empty.hidden=visible!==0;}
@@ -159,7 +164,7 @@ export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.conf
   const stats=el('div',undefined,'ea-stats');
   for(const [title,status] of [['Active learners','active'],['Pending approval','pending'],['Suspended','suspended'],['Revoked','revoked']]){const metric=el('div',undefined,'ea-stat');metric.append(el('strong',String(data.members.filter(row=>row.status===status).length)),el('span',title));stats.append(metric);}overview.append(stats);
   const areas=el('div',undefined,'ea-area-grid');
-  for(const [title,description,target] of [['Learners','Review identities, section permissions and account lifecycle.','learners'],['Registration & settings','Approve email addresses and manage the current signup window.','registration'],['Learning packages','Professional profiles and individual content assignments.'],['Workbooks','Upload, generate, publish and version Excel files.'],['Lessons','Manage study explanations and business examples.'],['Assessments','Manage guided practice, assignments and quiz questions.'],['Performance','Review learner progress and assessment history.'],['Offline packages','Manage authorized downloads and updates.']]){
+  for(const [title,description,target] of [['Learners','Review identities, section permissions and account lifecycle.','learners'],['Registration & settings',emailOnly?'Approve, withdraw or renew individual email invitations.':'Approve email addresses and manage the current signup window.','registration'],['Learning packages','Professional profiles and individual content assignments.'],['Workbooks','Upload, generate, publish and version Excel files.'],['Lessons','Manage study explanations and business examples.'],['Assessments','Manage guided practice, assignments and quiz questions.'],['Performance','Review learner progress and assessment history.'],['Offline packages','Manage authorized downloads and updates.']]){
    const area=target?button('',()=>showView(target),'ea-area ea-area-action'):el('article',undefined,'ea-area ea-area-planned');area.append(el('strong',title),el('span',description),el('span',target?'Open workspace':'Planned · Not available yet','ea-area-status'));areas.append(area);
   }overview.append(areas);
   const nav=el('nav',undefined,'ea-workspace-nav');nav.setAttribute('aria-label','Admin Studio workspace');const views={overview,learners:people,registration:enrollment};const tabs={};
