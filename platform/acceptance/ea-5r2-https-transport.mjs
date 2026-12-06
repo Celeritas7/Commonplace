@@ -5,10 +5,10 @@ import {PROJECT_REF} from './ea-5r2-runtime-transport.mjs';
 export const HTTPS_RPC_URL='https://'+PROJECT_REF+'.supabase.co/rest/v1/rpc/cp_excel_https_v1';
 const rules={
  admission:{flow_start:'sssss',flow_take:'ss',flow_cancel:'s',flow_abandon:'ss',flow_finish_learner:'sssss'},
- delivery:{http_learner_check:'ss',http_learner_sections:'ss',close_session:'s'},
+ delivery:{http_learner_check:'ss',http_learner_sections:'ss',http_learner_package:'ss',close_session:'s'},
  admin:{flow_finish_admin:'sss',admin_close:'s',admin_action:'sssa'}
 };
-const actions={directory:'',studioCheck:'',studioSnapshot:'',prepare:'s',complete:'ui',review:'uis',sections:'uisi',window:'i'};
+const actions={directory:'',studioCheck:'',studioSnapshot:'',packageSnapshot:'',packagePublish:'sisss',packageAssign:'uiui',prepare:'s',complete:'ui',review:'uis',sections:'uisi',window:'i'};
 const exact=(x,keys)=>x!==null&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
 const unavailable=()=>Error('EA_HTTPS_UNAVAILABLE');
 const require=x=>{if(!x)throw unavailable();};
