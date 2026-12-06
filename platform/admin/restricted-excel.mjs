@@ -253,7 +253,7 @@ export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.conf
    }
    library.append(catalogList,editor);edit(null);
   }
-  const workbookPanel=el('section',undefined,'panel ea-packages');
+  const workbookPanel=el('section',undefined,'panel ea-packages ea-workbook-manager');
   if(workbooks){
    const {revision:expected,versions,assignments:workbookAssignments,lessons,families}=workbooks;
    if(!Number.isSafeInteger(expected)||!Array.isArray(versions)||!Array.isArray(workbookAssignments)||!Array.isArray(lessons)||lessons.length!==7||!Array.isArray(families))throw Error('Invalid workbook catalog.');
