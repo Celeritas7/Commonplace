@@ -14,7 +14,7 @@ const actions=Object.freeze({
  studioSnapshot:{sql:'select ea_c1.studio_snapshot() value',args:d=>keys(d,[])?[]:null},
  prepare:{sql:'select ea_c1.prepare_signup($1::text) value',args:d=>keys(d,['email'])&&mailbox(d.email)?[d.email]:null},
  complete:{sql:'select ea_c1.complete_reviewed_signup($1::uuid,$2::integer) value',args:d=>keys(d,['id','revision'])&&id(d.id)&&revision(d.revision)?[d.id,d.revision]:null},
- review:{sql:'select ea_c1.review_signup($1::uuid,$2::integer,$3::text) value',args:d=>keys(d,['id','revision','decision'])&&id(d.id)&&revision(d.revision)&&['withdraw','renew'].includes(d.decision)?[d.id,d.revision,d.decision]:null},
+ review:{sql:'select ea_c1.review_signup($1::uuid,$2::integer,$3::text) value',args:d=>keys(d,['id','revision','decision'])&&id(d.id)&&revision(d.revision)&&['withdraw','renew','reapprove'].includes(d.decision)?[d.id,d.revision,d.decision]:null},
  sections:{sql:'select ea_c1.save_sections($1::uuid,$2::integer,$3::text,$4::integer) value',args:d=>keys(d,['id','revision','status','mask'])&&id(d.id)&&revision(d.revision)&&['active','suspended','revoked'].includes(d.status)&&Number.isInteger(d.mask)&&d.mask>=0&&d.mask<=127&&(d.status==='active'||d.mask===0)?[d.id,d.revision,d.status,d.mask]:null},
  window:{sql:'select ea_c1.signup_window($1::integer) value',args:d=>keys(d,['minutes'])&&Number.isInteger(d.minutes)&&d.minutes>=0&&d.minutes<=15?[d.minutes]:null},
  access:{sql:'select ea_c1.save_sections($1::uuid,$2::integer,$3::text,$4::integer) value',args:d=>keys(d,['id','revision','status','section'])&&id(d.id)&&revision(d.revision)&&
