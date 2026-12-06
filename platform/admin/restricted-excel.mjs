@@ -74,6 +74,7 @@ export function createRestrictedAdminAPI({context,transport=globalThis.fetch,onl
   return blob;
  }
  return Object.freeze({
+  adminPerformance:(memberId,query)=>request('/admin/performance','POST',{memberId,query}),
   contentSnapshot:()=>request('/admin/content'),
   saveContent:d=>request('/admin/content/save','POST',d),
   transitionContent:d=>request('/admin/content/transition','POST',d),
@@ -119,7 +120,7 @@ export function createRestrictedAdminAPI({context,transport=globalThis.fetch,onl
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const button=(title,fn,cls)=>{const b=el('button',title,cls);b.type='button';b.addEventListener('click',fn);return b;};
 const time=x=>date(x)?new Date(x).toLocaleString():'Not recorded';
-export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.confirm(message),sectionPermissions=false,packagesEnabled=false,workbooksEnabled=false,contentEnabled=false}={}){
+export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.confirm(message),sectionPermissions=false,packagesEnabled=false,workbooksEnabled=false,contentEnabled=false,performanceEnabled=false}={}){
  let epoch=0,busy=false,disposed=false,ready=false,view='overview';
  root.classList.add('ea-admin-workspace');
  const notice=el('p','Verifying administrator access…','notice');notice.setAttribute('role','status');
@@ -505,17 +506,124 @@ export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.conf
    filter.addEventListener('change',showHistory);search.addEventListener('input',showHistory);
    contentPanel.append(editor,el('h3','Content library and version history'),filterBar,history);edit(null);showHistory();
   }
+  const performancePanel=el('section',undefined,'panel ea-packages ea-performance-manager');
+  if(performanceEnabled){
+   performancePanel.append(el('h2','Learner performance'),el('p','Read-only records for an individual learner across retained professional package and material versions. Reading and self-marked completion are not assessment grades.','muted'));
+   const choose=el('label','Select learner'),select=el('select');select.setAttribute('aria-label','Performance learner');
+   const blank=el('option','Choose a learner');blank.value='';select.append(blank);
+   for(const row of data.members.filter(r=>r.status!=='pending')){const o=el('option',row.email+' · '+row.status);o.value=row.id;select.append(o);}
+   choose.append(select);performancePanel.append(choose);
+   const info=el('div'),history=el('div',undefined,'ea-package-list'),message=el('p',undefined,'notice');message.setAttribute('role','status');
+   let generation=0,working=false,snapshot=null,after=0,done=true;
+   const alive=(g,ep,member)=>!disposed&&ready&&g===generation&&ep===epoch&&select.isConnected&&select.value===member&&document.visibilityState!=='hidden';
+   const validSummary=x=>x&&x.scope==='all-packages'&&x.mask===127&&Number.isInteger(x.through)&&x.through>=0&&Number.isInteger(x.count)&&x.count>=0&&x.count<=2000&&Array.isArray(x.sections)&&x.sections.length===7;
+   function showSummary(x){
+    info.replaceChildren(el('p',x.count+' retained study records · All package versions','access-preview'));
+    for(const m of x.sections){
+     const row=el('div',undefined,'ea-performance-metric'),percent=m.total?Math.round(100*m.correct/m.total):null;
+     row.append(el('h3',sectionNames[m.section-1]??'Section '+m.section),el('p',m.readings+' lesson pages read · '+m.materials+' materials marked complete · '+m.attempts+' quiz attempts'),
+      el('p',percent===null?'No scored quiz yet':'Latest attempts by quiz version: '+percent+'%'+(percent<80?' · Review suggested':''),'muted'));info.append(row);
+    }
+   }
+   function showRecords(rows){
+    for(const v of rows){
+     const card=el('article',undefined,'ea-performance-metric'),packageName=versionMap.get(v.packageId+'@'+v.packageVersion)?.title??'Retained package';
+     card.append(el('strong',v.kind==='reading'?v.lesson.replace(/\.html$/,'').replaceAll('_',' '):v.title+' · v'+v.contentVersion),
+      el('p',v.kind==='quiz'?'Score '+v.score+' / '+v.total+' · '+v.correct.map((c,i)=>'Q'+(i+1)+': '+(c?'correct':'review')).join(' · '):v.kind==='reading'?'Marked read':'Self-marked complete'),
+      el('p','Section '+v.section+' · '+packageName+' v'+v.packageVersion+' · '+time(v.recordedAt),'muted'));history.append(card);
+    }
+   }
+   async function getPage(member,cursor,through){
+    const x=await api.adminPerformance(member,{op:'history',after:cursor,through});
+    if(!x||x.through!==through||!Array.isArray(x.events)||x.events.length>50||
+     x.events.some((v,i)=>!Number.isInteger(v.seq)||v.seq<=(i?x.events[i-1].seq:cursor)||v.seq>through)||
+     x.nextAfter!==null&&(!x.events.length||x.nextAfter!==x.events.at(-1).seq))throw Error('Invalid record page');
+    return x;
+   }
+   const more=button('Load more records',()=>void load(false),'secondary'),reloadPerformance=button('Refresh performance',()=>void load(true),'secondary');
+   const backup=button('Export complete learner history',()=>void exportHistory(),'secondary'),compare=button('Compare a backup with saved history',()=>void compareHistory(),'secondary');
+   const uploadLabel=el('label','Private learner backup (.json)'),upload=el('input');upload.type='file';upload.accept='.json,application/json';uploadLabel.append(upload);
+   const tools=el('div',undefined,'ea-content-actions');tools.append(more,reloadPerformance,backup);
+   function updateControls(){for(const x of [more,reloadPerformance,backup,compare,upload])x.disabled=working||!select.value;more.disabled=more.disabled||done;}
+   function clearPanel(){generation++;working=false;snapshot=null;after=0;done=true;info.replaceChildren();history.replaceChildren();message.textContent='';upload.value='';updateControls();}
+   select.addEventListener('change',()=>{clearPanel();if(select.value)void load(true);});
+   async function load(reset){
+    if(working||!select.value)return;
+    const g=generation,ep=epoch,member=select.value;working=true;updateControls();message.textContent='Reading saved records…';
+    try{
+     if(reset||!snapshot){
+      const x=await api.adminPerformance(member,{op:'summary'});if(!alive(g,ep,member))return;if(!validSummary(x))throw Error();
+      snapshot=x;after=0;done=false;info.replaceChildren();history.replaceChildren();showSummary(x);
+     }
+     if(!done){
+      const page=await getPage(member,after,snapshot.through);if(!alive(g,ep,member))return;
+      showRecords(page.events);done=page.nextAfter===null;if(!done)after=page.nextAfter;
+     }
+     if(!history.children.length)history.append(el('p','No saved study records.','muted'));
+     message.textContent='Saved records verified.'+(done?' End of history.':'');
+    }catch{if(alive(g,ep,member)){snapshot=null;info.replaceChildren();history.replaceChildren();done=true;message.textContent='Unable to confirm records. Refresh after reconnecting.';}}
+    finally{if(alive(g,ep,member)){working=false;updateControls();}}
+   }
+   async function allRows(member,g,ep){
+    const x=await api.adminPerformance(member,{op:'summary'});if(!alive(g,ep,member)||!validSummary(x))throw Error();
+    const rows=[];let cursor=0;
+    for(let i=0;i<=40;i++){
+     const page=await getPage(member,cursor,x.through);if(!alive(g,ep,member))throw Error();
+     rows.push(...page.events);if(page.nextAfter===null)break;cursor=page.nextAfter;if(i===40)throw Error();
+    }
+    if(rows.length!==x.count)throw Error();
+    await api.verify();if(!alive(g,ep,member))throw Error();
+    return {through:x.through,events:rows};
+   }
+   const checksum=async payload=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(payload))),b=>b.toString(16).padStart(2,'0')).join('');
+   async function exportHistory(){
+    if(working||!select.value)return;
+    const g=generation,ep=epoch,member=select.value;working=true;updateControls();message.textContent='Preparing complete private history…';
+    try{
+     const rows=await allRows(member,g,ep);
+     const payload=JSON.stringify({schema:'cp-excel-admin-records/1',memberId:member,...rows}),sha256=await checksum(payload);
+     if(!alive(g,ep,member))return;
+     const url=URL.createObjectURL(new Blob([JSON.stringify({sha256,payload})],{type:'application/json'})),a=el('a');a.href=url;a.download='Commonplace-learner-'+member+'.json';document.body.append(a);
+     try{a.click();}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
+     message.textContent='Complete export prepared. Keep it private.';
+    }catch{if(alive(g,ep,member))message.textContent='Export not confirmed. No partial file was offered.';}
+    finally{if(alive(g,ep,member)){working=false;updateControls();}}
+   }
+   // Recovery comparison is intentionally read-only: an uploaded JSON digest
+   // is an integrity check, not authority to create or overwrite a grade.
+   function stable(v){if(v===null||typeof v!=='object')return JSON.stringify(v);if(Array.isArray(v))return '['+v.map(stable).join(',')+']';return '{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+stable(v[k])).join(',')+'}';}
+   async function compareHistory(){
+    const file=upload.files?.[0];if(working||!select.value||!file)return;
+    const g=generation,ep=epoch,member=select.value;working=true;updateControls();message.textContent='Checking private backup…';
+    try{
+     if(file.size<1||file.size>5*1024*1024)throw Error();
+     const wrapper=JSON.parse(await file.text());if(!object(wrapper,['sha256','payload'])||!hex.test(wrapper.sha256)||typeof wrapper.payload!=='string'||await checksum(wrapper.payload)!==wrapper.sha256)throw Error();
+     const saved=JSON.parse(wrapper.payload);
+     if(!object(saved,['schema','memberId','through','events'])||saved.schema!=='cp-excel-admin-records/1'||saved.memberId!==member||
+      !Number.isInteger(saved.through)||saved.through<0||!Array.isArray(saved.events)||saved.events.length>2000||
+      saved.events.some((v,i)=>!v||typeof v.eventId!=='string'||!uuid.test(v.eventId)||!Number.isInteger(v.seq)||v.seq!==(i+1)||v.seq>saved.through)||
+      saved.events.length!==saved.through||new Set(saved.events.map(v=>v.eventId)).size!==saved.events.length)throw Error();
+     const current=await allRows(member,g,ep);if(!alive(g,ep,member))return;
+     const map=new Map(current.events.map(v=>[v.eventId,v]));let matching=0,missing=0,conflicting=0;
+     for(const v of saved.events){if(!map.has(v.eventId))missing++;else if(stable(map.get(v.eventId))===stable(v))matching++;else conflicting++;}
+     message.textContent='Backup comparison: '+matching+' matching · '+missing+' missing · '+conflicting+' conflicting. No records changed.'+(missing||conflicting?' Owner-reviewed database recovery is required.':'');
+    }catch{if(alive(g,ep,member))message.textContent='Backup comparison refused. Check the learner, file integrity and connection.';}
+    finally{if(alive(g,ep,member)){working=false;updateControls();}}
+   }
+   performancePanel.append(info,el('h3','Assessment and study history'),history,tools,el('h3','Backup and recovery comparison'),uploadLabel,compare,message);
+   updateControls();
+  }
   const overview=el('section',undefined,'panel ea-overview');overview.append(el('p','COMMONPLACE · LEARNING MANAGEMENT','eyebrow'),el('h2','Manage Excel Study'),el('p','Review learner access and prepare learning content in one workspace.','muted'));
   const stats=el('div',undefined,'ea-stats');
   for(const [title,status] of [['Active learners','active'],['Pending approval','pending'],['Suspended','suspended'],['Revoked','revoked']]){const metric=el('div',undefined,'ea-stat');metric.append(el('strong',String(data.members.filter(row=>row.status===status).length)),el('span',title));stats.append(metric);}overview.append(stats);
   const areas=el('div',undefined,'ea-area-grid');
-  for(const [title,description,target] of [['Learners','Review identities, section permissions and account lifecycle.','learners'],['Registration & settings',emailOnly?'Approve, withdraw or renew individual email invitations.':'Approve email addresses and manage the current signup window.','registration'],['Learning packages','Professional profiles and individual content assignments.',catalog?'packages':null],['Workbooks','Upload, generate, publish and version Excel files.',workbooks?'workbooks':null],['Lessons','Manage study explanations and business examples.',contentCatalog!==null?'content':null],['Assessments','Manage guided practice, assignments and quiz questions.',contentCatalog!==null?'content':null],['Performance','Review learner progress and assessment history.'],['Offline packages','Manage authorized downloads and updates.']]){
+  for(const [title,description,target] of [['Learners','Review identities, section permissions and account lifecycle.','learners'],['Registration & settings',emailOnly?'Approve, withdraw or renew individual email invitations.':'Approve email addresses and manage the current signup window.','registration'],['Learning packages','Professional profiles and individual content assignments.',catalog?'packages':null],['Workbooks','Upload, generate, publish and version Excel files.',workbooks?'workbooks':null],['Lessons','Manage study explanations and business examples.',contentCatalog!==null?'content':null],['Assessments','Manage guided practice, assignments and quiz questions.',contentCatalog!==null?'content':null],['Performance','Review learner progress and assessment history.',performanceEnabled?'performance':null],['Offline packages','Manage authorized downloads and updates.']]){
    const area=target?button('',()=>showView(target),'ea-area ea-area-action'):el('article',undefined,'ea-area ea-area-planned');area.append(el('strong',title),el('span',description),el('span',target?'Open workspace':'Planned · Not available yet','ea-area-status'));areas.append(area);
   }overview.append(areas);
-  const nav=el('nav',undefined,'ea-workspace-nav');nav.setAttribute('aria-label','Admin Studio workspace');const views={overview,learners:people,registration:enrollment,...(catalog?{packages:library}:{}),...(workbooks?{workbooks:workbookPanel}:{}),...(contentCatalog!==null?{content:contentPanel}:{})};const tabs={};
-  for(const [key,title] of [['overview','Overview'],['learners','Learners'],['registration','Registration & settings'],...(catalog?[['packages','Learning packages']]:[]),...(workbooks?[['workbooks','Workbooks']]:[]),...(contentCatalog!==null?[['content','Learning content']]:[])]){tabs[key]=button(title,()=>showView(key),'secondary');nav.append(tabs[key]);}
+  const nav=el('nav',undefined,'ea-workspace-nav');nav.setAttribute('aria-label','Admin Studio workspace');const views={overview,learners:people,registration:enrollment,...(catalog?{packages:library}:{}),...(workbooks?{workbooks:workbookPanel}:{}),...(contentCatalog!==null?{content:contentPanel}:{}),...(performanceEnabled?{performance:performancePanel}:{})};const tabs={};
+  for(const [key,title] of [['overview','Overview'],['learners','Learners'],['registration','Registration & settings'],...(catalog?[['packages','Learning packages']]:[]),...(workbooks?[['workbooks','Workbooks']]:[]),...(contentCatalog!==null?[['content','Learning content']]:[]),...(performanceEnabled?[['performance','Performance']]:[])]){tabs[key]=button(title,()=>showView(key),'secondary');nav.append(tabs[key]);}
   function showView(key){if(!Object.hasOwn(views,key))return;view=key;for(const k of Object.keys(views)){views[k].hidden=k!==key;if(k===key)tabs[k].setAttribute('aria-current','page');else tabs[k].removeAttribute('aria-current');}}
-  content.replaceChildren(nav,overview,people,enrollment,...(catalog?[library]:[]),...(workbooks?[workbookPanel]:[]),...(contentCatalog!==null?[contentPanel]:[]));showView(Object.hasOwn(views,view)?view:'overview');
+  content.replaceChildren(nav,overview,people,enrollment,...(catalog?[library]:[]),...(workbooks?[workbookPanel]:[]),...(contentCatalog!==null?[contentPanel]:[]),...(performanceEnabled?[performancePanel]:[]));showView(Object.hasOwn(views,view)?view:'overview');
  }
  const hide=()=>clear('Administrator view locked. Reload to verify access.');
  const visibility=()=>{if(document.visibilityState==='hidden')hide();else void load();};
@@ -536,7 +644,7 @@ export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.conf
 if(typeof document!=='undefined'){
  const root=document.getElementById('restricted-excel-admin');
  if(root){
-  try{mountRestrictedExcelAdmin(root,createRestrictedAdminAPI({context:document.querySelector('meta[name="cp-ea-admin-context"]')?.content}),{sectionPermissions:document.querySelector('meta[name="cp-ea-section-permissions"]')?.content==='seven',packagesEnabled:document.querySelector('meta[name="cp-ea-packages"]')?.content==='enabled',workbooksEnabled:document.querySelector('meta[name="cp-ea-workbooks"]')?.content==='review',contentEnabled:document.querySelector('meta[name="cp-ea-content"]')?.content==='enabled'});}
+  try{mountRestrictedExcelAdmin(root,createRestrictedAdminAPI({context:document.querySelector('meta[name="cp-ea-admin-context"]')?.content}),{sectionPermissions:document.querySelector('meta[name="cp-ea-section-permissions"]')?.content==='seven',packagesEnabled:document.querySelector('meta[name="cp-ea-packages"]')?.content==='enabled',workbooksEnabled:document.querySelector('meta[name="cp-ea-workbooks"]')?.content==='review',contentEnabled:document.querySelector('meta[name="cp-ea-content"]')?.content==='enabled',performanceEnabled:document.querySelector('meta[name="cp-ea-performance"]')?.content==='enabled'});}
   catch{root.textContent='Administrator access unavailable. Reopen Account.';}
  }
 }
