@@ -338,7 +338,18 @@ for(const variant of ['direct-review','https-review','https-hosted'])test('EA-5R
    grant={...flow,identity,forged};
    return call('/auth/callback?code=fixture-code&state='+flow.state,{session:a,headers:navigation});
   }
-  assert.equal((await call('/account',{headers:navigation})).status,200);
+  const accountPage=await call('/account',{headers:navigation});
+  assert.equal(accountPage.status,200);
+  if(hosted){
+   assert.match(accountPage.body.toString(),/Commonplace/);
+   assert.match(accountPage.body.toString(),/action="\/auth\/learner\/start"/);
+   assert.doesNotMatch(accountPage.body.toString(),/\/auth\/admin\/start|\/admin\/logout|Admin Studio/);
+   const adminAccount=await call('/admin/account',{headers:navigation});
+   assert.equal(adminAccount.status,200);
+   assert.match(adminAccount.body.toString(),/action="\/auth\/admin\/start"/);
+   assert.doesNotMatch(adminAccount.body.toString(),/\/auth\/learner\/start|\/learner\/logout/);
+   assert.equal(adminAccount.headers['referrer-policy'],'same-origin');
+  }
   assert.equal((await call('/excel/index.html')).status,401);
   assert.equal((await call('/account',{requestHost:'wrong.example.invalid'})).status,421);
   assert.equal((await call('/account',{rawHeaders:['Host',host,'Host','other.example.invalid']})).status,400);
@@ -373,7 +384,11 @@ for(const variant of ['direct-review','https-review','https-hosted'])test('EA-5R
   await admin('window',{minutes:10});
   const learnerFlow=await begin('learner',l);
   const registration=await finish(l,learnerFlow,learner);
-  assert.equal(registration.status,403);assert.equal(parse(registration).state,'unassigned');
+  assert.equal(registration.status,403);
+  if(hosted){
+   assert.match(registration.headers['content-type'],/^text\/html/);
+   assert.match(registration.body.toString(),/Access awaiting approval/);
+  }else assert.equal(parse(registration).state,'unassigned');
   let row=(await admin('studio/snapshot',undefined)).members.find(x=>x.id===id);
   assert.equal(row.approval_state,'verified');
   await admin('complete',{id,revision:row.revision});
@@ -386,6 +401,15 @@ for(const variant of ['direct-review','https-review','https-hosted'])test('EA-5R
   const landing=await call('/excel/index.html',{session:learnerSession,headers:navigation});
   assert.equal(landing.status,200);assert.match(landing.body.toString(),/section-2\//);assert.match(landing.body.toString(),/section-7\//);
   assert.doesNotMatch(landing.body.toString(),/section-1\/|never-emit-provider-token/);
+  if(hosted){
+   assert.match(landing.body.toString(),/class="hero"/);
+   assert.match(landing.body.toString(),/2 available/);
+   assert.match(landing.body.toString(),/class="lesson ea-locked-card" data-section="1"/);
+   assert.match(landing.body.toString(),/class="lesson" data-section="2"/);
+   assert.match(landing.headers['content-security-policy'],/script-src 'self' 'sha256-/);
+   assert.doesNotMatch(landing.body.toString(),/offline-entry\.js|excel-offline\.js|VBA_macros/);
+   assert.equal((await call('/excel/section-1/Section_1_Study.html',{session:learnerSession,headers:navigation})).status,403);
+  }
   assert.equal((await call('/excel/section-1/Section_1_Study.html',{session:learnerSession})).status,403);
   assert.equal((await call('/excel/section-7/Section_7_Refresh.html',{session:learnerSession})).status,200);
   assert.equal((await call('/excel/section-7/Section_7_Refresh.html',{session:learnerSession,headers:navigation})).status,403);

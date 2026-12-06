@@ -17,17 +17,18 @@ function cookie(req,name){
 const hasCookie=(req,name)=>(req.headers.get('cookie')??'').split(';').some(x=>x.trim().startsWith(name+'='));
 const setCookie=(name,v,sec)=>name+'='+v+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age='+sec;
 const clear=name=>setCookie(name,'',0);
-function reply(status,data,{location,set=[],type,assetHashes,accountIssuer}={}){
+function reply(status,data,{location,set=[],type,assetHashes,accountIssuer,styleHash}={}){
  const headers=new Headers({'Cache-Control':'private, no-store, max-age=0','Pragma':'no-cache','Vary':'Cookie',
   'Content-Type':type??'application/json; charset=utf-8','Referrer-Policy':'no-referrer',
   'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Cross-Origin-Resource-Policy':'same-origin',
   'Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
+ if(styleHash)headers.set('Content-Security-Policy',"default-src 'none'; style-src "+styleHash+"; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
  if(assetHashes)headers.set('Content-Security-Policy',"default-src 'none'; script-src 'self' "+assetHashes.join(' ')+"; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
  if(accountIssuer){
   // A no-referrer document policy turns native form POST Origin into null in Chromium.
   // Keep the strict origin check: send referrers only within this origin, never to Google.
   headers.set('Referrer-Policy','same-origin');
-  headers.set('Content-Security-Policy',"default-src 'none'; script-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self' "+accountIssuer);
+  headers.set('Content-Security-Policy',"default-src 'none'; script-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self' "+accountIssuer+(styleHash?"; style-src "+styleHash:""));
  }
  if(location)headers.set('Location',location);
  for(const c of set)headers.append('Set-Cookie',c);
@@ -89,17 +90,40 @@ export function createHostedRequestCore(options){
   options.profile?.redirectUri!==options.origin+'/auth/callback')throw Error('Hosted configuration required');
  return requestCore({...options,hosted:true});
 }
-function requestCore({origin,administrator,cookies,profile,verify,store,scoped=null,curriculum=null,adminStudio=false,google=false,readShell,landingNavigation=false,now=Date.now,hosted=false}){
+function requestCore({origin,administrator,cookies,profile,verify,store,scoped=null,curriculum=null,adminStudio=false,google=false,readShell,landingNavigation=false,now=Date.now,hosted=false,presentation=null}){
  const validOrigin=typeof origin==='string'&&new URL(origin).origin===origin&&origin.startsWith('https://')&&
   (hosted?/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.vercel\.app$/.test(origin)&&origin!=='https://commonplace-gamma.vercel.app':origin.endsWith('.example.invalid'));
  if(!validOrigin||typeof verify!=='function'||typeof readShell!=='function')throw Error(hosted?'Exact configured origin required':'Synthetic review origin required');
  const callback=origin+'/auth/callback';
+ // Only hosted browser document navigations receive presentation responses.
+ // API calls and existing synthetic review contracts retain JSON.
+ const ui=hosted?presentation:null;
+ // Some browser/proxy integrations omit Fetch Metadata. Explicit HTML
+ // negotiation is a presentation fallback only; it never authorizes a read,
+ // relaxes Origin/CSRF validation, or exposes a protected asset.
+ const documentNavigation=req=>{
+  const mode=req.headers.get('sec-fetch-mode'),dest=req.headers.get('sec-fetch-dest');
+  if(mode==='navigate'&&dest==='document')return true;
+  if(mode!==null&&mode!=='navigate'||dest!==null&&dest!=='document')return false;
+  return (req.headers.get('accept')??'').split(',').some(entry=>{
+   const [media,...parameters]=entry.split(';').map(part=>part.trim().toLowerCase());
+   return media==='text/html'&&parameters.every(part=>{
+    if(!/^q\s*=/.test(part))return true;
+    const quality=Number(part.slice(part.indexOf('=')+1));
+    return quality>0&&quality<=1;
+   });
+  });
+ };
+ const pageFailure=(req,status,role='learner',state='denied')=>ui&&documentNavigation(req)?
+  reply(status,ui.failure(role,state,status),{type:'text/html; charset=utf-8',styleHash:ui.styleHash}):reply(status,{state});
+ const learnerFailure=(req,path,status)=>path==='/excel/index.html'||scoped?.has(path)&&path.endsWith('.html')?
+  pageFailure(req,status):deny(status);
  // Browsers can retain cross-site fetch metadata through Google's redirect.
  // Permit only a top-level document landing, never a cross-origin asset/API
  // request or mutation. Cookies and current server authorization still apply.
  const pageRead=(req,path)=>read(req,origin)||(landingNavigation&&req.method==='GET'&&
   !req.headers.has('origin')&&req.headers.get('sec-fetch-mode')==='navigate'&&
-  req.headers.get('sec-fetch-dest')==='document'&&['/account','/admin/studio','/excel/index.html'].includes(path));
+  req.headers.get('sec-fetch-dest')==='document'&&['/account','/admin/studio','/excel/index.html',...(ui?['/admin/account']:[])].includes(path));
  const cancel=async req=>{const b=cookie(req,cookies.flow);if(b)await store.cancel(b);};
  const close=async(req,p)=>{
   const t=cookie(req,cookies[p]);if(t)await (p==='learner'?store.learnerClose(t):store.adminClose(t));
@@ -126,16 +150,16 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
  }
  async function finish(req,u){
   const b=cookie(req,cookies.flow),input=callbackInput(u,google);
-  if(req.method!=='GET'||!b||!input)return deny(403);
+  if(req.method!=='GET'||!b||!input)return pageFailure(req,403);
   const {state:s,code,cancelled}=input;
   const flow=await store.consume(s,b);
   if(!flow||!token.test(flow.nonce??'')||!token.test(flow.verifier??'')||!['learner','admin'].includes(flow.purpose))
-   return deny(403);
-  const abandon=async()=>{await store.abandon(s,b);return deny(403);};
+   return pageFailure(req,403);
+  const abandon=async()=>{await store.abandon(s,b);return pageFailure(req,403,flow.purpose);};
   if(cancelled)return await abandon();
   let claims;
   try{claims=await verify({code,codeVerifier:flow.verifier,nonce:flow.nonce,redirectUri:callback,clientId:profile.clientId});}
-  catch{await store.abandon(s,b);return reply(503,{state:'unavailable'});}
+  catch{await store.abandon(s,b);return pageFailure(req,503,flow.purpose,'unavailable');}
   if(!validClaims(claims,flow.nonce,now,profile))return await abandon();
   const t=random(),p=flow.purpose;
   if(p==='admin'){
@@ -144,7 +168,7 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
   }else{
    if(claims.sub===administrator.sub||claims.email===administrator.email)return await abandon();
    const result=await store.learnerLogin(s,b,claims.email,claims.sub,t);
-   if(result==='unassigned')return reply(403,{state:'unassigned'});
+   if(result==='unassigned')return pageFailure(req,403,'learner','unassigned');
    if(result!=='ready')return await abandon();
   }
   return reply(303,{state:'ready'},{location:p==='admin'?(adminStudio?'/admin/studio':'/admin/directory'):'/excel/index.html',
@@ -159,6 +183,11 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
    if(path==='/auth/callback')return await finish(req,u);
    if(hosted&&path==='/'&&req.method==='GET'&&!u.search&&!u.hash)return reply(303,{state:'account'},{location:'/account'});
    if(u.search||u.hash)return deny(404);
+   if(ui&&(path==='/account'||path==='/admin/account')){
+    if(!pageRead(req,path))return deny();
+    const asset=ui.account(path==='/admin/account'?'admin':'learner');
+    return reply(200,asset.body,{type:asset.type,accountIssuer:profile.issuer,styleHash:ui.styleHash});
+   }
    if(path==='/account'||path==='/account.js'){
     if(!pageRead(req,path))return deny();
     const asset=readShell(path);if(!asset)return deny(404);
@@ -171,19 +200,21 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
     if(!post(req,origin))return deny();
     const p=path.startsWith('/admin/')?'admin':'learner';
     await cancel(req);await close(req,p);
+    if(ui&&documentNavigation(req))return reply(303,{state:'closed'},{location:ui.loginPath(p),set:[clear(cookies[p])]});
     return reply(200,{state:'closed'},{set:[clear(cookies[p])]});
    }
    if(path==='/excel/index.html'||path==='/learner/status'||path==='/ea/session/check'||curriculum?.has(path)||scoped?.has(path)){
-    if(!pageRead(req,path)||req.headers.has('range'))return deny();
+    if(!pageRead(req,path)||req.headers.has('range'))return learnerFailure(req,path,403);
     const b=cookie(req,cookies.flow),t=cookie(req,cookies.learner);
-    if(!b||!t)return deny(401);
+    if(!b||!t)return learnerFailure(req,path,401);
     const mask=scoped?await store.learnerSections(b,t):await store.learnerCheck(b,t)===true?127:0;
-    if(!Number.isInteger(mask)||mask<1||mask>127)return deny(401);
+    if(!Number.isInteger(mask)||mask<1||mask>127)return learnerFailure(req,path,401);
     if(path==='/learner/status')return reply(200,{state:'ready',section:'office.excel',...(scoped?{sectionMask:mask}:{})});
     if(path==='/ea/session/check')return reply(200,{state:'ready',role:'learner',context:pageContext(t)});
     if(scoped){
-     const asset=scoped.get(path,mask,pageContext(t));
-     if(!asset)return deny(403);
+     const authorized=scoped.get(path,mask,pageContext(t));
+     if(!authorized)return learnerFailure(req,path,403);
+     const asset=ui?(path==='/excel/index.html'?ui.index(mask,pageContext(t)):ui.lessonAsset(path,authorized)):authorized;
      return reply(200,asset.body,{type:asset.type,assetHashes:asset.hashes});
     }
     if(curriculum){
@@ -196,8 +227,13 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
    if(adminStudio&&(path==='/admin/studio'||['/admin/studio.js','/admin/studio.css'].includes(path))){
     if(!pageRead(req,path)||req.headers.has('range'))return deny();
     const b=cookie(req,cookies.flow),t=cookie(req,cookies.admin);
-    if(!b||!t||(await store.adminAction(b,t,'studioCheck',{})).value!==true)return deny(401);
-    if(path==='/admin/studio')return reply(200,(hosted?studioPage(adminContext(t),!!scoped).replace('DISPOSABLE REVIEW','ONLINE ONLY'):studioPage(adminContext(t),!!scoped)),{type:'text/html; charset=utf-8',assetHashes:[]});
+    if(!b||!t||(await store.adminAction(b,t,'studioCheck',{})).value!==true)return path==='/admin/studio'?pageFailure(req,401,'admin'):deny(401);
+    if(path==='/admin/studio'){
+     let body=studioPage(adminContext(t),!!scoped);
+     if(hosted)body=body.replace('DISPOSABLE REVIEW','ONLINE ONLY');
+     if(ui)body=body.replaceAll('href="/account"','href="/admin/account"');
+     return reply(200,body,{type:'text/html; charset=utf-8',assetHashes:[]});
+    }
     const asset=readShell(path);if(!asset)return deny(404);
     return reply(200,asset.body,{type:asset.type});
    }

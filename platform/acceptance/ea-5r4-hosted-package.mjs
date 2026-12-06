@@ -6,26 +6,40 @@ import {fileURLToPath} from 'node:url';
 import {resolve,relative,dirname,join,isAbsolute,sep} from 'node:path';
 import {prepareHttpsFunctionPayload} from './ea-5r2-private-package.mjs';
 import {prepareHttpsSchemaCandidate} from './ea-5r2-private-schema.mjs';
+import {buildOnlineBundle} from '../excel-online/build.mjs';
+import {validateBundle} from '../excel-online/gateway.mjs';
+import {CURRICULUM_FIXTURE} from './ea-5r2-curriculum.mjs';
+import {createHostedUi} from './ea-5r6-ui.mjs';
 const hash=b=>createHash('sha256').update(b).digest('hex');
 const prefix='excel-hosted.func/';
 export async function prepareHostedFunctionPayload({mode,sourceCommit}={}){
  if(mode!=='hosted-candidate'||!/^[a-f0-9]{40}$/.test(sourceCommit??''))throw Error('Exact source required');
  const review=await prepareHttpsFunctionPayload({mode:'review-only',sourceCommit});
+ // Reuse the exact pinned, already-sanitized original Excel launcher.
+ // It remains function-private and is never delivered as a raw template.
+ const bundle=await buildOnlineBundle({configuration:CURRICULUM_FIXTURE,sourceCommit});
+ const {routes}=validateBundle(bundle);
+ const home=routes.get('/excel/index.html');
+ if(home?.scope!=='excel'||bundle.manifestRevision!==review.metadata.manifestRevision)throw Error('Homepage source mismatch');
+ const metadata=Object.freeze({...review.metadata,homepageSha256:hash(home.buffer)});
+ createHostedUi(home.buffer,metadata.homepageSha256);
  const files=new Map();
  for(const item of review.inventory){
   const name=item.path.slice('excel-review.func/'.length),bytes=review.file(item.path);
   if(!item.path.startsWith('excel-review.func/')||!bytes||hash(bytes)!==item.sha256)throw Error('Payload mismatch');
   if(!['index.mjs','package.json'].includes(name))files.set(prefix+name,bytes);
  }
+ files.set(prefix+'ea-5r6-homepage.html',Buffer.from(home.buffer));
+ files.set(prefix+'ea-5r6-ui.mjs',await readFile(new URL('./ea-5r6-ui.mjs',import.meta.url)));
  files.set(prefix+'ea-5r4-hosted-runtime.mjs',await readFile(new URL('./ea-5r4-hosted-runtime.mjs',import.meta.url)));
  files.set(prefix+'package.json',Buffer.from(JSON.stringify({private:true,type:'module',dependencies:{jose:'6.2.18'}})));
  files.set(prefix+'.vc-config.json',Buffer.from(JSON.stringify({runtime:'nodejs22.x',handler:'index.mjs',launcherType:'Nodejs'})));
  files.set(prefix+'index.mjs',Buffer.from(
   "import {readFileSync} from 'node:fs';\nimport {createHostedHandler,unavailable} from './ea-5r4-hosted-runtime.mjs';\n"+
   "let handler=unavailable;\ntry{handler=createHostedHandler({env:process.env,payload:readFileSync(new URL('./private-assets.json',import.meta.url)),metadata:"+
-  JSON.stringify(review.metadata)+",transport:(url,options)=>fetch(url,options)});}catch{}\nexport default handler;\n"));
+  JSON.stringify(metadata)+",transport:(url,options)=>fetch(url,options)});}catch{}\nexport default handler;\n"));
  const inventory=[...files].map(([path,b])=>Object.freeze({path,bytes:b.length,sha256:hash(b)}));
- return Object.freeze({metadata:review.metadata,inventory:Object.freeze(inventory),file:p=>files.has(p)?Buffer.from(files.get(p)):null,
+ return Object.freeze({metadata,inventory:Object.freeze(inventory),file:p=>files.has(p)?Buffer.from(files.get(p)):null,
   routing:Object.freeze({version:3,routes:[{src:'^/.*$',dest:'/excel-hosted'}]}),
   publicAssetCount:0,hostedInstallationAuthorized:false,deploymentAllowed:false,activationAllowed:false});
 }
