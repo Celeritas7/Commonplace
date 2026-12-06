@@ -84,6 +84,17 @@ export function createGoogleReviewVerifier({mode,transport,now=Date.now}={}){
  if(mode!=='review-only'||typeof transport!=='function'||typeof now!=='function')throw Error('Injected review Google transport required');
  return makeVerifier(GOOGLE_REVIEW,reviewSecret,transport,now,true);
 }
+// Explicit hosted provider configuration; provider endpoints remain fixed.
+export function createHostedGoogleVerifier({mode,clientId,clientSecret,origin,transport,now=Date.now}={}){
+ if(mode!=='hosted-candidate'||typeof transport!=='function'||typeof now!=='function'||
+  typeof clientId!=='string'||!/^\d{6,30}-[A-Za-z0-9_-]{8,120}\.apps\.googleusercontent\.com$/.test(clientId)||
+  typeof clientSecret!=='string'||! /^[\x21-\x7e]{16,512}$/.test(clientSecret)||
+  clientSecret.startsWith('not-a-real-google-credential')||
+  typeof origin!=='string'||!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.vercel\.app$/.test(origin)||
+  origin==='https://commonplace-gamma.vercel.app')throw Error('Hosted Google configuration required');
+ const profile=Object.freeze({...GOOGLE_FIXTURE,clientId,redirectUri:origin+'/auth/callback'});
+ return Object.freeze({profile,verify:makeVerifier(profile,clientSecret,transport,now,true)});
+}
 function makeVerifier(profile,secret,transport,now,cacheKeys){
  // Bounded per-instance key cache, no stale fallback or retry on failure.
  // Unknown key refresh is coalesced and rate bounded; this is not a global

@@ -36,8 +36,16 @@ async function readResult(response){
   return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)));
  }finally{reader.releaseLock();}
 }
-export function createReviewHttpsTransport({mode,projectRef,publishableKey,keys,transport,now=Date.now}={}){
- require(mode==='review-only'&&projectRef===PROJECT_REF&&typeof transport==='function'&&typeof now==='function');
+export function createReviewHttpsTransport(options={}){
+ require(options.mode==='review-only');
+ return createHttpsTransport(options);
+}
+export function createHostedHttpsTransport(options={}){
+ require(options.mode==='hosted-candidate');
+ return createHttpsTransport(options);
+}
+function createHttpsTransport({projectRef,publishableKey,keys,transport,now=Date.now}){
+ require(projectRef===PROJECT_REF&&typeof transport==='function'&&typeof now==='function');
  require(typeof publishableKey==='string'&&/^sb_publishable_[A-Za-z0-9_-]{16,200}$/.test(publishableKey));
  require(exact(keys,Object.keys(rules))&&Object.values(keys).every(v=>typeof v==='string'&&hex.test(v))&&new Set(Object.values(keys)).size===3);
  const held=Object.freeze({...keys});

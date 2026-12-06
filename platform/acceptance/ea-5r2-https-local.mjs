@@ -1,3 +1,4 @@
+import {readFile} from 'node:fs/promises';
 // Real PostgREST acceptance on the existing owned disposable EA-4 local stack.
 // Never uses a hosted URL, project credential, provider exchange or live data.
 import assert from 'node:assert/strict';
@@ -82,5 +83,15 @@ export async function ea5r4HttpsLocalAcceptance({sql,check,anon,fetchLocal,remem
   assert.equal(await incumbent(),before);
   assert.equal(await sql("select count(*) from pg_roles where rolname in ('cp_excel_owner','cp_excel_admission','cp_excel_delivery','cp_excel_admin') and rolcanlogin"),'0');
   assert.equal(await sql("select has_table_privilege('anon','cp_excel_rpc_private.capability_keys','SELECT') or has_table_privilege('anon','cp_excel_private.members','SELECT')"),'f');
+  const rollback=await readFile(new URL('./ea-5r4-https-rollback.sql',import.meta.url),'utf8');
+  await sql(rollback);
+  assert.equal(await sql("select count(*) from pg_roles where rolname in ('cp_excel_owner','cp_excel_admission','cp_excel_delivery','cp_excel_admin')"),'0');
+  assert.equal(await sql("select count(*) from pg_namespace where nspname in ('cp_excel_private','cp_excel_rpc_private')"),'0');
+  assert.equal(await sql("select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='cp_excel_https_v1'"),'0');
+  assert.equal(await incumbent(),before);
+  // Reinstall exact candidate after rollback: no residual object/role collision.
+  await sql(candidate.sql);
+  await sql(rollback);
+  assert.equal(await incumbent(),before);
  });
 }

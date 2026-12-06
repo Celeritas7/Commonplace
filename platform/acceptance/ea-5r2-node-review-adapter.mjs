@@ -2,7 +2,6 @@
 // listener or deployed handler. Never construct a target from forwarded host,
 // scheme or user supplied absolute URL. Preserve multiple Set-Cookie headers.
 import {REVIEW,isPreparedReviewGateway} from './ea-5r2-prepared-gateway.mjs';
-const origin=REVIEW.origin,host=new URL(origin).host;
 const headerNames=new Set(['host','origin','cookie','content-type','content-length','transfer-encoding','content-encoding','sec-fetch-site','sec-fetch-mode','sec-fetch-dest','range','x-cp-admin-context']);
 const denied=(status)=>new Response(JSON.stringify({state:'denied'}),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'"}});
 async function collect(req){
@@ -16,7 +15,8 @@ async function collect(req){
  try{return await Promise.race([reading,new Promise((_,reject)=>{timer=setTimeout(()=>{req.destroy?.();reject(Error('Body deadline'));},5000);})]);}
  finally{clearTimeout(timer);}
 }
-async function toRequest(req){
+async function toRequest(req,origin){
+ const host=new URL(origin).host;
  if(!['GET','POST'].includes(req.method))return denied(405);
  if(typeof req.url!=='string'||req.url.length>8192||!req.url.startsWith('/')||
   req.url.startsWith('//')||/[\x00-\x20\x7f\\#]/.test(req.url))return denied(400);
@@ -47,9 +47,14 @@ async function toRequest(req){
 }
 export function createReviewNodeHandler({mode,gateway}={}){
  if(mode!=='review-only'||!isPreparedReviewGateway(gateway))throw Error('Prepared review gateway required');
+ return createOriginBoundNodeHandler({origin:REVIEW.origin,gateway});
+}
+// The hosted constructor supplies its validated origin and private gateway.
+export function createOriginBoundNodeHandler({origin,gateway}){
+ if(typeof origin!=='string'||new URL(origin).origin!==origin||!origin.startsWith('https://')||typeof gateway!=='function')throw Error('Exact origin required');
  return async function handler(req,res){
   let response;
-  try{const input=await toRequest(req);response=input instanceof Response?input:await gateway(input);}
+  try{const input=await toRequest(req,origin);response=input instanceof Response?input:await gateway(input);}
   catch{response=denied(503);}
   const bytes=Buffer.from(await response.arrayBuffer());
   res.statusCode=response.status;
