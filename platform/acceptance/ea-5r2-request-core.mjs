@@ -1,5 +1,6 @@
 // Review-only pure request engine. No listener, credentials, compiler or live transport.
 import {createHash,randomBytes} from 'node:crypto';
+import {validPackageAccess,projectAssignedAsset} from './ea-5r6b-packages.mjs';
 const token=/^[0-9a-f]{64}$/;
 const random=()=>randomBytes(32).toString('hex');
 const digest=s=>createHash('sha256').update(s,'utf8').digest('hex');
@@ -7,7 +8,7 @@ const pkce=s=>createHash('sha256').update(s,'utf8').digest('base64url');
 const mailbox=x=>typeof x==='string'&&x.length<=254&&/^[^@\s]+@[^@\s]+$/.test(x)&&x===x.toLowerCase();
 const pageContext=t=>digest('ea5r2-page-context-v1:'+t);
 const adminContext=t=>digest('ea5r2-admin-context-v1:'+t);
-const studioPage=(context,sectionPermissions)=>'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="cp-ea-admin-context" content="'+context+'"><meta name="cp-ea-section-permissions" content="'+(sectionPermissions?'seven':'full-only')+'"><title>Admin Studio · Excel learner access</title><link rel="stylesheet" href="/admin/studio.css"><script type="module" src="/admin/studio.js"></script></head><body><header class="masthead"><a class="brand" href="/account">C<span>COMMONPLACE</span></a><span class="mode">DISPOSABLE REVIEW</span></header><main><h1>Admin Studio</h1><p class="intro">Restricted Excel learner access · online only</p><div id="restricted-excel-admin"><p role="status">Checking administrator access…</p></div><p><a href="/account">Account / sign out</a></p></main></body></html>';
+const studioPage=(context,sectionPermissions,packagesEnabled)=>'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="cp-ea-admin-context" content="'+context+'"><meta name="cp-ea-section-permissions" content="'+(sectionPermissions?'seven':'full-only')+'">'+(packagesEnabled?'<meta name="cp-ea-packages" content="enabled">':'')+'<title>Admin Studio · Excel learner access</title><link rel="stylesheet" href="/admin/studio.css"><script type="module" src="/admin/studio.js"></script></head><body><header class="masthead"><a class="brand" href="/account">C<span>COMMONPLACE</span></a><span class="mode">DISPOSABLE REVIEW</span></header><main><h1>Admin Studio</h1><p class="intro">Restricted Excel learner access · online only</p><div id="restricted-excel-admin"><p role="status">Checking administrator access…</p></div><p><a href="/account">Account / sign out</a></p></main></body></html>';
 function cookie(req,name){
  const list=(req.headers.get('cookie')??'').split(';').map(x=>x.trim()).filter(x=>x.startsWith(name+'='));
  if(list.length!==1)return null;
@@ -90,10 +91,11 @@ export function createHostedRequestCore(options){
   options.profile?.redirectUri!==options.origin+'/auth/callback')throw Error('Hosted configuration required');
  return requestCore({...options,hosted:true});
 }
-function requestCore({origin,administrator,cookies,profile,verify,store,scoped=null,curriculum=null,adminStudio=false,google=false,readShell,landingNavigation=false,now=Date.now,hosted=false,presentation=null}){
+function requestCore({origin,administrator,cookies,profile,verify,store,scoped=null,curriculum=null,adminStudio=false,google=false,readShell,landingNavigation=false,now=Date.now,hosted=false,presentation=null,packagesEnabled=false}){
  const validOrigin=typeof origin==='string'&&new URL(origin).origin===origin&&origin.startsWith('https://')&&
   (hosted?/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.vercel\.app$/.test(origin)&&origin!=='https://commonplace-gamma.vercel.app':origin.endsWith('.example.invalid'));
  if(!validOrigin||typeof verify!=='function'||typeof readShell!=='function')throw Error(hosted?'Exact configured origin required':'Synthetic review origin required');
+ if(typeof packagesEnabled!=='boolean'||packagesEnabled&&(!scoped||!adminStudio||typeof store.learnerPackage!=='function'))throw Error('Package configuration required');
  const callback=origin+'/auth/callback';
  // Only hosted browser document navigations receive presentation responses.
  // API calls and existing synthetic review contracts retain JSON.
@@ -175,7 +177,7 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
    set:[setCookie(cookies[p],t,p==='admin'?900:3600)]});
  }
  const paths=Object.freeze({'/admin/directory':'directory','/admin/prepare':'prepare','/admin/complete':'complete',
-  '/admin/window':'window','/admin/review':'review',...(scoped?{'/admin/sections':'sections'}:{'/admin/access':'access'}),...(adminStudio?{'/admin/studio/check':'studioCheck','/admin/studio/snapshot':'studioSnapshot'}:{})});
+  '/admin/window':'window','/admin/review':'review',...(scoped?{'/admin/sections':'sections'}:{'/admin/access':'access'}),...(adminStudio?{'/admin/studio/check':'studioCheck','/admin/studio/snapshot':'studioSnapshot'}:{}),...(packagesEnabled?{'/admin/packages':'packageSnapshot','/admin/packages/publish':'packagePublish','/admin/packages/assign':'packageAssign'}:{})});
  return async function handle(req){
   try{
    const u=new URL(req.url),path=u.pathname;
@@ -207,14 +209,17 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
     if(!pageRead(req,path)||req.headers.has('range'))return learnerFailure(req,path,403);
     const b=cookie(req,cookies.flow),t=cookie(req,cookies.learner);
     if(!b||!t)return learnerFailure(req,path,401);
-    const mask=scoped?await store.learnerSections(b,t):await store.learnerCheck(b,t)===true?127:0;
+    const packageAccess=packagesEnabled?await store.learnerPackage(b,t):null;
+    if(packagesEnabled&&!validPackageAccess(packageAccess))return learnerFailure(req,path,401);
+    const mask=packagesEnabled?packageAccess.mask:scoped?await store.learnerSections(b,t):await store.learnerCheck(b,t)===true?127:0;
     if(!Number.isInteger(mask)||mask<1||mask>127)return learnerFailure(req,path,401);
     if(path==='/learner/status')return reply(200,{state:'ready',section:'office.excel',...(scoped?{sectionMask:mask}:{})});
     if(path==='/ea/session/check')return reply(200,{state:'ready',role:'learner',context:pageContext(t)});
     if(scoped){
      const authorized=scoped.get(path,mask,pageContext(t));
      if(!authorized)return learnerFailure(req,path,403);
-     const asset=ui?(path==='/excel/index.html'?ui.index(mask,pageContext(t)):ui.lessonAsset(path,authorized)):authorized;
+     const base=ui?(path==='/excel/index.html'?ui.index(mask,pageContext(t)):ui.lessonAsset(path,authorized)):authorized;
+     const asset=packagesEnabled?projectAssignedAsset(path,base,packageAccess):base;
      return reply(200,asset.body,{type:asset.type,assetHashes:asset.hashes});
     }
     if(curriculum){
@@ -229,7 +234,7 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
     const b=cookie(req,cookies.flow),t=cookie(req,cookies.admin);
     if(!b||!t||(await store.adminAction(b,t,'studioCheck',{})).value!==true)return path==='/admin/studio'?pageFailure(req,401,'admin'):deny(401);
     if(path==='/admin/studio'){
-     let body=studioPage(adminContext(t),!!scoped);
+     let body=studioPage(adminContext(t),!!scoped,packagesEnabled);
      if(hosted)body=body.replace('DISPOSABLE REVIEW','ONLINE ONLY');
      if(ui)body=body.replaceAll('href="/account"','href="/admin/account"');
      return reply(200,body,{type:'text/html; charset=utf-8',assetHashes:[]});
@@ -242,7 +247,7 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
     if(!b||!t)return deny(401);
     // A stale administrator page may not act with a replacement session's cookies.
     if(adminStudio&&req.headers.get('x-cp-admin-context')!==adminContext(t))return deny(401);
-    const reading=['directory','studioCheck','studioSnapshot'].includes(op);
+    const reading=['directory','studioCheck','studioSnapshot','packageSnapshot'].includes(op);
     if(reading?!read(req,origin):!post(req,origin))return deny();
     const data=reading?{}:await boundedJSON(req);
     if(data===null)return deny(400);
