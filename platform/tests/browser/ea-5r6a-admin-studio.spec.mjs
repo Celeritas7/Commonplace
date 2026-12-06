@@ -14,9 +14,10 @@ const row=(i,email,status,extra={})=>({
  approval_expires:expires,section_mask:status==='active'?3:0,
  approval_state:status==='pending'?'pending':'registered',...extra
 });
-async function fixture(page,{emailOnly=false}={}){
+async function fixture(page,{emailOnly=false,packagesEnabled=false}={}){
  const members=[row(1,'active@example.invalid','active'),row(2,'pending@example.invalid','pending'),
   row(3,'revoked@example.invalid','revoked'),row(4,'verified@example.invalid','pending',{identity_bound:true,last_sign_in_at:'2026-12-06T10:00:00.000Z',approval_state:'verified'})];
+ const versions=[{id:'00000000-0000-4000-8000-000000000001',version:1,title:'General office',description:'Reviewed examples',templates:Array(7).fill('general-office')}],assignments=[];
  const writes=[],errors=[];let deny=false;
  page.on('pageerror',error=>errors.push(error.message));
  page.on('dialog',dialog=>dialog.accept());
@@ -24,15 +25,26 @@ async function fixture(page,{emailOnly=false}={}){
   const request=route.request(),url=new URL(request.url());
   if(url.origin!==origin){await route.abort();return;}
   if(url.pathname==='/admin/studio')return route.fulfill({contentType:'text/html',body:
-   '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="cp-ea-admin-context" content="'+context+'"><meta name="cp-ea-section-permissions" content="seven"><link rel="stylesheet" href="/admin/studio.css"><script type="module" src="/admin/studio.js"></script></head><body><main><h1>Admin Studio</h1><div id="restricted-excel-admin"></div></main></body></html>'});
+   '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="cp-ea-admin-context" content="'+context+'"><meta name="cp-ea-section-permissions" content="seven">'+(packagesEnabled?'<meta name="cp-ea-packages" content="enabled">':'')+'<link rel="stylesheet" href="/admin/studio.css"><script type="module" src="/admin/studio.js"></script></head><body><main><h1>Admin Studio</h1><div id="restricted-excel-admin"></div></main></body></html>'});
   if(url.pathname==='/admin/studio.js')return route.fulfill({contentType:'text/javascript',body:script});
   if(url.pathname==='/admin/studio.css')return route.fulfill({contentType:'text/css',body:css});
   if(deny||request.headers()['x-cp-admin-context']!==context)return route.fulfill({status:401,body:'Denied'});
   const ok=value=>route.fulfill({json:{state:'ok',value}});
   if(url.pathname==='/admin/studio/snapshot')return ok({window_open:false,open_until:null,members,...(emailOnly?{registration_mode:'email-approval'}:{})});
   if(url.pathname==='/admin/studio/check')return ok(true);
+  if(packagesEnabled&&url.pathname==='/admin/packages')return ok({versions,assignments});
   if(request.method()==='POST'){
    const body=request.postDataJSON();writes.push({path:url.pathname,body});
+   if(packagesEnabled&&url.pathname==='/admin/packages/publish'){
+    const p={id:body.id||'00000000-0000-4000-8000-000000000009',version:body.expected+1,title:body.title,description:body.description,templates:body.templates};
+    versions.push(p);return ok(p);
+   }
+   if(packagesEnabled&&url.pathname==='/admin/packages/assign'){
+    const target=members.find(m=>m.id===body.id&&m.revision===body.revision);
+    if(!target)return route.fulfill({status:409,body:'Conflict'});
+    const old=assignments.findIndex(a=>a.id===target.id);if(old>=0)assignments.splice(old,1);
+    assignments.push({id:target.id,packageId:body.packageId,version:body.version});target.revision++;return ok(target.revision);
+   }
    if(url.pathname==='/admin/sections'){
     const target=members.find(m=>m.id===body.id&&m.revision===body.revision);
     if(!target)return route.fulfill({status:409,body:'Conflict'});
@@ -143,5 +155,33 @@ test('approval-only mode removes the signup window and fresh approval grants no 
  await expect(page.getByText('Saved. Current access verified.')).toBeVisible();
  await expect(revoked.locator('summary')).toContainText('Awaiting Google sign-in');
  expect(writes).toEqual([{path:'/admin/review',body:{id:'00000000-0000-4000-8000-000000000003',revision:1,decision:'reapprove'}}]);
+ expect(errors).toEqual([]);
+});
+
+test('EA-5R6B mobile packages can publish and assign a specific immutable version',async({page})=>{
+ const {writes,errors}=await fixture(page,{packagesEnabled:true});
+ await page.setViewportSize({width:390,height:844});
+ const nav=page.getByRole('navigation',{name:'Admin Studio workspace'});
+ await nav.getByRole('button',{name:'Learning packages',exact:true}).click();
+ await page.getByLabel('Package name').fill('Engineering stock');
+ await page.getByLabel('Description',{exact:true}).fill('Fictional component inventory');
+ await page.getByLabel('Apply a reviewed context to all seven sections').selectOption('mechanical-engineering');
+ await page.getByRole('button',{name:'Apply context to every section'}).click();
+ await page.getByLabel(/Section 6 ·/).selectOption('monthly-expenses');
+ await page.getByRole('button',{name:'Publish package version'}).click();
+ await expect(page.getByText('Saved. Current access verified.')).toBeVisible();
+ await expect(page.locator('.ea-package-item summary').filter({hasText:'Engineering stock · v1'})).toBeVisible();
+ expect(writes[0].body.templates).toEqual(['mechanical-engineering','mechanical-engineering','mechanical-engineering','mechanical-engineering','mechanical-engineering','monthly-expenses','mechanical-engineering']);
+ await nav.getByRole('button',{name:'Learners',exact:true}).click();
+ const active=page.locator('details.ea-learner').filter({hasText:'active@example.invalid'});
+ await active.locator('summary').click();
+ await active.getByLabel('Assigned package version').selectOption('00000000-0000-4000-8000-000000000009@1');
+ await active.getByRole('button',{name:'Save learning package'}).click();
+ await expect(page.getByText('Saved. Current access verified.')).toBeVisible();
+ await active.locator('summary').click();
+ await expect(active.getByText('Current: Engineering stock · v1',{exact:true})).toBeVisible();
+ await expect(active.locator('summary')).toContainText('2 / 7 sections');
+ expect(writes.at(-1)).toEqual({path:'/admin/packages/assign',body:{id:'00000000-0000-4000-8000-000000000001',revision:1,packageId:'00000000-0000-4000-8000-000000000009',version:1}});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  expect(errors).toEqual([]);
 });

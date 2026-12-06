@@ -19,7 +19,7 @@ const studioRoutes=Object.freeze({
  '/admin/studio.js':Object.freeze({file:new URL('../admin/restricted-excel.mjs',import.meta.url),type:'text/javascript; charset=utf-8'}),
  '/admin/studio.css':Object.freeze({file:new URL('../admin/studio.css',import.meta.url),type:'text/css; charset=utf-8'})
 });
-export function createFixtureBoundary({mode,store,exchangeAndVerify,provider='synthetic',googleTransport,bundle,sectionCurriculum,adminStudio=false,now=Date.now}){
+export function createFixtureBoundary({mode,store,exchangeAndVerify,provider='synthetic',googleTransport,bundle,sectionCurriculum,adminStudio=false,now=Date.now,packagesEnabled=false}){
  if(mode!=='disposable-only'||!store||typeof adminStudio!=='boolean'||!['synthetic','google-disposable'].includes(provider))throw Error('Disposable boundary required');
  const google=provider==='google-disposable';
  if(google?(exchangeAndVerify!==undefined||typeof googleTransport!=='function'):
@@ -34,5 +34,5 @@ export function createFixtureBoundary({mode,store,exchangeAndVerify,provider='sy
   if(path==='/account.js')return {body:ACCOUNT_SCRIPT,type:'text/javascript; charset=utf-8'};
   const a=studioRoutes[path];return a?{body:readFileSync(a.file),type:a.type}:null;
  };
- return createRequestCore({origin,administrator,cookies,profile,verify,store,scoped,curriculum,adminStudio,google,readShell,now});
+ return createRequestCore({origin,administrator,cookies,profile,verify,store,scoped,curriculum,adminStudio,google,readShell,now,packagesEnabled});
 }
