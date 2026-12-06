@@ -301,7 +301,15 @@ function appRuntime(){
    if(active!==a||tabEpoch!==viewEpoch||navigator.onLine)return;
    const grant=await grantFrame(a.generation,entry.sha256);
    if(active!==a||tabEpoch!==viewEpoch||navigator.onLine)return;
-   const iframe=el('iframe');iframe.title=title(entry.lesson);iframe.setAttribute('sandbox','allow-scripts allow-downloads');iframe.src='/saved-study/view/'+grant+'/'+entry.sha256+'.html';frame.append(iframe);
+   // Do not give the pending navigation an opaque origin via the element's
+   // sandbox attribute: browsers can bypass same-origin service workers for
+   // those navigations. The worker applies the mandatory CSP sandbox on the
+   // response BEFORE the lesson document or any script can execute.
+   // A missed worker interception reaches only the server's denial route.
+   await C.current(a.generation,['offline']);
+   if(active!==a||tabEpoch!==viewEpoch||navigator.onLine)return;
+   const iframe=el('iframe');iframe.title=title(entry.lesson);iframe.referrerPolicy='no-referrer';
+   iframe.src='/saved-study/view/'+grant+'/'+entry.sha256+'.html';frame.append(iframe);
    function record(kind,v,answers){
     return async b=>{
      b.disabled=true;
@@ -430,7 +438,9 @@ function workerRuntime(config){
    const p=await C.packet(t.owner,entry);if(!p)return deny();
    await C.current(s.generation,['offline']);await C.touch(s.generation,'offline');
    return new Response(p.html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff',
-    'Content-Security-Policy':"default-src 'none'; script-src "+p.hashes.join(' ')+"; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; sandbox allow-scripts allow-downloads"}});
+    // Sandbox on the response (never a permissive same-origin lesson).
+    // Explicit parent origin avoids opaque-origin interpretation of 'self'.
+    'Content-Security-Policy':"default-src 'none'; script-src "+p.hashes.join(' ')+"; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors "+origin+"; sandbox allow-scripts allow-downloads"}});
   }catch{return deny();}
  }
  self.addEventListener('fetch',event=>{

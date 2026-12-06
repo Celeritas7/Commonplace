@@ -87,10 +87,30 @@ test('real restricted saved-study worker: interrupted download, cold offline reo
   await context.setOffline(true);
   await page.goto('about:blank');const cold=await page.goto(url);expect(cold.fromServiceWorker()).toBe(true);
   await expect(page.locator('#open')).toBeEnabled({timeout:20000});
+  // Observe the actual offline navigation. A visible outer reader alone is
+  // insufficient: the private lesson must arrive from the worker, with its
+  // enforced opaque-origin sandbox before the document becomes executable.
+  const privateResponses=[],privateFailures=[],frameConsole=[];
+  page.on('response',r=>{if(r.url().includes('/saved-study/view/'))privateResponses.push({url:r.url(),status:r.status(),worker:r.fromServiceWorker(),headers:r.headers()});});
+  page.on('requestfailed',r=>{if(r.url().includes('/saved-study/view/'))privateFailures.push({url:r.url(),error:r.failure()});});
+  page.on('console',m=>{if(m.type()==='error'||m.type()==='warning')frameConsole.push(m.text().slice(0,400));});
   await page.locator('#open').click();
   await expect(page.locator('#reader')).toBeVisible();
   const frame=page.frameLocator('#frame iframe');
-  await expect(frame.getByText('Learning package: General office',{exact:true})).toBeVisible({timeout:20000});
+  try{
+   await expect.poll(()=>privateResponses.some(r=>r.status===200&&r.worker),{timeout:20000,message:'The offline lesson navigation must be served by the controlling worker'}).toBe(true);
+   const served=privateResponses.find(r=>r.status===200&&r.worker);
+   expect(served.headers['content-security-policy']).toContain('sandbox allow-scripts allow-downloads');
+   expect(served.headers['content-security-policy']).not.toContain('allow-same-origin');
+   expect(served.headers['content-security-policy']).toContain("connect-src 'none'");
+   await expect(frame.getByText('Learning package: General office',{exact:true})).toBeVisible({timeout:20000});
+   expect(await page.locator('#frame iframe').evaluate(f=>{
+    try{void f.contentWindow.document;return false;}catch(e){return e.name==='SecurityError'&&f.contentDocument===null;}
+   }),'The lesson must not share the parent origin or its private storage').toBe(true);
+  }catch(error){
+   console.error('Offline frame diagnostics:',JSON.stringify({privateResponses,privateFailures,frameConsole:frameConsole.slice(-12),studyStatus:await page.locator('#study-status').textContent(),frames:page.frames().map(f=>f.url())}));
+   throw error;
+  }
   await expect(frame.locator('#s1-mode-workbooks')).toBeVisible();
   await frame.locator('#s1-mode-workbooks').click();
   const pendingDownload=page.waitForEvent('download',{timeout:15000});
