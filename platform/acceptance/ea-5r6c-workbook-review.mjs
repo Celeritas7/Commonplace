@@ -104,7 +104,7 @@ function snapshot(state){
 }
 function catalogVersion(c,id,v){return c.versions.find(p=>p.id===id&&p.version===v);}
 function metadata(d,c){
- require(text(d.title,100)&&text(d.description,300,true)&&text(d.instructions,1000,true)&&Number.isInteger(d.section)&&d.section>=1&&d.section<=7&&
+ require(text(d.title,100)&&text(d.description,300,true)&&typeof d.instructions==='string'&&d.instructions.length<=1000&&d.instructions===d.instructions.trim()&&!/[\u0000-\u0009\u000b-\u001f\u007f]/.test(d.instructions)&&Number.isInteger(d.section)&&d.section>=1&&d.section<=7&&
   (d.lesson===''||pages[d.section-1].includes(d.lesson))&&uuid(d.packageId)&&positive(d.packageVersion)&&catalogVersion(c,d.packageId,d.packageVersion));
  return {title:d.title,description:d.description,instructions:d.instructions,section:d.section,lesson:d.lesson,packageId:d.packageId,packageVersion:d.packageVersion};
 }
