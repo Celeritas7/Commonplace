@@ -1,8 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {randomBytes} from 'node:crypto';
 import {PGlite} from '@electric-sql/pglite';
+import {buildFixtureSectionCurriculum} from '../acceptance/ea-5r2-section-curriculum.mjs';
 import {prepareRegistrationUpgrade} from '../acceptance/ea-5r6a-registration-upgrade.mjs';
 import {FIXTURE,FIXTURE_ROLES,createFixtureStore,createFixtureBoundary} from '../acceptance/ea-5r2-http-boundary.mjs';
 import {createRestrictedAdminAPI,validateStudioSnapshot} from '../admin/restricted-excel.mjs';
@@ -12,7 +12,6 @@ const overlay=await readFile(new URL('./ea-5r2-http-fixture.sql',import.meta.url
 const {origin,issuer,clientId,cookies,administrator}=FIXTURE;
 const learner={email:'approved@example.invalid',sub:'original-subject'};
 const outsider={email:'unknown@example.invalid',sub:'unknown-subject'};
-const random=()=>randomBytes(32).toString('hex');
 function req(path,{method='GET',cookie,body,headers={}}={}){
  const h=new Headers(headers);if(cookie)h.set('Cookie',cookie);
  if(method==='POST')h.set('Origin',origin);
@@ -61,7 +60,8 @@ test('EA-5R6A upgraded private lifecycle: no window, verified identity, explicit
    const claims=code==='admin'?administrator:code==='outsider'?outsider:code==='different'?{...learner,sub:'different-subject'}:learner;
    return {iss:issuer,aud:clientId,nonce,iat:now,exp:now+3600,email_verified:true,...claims};
   };
-  const handle=createFixtureBoundary({mode:'disposable-only',store,exchangeAndVerify,adminStudio:true});
+  const sectionCurriculum=await buildFixtureSectionCurriculum({mode:'disposable-only',sourceCommit:'f8faf3e0d9f7df208617844106152e4bf375f9cd'});
+  const handle=createFixtureBoundary({mode:'disposable-only',store,exchangeAndVerify,adminStudio:true,sectionCurriculum});
   const admin=await login(handle,'admin');
   assert.equal(admin.finish.status,303);
   const page=await handle(req('/admin/studio',{cookie:admin.session}));
