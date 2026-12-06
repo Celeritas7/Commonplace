@@ -229,8 +229,15 @@ function appRuntime(){
     await C.current(generation,['partial','ready']);
     if(!await C.packet(p.t.owner,e)){
      status.textContent='Downloading '+title(e.lesson)+'…';
-     const response=await fetch('/learner/offline/lesson/section-'+e.section+'/'+e.lesson,{credentials:'same-origin',cache:'no-store',redirect:'error',headers:{'X-CP-Learner-Context':context},signal:controller.signal});
-     const bytes=await readBytes(response,e.bytes);
+     const transfer=new AbortController(),stop=()=>transfer.abort(),timer=setTimeout(stop,30000);
+     controller.signal.addEventListener('abort',stop,{once:true});
+     if(controller.signal.aborted)stop();
+     let bytes;
+     try{
+      const response=await fetch('/learner/offline/lesson/section-'+e.section+'/'+e.lesson,{credentials:'same-origin',cache:'no-store',redirect:'error',headers:{'X-CP-Learner-Context':context},signal:transfer.signal});
+      bytes=await readBytes(response,e.bytes);
+     }catch(e){if(controller?.signal.aborted||transfer.signal.aborted)throw Error('Download paused or interrupted. Completed lessons are kept.');throw e;}
+     finally{clearTimeout(timer);controller?.signal.removeEventListener('abort',stop);}
      if(await C.digest(bytes)!==e.sha256)throw Error('Material changed during download. Check updates and resume.');
      if(w!==work||controller.signal.aborted)throw Error('Download paused.');
      await C.savePacket(generation,p.t.owner,e,bytes);
@@ -434,15 +441,37 @@ function workerRuntime(config){
  });
 }
 function lockRuntime(){
- // Online account screen locks the saved selector, never deletes private
- // records. Authentication remains usable if IndexedDB is unavailable.
- try{const r=indexedDB.open('commonplace-restricted-learner-offline-v1',1);
-  r.onupgradeneeded=()=>{for(const n of ['meta','items','outbox'])r.result.createObjectStore(n);};
-  r.onsuccess=()=>{const db=r.result,tx=db.transaction(['meta'],'readwrite'),store=tx.objectStore('meta'),q=store.get('selection');
-   q.onsuccess=()=>{store.put({...(q.result??{}),phase:'blocked',generation:crypto.randomUUID(),lastSeen:Math.max(q.result?.lastSeen??0,Date.now())},'selection');};
-   tx.oncomplete=()=>{db.close();if(typeof BroadcastChannel==='function'){const c=new BroadcastChannel('cp-restricted-saved-study-v1');c.postMessage('selection-changed');c.close();}};
-   tx.onabort=()=>db.close();};
- }catch{}
+ // The account page and each native authentication submit retire the saved
+ // selection, never delete bytes or work. If storage is unavailable, primary
+ // online authentication remains usable; this is not a device DRM boundary.
+ function block(){
+  return new Promise(resolve=>{
+   let settled=false;const finish=()=>{if(!settled){settled=true;clearTimeout(timer);resolve();}};
+   const timer=setTimeout(finish,1500);
+   try{const r=indexedDB.open('commonplace-restricted-learner-offline-v1',1);
+    r.onupgradeneeded=()=>{for(const n of ['meta','items','outbox'])r.result.createObjectStore(n);};
+    r.onerror=r.onblocked=finish;
+    r.onsuccess=()=>{const db=r.result,tx=db.transaction(['meta'],'readwrite'),store=tx.objectStore('meta'),q=store.get('selection');
+     q.onsuccess=()=>{store.put({...(q.result??{}),phase:'blocked',generation:crypto.randomUUID(),lastSeen:Math.max(q.result?.lastSeen??0,Date.now())},'selection');};
+     tx.oncomplete=()=>{db.close();if(typeof BroadcastChannel==='function'){const c=new BroadcastChannel('cp-restricted-saved-study-v1');c.postMessage('selection-changed');c.close();}finish();};
+     tx.onabort=()=>{db.close();finish();};};
+   }catch{finish();}
+  });
+ }
+ void block();
+ let replay=false,pending=false;
+ document.addEventListener('submit',e=>{
+  if(replay||e.defaultPrevented||!(e.target instanceof HTMLFormElement))return;
+  const form=e.target,path=new URL(form.action,location.href);
+  if(path.origin!==location.origin||!['/auth/learner/start','/auth/admin/start','/learner/logout','/admin/logout'].includes(path.pathname))return;
+  e.preventDefault();e.stopImmediatePropagation();if(pending)return;pending=true;
+  const submitter=e.submitter;
+  void block().then(()=>{
+   pending=false;if(!form.isConnected)return;replay=true;
+   try{if(typeof form.requestSubmit==='function')form.requestSubmit(submitter??undefined);else HTMLFormElement.prototype.submit.call(form);}
+   finally{replay=false;}
+  });
+ },true);
 }
 export function makeOfflinePublicAssets(jwk,origin){
  const config={jwk,origin,pages},assets=new Map();

@@ -35,7 +35,7 @@ export function buildOfflineLesson(scoped,snapshot,n,file){
   if(!/^[A-Za-z0-9_.-]+\.(?:js|css)$/.test(name)||name.startsWith('.'))throw Error('Unreviewed offline resource');
   const target=scopePath(n,name),a=scoped.get(target,snapshot.mask,stableContext);
   if(!a)throw Error('Missing offline resource');
-  return {name,code:Buffer.from(projectAssignedAsset(target,a,access).body).toString('utf8')};
+  return {name,code:Buffer.from(projectAssignedAsset(target,a,access).body).toString('utf8').replace(/\r\n?/g,'\n')};
  };
  body=body.replace(/(<a\b[^>]*?)\bhref="([^"]+)"/gi,(tag,before,href)=>href.startsWith('#')?tag:before+'aria-disabled="true" title="Use saved study navigation outside this lesson"');
  body=body.replaceAll('Practice stays in this open lesson','Practice stays in this open saved lesson').replaceAll('Saved on this device</span>','Practice stays in this open saved lesson</span>');
