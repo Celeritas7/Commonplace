@@ -82,7 +82,7 @@ begin
    'count',(select count(*) from permitted),'sections',coalesce((select jsonb_agg(to_jsonb(m) order by section) from metrics m),'[]'::jsonb)) into result;
   return result;
  end if;
- if not cp_excel_private.content_keys(q,array['op','after','through']) or q->>'op'<>'history' or
+ if not cp_excel_private.content_keys(q,array['op','after','through']) or jsonb_typeof(q->'op') is distinct from 'string' or q->>'op'<>'history' or
   jsonb_typeof(q->'after') is distinct from 'number' or (q->>'after')!~'^[0-9]{1,10}$' or
   jsonb_typeof(q->'through') is distinct from 'number' or (q->>'through')!~'^[0-9]{1,10}$' then
   raise exception 'Invalid performance query' using errcode='22023';
@@ -91,11 +91,11 @@ begin
  select coalesce(max(seq),0) into high from cp_excel_private.performance_events where member_id=target;
  if cursor_after>cursor_through or cursor_through>high then raise exception 'Invalid performance cursor' using errcode='22023'; end if;
  with selected as (
-  select * from cp_excel_private.performance_events e where e.member_id=target and e.seq>cursor_after and e.seq<=cursor_through
+  select e.seq,cp_excel_private.performance_receipt(e) as receipt from cp_excel_private.performance_events e where e.member_id=target and e.seq>cursor_after and e.seq<=cursor_through
    and (allowed_mask & (1<<(e.section-1)))<>0 and (pkg is null or e.package_id=pkg and e.package_version=pv)
   order by e.seq limit 51
  ), first_page as (select * from selected order by seq limit 50)
- select jsonb_build_object('through',cursor_through,'events',coalesce((select jsonb_agg(cp_excel_private.performance_receipt(row(e.*)::cp_excel_private.performance_events) order by e.seq) from first_page e),'[]'::jsonb),
+ select jsonb_build_object('through',cursor_through,'events',coalesce((select jsonb_agg(e.receipt order by e.seq) from first_page e),'[]'::jsonb),
   'nextAfter',case when (select count(*) from selected)>50 then (select max(seq) from first_page) else null end) into result;
  return result;
 end$$;
@@ -112,7 +112,7 @@ begin
  target:=(identity->>'id')::uuid;pkg:=(identity->>'packageId')::uuid;pv:=(identity->>'packageVersion')::integer;mask:=(identity->>'mask')::integer;
  if q->>'op' in ('summary','history') then return cp_excel_private.performance_query(target,mask,pkg,pv,q); end if;
  if not cp_excel_private.content_keys(q,array['op','eventId','kind','section','lesson','pageRevision','contentId','contentVersion','answers']) or
-  q->>'op'<>'record' or jsonb_typeof(q->'eventId') is distinct from 'string' or
+  jsonb_typeof(q->'op') is distinct from 'string' or q->>'op'<>'record' or jsonb_typeof(q->'eventId') is distinct from 'string' or
   (q->>'eventId')!~'^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$' or
   jsonb_typeof(q->'kind') is distinct from 'string' or q->>'kind' not in ('reading','material','quiz') or
   jsonb_typeof(q->'section') is distinct from 'number' or (q->>'section')!~'^[1-7]$' or
