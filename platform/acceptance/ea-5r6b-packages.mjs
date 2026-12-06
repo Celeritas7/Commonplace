@@ -47,7 +47,9 @@ function lessonMarkup(s,template,p){
  s=s.replace(/<label\b[^>]*>[^<]*<select\b[^>]*\bid="[^"]*scenario(?:-picker)?"[^>]*>[\s\S]*?<\/select>\s*<\/label>/gi,tag=>tag.replace('<label','<label hidden'));
  s=s.replace(/<label\b[^>]*\bfor="[^"]*scenario(?:-picker)?"[^>]*>[\s\S]*?<\/label>/gi,tag=>tag.replace('<label','<label hidden'));
  s=s.replace(/<select\b[^>]*\bid="[^"]*scenario(?:-picker)?"[^>]*>/gi,tag=>tag.replace('<select','<select hidden'));
- s=s.replace(/<a\b[^>]*\bhref="#[^"]*scenario(?:-picker)?"[^>]*>[\s\S]*?<\/a>/gi,'');
+ s=s.replace(/<a\b[^>]*\bhref="#[^"]*scenario(?:-picker)?"[^>]*>[\s\S]*?<\/a>/gi,tag=>tag.replace('<a','<a hidden'));
+ s=s.replace(/ \(apply the new example above before downloading; applying it resets the worksheet\)\./g,'');
+ s=s.replace(/Loading another example resets its query, source and quiz selection\./g,'Reloading the assigned example resets its query, source and quiz selection.');
  s=s.replace(/<small\b[^>]*>Choose a file example without changing your lesson, worksheet or quiz\.<\/small>/g,'');
  s=s.replace(/<small\b[^>]*>\(changes reset the current worksheet\)<\/small>/g,'');
  s=s.replace(/ \(choosing a different example resets the current worksheet\)\./g,'');
