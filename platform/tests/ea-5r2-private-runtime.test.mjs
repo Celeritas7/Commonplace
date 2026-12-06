@@ -175,7 +175,7 @@ test('EA-5R2 transaction transport verifies identity, fences fixed unnamed queri
 test('EA-5R2 private function payload loads independently, excludes raw/static files and stays inactive',async()=>{
  const pack=await preparePrivateFunctionPayload({mode:'review-only',sourceCommit});
  assert.equal(pack.deploymentAllowed,false);assert.equal(pack.activationAllowed,false);assert.equal(pack.publicAssetCount,0);
- assert.equal(pack.inventory.length,13);
+ assert.equal(pack.inventory.length,14);
  assert.equal(pack.file('static/excel/index.html'),null);assert.equal(pack.file('excel-review.func/.vc-config.json'),null);
  const path='excel-review.func/private-assets.json',bytes=pack.file(path);
  assert.equal(sha(bytes),pack.metadata.expectedSha256);
