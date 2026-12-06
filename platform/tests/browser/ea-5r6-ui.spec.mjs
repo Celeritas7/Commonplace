@@ -98,5 +98,6 @@ test('original launcher stays usable at mobile and desktop widths with locked ca
  // The actual gateway still denies the protected lesson independently.
  const denied=await page.goto(origin+'/excel/section-3/Section_3_Study.html');
  expect(denied.status()).toBe(403);
+ expect(await denied.headerValue('content-type')).toMatch(/^text\/html/);
  await expect(page.getByRole('heading',{name:'Access unavailable'})).toBeVisible();
 });

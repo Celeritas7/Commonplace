@@ -98,7 +98,22 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
  // Only hosted browser document navigations receive presentation responses.
  // API calls and existing synthetic review contracts retain JSON.
  const ui=hosted?presentation:null;
- const documentNavigation=req=>req.headers.get('sec-fetch-mode')==='navigate'&&req.headers.get('sec-fetch-dest')==='document';
+ // Some browser/proxy integrations omit Fetch Metadata. Explicit HTML
+ // negotiation is a presentation fallback only; it never authorizes a read,
+ // relaxes Origin/CSRF validation, or exposes a protected asset.
+ const documentNavigation=req=>{
+  const mode=req.headers.get('sec-fetch-mode'),dest=req.headers.get('sec-fetch-dest');
+  if(mode==='navigate'&&dest==='document')return true;
+  if(mode!==null&&mode!=='navigate'||dest!==null&&dest!=='document')return false;
+  return (req.headers.get('accept')??'').split(',').some(entry=>{
+   const [media,...parameters]=entry.split(';').map(part=>part.trim().toLowerCase());
+   return media==='text/html'&&parameters.every(part=>{
+    if(!/^q\s*=/.test(part))return true;
+    const quality=Number(part.slice(part.indexOf('=')+1));
+    return quality>0&&quality<=1;
+   });
+  });
+ };
  const pageFailure=(req,status,role='learner',state='denied')=>ui&&documentNavigation(req)?
   reply(status,ui.failure(role,state,status),{type:'text/html; charset=utf-8',styleHash:ui.styleHash}):reply(status,{state});
  const learnerFailure=(req,path,status)=>path==='/excel/index.html'||scoped?.has(path)&&path.endsWith('.html')?

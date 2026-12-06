@@ -88,6 +88,34 @@ test('EA-5R6 document presentation never replaces API authorization, login, logo
  assert.equal(r.status,403);assert.match(await r.text(),/Access unavailable/);
  r=await req('/excel/section-1/Section_1_Study.html',{Cookie:learnerCookie});
  assert.equal(r.status,403);assert.deepEqual(await r.json(),{state:'denied'});
+ // Content negotiation cannot turn a denial into delivery. Explicit HTML
+ // works with absent or partial Fetch Metadata; conflicting metadata and
+ // ordinary JSON clients keep the original machine-readable denial.
+ for(const headers of [
+  {Accept:'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'},
+  {Accept:'text/html','Sec-Fetch-Mode':'navigate'},
+  {Accept:'text/html','Sec-Fetch-Dest':'document'}
+ ]){
+  r=await req('/excel/section-1/Section_1_Study.html',{...headers,Cookie:learnerCookie});
+  assert.equal(r.status,403);
+  assert.match(r.headers.get('content-type'),/^text\/html/);
+  assert.match(await r.text(),/Access unavailable/);
+ }
+ for(const headers of [
+  {Accept:'*/*'},
+  {Accept:'application/json'},
+  {Accept:'text/html;q=0,application/json'},
+  {Accept:'text/html','Sec-Fetch-Mode':'cors'},
+  {Accept:'text/html','Sec-Fetch-Dest':'script'}
+ ]){
+  r=await req('/excel/section-1/Section_1_Study.html',{...headers,Cookie:learnerCookie});
+  assert.equal(r.status,403);
+  assert.deepEqual(await r.json(),{state:'denied'});
+ }
+ r=await req('/learner/status',{Accept:'text/html',Cookie:adminCookie});
+ assert.equal(r.status,401);assert.deepEqual(await r.json(),{state:'denied'});
+ r=await req('/ea/session/check',{Accept:'text/html',Cookie:learnerCookie});
+ assert.equal(r.status,200);assert.equal((await r.json()).role,'learner');
  r=await req('/learner/status',{...nav,Cookie:adminCookie});
  assert.equal(r.status,401);assert.deepEqual(await r.json(),{state:'denied'});
  r=await req('/ea/session/check',{...nav,Cookie:learnerCookie});
@@ -98,9 +126,9 @@ test('EA-5R6 document presentation never replaces API authorization, login, logo
  assert.equal(r.status,200);assert.match(await r.text(),/href="\/admin\/account"/);
  r=await req('/ea-5r6-homepage.html',{...nav,Cookie:learnerCookie});
  assert.equal(r.status,404);assert.deepEqual(await r.json(),{state:'denied'});
- r=await req('/learner/logout',{...nav,Origin:'null',Cookie:learnerCookie},'POST');
+ r=await req('/learner/logout',{Accept:'text/html',Origin:'null',Cookie:learnerCookie},'POST');
  assert.equal(r.status,403);assert.deepEqual(closed,[]);
- r=await req('/learner/logout',{...nav,Origin:origin,Cookie:learnerCookie},'POST');
+ r=await req('/learner/logout',{Accept:'text/html',Origin:origin,Cookie:learnerCookie},'POST');
  assert.equal(r.status,303);assert.equal(r.headers.get('location'),'/account');
  assert.match(r.headers.get('set-cookie'),/Max-Age=0/);
  assert.deepEqual(closed,[['learner',token]]);
