@@ -14,7 +14,7 @@ const row=(i,email,status,extra={})=>({
  approval_expires:expires,section_mask:status==='active'?3:0,
  approval_state:status==='pending'?'pending':'registered',...extra
 });
-async function fixture(page){
+async function fixture(page,{emailOnly=false}={}){
  const members=[row(1,'active@example.invalid','active'),row(2,'pending@example.invalid','pending'),
   row(3,'revoked@example.invalid','revoked'),row(4,'verified@example.invalid','pending',{identity_bound:true,last_sign_in_at:'2026-12-06T10:00:00.000Z',approval_state:'verified'})];
  const writes=[],errors=[];let deny=false;
@@ -29,7 +29,7 @@ async function fixture(page){
   if(url.pathname==='/admin/studio.css')return route.fulfill({contentType:'text/css',body:css});
   if(deny||request.headers()['x-cp-admin-context']!==context)return route.fulfill({status:401,body:'Denied'});
   const ok=value=>route.fulfill({json:{state:'ok',value}});
-  if(url.pathname==='/admin/studio/snapshot')return ok({window_open:false,open_until:null,members});
+  if(url.pathname==='/admin/studio/snapshot')return ok({window_open:false,open_until:null,members,...(emailOnly?{registration_mode:'email-approval'}:{})});
   if(url.pathname==='/admin/studio/check')return ok(true);
   if(request.method()==='POST'){
    const body=request.postDataJSON();writes.push({path:url.pathname,body});
@@ -37,6 +37,12 @@ async function fixture(page){
     const target=members.find(m=>m.id===body.id&&m.revision===body.revision);
     if(!target)return route.fulfill({status:409,body:'Conflict'});
     Object.assign(target,{revision:target.revision+1,status:body.status,section:body.mask?'office.excel':null,section_mask:body.mask});
+    return ok(target.revision);
+   }
+   if(url.pathname==='/admin/review'&&emailOnly&&body.decision==='reapprove'){
+    const target=members.find(m=>m.id===body.id&&m.revision===body.revision&&m.status==='revoked');
+    if(!target)return route.fulfill({status:409,body:'Conflict'});
+    Object.assign(target,{revision:target.revision+1,status:'pending',approval_state:'pending',last_sign_in_at:null});
     return ok(target.revision);
    }
    if(url.pathname==='/admin/complete'){
@@ -121,4 +127,21 @@ test('offline or unconfirmed admin refresh clears all private workspace content'
  await expect(page.getByText('Access or save could not be confirmed.',{exact:false})).toBeVisible();
  await expect(page.locator('.ea-learner')).toHaveCount(0);
  expect(writes).toEqual([]);
+});
+
+test('approval-only mode removes the signup window and fresh approval grants no access',async({page})=>{
+ const {writes,errors}=await fixture(page,{emailOnly:true});
+ await page.setViewportSize({width:390,height:844});
+ const nav=page.getByRole('navigation',{name:'Admin Studio workspace'});
+ await nav.getByRole('button',{name:'Registration & settings',exact:true}).click();
+ await expect(page.getByText('Individual email approval is required.',{exact:false})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Open for 10 minutes',exact:true})).toHaveCount(0);
+ await nav.getByRole('button',{name:'Learners',exact:true}).click();
+ const revoked=page.locator('details.ea-learner').filter({hasText:'revoked@example.invalid'});
+ await revoked.locator('summary').click();
+ await revoked.getByRole('button',{name:'Prepare fresh approval'}).click();
+ await expect(page.getByText('Saved. Current access verified.')).toBeVisible();
+ await expect(revoked.locator('summary')).toContainText('Awaiting Google sign-in');
+ expect(writes).toEqual([{path:'/admin/review',body:{id:'00000000-0000-4000-8000-000000000003',revision:1,decision:'reapprove'}}]);
+ expect(errors).toEqual([]);
 });
