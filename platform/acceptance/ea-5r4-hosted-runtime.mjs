@@ -1,4 +1,6 @@
 // Private Node function only. No default active origin, secrets or provider calls.
+import {readFileSync} from 'node:fs';
+import {createHostedUi} from './ea-5r6-ui.mjs';
 import {createHostedRequestCore} from './ea-5r2-request-core.mjs';
 import {createHostedGoogleVerifier} from './ea-5r2-google-oidc.mjs';
 import {createHostedHttpsTransport} from './ea-5r2-https-transport.mjs';
@@ -37,15 +39,14 @@ export function createHostedHandler({env,payload,metadata,transport,now=Date.now
   const invoke=createHostedHttpsTransport({mode:'hosted-candidate',projectRef:PROJECT_REF,publishableKey:env.CP_EXCEL_PUBLISHABLE_KEY,keys,transport,now});
   const store=createHostedHttpsStore({mode:'hosted-candidate',invoke});
   const assets=restorePrivateFunctionPayload(payload,metadata);
+  const presentation=createHostedUi(readFileSync(new URL('./ea-5r6-homepage.html',import.meta.url)),metadata.homepageSha256);
   const readShell=path=>{
    const asset=assets.shell(path);
-   if(path!=='/account'||!asset)return asset;
-   const body=asset.body.toString('utf8').replace('Excel Study account fixture','Excel Study account')
-    .replace('Disposable review fixture; no real account is configured.','Private online study. Access requires administrator approval.');
-   return {...asset,body:Buffer.from(body)};
+   if(path!=='/account.js'||!asset)return asset;
+   return {...asset,body:Buffer.from(asset.body.toString('utf8').replace('Choose your account.','Use your approved Google account.'))};
   };
   const gateway=createHostedRequestCore({mode:'hosted-candidate',origin,administrator,cookies:HOSTED_COOKIES,
-   profile,verify,store,scoped:assets.curriculum,adminStudio:true,google:true,readShell,landingNavigation:true,now});
+   profile,verify,store,scoped:assets.curriculum,adminStudio:true,google:true,readShell,landingNavigation:true,now,presentation});
   return createOriginBoundNodeHandler({origin,gateway});
  }catch{return unavailable;}
 }
