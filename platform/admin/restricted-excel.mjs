@@ -55,7 +55,29 @@ export function createRestrictedAdminAPI({context,transport=globalThis.fetch,onl
   if(disposed||!object(result,['state','value'])||result.state!=='ok')throw Error('Administrator readback unavailable.');
   return result.value;
  }
+ async function workbookFile(path,method,file,expected){
+  if(disposed||!online())throw Error('Administrator access unavailable.');
+  const options={method,credentials:'same-origin',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(30000),headers:{'X-CP-Admin-Context':context}};
+  if(method==='POST'){
+   options.headers['Content-Type']='application/octet-stream';
+   options.headers['X-CP-Filename']=file.name;
+   options.headers['X-CP-Workbook-Revision']=String(expected);
+   options.body=file;
+  }
+  const response=await transport(path,options);
+  if(disposed||!response.ok||response.redirected)throw Error('Workbook operation not confirmed. Reload before retrying.');
+  if(method==='POST'){const result=await response.json();if(disposed||result?.state!=='ok')throw Error('Upload not confirmed.');return result.value;}
+  const blob=await response.blob();
+  if(disposed||blob.size!==file.bytes||blob.size>2*1024*1024||response.headers.get('content-disposition')!=='attachment; filename="'+file.filename+'"')throw Error('Workbook preview unavailable.');
+  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())),x=>x.toString(16).padStart(2,'0')).join('');
+  if(disposed||digest!==file.sha256)throw Error('Workbook preview integrity check failed.');
+  return blob;
+ }
  return Object.freeze({
+  workbookSnapshot:()=>request('/admin/workbooks'),
+  workbookAction:d=>request('/admin/workbooks/action','POST',d),
+  workbookUpload:(v,kind,file,expected)=>workbookFile('/admin/workbooks/upload/'+v.id+'/'+v.version+'/'+kind,'POST',file,expected),
+  workbookPreview:(v,kind)=>workbookFile('/admin/workbooks/file/'+v.id+'/'+v.version+'/'+kind,'GET',v.files[kind]),
   snapshot:async()=>{const result=validateStudioSnapshot(await request('/admin/studio/snapshot'));registrationMode=result.registration_mode??'legacy-window';return result;},
   verify:async()=>{if(await request('/admin/studio/check')!==true)throw Error('Administrator access unavailable.');},
   packageSnapshot:async()=>validatePackageSnapshot(await request('/admin/packages')),
@@ -94,7 +116,7 @@ export function createRestrictedAdminAPI({context,transport=globalThis.fetch,onl
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const button=(title,fn,cls)=>{const b=el('button',title,cls);b.type='button';b.addEventListener('click',fn);return b;};
 const time=x=>date(x)?new Date(x).toLocaleString():'Not recorded';
-export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.confirm(message),sectionPermissions=false,packagesEnabled=false}={}){
+export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.confirm(message),sectionPermissions=false,packagesEnabled=false,workbooksEnabled=false}={}){
  let epoch=0,busy=false,disposed=false,ready=false,view='overview';
  root.classList.add('ea-admin-workspace');
  const notice=el('p','Verifying administrator access…','notice');notice.setAttribute('role','status');
@@ -114,12 +136,14 @@ export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.conf
    if(disposed||current!==epoch)return;
    const packages=packagesEnabled?await api.packageSnapshot():null;
    if(disposed||current!==epoch)return;
-   render(snapshot,packages);ready=true;notice.textContent=mutation?'Saved. Current access verified.':'Administrator access verified.';
+   const workbooks=workbooksEnabled?await api.workbookSnapshot():null;
+   if(disposed||current!==epoch)return;
+   render(snapshot,packages,workbooks);ready=true;notice.textContent=mutation?'Saved. Current access verified.':'Administrator access verified.';
   }catch{if(!disposed&&current===epoch)clear('Access or save could not be confirmed. Reload saved access before retrying; do not repeat a mutation blindly.');}
   finally{if(!disposed&&current===epoch){busy=false;controls(false);}}
  }
  function act(message,mutation){if(!busy&&ready&&confirm(message))void load(mutation);}
- function render(data,catalog){
+ function render(data,catalog,workbooks){
   const packages=catalog?.versions??[],assignments=new Map((catalog?.assignments??[]).map(a=>[a.id,a]));
   const versionMap=new Map(packages.map(p=>[packageKey(p),p]));
   const latest=[...packages].filter(p=>!packages.some(q=>q.id===p.id&&q.version>p.version));
@@ -229,17 +253,112 @@ export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.conf
    }
    library.append(catalogList,editor);edit(null);
   }
+  const workbookPanel=el('section',undefined,'panel ea-packages ea-workbook-manager');
+  if(workbooks){
+   const {revision:expected,versions,assignments:workbookAssignments,lessons,families}=workbooks;
+   if(!Number.isSafeInteger(expected)||!Array.isArray(versions)||!Array.isArray(workbookAssignments)||!Array.isArray(lessons)||lessons.length!==7||!Array.isArray(families))throw Error('Invalid workbook catalog.');
+   workbookPanel.append(el('h2','Workbook Manager'),el('p','Create independent exercises or retain previous revisions. Publish a reviewed practice workbook, then select exactly which learners receive it. Solutions require a separate release.','muted'),
+    el('p','Review storage: '+Math.ceil(workbooks.usedBytes/1024)+' KB of '+Math.floor(workbooks.limitBytes/1024/1024)+' MiB · '+Math.floor(workbooks.fileLimit/1024/1024)+' MiB per XLSX','access-preview'));
+   const editor=el('form',undefined,'ea-package-editor'),heading=el('h3','New independent workbook');
+   const field=(label,tag,max)=>{const wrap=el('label',label),node=el(tag);if(max)node.maxLength=max;wrap.append(node);editor.append(wrap);return node;};
+   editor.append(heading);
+   const title=field('Workbook name','input',100),description=field('Description','textarea',300),instructions=field('Instructions','textarea',1000);
+   title.required=true;description.rows=2;instructions.rows=3;
+   const section=field('Excel section','select'),lesson=field('Lesson (optional)','select'),pkg=field('Professional package version','select');
+   const option=(node,value,label)=>{const o=el('option',label);o.value=String(value);node.append(o);};
+   sectionNames.forEach((name,i)=>option(section,i+1,'Section '+(i+1)+' · '+name));
+   for(const p of packages)option(pkg,packageKey(p),p.title+' · v'+p.version);
+   function fillLessons(value=''){lesson.replaceChildren();option(lesson,'','Entire section');for(const file of lessons[Number(section.value)-1]??[])option(lesson,file,file.replace(/\.html$/,'').replaceAll('_',' '));lesson.value=value;}
+   section.addEventListener('change',()=>fillLessons());
+   let editing=null,newRevision=false;
+   const save=el('button','Save draft');save.type='submit';
+   function edit(v,revisionMode=false){
+    editing=v;newRevision=revisionMode;heading.textContent=!v?'New independent workbook':revisionMode?'New revision of '+v.title:'Edit draft · '+v.title;
+    title.value=v?.title??'';description.value=v?.description??'';instructions.value=v?.instructions??'';
+    section.value=String(v?.section??1);fillLessons(v?.lesson??'');if(v)pkg.value=v.packageId+'@'+v.packageVersion;else pkg.value=defaultPackage+'@1';
+    // The server also enforces identity/lesson continuity. Disabled fields may
+    // be reset by the shared busy controls, so never trust the DOM restriction.
+    section.disabled=lesson.disabled=!!v;
+   }
+   editor.append(save,button('New independent workbook',()=>edit(null),'secondary'));
+   editor.addEventListener('submit',event=>{
+    event.preventDefault();const p=versionMap.get(pkg.value);if(!p||!title.value.trim())return;
+    const d={op:editing&&!newRevision?'edit':'create',expected,id:editing?.id??'',version:editing?.version??0,
+     title:title.value.trim(),description:description.value.trim(),instructions:instructions.value.trim(),section:editing?.section??Number(section.value),lesson:editing?.lesson??lesson.value,
+     packageId:p.id,packageVersion:p.version};
+    act('Save this workbook as a draft?',()=>api.workbookAction(d));
+   });
+   const history=el('div',undefined,'ea-package-list');
+   function mutation(v,op,extra={}){act(op[0].toUpperCase()+op.slice(1)+' '+v.title+' v'+v.version+'?',()=>api.workbookAction({op,expected,id:v.id,version:v.version,...extra}));}
+   async function preview(v,kind){
+    const current=epoch;
+    try{
+     const blob=await api.workbookPreview(v,kind);
+     if(disposed||current!==epoch||!ready||document.visibilityState==='hidden')return;
+     const url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download=v.files[kind].filename;document.body.append(a);
+     try{a.click();}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
+    }catch{if(current===epoch)notice.textContent='Workbook preview unavailable. Reload and verify access.';}
+   }
+   for(const v of [...versions].sort((a,b)=>a.title.localeCompare(b.title)||b.version-a.version)){
+    const card=el('details',undefined,'ea-package-item'),summary=el('summary',v.title+' · v'+v.version+' · '+v.status),detail=el('div',undefined,'ea-package-detail');
+    detail.append(el('p','Section '+v.section+' · '+(v.lesson||'Entire section')+' · '+(versionMap.get(v.packageId+'@'+v.packageVersion)?.title??'Unavailable package')+' v'+v.packageVersion,'muted'),el('p',v.description),el('p',v.instructions));
+    for(const kind of ['practice','solution']){
+     const label=el('p',kind==='practice'?'Practice workbook':'Solution workbook');
+     const file=v.files[kind];detail.append(label,el('p',file?file.filename+' · '+Math.ceil(file.bytes/1024)+' KB':'No file saved','muted'));
+     if(file)detail.append(button('Preview '+kind+' file',()=>void preview(v,kind),'secondary'));
+     if(v.status==='draft'){
+      const input=el('input');input.type='file';input.accept='.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';input.setAttribute('aria-label','Choose '+kind+' XLSX for '+v.title);
+      detail.append(input,button('Upload '+kind,()=>{
+       const f=input.files?.[0];if(!f||f.size<1||f.size>workbooks.fileLimit||!/\.xlsx$/.test(f.name)){notice.textContent='Choose an XLSX within the displayed size limit.';return;}
+       act('Upload or replace the draft '+kind+' file?',()=>api.workbookUpload(v,kind,f,expected));
+      },'secondary'));
+     }
+    }
+    if(v.status==='draft'){
+     const allowed=families.filter(f=>f.section===v.section);
+     if(allowed.length){
+      const label=el('label','Generate reviewed practice and solution templates'),select=el('select');
+      const names={D2:'Excel basics',F1:'Formula foundations',F2:'Cell references',F3:'Business tables',F4:'Decisions and lookups',F5D1:'Summaries',F5D2:'PivotTables',F5D3:'Charts'};
+      for(const f of allowed)option(select,f.id,names[f.id]??f.id);
+      label.append(select);detail.append(label,button('Generate template pair',()=>mutation(v,'generate',{family:select.value}),'secondary'));
+     }
+     detail.append(button('Edit draft details',()=>{edit(v);editor.scrollIntoView({block:'start'});},'secondary'));
+     if(v.files.practice)detail.append(button('Publish reviewed version',()=>mutation(v,'publish')));
+    }
+    if(v.version===Math.max(...versions.filter(q=>q.id===v.id).map(q=>q.version)))detail.append(button('Create next revision',()=>{edit(v,true);editor.scrollIntoView({block:'start'});},'secondary'));
+    if(v.status==='published'){
+     detail.append(button('Archive version',()=>mutation(v,'archive'),'secondary'));
+     const eligible=data.members.filter(row=>['active','suspended'].includes(row.status)&&assigned(row)?.id===v.packageId&&assigned(row)?.version===v.packageVersion&&(row.status==='suspended'||Boolean(row.section_mask&(1<<(v.section-1)))));
+     if(eligible.length){
+      const label=el('label','Assign this exact version to learner'),choice=el('select');
+      for(const row of eligible)option(choice,row.id,row.email);label.append(choice);
+      const solLabel=el('label','Also release separate solution'),sol=el('input');sol.type='checkbox';solLabel.prepend(sol);
+      detail.append(label);if(v.files.solution)detail.append(solLabel);
+      detail.append(button('Save workbook assignment',()=>{const row=eligible.find(r=>r.id===choice.value);if(row)mutation(v,'assign',{memberId:row.id,memberRevision:row.revision,releaseSolution:!!v.files.solution&&sol.checked});}));
+     }else detail.append(el('p','No eligible learner currently has this exact package version and section.','muted'));
+    }
+    if(v.status==='archived')detail.append(button('Restore published version',()=>mutation(v,'restore'),'secondary'));
+    for(const a of workbookAssignments.filter(a=>a.id===v.id&&a.version===v.version)){
+     const row=data.members.find(row=>row.id===a.memberId);
+     if(!row)continue;
+     detail.append(el('p','Assigned: '+row.email+(a.releaseSolution?' · practice + solution':' · practice only'),'muted'),
+      button('Remove assignment for '+row.email,()=>mutation(v,'unassign',{memberId:row.id,memberRevision:row.revision}),'secondary'));
+    }
+    card.append(summary,detail);history.append(card);
+   }
+   workbookPanel.append(editor,history);edit(null);
+  }
   const overview=el('section',undefined,'panel ea-overview');overview.append(el('p','COMMONPLACE · LEARNING MANAGEMENT','eyebrow'),el('h2','Manage Excel Study'),el('p','Review learner access and prepare learning content in one workspace.','muted'));
   const stats=el('div',undefined,'ea-stats');
   for(const [title,status] of [['Active learners','active'],['Pending approval','pending'],['Suspended','suspended'],['Revoked','revoked']]){const metric=el('div',undefined,'ea-stat');metric.append(el('strong',String(data.members.filter(row=>row.status===status).length)),el('span',title));stats.append(metric);}overview.append(stats);
   const areas=el('div',undefined,'ea-area-grid');
-  for(const [title,description,target] of [['Learners','Review identities, section permissions and account lifecycle.','learners'],['Registration & settings',emailOnly?'Approve, withdraw or renew individual email invitations.':'Approve email addresses and manage the current signup window.','registration'],['Learning packages','Professional profiles and individual content assignments.',catalog?'packages':null],['Workbooks','Upload, generate, publish and version Excel files.'],['Lessons','Manage study explanations and business examples.'],['Assessments','Manage guided practice, assignments and quiz questions.'],['Performance','Review learner progress and assessment history.'],['Offline packages','Manage authorized downloads and updates.']]){
+  for(const [title,description,target] of [['Learners','Review identities, section permissions and account lifecycle.','learners'],['Registration & settings',emailOnly?'Approve, withdraw or renew individual email invitations.':'Approve email addresses and manage the current signup window.','registration'],['Learning packages','Professional profiles and individual content assignments.',catalog?'packages':null],['Workbooks','Upload, generate, publish and version Excel files.',workbooks?'workbooks':null],['Lessons','Manage study explanations and business examples.'],['Assessments','Manage guided practice, assignments and quiz questions.'],['Performance','Review learner progress and assessment history.'],['Offline packages','Manage authorized downloads and updates.']]){
    const area=target?button('',()=>showView(target),'ea-area ea-area-action'):el('article',undefined,'ea-area ea-area-planned');area.append(el('strong',title),el('span',description),el('span',target?'Open workspace':'Planned · Not available yet','ea-area-status'));areas.append(area);
   }overview.append(areas);
-  const nav=el('nav',undefined,'ea-workspace-nav');nav.setAttribute('aria-label','Admin Studio workspace');const views={overview,learners:people,registration:enrollment,...(catalog?{packages:library}:{})};const tabs={};
-  for(const [key,title] of [['overview','Overview'],['learners','Learners'],['registration','Registration & settings'],...(catalog?[['packages','Learning packages']]:[])]){tabs[key]=button(title,()=>showView(key),'secondary');nav.append(tabs[key]);}
+  const nav=el('nav',undefined,'ea-workspace-nav');nav.setAttribute('aria-label','Admin Studio workspace');const views={overview,learners:people,registration:enrollment,...(catalog?{packages:library}:{}),...(workbooks?{workbooks:workbookPanel}:{})};const tabs={};
+  for(const [key,title] of [['overview','Overview'],['learners','Learners'],['registration','Registration & settings'],...(catalog?[['packages','Learning packages']]:[]),...(workbooks?[['workbooks','Workbooks']]:[])]){tabs[key]=button(title,()=>showView(key),'secondary');nav.append(tabs[key]);}
   function showView(key){if(!Object.hasOwn(views,key))return;view=key;for(const k of Object.keys(views)){views[k].hidden=k!==key;if(k===key)tabs[k].setAttribute('aria-current','page');else tabs[k].removeAttribute('aria-current');}}
-  content.replaceChildren(nav,overview,people,enrollment,...(catalog?[library]:[]));showView(Object.hasOwn(views,view)?view:'overview');
+  content.replaceChildren(nav,overview,people,enrollment,...(catalog?[library]:[]),...(workbooks?[workbookPanel]:[]));showView(Object.hasOwn(views,view)?view:'overview');
  }
  const hide=()=>clear('Administrator view locked. Reload to verify access.');
  const visibility=()=>{if(document.visibilityState==='hidden')hide();else void load();};
@@ -260,7 +379,7 @@ export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.conf
 if(typeof document!=='undefined'){
  const root=document.getElementById('restricted-excel-admin');
  if(root){
-  try{mountRestrictedExcelAdmin(root,createRestrictedAdminAPI({context:document.querySelector('meta[name="cp-ea-admin-context"]')?.content}),{sectionPermissions:document.querySelector('meta[name="cp-ea-section-permissions"]')?.content==='seven',packagesEnabled:document.querySelector('meta[name="cp-ea-packages"]')?.content==='enabled'});}
+  try{mountRestrictedExcelAdmin(root,createRestrictedAdminAPI({context:document.querySelector('meta[name="cp-ea-admin-context"]')?.content}),{sectionPermissions:document.querySelector('meta[name="cp-ea-section-permissions"]')?.content==='seven',packagesEnabled:document.querySelector('meta[name="cp-ea-packages"]')?.content==='enabled',workbooksEnabled:document.querySelector('meta[name="cp-ea-workbooks"]')?.content==='review'});}
   catch{root.textContent='Administrator access unavailable. Reopen Account.';}
  }
 }
