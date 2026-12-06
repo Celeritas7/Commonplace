@@ -23,7 +23,12 @@ function reply(status,data,{location,set=[],type,assetHashes,accountIssuer}={}){
   'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Cross-Origin-Resource-Policy':'same-origin',
   'Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"});
  if(assetHashes)headers.set('Content-Security-Policy',"default-src 'none'; script-src 'self' "+assetHashes.join(' ')+"; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
- if(accountIssuer)headers.set('Content-Security-Policy',"default-src 'none'; script-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self' "+accountIssuer);
+ if(accountIssuer){
+  // A no-referrer document policy turns native form POST Origin into null in Chromium.
+  // Keep the strict origin check: send referrers only within this origin, never to Google.
+  headers.set('Referrer-Policy','same-origin');
+  headers.set('Content-Security-Policy',"default-src 'none'; script-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self' "+accountIssuer);
+ }
  if(location)headers.set('Location',location);
  for(const c of set)headers.append('Set-Cookie',c);
  return new Response(type?data:JSON.stringify(data),{status,headers});
