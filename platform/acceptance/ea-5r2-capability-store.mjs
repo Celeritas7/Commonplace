@@ -44,6 +44,10 @@ export function createPreparedHttpsStore({mode,invoke}={}){
  if(mode!=='review-only'||typeof invoke!=='function')throw Error('Review HTTPS store required');
  return createCapabilityStore(null,PREPARED_ROLES,PREPARED_SCHEMA,invoke);
 }
+export function createHostedHttpsStore({mode,invoke}={}){
+ if(mode!=='hosted-candidate'||typeof invoke!=='function')throw Error('Hosted HTTPS store required');
+ return createCapabilityStore(null,PREPARED_ROLES,PREPARED_SCHEMA,invoke);
+}
 function createCapabilityStore(transaction,roles,namespace,invoke){
  const scopedValue=(c,sql,args)=>value(c,sql.replaceAll('ea_c1.',namespace+'.'),args);
  const run=(role,sql,args)=>invoke

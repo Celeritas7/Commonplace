@@ -14,6 +14,8 @@ import {GOOGLE_REVIEW,createGoogleReviewVerifier} from '../acceptance/ea-5r2-goo
 import {REVIEW,reviewGoogleConfiguration} from '../acceptance/ea-5r2-prepared-gateway.mjs';
 import {PROJECT_REF} from '../acceptance/ea-5r2-runtime-transport.mjs';
 import {HTTPS_RPC_URL} from '../acceptance/ea-5r2-https-transport.mjs';
+import {prepareHostedFunctionPayload} from '../acceptance/ea-5r4-hosted-package.mjs';
+import {HOSTED_COOKIES} from '../acceptance/ea-5r4-hosted-runtime.mjs';
 
 const sourceCommit='2a490b818981106d6a7fa8346b86c19b13890820';
 const {origin,cookies,administrator}=REVIEW;
@@ -152,9 +154,9 @@ function fixturePools(db){
  }]));
  return {pools,diagnostic:()=>diagnostic};
 }
-async function nodeCall(handler,path,{method='GET',session,body,headers={},rawHeaders,requestHost=host}={}){
+async function nodeCall(handler,path,{method='GET',session,body,headers={},rawHeaders,requestOrigin=origin,requestHost=new URL(requestOrigin).host}={}){
  const content=body===undefined?Buffer.alloc(0):Buffer.from(typeof body==='string'?body:JSON.stringify(body));
- const pairs=['Host',requestHost,...(method==='POST'?['Origin',origin,'Content-Length',String(content.length)]:[]),
+ const pairs=['Host',requestHost,...(method==='POST'?['Origin',requestOrigin,'Content-Length',String(content.length)]:[]),
   ...(session?['Cookie',session]:[]),...(body===undefined?[]:['Content-Type','application/json']),
   ...Object.entries(headers).flat()];
  const req=Readable.from(content.length?[content]:[]);
@@ -173,7 +175,12 @@ function getCookie(r,name){
 }
 function withCookies(anchor,session){return anchor+'; '+session;}
 const navigation={'Sec-Fetch-Site':'cross-site','Sec-Fetch-Mode':'navigate','Sec-Fetch-Dest':'document'};
-for(const https of [false,true])test('EA-5R2 integrated sealed Node review: signed identity, approval, section delivery, restart, suspension and HTTP denial'+(https?' (EA-5R4 HTTPS)':''),async()=>{
+for(const variant of ['direct-review','https-review','https-hosted'])test('EA-5R2 integrated sealed Node: signed identity, approval, section delivery, restart, suspension and HTTP denial ('+variant+')',async()=>{
+ const https=variant!=='direct-review',hosted=variant==='https-hosted';
+ const origin=hosted?'https://cp-excel-hosted-fixture.vercel.app':REVIEW.origin;
+ const host=new URL(origin).host,cookies=hosted?HOSTED_COOKIES:REVIEW.cookies;
+ const owner=hosted?{email:'hosted-owner@gmail.com',sub:'123456789012345678901'}:{...REVIEW.administrator,hd:'example.invalid'};
+ const profile=hosted?{...GOOGLE_REVIEW,clientId:'1234567890-hostedfixtureclient.apps.googleusercontent.com',redirectUri:origin+'/auth/callback'}:GOOGLE_REVIEW;
  const work=await mkdtemp(join(tmpdir(),'cp-integrated-gateway-'));
  let db;
  try{
@@ -243,8 +250,8 @@ for(const https of [false,true])test('EA-5R2 integrated sealed Node review: sign
    fixture={diagnostic:()=>diagnostic};
    httpsConfig={mode:'review-only',projectRef:PROJECT_REF,publishableKey:'sb_publishable_fixture_only_1234567890',keys:secrets,transport};
   }
-  const pack=await (https?prepareHttpsFunctionPayload:preparePrivateFunctionPayload)({mode:'review-only',sourceCommit});
-  const dir=join(work,'excel-review.func');
+  const pack=hosted?await prepareHostedFunctionPayload({mode:'hosted-candidate',sourceCommit}):await (https?prepareHttpsFunctionPayload:preparePrivateFunctionPayload)({mode:'review-only',sourceCommit});
+  const dir=join(work,hosted?'excel-hosted.func':'excel-review.func');
   for(const file of pack.inventory){
    const dest=join(work,file.path),bytes=pack.file(file.path);
    assert.equal(hash(bytes),file.sha256);await mkdir(dirname(dest),{recursive:true});await writeFile(dest,bytes,{mode:0o600});
@@ -267,31 +274,52 @@ for(const https of [false,true])test('EA-5R2 integrated sealed Node review: sign
   const now=Date.now;
   const googleTransport=async(url,opts)=>{
    assert.equal(opts.redirect,'error');assert.equal(opts.cache,'no-store');assert.ok(opts.signal);
-   if(url===GOOGLE_REVIEW.jwksEndpoint){keyCalls++;return json({keys:[keys[0]]});}
-   assert.equal(url,GOOGLE_REVIEW.tokenEndpoint);tokenCalls++;
+   if(url===profile.jwksEndpoint){keyCalls++;return json({keys:[keys[0]]});}
+   assert.equal(url,profile.tokenEndpoint);tokenCalls++;
    assert.ok(grant);
    const params=new URLSearchParams(opts.body);
-   assert.equal(params.get('client_id'),GOOGLE_REVIEW.clientId);
-   assert.equal(params.get('redirect_uri'),GOOGLE_REVIEW.redirectUri);
-   assert.match(params.get('client_secret'),/^not-a-real-google-credential/);
+   assert.equal(params.get('client_id'),profile.clientId);
+   assert.equal(params.get('redirect_uri'),profile.redirectUri);
+   if(hosted)assert.equal(params.get('client_secret'),'disposable-hosted-secret-only');else assert.match(params.get('client_secret'),/^not-a-real-google-credential/);
    assert.equal(params.get('grant_type'),'authorization_code');
    assert.equal(params.get('code'),'fixture-code');
    assert.equal(createHash('sha256').update(params.get('code_verifier')).digest('base64url'),grant.challenge);
-   const t=Math.floor(now()/1000),claims={iss:GOOGLE_REVIEW.issuer,aud:GOOGLE_REVIEW.clientId,
+   const t=Math.floor(now()/1000),claims={iss:profile.issuer,aud:profile.clientId,
     ...grant.identity,email_verified:true,nonce:grant.nonce,iat:t,exp:t+3600};
    const token=await sign(claims,grant.forged?1:0);
    return json({id_token:token,access_token:'never-emit-provider-token',refresh_token:'never-emit-refresh-token'});
   };
   const options={mode:'review-only',payload,metadata:pack.metadata,...(https?{invoke}:{pools}),googleTransport,now};
   const createGateway=https?createPreparedHttpsReviewGateway:createPreparedReviewGateway;
-  const fresh=()=>createReviewNodeHandler({mode:'review-only',gateway:createGateway(options)});
+  const hostedRuntime=hosted?await import(pathToFileURL(join(dir,'ea-5r4-hosted-runtime.mjs')).href):null;
+  const env=hosted?{CP_EXCEL_GATEWAY_ENABLED:'true',VERCEL_ENV:'production',VERCEL_PROJECT_PRODUCTION_URL:host,
+   CP_EXCEL_PROJECT_REF:PROJECT_REF,CP_EXCEL_LEARNER_ORIGIN:origin,CP_EXCEL_ADMIN_EMAIL:owner.email,CP_EXCEL_ADMIN_SUB:owner.sub,
+   CP_EXCEL_GOOGLE_CLIENT_ID:profile.clientId,CP_EXCEL_GOOGLE_CLIENT_SECRET:'disposable-hosted-secret-only',
+   CP_EXCEL_PUBLISHABLE_KEY:httpsConfig.publishableKey,CP_EXCEL_ADMISSION_KEY:httpsConfig.keys.admission,
+   CP_EXCEL_DELIVERY_KEY:httpsConfig.keys.delivery,CP_EXCEL_ADMIN_KEY:httpsConfig.keys.admin}:null;
+  const transport=async(url,opts)=>url===HTTPS_RPC_URL?httpsConfig.transport(url,opts):googleTransport(url,opts);
+  const fresh=()=>hosted?hostedRuntime.createHostedHandler({env,payload,metadata:pack.metadata,transport,now}):createReviewNodeHandler({mode:'review-only',gateway:createGateway(options)});
+  if(hosted){
+   for(const patch of [{CP_EXCEL_GATEWAY_ENABLED:'false'},{VERCEL_ENV:'preview'},{VERCEL_PROJECT_PRODUCTION_URL:'wrong.vercel.app'},
+    {CP_EXCEL_LEARNER_ORIGIN:'https://commonplace-gamma.vercel.app'},{CP_EXCEL_ADMIN_SUB:'invalid'},{CP_EXCEL_ADMIN_KEY:env.CP_EXCEL_DELIVERY_KEY},
+    {CP_EXCEL_PROJECT_REF:'wrong'},{NODE_TLS_REJECT_UNAUTHORIZED:'0'},{CP_EXCEL_GOOGLE_CLIENT_SECRET:''}]){
+    let calls=0;
+    const disabled=hostedRuntime.createHostedHandler({env:{...env,...patch},payload,metadata:pack.metadata,transport:()=>{calls++;throw Error('No provider call permitted');},now});
+    const r=await nodeCall(disabled,'/account',{requestOrigin:origin});assert.equal(r.status,503);
+    assert.match(r.headers['cache-control'],/no-store/);assert.equal(calls,0);
+   }
+   assert.equal((await nodeCall(fresh(),'/',{requestOrigin:origin})).headers.location,'/account');
+   assert.equal(pack.publicAssetCount,0);assert.equal(pack.deploymentAllowed,false);
+   const actualEntry=(await import(pathToFileURL(join(dir,'index.mjs')).href)).default;
+   assert.equal((await nodeCall(actualEntry,'/account',{requestOrigin:origin})).status,503);
+  }
   let handler=fresh();
   assert.throws(()=>createGateway({...options,mode:'production'}));
   assert.throws(()=>createGateway({...options,origin:'https://live.example.org'}));
   assert.throws(()=>createGateway({...options,metadata:{...pack.metadata,expectedSha256:'0'.repeat(64)}}));
   assert.throws(()=>createReviewNodeHandler({mode:'review-only',gateway:async()=>new Response('bypass')}));
   const call=async(path,opts)=>{
-   const response=await nodeCall(handler,path,opts);
+   const response=await nodeCall(handler,path,{requestOrigin:origin,...opts});
    assert.notEqual(response.status,503,'Unexpected unavailable response; disposable database stage: '+fixture.diagnostic());
    return response;
   };
@@ -302,7 +330,7 @@ for(const https of [false,true])test('EA-5R2 integrated sealed Node review: sign
   async function begin(role,a){
    const r=await call('/auth/'+role+'/start',{method:'POST',session:a});
    assert.equal(r.status,303);const u=new URL(r.headers.location);
-   assert.equal(u.origin,GOOGLE_REVIEW.issuer);assert.equal(u.searchParams.get('redirect_uri'),GOOGLE_REVIEW.redirectUri);
+   assert.equal(u.origin,profile.issuer);assert.equal(u.searchParams.get('redirect_uri'),profile.redirectUri);
    assert.equal(u.searchParams.get('code_challenge_method'),'S256');
    return {state:u.searchParams.get('state'),nonce:u.searchParams.get('nonce'),challenge:u.searchParams.get('code_challenge')};
   }

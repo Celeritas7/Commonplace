@@ -75,8 +75,19 @@ function callbackInput(u,google){
  if(error!==null&&!/^[a-zA-Z0-9_.-]{1,128}$/.test(error))return null;
  return {state,code,cancelled:error!==null};
 }
-export function createRequestCore({origin,administrator,cookies,profile,verify,store,scoped=null,curriculum=null,adminStudio=false,google=false,readShell,landingNavigation=false,now=Date.now}){
- if(typeof origin!=='string'||!origin.endsWith('.example.invalid')||new URL(origin).origin!==origin||!origin.startsWith('https://')||typeof verify!=='function'||typeof readShell!=='function')throw Error('Synthetic review origin required');
+export function createRequestCore(options){
+ return requestCore({...options,hosted:false});
+}
+// Separate hosted boundary; review callers cannot select a real origin.
+export function createHostedRequestCore(options){
+ if(options?.mode!=='hosted-candidate'||!options.scoped||options.adminStudio!==true||options.google!==true||
+  options.profile?.redirectUri!==options.origin+'/auth/callback')throw Error('Hosted configuration required');
+ return requestCore({...options,hosted:true});
+}
+function requestCore({origin,administrator,cookies,profile,verify,store,scoped=null,curriculum=null,adminStudio=false,google=false,readShell,landingNavigation=false,now=Date.now,hosted=false}){
+ const validOrigin=typeof origin==='string'&&new URL(origin).origin===origin&&origin.startsWith('https://')&&
+  (hosted?/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.vercel\.app$/.test(origin)&&origin!=='https://commonplace-gamma.vercel.app':origin.endsWith('.example.invalid'));
+ if(!validOrigin||typeof verify!=='function'||typeof readShell!=='function')throw Error(hosted?'Exact configured origin required':'Synthetic review origin required');
  const callback=origin+'/auth/callback';
  // Browsers can retain cross-site fetch metadata through Google's redirect.
  // Permit only a top-level document landing, never a cross-origin asset/API
@@ -141,6 +152,7 @@ export function createRequestCore({origin,administrator,cookies,profile,verify,s
    const u=new URL(req.url),path=u.pathname;
    if(u.origin!==origin||req.headers.has('host')&&req.headers.get('host')!==new URL(origin).host)return deny(421);
    if(path==='/auth/callback')return await finish(req,u);
+   if(hosted&&path==='/'&&req.method==='GET'&&!u.search&&!u.hash)return reply(303,{state:'account'},{location:'/account'});
    if(u.search||u.hash)return deny(404);
    if(path==='/account'||path==='/account.js'){
     if(!pageRead(req,path))return deny();
@@ -180,7 +192,7 @@ export function createRequestCore({origin,administrator,cookies,profile,verify,s
     if(!pageRead(req,path)||req.headers.has('range'))return deny();
     const b=cookie(req,cookies.flow),t=cookie(req,cookies.admin);
     if(!b||!t||(await store.adminAction(b,t,'studioCheck',{})).value!==true)return deny(401);
-    if(path==='/admin/studio')return reply(200,studioPage(adminContext(t),!!scoped),{type:'text/html; charset=utf-8',assetHashes:[]});
+    if(path==='/admin/studio')return reply(200,(hosted?studioPage(adminContext(t),!!scoped).replace('DISPOSABLE REVIEW','ONLINE ONLY'):studioPage(adminContext(t),!!scoped)),{type:'text/html; charset=utf-8',assetHashes:[]});
     const asset=readShell(path);if(!asset)return deny(404);
     return reply(200,asset.body,{type:asset.type});
    }
