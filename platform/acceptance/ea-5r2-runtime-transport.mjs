@@ -28,9 +28,9 @@ export function preparedPoolOptions({mode,review,ca,passwords,env=process.env}={
 const calls={
  admission:{flow_start:'$1::text,$2::text,$3::text,$4::text,$5::text',flow_take:'$1::text,$2::text',flow_cancel:'$1::text',
   flow_abandon:'$1::text,$2::text',flow_finish_learner:'$1::text,$2::text,$3::text,$4::text,$5::text'},
- delivery:{http_learner_check:'$1::text,$2::text',http_learner_sections:'$1::text,$2::text',close_session:'$1::text'},
+ delivery:{http_learner_check:'$1::text,$2::text',http_learner_sections:'$1::text,$2::text',http_learner_package:'$1::text,$2::text',close_session:'$1::text'},
  admin:{flow_finish_admin:'$1::text,$2::text,$3::text',admin_close:'$1::text',http_admin_check:'$1::text,$2::text',
-  directory:'',studio_snapshot:'',prepare_signup:'$1::text',complete_reviewed_signup:'$1::uuid,$2::integer',
+  directory:'',studio_snapshot:'',package_snapshot:'',package_publish:'$1::text,$2::integer,$3::text,$4::text,$5::text',package_assign:'$1::uuid,$2::integer,$3::uuid,$4::integer',prepare_signup:'$1::text',complete_reviewed_signup:'$1::uuid,$2::integer',
   review_signup:'$1::uuid,$2::integer,$3::text',save_sections:'$1::uuid,$2::integer,$3::text,$4::integer',signup_window:'$1::integer'}
 };
 const identitySQL="select session_user::text session_name,current_user::text effective_name,current_database()::text database_name, "+
