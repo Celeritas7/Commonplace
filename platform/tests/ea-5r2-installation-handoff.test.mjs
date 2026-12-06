@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {prepareInstallationHandoff} from '../acceptance/ea-5r2-installation-handoff.mjs';
+import {prepareInstallationHandoff,prepareHttpsInstallationHandoff} from '../acceptance/ea-5r2-installation-handoff.mjs';
 import {PROJECT_REF} from '../acceptance/ea-5r2-runtime-transport.mjs';
 const sha=value=>createHash('sha256').update(value).digest('hex');
 const sourceCommit=execFileSync('git',['rev-parse','HEAD'],{cwd:fileURLToPath(new URL('../../',import.meta.url)),encoding:'utf8'}).trim();
@@ -46,4 +46,20 @@ test('EA-5R4 rejects unreviewed origin, mismatched target, credential fields, ba
   {connection:{...fixture.connection,review:{...fixture.connection.review,projectRef:'other'}}},
   {connection:{...fixture.connection,ca:ca+'changed'}}
  ])await assert.rejects(()=>prepareInstallationHandoff({...fixture,...patch}));
+});
+
+test('EA-5R4 HTTPS handoff binds exact source, bridge and separate private package without keys or deployment',async()=>{
+ const https={...fixture,connection:{projectRef:PROJECT_REF,apiOrigin:'https://'+PROJECT_REF+'.supabase.co'}};
+ const {manifest,manifestSha256,schema,payload}=await prepareHttpsInstallationHandoff(https);
+ assert.equal(manifest.status,'HOLD_HTTPS_INSTALLATION_HANDOFF_ONLY');
+ assert.equal(manifest.privateSchemaSha256,sha(schema.sql));
+ assert.equal(manifest.bridgeSha256,schema.bridgeSha256);
+ assert.equal(manifestSha256,sha(JSON.stringify(manifest)));
+ assert.equal(manifest.inventory.length,13);
+ for(const item of manifest.inventory)assert.equal(sha(payload.file(item.path)),item.sha256);
+ assert.ok(payload.file('excel-review.func/ea-5r2-https-transport.mjs'));
+ assert.match(payload.file('excel-review.func/index.mjs').toString(),/status:503/);
+ for(const key of ['managedSchemaChangesRequired','capabilityKeysSeeded','hostedRpcVerified','sharedSecurityClosureVerified','hostedRollbackVerified','actualGoogleSettingsVerified','actualHostingVerified','hostedInstallationAuthorized','deploymentAllowed','activationAllowed'])assert.equal(manifest[key],false,key);
+ assert.equal(manifest.publicAssetCount,0);
+ for(const change of [{mode:'production'},{connection:{...https.connection,apiOrigin:'https://other.invalid'}},{connection:{...https.connection,keys:{}}},{connection:{...https.connection,publishableKey:'sentinel'}}])await assert.rejects(()=>prepareHttpsInstallationHandoff({...https,...change}));
 });

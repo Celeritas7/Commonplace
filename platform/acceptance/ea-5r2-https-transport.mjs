@@ -1,0 +1,68 @@
+// EA-5R4 review-only, fixed HTTPS RPC transport. No default network client,
+// deployment, project secret/service-role credential, raw SQL or retries.
+import {createHmac,randomBytes} from 'node:crypto';
+import {PROJECT_REF} from './ea-5r2-runtime-transport.mjs';
+export const HTTPS_RPC_URL='https://'+PROJECT_REF+'.supabase.co/rest/v1/rpc/cp_excel_https_v1';
+const rules={
+ admission:{flow_start:'sssss',flow_take:'ss',flow_cancel:'s',flow_abandon:'ss',flow_finish_learner:'sssss'},
+ delivery:{http_learner_check:'ss',http_learner_sections:'ss',close_session:'s'},
+ admin:{flow_finish_admin:'sss',admin_close:'s',admin_action:'sssa'}
+};
+const actions={directory:'',studioCheck:'',studioSnapshot:'',prepare:'s',complete:'ui',review:'uis',sections:'uisi',window:'i'};
+const exact=(x,keys)=>x!==null&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
+const unavailable=()=>Error('EA_HTTPS_UNAVAILABLE');
+const require=x=>{if(!x)throw unavailable();};
+const hex=/^[a-f0-9]{64}$/;
+const types=(a,t)=>Array.isArray(a)&&a.length===t.length&&a.every((v,i)=>
+ t[i]==='s'?typeof v==='string'&&v.length<=2048:
+ t[i]==='u'?typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(v):
+ t[i]==='i'?Number.isInteger(v)&&v>=-2147483648&&v<=2147483647:t[i]==='a'&&Array.isArray(v));
+const maxResponse=1024*1024;
+async function readResult(response){
+ require(response?.ok===true&&response.status===200&&!response.redirected&&
+  (!response.url||response.url===HTTPS_RPC_URL)&&
+  /^application\/json(?:\s*;|$)/i.test(response.headers.get('content-type')??''));
+ const length=response.headers.get('content-length');
+ require(length===null||/^\d+$/.test(length)&&Number(length)<=maxResponse);
+ require(response.body);
+ const reader=response.body.getReader(),chunks=[];let size=0;
+ try{
+  while(true){
+   const {done,value}=await reader.read();if(done)break;
+   size+=value.byteLength;
+   if(size>maxResponse){await reader.cancel();throw unavailable();}
+   chunks.push(Buffer.from(value));
+  }
+  return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)));
+ }finally{reader.releaseLock();}
+}
+export function createReviewHttpsTransport({mode,projectRef,publishableKey,keys,transport,now=Date.now}={}){
+ require(mode==='review-only'&&projectRef===PROJECT_REF&&typeof transport==='function'&&typeof now==='function');
+ require(typeof publishableKey==='string'&&/^sb_publishable_[A-Za-z0-9_-]{16,200}$/.test(publishableKey));
+ require(exact(keys,Object.keys(rules))&&Object.values(keys).every(v=>typeof v==='string'&&hex.test(v))&&new Set(Object.values(keys)).size===3);
+ const held=Object.freeze({...keys});
+ return async(capability,op,args)=>{
+  try{
+   require(Object.hasOwn(rules,capability)&&Object.hasOwn(rules[capability],op)&&types(args,rules[capability][op]));
+   if(op==='admin_action')require(Object.hasOwn(actions,args[2])&&types(args[3],actions[args[2]]));
+   const request=JSON.stringify({op,args});
+   require(Buffer.byteLength(request)<=8192);
+   const issued_at=Math.floor(now()/1000);
+   require(Number.isSafeInteger(issued_at)&&issued_at>0);
+   const nonce=randomBytes(32).toString('hex');
+   const proof=createHmac('sha256',Buffer.from(held[capability],'hex'))
+    .update(['cp-excel-rpc-v1',capability,String(issued_at),nonce,request].join('\n'),'utf8').digest('hex');
+   const response=await transport(HTTPS_RPC_URL,{method:'POST',redirect:'error',cache:'no-store',
+    signal:AbortSignal.timeout(6000),headers:{apikey:publishableKey,'Content-Type':'application/json',
+     Accept:'application/json','Content-Profile':'public'},
+    body:JSON.stringify({capability,issued_at,nonce,request,proof})});
+   const result=await readResult(response);
+   require(exact(result,['accepted','value'])&&result.accepted===true);
+   if(op==='admin_action'){
+    require(exact(result.value,['allowed'])&&result.value.allowed===false||
+     exact(result.value,['allowed','value'])&&result.value.allowed===true);
+   }
+   return result.value;
+  }catch{throw unavailable();}
+ };
+}

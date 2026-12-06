@@ -11,6 +11,7 @@ import {randomBytes} from 'node:crypto';
 import {chromium} from 'playwright';
 import {buildOnlineBundle} from '../excel-online/build.mjs';
 import {createGateway,makeDisposableVerifier} from '../excel-online/gateway.mjs';
+import {ea5r4HttpsLocalAcceptance} from './ea-5r2-https-local.mjs';
 
 const require=createRequire(import.meta.url);
 const lessonTests='../../Office_work/Excel_study/tests/';
@@ -268,4 +269,6 @@ export async function ea4CombinedAcceptance({actors,sql,check,anon,fetchLocal,wo
   if(browser)await browser.close();
   await stop(proxy);await stop(gateway);
  }
+ // Reuse the same owned local stack after all original EA-4 checks and browser cleanup.
+ await ea5r4HttpsLocalAcceptance({sql,check,anon,fetchLocal,rememberSecret});
 }

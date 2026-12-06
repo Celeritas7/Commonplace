@@ -39,3 +39,16 @@ export async function preparePrivateFunctionPayload({mode,sourceCommit}={}){
  return Object.freeze({metadata,inventory:Object.freeze(inventory),file:path=>files.has(path)?Buffer.from(files.get(path)):null,
   deploymentAllowed:false,activationAllowed:false,publicAssetCount:0});
 }
+
+// Separate review package for the new HTTPS path. Keep the original package
+// contract and inactive entry intact; do not create a deployable artifact.
+export async function prepareHttpsFunctionPayload({mode,sourceCommit}={}){
+ if(mode!=='review-only')throw Error('Private HTTPS review build required');
+ const base=await preparePrivateFunctionPayload({mode,sourceCommit});
+ const path='excel-review.func/ea-5r2-https-transport.mjs';
+ const adapter=await readFile(new URL('./ea-5r2-https-transport.mjs',import.meta.url));
+ const item=Object.freeze({path,bytes:adapter.length,sha256:sha(adapter)});
+ return Object.freeze({...base,inventory:Object.freeze([...base.inventory,item]),
+  file:name=>name===path?Buffer.from(adapter):base.file(name),
+  deploymentAllowed:false,activationAllowed:false,publicAssetCount:0});
+}
