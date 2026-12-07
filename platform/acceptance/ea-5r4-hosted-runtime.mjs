@@ -8,6 +8,7 @@ import {createHostedHttpsStore} from './ea-5r2-capability-store.mjs';
 import {restorePrivateFunctionPayload} from './ea-5r2-private-assets-runtime.mjs';
 import {createOriginBoundNodeHandler} from './ea-5r2-node-review-adapter.mjs';
 import {PROJECT_REF} from './ea-5r2-runtime-transport.mjs';
+import {createRestrictedOffline} from './ea-5r6f-offline.mjs';
 export const HOSTED_COOKIES=Object.freeze({flow:'__Host-cp_excel_flow',learner:'__Host-cp_excel_learner',admin:'__Host-cp_excel_admin'});
 const fail=()=>{throw Error('EXCEL_HOSTED_CONFIGURATION_REQUIRED');};
 const hex=/^[0-9a-f]{64}$/;
@@ -51,7 +52,14 @@ export function createHostedHandler({env,payload,metadata,transport,now=Date.now
   if(contentFlag!==undefined&&!['true','false'].includes(contentFlag)||contentFlag==='true'&&packageFlag!=='true')fail();
   const performanceFlag=env.CP_EXCEL_PERFORMANCE_ENABLED;
   if(performanceFlag!==undefined&&!['true','false'].includes(performanceFlag)||performanceFlag==='true'&&contentFlag!=='true')fail();
-  const gateway=createHostedRequestCore({performanceEnabled:performanceFlag==='true',contentEnabled:contentFlag==='true',packagesEnabled:packageFlag==='true',mode:'hosted-candidate',origin,administrator,cookies:HOSTED_COOKIES,
+  const offlineFlag=env.CP_EXCEL_OFFLINE_ENABLED;
+  if(offlineFlag!==undefined&&!['true','false'].includes(offlineFlag)||offlineFlag==='true'&&(performanceFlag!=='true'||env.CP_EXCEL_OFFLINE_POLICY_APPROVED!=='true'))fail();
+  let offline=null;
+  if(offlineFlag==='true'){
+   if(!/^[1-9][0-9]{0,2}$/.test(env.CP_EXCEL_OFFLINE_HOURS??''))fail();
+   offline=createRestrictedOffline({mode:'hosted-candidate',origin,scoped:assets.curriculum,hours:Number(env.CP_EXCEL_OFFLINE_HOURS),privateJwk:JSON.parse(env.CP_EXCEL_OFFLINE_SIGNING_JWK??''),now});
+  }
+  const gateway=createHostedRequestCore({offline,performanceEnabled:performanceFlag==='true',contentEnabled:contentFlag==='true',packagesEnabled:packageFlag==='true',mode:'hosted-candidate',origin,administrator,cookies:HOSTED_COOKIES,
    profile,verify,store,scoped:assets.curriculum,adminStudio:true,google:true,readShell,landingNavigation:true,now,presentation});
   return createOriginBoundNodeHandler({origin,gateway});
  }catch{return unavailable;}

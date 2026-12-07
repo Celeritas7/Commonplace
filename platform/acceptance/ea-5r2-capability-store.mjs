@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import {PREPARED_ROLES,PREPARED_SCHEMA} from './ea-5r2-role-contract.mjs';
 import {publishArgs,assignArgs} from './ea-5r6b-packages.mjs';
 import {saveContentArgs,transitionContentArgs,validLessonTarget} from './ea-5r6d-content.mjs';
-import {validPerformanceCommand,adminPerformanceArgs} from './ea-5r6e-performance.mjs';
+import {validPerformanceCommand,validPerformanceRecord,adminPerformanceArgs} from './ea-5r6e-performance.mjs';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const digest=s=>createHash('sha256').update(s,'utf8').digest('hex');
 const keys=(x,k)=>x!==null&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===k.length&&k.every(v=>Object.hasOwn(x,v));
@@ -74,6 +74,8 @@ function createCapabilityStore(transaction,roles,namespace,invoke){
   learnerPackage:(b,t)=>run('delivery','select ea_c1.http_learner_package($1::text,$2::text) value',[digest(b),digest(t)]),
   learnerContent:(b,t,n,lesson)=>validLessonTarget(n,lesson)&&lesson!==''?run('delivery','select ea_c1.http_learner_content($1::text,$2::text,$3::integer,$4::text) value',[digest(b),digest(t),n,lesson]):Promise.resolve(null),
   learnerPerformance:(b,t,q)=>validPerformanceCommand(q)?run('delivery','select ea_c1.http_learner_performance($1::text,$2::text,$3::jsonb) value',[digest(b),digest(t),q]):Promise.resolve(null),
+  learnerOfflineSnapshot:(b,t)=>run('delivery','select ea_c1.http_learner_offline_snapshot($1::text,$2::text) value',[digest(b),digest(t)]),
+  learnerOfflineSync:(b,t,owner,pkg,pv,q)=>id(owner)&&id(pkg)&&revision(pv)&&validPerformanceRecord(q)?run('delivery','select ea_c1.http_learner_offline_sync($1::text,$2::text,$3::uuid,$4::uuid,$5::integer,$6::jsonb) value',[digest(b),digest(t),owner,pkg,pv,q]):Promise.resolve(null),
   learnerClose:t=>run('delivery','select ea_c1.close_session($1::text) value',[digest(t)]),
   adminLogin:(s,b,t)=>run('admin','select ea_c1.flow_finish_admin($1::text,$2::text,$3::text) value',[digest(s),digest(b),digest(t)]),
   adminClose:t=>run('admin','select ea_c1.admin_close($1::text) value',[digest(t)]),
