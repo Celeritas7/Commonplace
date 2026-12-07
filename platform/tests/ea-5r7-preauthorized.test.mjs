@@ -169,7 +169,7 @@ test('new routes retain administrator context, same-origin POST and package feat
  const origin='https://preauth-route.example.invalid',cookies={flow:'flow',learner:'learner',admin:'admin'},b=random(),t=random();
  const calls=[];
  const store={learnerPackage:async()=>null,adminAction:async(anchor,token,op,data)=>{calls.push([anchor,token,op,data]);return {allowed:true,value:{id:packageId,revision:1}};}};
- const options={origin,cookies,administrator:{email:'owner@example.invalid',sub:'owner'},profile:{issuer:'https://accounts.example.invalid',clientId:'fixture',authorizationEndpoint:'https://accounts.example.invalid/auth'},verify:async()=>{throw Error('No provider');},store,scoped:{},adminStudio:true,readShell:()=>null};
+ const options={origin,cookies,administrator:{email:'owner@example.invalid',sub:'owner'},profile:{issuer:'https://accounts.example.invalid',clientId:'fixture',authorizationEndpoint:'https://accounts.example.invalid/auth'},verify:async()=>{throw Error('No provider');},store,scoped:new Map(),adminStudio:true,readShell:()=>null};
  const enabled=createRequestCore({...options,packagesEnabled:true}),disabled=createRequestCore(options);
  const context=hash('ea5r2-admin-context-v1:'+t),data=command('test@example.invalid');
  const req=(headers={})=>new Request(origin+'/admin/learner-access',{method:'POST',headers:{Cookie:'flow='+b+'; admin='+t,Origin:origin,'Content-Type':'application/json','X-CP-Admin-Context':context,...headers},body:JSON.stringify(data)});
