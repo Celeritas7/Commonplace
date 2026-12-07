@@ -188,7 +188,7 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
    set:[setCookie(cookies[p],t,p==='admin'?900:3600)]});
  }
  const paths=Object.freeze({'/admin/directory':'directory','/admin/prepare':'prepare','/admin/complete':'complete',
-  '/admin/window':'window','/admin/review':'review',...(scoped?{'/admin/sections':'sections'}:{'/admin/access':'access'}),...(adminStudio?{'/admin/studio/check':'studioCheck','/admin/studio/snapshot':'studioSnapshot'}:{}),...(packagesEnabled?{'/admin/packages':'packageSnapshot','/admin/packages/publish':'packagePublish','/admin/packages/assign':'packageAssign'}:{}),...(contentEnabled?{'/admin/content':'contentSnapshot','/admin/content/save':'contentSave','/admin/content/transition':'contentTransition'}:{}),...(performanceEnabled?{'/admin/performance':'adminPerformance'}:{})});
+  '/admin/window':'window','/admin/review':'review',...(scoped?{'/admin/sections':'sections'}:{'/admin/access':'access'}),...(adminStudio?{'/admin/studio/check':'studioCheck','/admin/studio/snapshot':'studioSnapshot'}:{}),...(packagesEnabled?{'/admin/packages':'packageSnapshot','/admin/packages/publish':'packagePublish','/admin/packages/assign':'packageAssign','/admin/learner-access':'preauthManage','/admin/learner-access/history':'preauthHistory'}:{}),...(contentEnabled?{'/admin/content':'contentSnapshot','/admin/content/save':'contentSave','/admin/content/transition':'contentTransition'}:{}),...(performanceEnabled?{'/admin/performance':'adminPerformance'}:{})});
  return async function handle(req){
   try{
    const u=new URL(req.url),path=u.pathname;
