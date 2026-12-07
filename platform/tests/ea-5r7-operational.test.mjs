@@ -1,0 +1,147 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {randomBytes,createHash} from 'node:crypto';
+import {Readable} from 'node:stream';
+import {PGlite} from '@electric-sql/pglite';
+import {prepareHttpsSchemaCandidate} from '../acceptance/ea-5r2-private-schema.mjs';
+import {prepareOperationalUpgrade} from '../acceptance/ea-5r7-operational-upgrade.mjs';
+import {createPreparedHttpsStore} from '../acceptance/ea-5r2-capability-store.mjs';
+import {createReviewHttpsTransport} from '../acceptance/ea-5r2-https-transport.mjs';
+import {PROJECT_REF} from '../acceptance/ea-5r2-runtime-transport.mjs';
+import {DEFAULT_PACKAGE} from '../acceptance/ea-5r6b-packages.mjs';
+import {buildWorkbookTemplatePack} from '../acceptance/ea-5r7-workbook-build.mjs';
+import {createDurableWorkbookRuntime,restoreWorkbookTemplates} from '../acceptance/ea-5r7-workbook-runtime.mjs';
+import {inspectAttachment} from '../materials/file-policy.mjs';
+import {createOriginBoundNodeHandler} from '../acceptance/ea-5r2-node-review-adapter.mjs';
+import {prepareHostedFunctionPayload} from '../acceptance/ea-5r4-hosted-package.mjs';
+const random=()=>randomBytes(32).toString('hex'),sha=b=>createHash('sha256').update(b).digest('hex');
+const origin='https://workbook-durable.example.invalid',lesson='Section_1_Study.html';
+const sourceCommit='d56042ddaceeb65b520d11d4b72ee2509b038d27';
+test('private hosted build includes all pinned workbook templates, validator and guarded upgrade profiles',async()=>{
+ const pack=await prepareHostedFunctionPayload({mode:'hosted-candidate',sourceCommit});
+ const f=pack.file('excel-hosted.func/workbook-templates.json');
+ assert.equal(sha(f),pack.metadata.workbookTemplatesSha256);
+ const templates=restoreWorkbookTemplates(f,pack.metadata.workbookTemplatesSha256);
+ assert.ok(templates.get('D2','general-office','practice').bytes>4096);
+ assert.ok(pack.file('excel-hosted.func/materials/file-policy.mjs'));
+ assert.ok(pack.file('excel-hosted.func/ea-5r7-workbook-runtime.mjs'));
+ assert.equal(pack.publicAssetCount,0);assert.equal(pack.deploymentAllowed,false);
+ assert.throws(()=>restoreWorkbookTemplates(f,'0'.repeat(64)));
+ const first=await prepareOperationalUpgrade({mode:'review-only',from:'baseline',target:'packages'});
+ const rest=await prepareOperationalUpgrade({mode:'review-only',from:'packages',target:'online'});
+ const full=await prepareOperationalUpgrade({mode:'review-only',from:'baseline',target:'online'});
+ assert.deepEqual(full.phases,[...first.phases,...rest.phases]);
+ assert.equal(first.flags.CP_EXCEL_PACKAGES_ENABLED,'true');
+ assert.equal(first.flags.CP_EXCEL_WORKBOOKS_ENABLED,'false');
+ assert.equal(full.flags.CP_EXCEL_OFFLINE_ENABLED,'false');
+ assert.equal(full.hostedInstallationAuthorized,false);
+ assert.equal(sha(full.forward),full.forwardSha256);assert.equal(sha(full.rollback),full.rollbackSha256);
+ await assert.rejects(()=>prepareOperationalUpgrade({mode:'live'}));
+});
+test('existing installation upgrade, persistent signed workbook operations and preserved rollback',async()=>{
+ const seed=new PGlite();let data;try{data=await seed.dumpDataDir('none');}finally{await seed.close();}
+ const db=new PGlite({loadDataDir:data,database:'postgres'});
+ try{
+  await db.exec('set session authorization postgres;');
+  await db.exec("create role anon nologin;create role authenticated nologin;create role authenticator nologin;create role service_role nologin;grant usage on schema public to anon;create table public.incumbent_witness(id int primary key);insert into public.incumbent_witness values(1);");
+  await db.exec((await prepareHttpsSchemaCandidate({mode:'review-only'})).sql);
+  const keys=Object.fromEntries(['admission','delivery','admin'].map(k=>[k,random()]));
+  await db.transaction(async tx=>{await tx.exec('set local role cp_excel_owner');for(const [cap,key] of Object.entries(keys))await tx.query("insert into cp_excel_rpc_private.capability_keys values($1,decode($2,'hex'))",[cap,key]);});
+  let binaryRpc=0;
+  const invoke=createReviewHttpsTransport({mode:'review-only',projectRef:PROJECT_REF,publishableKey:'sb_publishable_fixture_only_1234567890',keys,transport:async(_url,opts)=>{
+   const b=JSON.parse(opts.body);if(Buffer.byteLength(b.request)>8192)binaryRpc++;
+   const value=await db.transaction(async tx=>{await tx.exec('set local role anon');return (await tx.query('select public.cp_excel_https_v1($1::text,$2::bigint,$3::text,$4::text,$5::text) value',[b.capability,b.issued_at,b.nonce,b.request,b.proof])).rows[0].value;});
+   return new Response(JSON.stringify(value),{status:200,headers:{'content-type':'application/json'}});
+  }});
+  const store=createPreparedHttpsStore({mode:'review-only',invoke});
+  async function flow(purpose){const s=random(),b=random(),n=random(),v=random(),t=random();assert.equal(await store.begin(s,b,n,v,purpose),true);assert.equal((await store.consume(s,b)).purpose,purpose);return {s,b,t};}
+  const af=await flow('admin');assert.equal(await store.adminLogin(af.s,af.b,af.t),true);
+  const admin=async(op,args={})=>{const v=await store.adminAction(af.b,af.t,op,args);assert.equal(v.allowed,true);return v.value;};
+  const row=async id=>(await admin('studioSnapshot')).members.find(m=>m.id===id);
+  async function register(email,mask){const id=await admin('prepare',{email}),first=await flow('learner');
+   assert.equal(await store.learnerLogin(first.s,first.b,email,'sub-'+email,first.t),'unassigned');
+   await admin('complete',{id,revision:(await row(id)).revision});await admin('sections',{id,revision:(await row(id)).revision,status:'active',mask});
+   const session=await flow('learner');assert.equal(await store.learnerLogin(session.s,session.b,email,'sub-'+email,session.t),'ready');return {id,email,session};}
+  // Prove an incumbent learner and session survive the first rollout.
+  await admin('window',{minutes:10});
+  const A=await register('workbook-a@example.invalid',1);
+  const first=await prepareOperationalUpgrade({mode:'review-only',from:'baseline',target:'packages'});
+  await db.exec(first.forward);
+  assert.equal((await admin('studioSnapshot')).registration_mode,'email-approval');
+  assert.equal((await store.learnerPackage(A.session.b,A.session.t)).mask,1);
+  const B=await register('workbook-b@example.invalid',1);
+  const rest=await prepareOperationalUpgrade({mode:'review-only',from:'packages',target:'online'});
+  await db.exec(rest.forward);
+  const pack=await buildWorkbookTemplatePack(),templates=restoreWorkbookTemplates(pack.bytes,pack.sha256);
+  let runtime=createDurableWorkbookRuntime({mode:'review-only',inspectWorkbook:inspectAttachment,templates});
+  const adminAuth={adminContextValid:true,readAllowed:true,postAllowed:true,
+   adminCheck:async()=>true,adminWorkbook:q=>store.adminAction(af.b,af.t,'adminWorkbook',q),packageSnapshot:()=>admin('packageSnapshot')};
+  const learnerAuth=who=>({readAllowed:true,postAllowed:false,learnerWorkbook:q=>store.learnerWorkbook(who.session.b,who.session.t,q)});
+  const req=(path,method='GET',data,headers={})=>new Request(origin+path,{method,headers,body:data});
+  const call=(auth,path,method='GET',data,headers={})=>runtime.handle(req(path,method,data,headers),path,auth);
+  const snapshot=async()=>{const response=await call(adminAuth,'/admin/workbooks');assert.equal(response.status,200);return (await response.json()).value;};
+  const change=async q=>{const response=await call(adminAuth,'/admin/workbooks/action','POST',JSON.stringify(q),{'content-type':'application/json'});assert.equal(response.status,200);return (await response.json()).value;};
+  let state=await snapshot();assert.equal(state.revision,0);
+  const meta={title:'Private exercise',description:'Reviewed',instructions:'Calculate the totals.',section:1,lesson,packageId:DEFAULT_PACKAGE,packageVersion:1};
+  state=await change({op:'create',expected:0,id:'',version:0,...meta});const id=state.versions[0].id;
+  const practice=templates.get('D2','general-office','practice'),bytes=Buffer.from(practice.data,'base64');
+  const upload='/admin/workbooks/upload/'+id+'/1/practice';
+  const uploadFile=(data=bytes,expected=state.revision,auth=adminAuth)=>call(auth,upload,'POST',data,{'content-type':'application/octet-stream','x-cp-filename':practice.filename,'x-cp-workbook-revision':String(expected)});
+  assert.equal((await uploadFile(Buffer.from('bad'))).status,400);
+  assert.equal((await uploadFile(bytes,state.revision,{...adminAuth,adminContextValid:false})).status,403);
+  const uploaded=await uploadFile();assert.equal(uploaded.status,200);state=(await uploaded.json()).value;
+  assert.equal(state.versions[0].files.practice.sha256,practice.sha256);assert.ok(binaryRpc>0);
+  state=await change({op:'generate',expected:state.revision,id,version:1,family:'D2'});
+  assert.equal(state.versions[0].files.solution.sha256,templates.get('D2','general-office','solution').sha256);
+  state=await change({op:'publish',expected:state.revision,id,version:1});
+  assert.notEqual((await uploadFile()).status,200);
+  assert.equal((await snapshot()).revision,state.revision);
+  const file='/learner/workbooks/file/'+id+'/1/';
+  assert.equal((await call(learnerAuth(A),file+'practice')).status,403);
+  state=await change({op:'assign',expected:state.revision,id,version:1,memberId:A.id,memberRevision:(await row(A.id)).revision,releaseSolution:false});
+  const download=await call(learnerAuth(A),file+'practice');assert.equal(download.status,200);
+  assert.equal(sha(Buffer.from(await download.arrayBuffer())),practice.sha256);
+  assert.equal((await call(learnerAuth(A),file+'solution')).status,403);
+  assert.equal((await call(learnerAuth(B),file+'practice')).status,403);
+  assert.doesNotMatch(await (await call(learnerAuth(B),'/learner/workbooks')).text(),/Private exercise/);
+  assert.doesNotMatch(await (await call(learnerAuth(A),'/learner/workbooks')).text(),/Download solution workbook/);
+  state=await change({op:'assign',expected:state.revision,id,version:1,memberId:A.id,memberRevision:(await row(A.id)).revision,releaseSolution:true});
+  assert.equal((await call(learnerAuth(A),file+'solution')).status,200);
+  state=await change({op:'create',expected:state.revision,id,version:1,...meta,title:'Revision 2'});
+  assert.equal(state.versions.find(v=>v.id===id&&v.version===2).status,'draft');
+  state=await change({op:'create',expected:state.revision,id:'',version:0,...meta,title:'Independent exercise'});
+  assert.equal(new Set(state.versions.map(v=>v.id)).size,2);
+  state=await change({op:'archive',expected:state.revision,id,version:1});
+  assert.equal((await call(learnerAuth(A),file+'practice')).status,403);
+  state=await change({op:'restore',expected:state.revision,id,version:1});
+  runtime=createDurableWorkbookRuntime({mode:'review-only',inspectWorkbook:inspectAttachment,templates});
+  assert.deepEqual(await snapshot(),state);
+  assert.equal((await call(learnerAuth(A),file+'practice')).status,200);
+  await admin('sections',{id:A.id,revision:(await row(A.id)).revision,status:'suspended',mask:0});
+  assert.equal((await call(learnerAuth(A),file+'practice')).status,403);
+  for(const role of ['anon','authenticated','cp_excel_delivery','cp_excel_admin'])await assert.rejects(()=>db.transaction(async tx=>{await tx.exec('set local role '+role);await tx.query('select * from cp_excel_private.workbook_files');}),e=>e.code==='42501');
+  const before=await snapshot();
+  await db.exec(rest.rollback);
+  await assert.rejects(()=>admin('adminWorkbook',{op:'snapshot'}));
+  const retained=await db.query('select count(*)::int n from cp_excel_private.workbook_files');assert.equal(retained.rows[0].n,2);
+  assert.equal((await db.query('select revision from cp_excel_private.workbook_control')).rows[0].revision,before.revision);
+  assert.equal((await store.learnerPackage(B.session.b,B.session.t)).mask,1);
+  assert.equal((await db.query('select count(*)::int n from public.incumbent_witness')).rows[0].n,1);
+ }finally{await db.close();}
+});
+test('only exact configured workbook upload may exceed the original Node body ceiling',async()=>{
+ const bytes=Buffer.alloc(10000,65),id='10000000-0000-4000-8000-000000000001';
+ async function send(path,workbooks,contentType='application/octet-stream'){
+  const req=Readable.from([bytes]);req.method='POST';req.url=path;
+  req.rawHeaders=['Host',new URL(origin).host,'Origin',origin,'Content-Type',contentType,'Content-Length',String(bytes.length),'X-CP-Admin-Context','a'.repeat(64),'X-CP-Filename','exercise.xlsx','X-CP-Workbook-Revision','0'];
+  let status=0,body;
+  const res={set statusCode(v){status=v},setHeader(){},end(v){body=v}};
+  await createOriginBoundNodeHandler({origin,workbooks,gateway:async req=>new Response(String((await req.arrayBuffer()).byteLength)+' '+req.headers.get('x-cp-filename'))})(req,res);
+  return {status,body:Buffer.from(body).toString()};
+ }
+ const path='/admin/workbooks/upload/'+id+'/1/practice';
+ assert.equal((await send(path,false)).status,413);
+ assert.equal((await send('/admin/workbooks/action',true,'application/json')).status,413);
+ assert.equal((await send(path,true,'application/json')).status,413);
+ assert.deepEqual(await send(path,true),{status:200,body:'10000 exercise.xlsx'});
+});
