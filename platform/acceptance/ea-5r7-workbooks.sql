@@ -79,7 +79,7 @@ create function cp_excel_private.admin_workbook(q jsonb) returns jsonb
 language plpgsql security definer set search_path=pg_catalog as $$
 declare op text:=q->>'op';target uuid;ver integer;expected integer;cur integer;n integer;pkg uuid;pv integer;
  old cp_excel_private.workbook_versions%rowtype;member cp_excel_private.members%rowtype;
- member_target uuid;mask integer;current_pkg uuid;current_pv integer;f jsonb;raw bytea;filekind text;seen text[]:=array[]::text[];
+ member_target uuid;mask integer;current_pkg uuid;current_pv integer;upload_item jsonb;raw bytea;filekind text;seen text[]:=array[]::text[];
 begin
  if jsonb_typeof(q) is distinct from 'object' or jsonb_typeof(q->'op') is distinct from 'string' then raise exception 'Invalid workbook request' using errcode='22023';end if;
  if op='snapshot' and cp_excel_private.content_keys(q,array['op']) then return cp_excel_private.wb_snapshot();end if;
@@ -131,18 +131,18 @@ begin
  elsif op='put' then
   if not cp_excel_private.content_keys(q,array['op','expected','id','version','files']) or old.status<>'draft' or jsonb_typeof(q->'files') is distinct from 'array' then raise exception 'Invalid draft upload' using errcode='22023';end if;
   if jsonb_array_length(q->'files') not between 1 and 2 then raise exception 'Invalid file count' using errcode='22023';end if;
-  for f in select value from jsonb_array_elements(q->'files') loop
-   filekind:=f->>'kind';
-   if not cp_excel_private.content_keys(f,array['kind','filename','bytes','sha256','data']) or
+  for upload_item in select value from jsonb_array_elements(q->'files') loop
+   filekind:=upload_item->>'kind';
+   if not cp_excel_private.content_keys(upload_item,array['kind','filename','bytes','sha256','data']) or
     filekind is null or filekind not in ('practice','solution') or filekind=any(seen) or
-    jsonb_typeof(f->'filename') is distinct from 'string' or (f->>'filename')!~'^[A-Za-z0-9][A-Za-z0-9 ._-]{0,119}\.xlsx$' or
-    not cp_excel_private.wb_int(f->'bytes',false) or (f->>'bytes')::integer>2097152 or
-    jsonb_typeof(f->'sha256') is distinct from 'string' or (f->>'sha256')!~'^[a-f0-9]{64}$' or
-    jsonb_typeof(f->'data') is distinct from 'string' or length(f->>'data')>2796204 or
-    (f->>'data')!~'^[A-Za-z0-9+/]+={0,2}$' then raise exception 'Invalid XLSX receipt' using errcode='22023';end if;
-   raw:=decode(f->>'data','base64');seen:=array_append(seen,filekind);
-   if octet_length(raw)<>(f->>'bytes')::integer or encode(sha256(raw),'hex')<>f->>'sha256' or replace(encode(raw,'base64'),chr(10),'')<>f->>'data' then raise exception 'Workbook integrity mismatch' using errcode='22023';end if;
-   insert into cp_excel_private.workbook_files values(target,ver,filekind,f->>'filename',raw,f->>'sha256')
+    jsonb_typeof(upload_item->'filename') is distinct from 'string' or (upload_item->>'filename')!~'^[A-Za-z0-9][A-Za-z0-9 ._-]{0,119}\.xlsx$' or
+    not cp_excel_private.wb_int(upload_item->'bytes',false) or (upload_item->>'bytes')::integer>2097152 or
+    jsonb_typeof(upload_item->'sha256') is distinct from 'string' or (upload_item->>'sha256')!~'^[a-f0-9]{64}$' or
+    jsonb_typeof(upload_item->'data') is distinct from 'string' or length(upload_item->>'data')>2796204 or
+    (upload_item->>'data')!~'^[A-Za-z0-9+/]+={0,2}$' then raise exception 'Invalid XLSX receipt' using errcode='22023';end if;
+   raw:=decode(upload_item->>'data','base64');seen:=array_append(seen,filekind);
+   if octet_length(raw)<>(upload_item->>'bytes')::integer or encode(sha256(raw),'hex')<>upload_item->>'sha256' or replace(encode(raw,'base64'),chr(10),'')<>upload_item->>'data' then raise exception 'Workbook integrity mismatch' using errcode='22023';end if;
+   insert into cp_excel_private.workbook_files values(target,ver,filekind,upload_item->>'filename',raw,upload_item->>'sha256')
     on conflict(id,version,kind) do update set filename=excluded.filename,data=excluded.data,sha256=excluded.sha256;
   end loop;
   if (select coalesce(sum(octet_length(data)),0) from cp_excel_private.workbook_files)>16777216 then raise exception 'Workbook capacity limit; no record removed' using errcode='22023';end if;

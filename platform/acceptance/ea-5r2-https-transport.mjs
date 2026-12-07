@@ -5,10 +5,10 @@ import {PROJECT_REF} from './ea-5r2-runtime-transport.mjs';
 export const HTTPS_RPC_URL='https://'+PROJECT_REF+'.supabase.co/rest/v1/rpc/cp_excel_https_v1';
 const rules={
  admission:{flow_start:'sssss',flow_take:'ss',flow_cancel:'s',flow_abandon:'ss',flow_finish_learner:'sssss'},
- delivery:{http_learner_check:'ss',http_learner_sections:'ss',http_learner_package:'ss',http_learner_content:'ssis',http_learner_performance:'sso',http_learner_offline_snapshot:'ss',http_learner_offline_sync:'ssuuio',close_session:'s'},
+ delivery:{http_learner_check:'ss',http_learner_sections:'ss',http_learner_package:'ss',http_learner_content:'ssis',http_learner_performance:'sso',http_learner_offline_snapshot:'ss',http_learner_offline_sync:'ssuuio',http_learner_workbook:'sso',close_session:'s'},
  admin:{flow_finish_admin:'sss',admin_close:'s',admin_action:'sssa'}
 };
-const actions={directory:'',studioCheck:'',studioSnapshot:'',packageSnapshot:'',packagePublish:'sisss',packageAssign:'uiui',contentSnapshot:'',contentSave:'o',contentTransition:'o',adminPerformance:'uo',prepare:'s',complete:'ui',review:'uis',sections:'uisi',window:'i'};
+const actions={directory:'',studioCheck:'',studioSnapshot:'',packageSnapshot:'',packagePublish:'sisss',packageAssign:'uiui',contentSnapshot:'',contentSave:'o',contentTransition:'o',adminPerformance:'uo',adminWorkbook:'o',prepare:'s',complete:'ui',review:'uis',sections:'uisi',window:'i'};
 const exact=(x,keys)=>x!==null&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
 const unavailable=()=>Error('EA_HTTPS_UNAVAILABLE');
 const require=x=>{if(!x)throw unavailable();};
@@ -18,19 +18,19 @@ const types=(a,t)=>Array.isArray(a)&&a.length===t.length&&a.every((v,i)=>
  t[i]==='u'?typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(v):
  t[i]==='i'?Number.isInteger(v)&&v>=-2147483648&&v<=2147483647:t[i]==='a'?Array.isArray(v):t[i]==='o'&&v!==null&&typeof v==='object'&&!Array.isArray(v));
 const maxResponse=1024*1024;
-async function readResult(response){
+async function readResult(response,limit=maxResponse){
  require(response?.ok===true&&response.status===200&&!response.redirected&&
   (!response.url||response.url===HTTPS_RPC_URL)&&
   /^application\/json(?:\s*;|$)/i.test(response.headers.get('content-type')??''));
  const length=response.headers.get('content-length');
- require(length===null||/^\d+$/.test(length)&&Number(length)<=maxResponse);
+ require(length===null||/^\d+$/.test(length)&&Number(length)<=limit);
  require(response.body);
  const reader=response.body.getReader(),chunks=[];let size=0;
  try{
   while(true){
    const {done,value}=await reader.read();if(done)break;
    size+=value.byteLength;
-   if(size>maxResponse){await reader.cancel();throw unavailable();}
+   if(size>limit){await reader.cancel();throw unavailable();}
    chunks.push(Buffer.from(value));
   }
   return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)));
@@ -54,7 +54,10 @@ function createHttpsTransport({projectRef,publishableKey,keys,transport,now=Date
    require(Object.hasOwn(rules,capability)&&Object.hasOwn(rules[capability],op)&&types(args,rules[capability][op]));
    if(op==='admin_action')require(Object.hasOwn(actions,args[2])&&types(args[3],actions[args[2]]));
    const request=JSON.stringify({op,args});
-   require(Buffer.byteLength(request)<=8192);
+   const adminWorkbook=capability==='admin'&&op==='admin_action'&&args[2]==='adminWorkbook'?args[3][0]:null;
+   const learnerWorkbook=capability==='delivery'&&op==='http_learner_workbook'?args[2]:null;
+   require(Buffer.byteLength(request)<=(adminWorkbook?.op==='put'?3000000:8192));
+   const binaryResponse=adminWorkbook?.op==='file'||learnerWorkbook?.op==='file';
    const issued_at=Math.floor(now()/1000);
    require(Number.isSafeInteger(issued_at)&&issued_at>0);
    const nonce=randomBytes(32).toString('hex');
@@ -64,7 +67,7 @@ function createHttpsTransport({projectRef,publishableKey,keys,transport,now=Date
     signal:AbortSignal.timeout(6000),headers:{apikey:publishableKey,'Content-Type':'application/json',
      Accept:'application/json','Content-Profile':'public'},
     body:JSON.stringify({capability,issued_at,nonce,request,proof})});
-   const result=await readResult(response);
+   const result=await readResult(response,binaryResponse?3000000:maxResponse);
    require(exact(result,['accepted','value'])&&result.accepted===true);
    if(op==='admin_action'){
     require(exact(result.value,['allowed'])&&result.value.allowed===false||

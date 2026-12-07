@@ -95,7 +95,7 @@ export function createHostedRequestCore(options){
   options.profile?.redirectUri!==options.origin+'/auth/callback')throw Error('Hosted configuration required');
  return requestCore({...options,hosted:true});
 }
-function requestCore({origin,administrator,cookies,profile,verify,store,scoped=null,curriculum=null,adminStudio=false,google=false,readShell,landingNavigation=false,now=Date.now,hosted=false,presentation=null,packagesEnabled=false,workbookReview=null,contentEnabled=false,performanceEnabled=false,offline=null}){
+function requestCore({origin,administrator,cookies,profile,verify,store,scoped=null,curriculum=null,adminStudio=false,google=false,readShell,landingNavigation=false,now=Date.now,hosted=false,presentation=null,packagesEnabled=false,workbookReview=null,workbookRuntime=null,contentEnabled=false,performanceEnabled=false,offline=null}){
  const validOrigin=typeof origin==='string'&&new URL(origin).origin===origin&&origin.startsWith('https://')&&
   (hosted?/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.vercel\.app$/.test(origin)&&origin!=='https://commonplace-gamma.vercel.app':origin.endsWith('.example.invalid'));
  if(!validOrigin||typeof verify!=='function'||typeof readShell!=='function')throw Error(hosted?'Exact configured origin required':'Synthetic review origin required');
@@ -104,6 +104,8 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
  if(typeof contentEnabled!=='boolean'||contentEnabled&&(!packagesEnabled||typeof store.learnerContent!=='function'))throw Error('Content configuration required');
  if(typeof performanceEnabled!=='boolean'||performanceEnabled&&(!contentEnabled||typeof store.learnerPerformance!=='function'||typeof scoped.inventory!=='function'))throw Error('Performance configuration required');
  if(offline&&(!performanceEnabled||typeof offline.publicAsset!=='function'||typeof store.learnerOfflineSnapshot!=='function'||typeof store.learnerOfflineSync!=='function'))throw Error('Offline configuration required');
+ if(workbookRuntime&&(!packagesEnabled||!performanceEnabled||workbookReview||workbookRuntime.mode!==(hosted?'hosted-candidate':'review-only')||typeof workbookRuntime.handles!=='function'||typeof workbookRuntime.handle!=='function'||typeof store.learnerWorkbook!=='function'))throw Error('Durable workbook configuration required');
+ const workbook=workbookRuntime??workbookReview;
  const revisions=performanceEnabled?Array.from({length:7},(_,i)=>performanceSectionRevision(scoped,i+1)):[];
  const callback=origin+'/auth/callback';
  // Only hosted browser document navigations receive presentation responses.
@@ -226,10 +228,12 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
     }
     return deny(404);
    }
-   if(workbookReview?.handles(path)){
+   if(workbook?.handles(path)){
     const b=cookie(req,cookies.flow),a=cookie(req,cookies.admin),t=cookie(req,cookies.learner);
     const check=async(op)=>b&&a?(await store.adminAction(b,a,op,{})):null;
-    return await workbookReview.handle(req,path,{
+    return await workbook.handle(req,path,{
+     adminWorkbook:q=>b&&a?store.adminAction(b,a,'adminWorkbook',q):null,
+     learnerWorkbook:q=>b&&t?store.learnerWorkbook(b,t,q):null,
      anchor:b,learnerToken:t,adminContextValid:!!(b&&a&&req.headers.get('x-cp-admin-context')===adminContext(a)),
      readAllowed:read(req,origin),postAllowed:post(req,origin),
      adminCheck:async()=>{const r=await check('studioCheck');return r?.allowed===true&&r.value===true;},
@@ -299,7 +303,7 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
      }
      if(performanceEnabled&&path.endsWith('.html'))asset=projectPerformanceAsset(path,asset,lesson?revisions[Number(lesson[1])-1]:null);
      if(offline&&path==='/excel/index.html')asset=addOfflineLauncher(asset);
-     if(workbookReview&&path.endsWith('.html')){
+     if(workbook&&path.endsWith('.html')){
       const n=/^\/excel\/section-([1-7])\//.exec(path);
       const link='<p class="ea-assigned-package"><a href="/learner/workbooks'+(n?'/section-'+n[1]:'')+'">Assigned workbooks</a></p>';
       asset.body=String(asset.body).replace(/<main\b[^>]*>/i,m=>m+link);
@@ -321,7 +325,7 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
      let body=studioPage(adminContext(t),!!scoped,packagesEnabled);
      if(performanceEnabled)body=body.replace('</head>','<meta name="cp-ea-performance" content="enabled"></head>');
      if(contentEnabled)body=body.replace('</head>','<meta name="cp-ea-content" content="enabled"></head>');
-     if(workbookReview)body=body.replace('</head>','<meta name="cp-ea-workbooks" content="review"></head>');
+     if(workbook)body=body.replace('</head>','<meta name="cp-ea-workbooks" content="'+(workbookRuntime?'enabled':'review')+'"></head>');
      if(hosted)body=body.replace('DISPOSABLE REVIEW','ONLINE ONLY');
      if(ui)body=body.replaceAll('href="/account"','href="/admin/account"');
      return reply(200,body,{type:'text/html; charset=utf-8',assetHashes:[]});

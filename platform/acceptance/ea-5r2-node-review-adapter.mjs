@@ -2,20 +2,20 @@
 // listener or deployed handler. Never construct a target from forwarded host,
 // scheme or user supplied absolute URL. Preserve multiple Set-Cookie headers.
 import {REVIEW,isPreparedReviewGateway} from './ea-5r2-prepared-gateway.mjs';
-const headerNames=new Set(['host','origin','cookie','content-type','content-length','transfer-encoding','content-encoding','sec-fetch-site','sec-fetch-mode','sec-fetch-dest','accept','range','x-cp-admin-context','x-cp-learner-context']);
+const headerNames=new Set(['host','origin','cookie','content-type','content-length','transfer-encoding','content-encoding','sec-fetch-site','sec-fetch-mode','sec-fetch-dest','accept','range','x-cp-admin-context','x-cp-learner-context','x-cp-filename','x-cp-workbook-revision']);
 const denied=(status)=>new Response(JSON.stringify({state:'denied'}),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'"}});
-async function collect(req){
+async function collect(req,limit){
  const chunks=[];let length=0,timer;
  // Bound the entire read, including a slow or incomplete body. Destruction
  // on timeout deliberately does not try to reuse an unconsumed request.
  const reading=(async()=>{for await(const chunk of req){
   const b=Buffer.from(chunk);length+=b.length;
-  if(length>4096)throw Error('Body limit');chunks.push(b);
+  if(length>limit)throw Error('Body limit');chunks.push(b);
  }return Buffer.concat(chunks,length);})();
  try{return await Promise.race([reading,new Promise((_,reject)=>{timer=setTimeout(()=>{req.destroy?.();reject(Error('Body deadline'));},5000);})]);}
  finally{clearTimeout(timer);}
 }
-async function toRequest(req,origin){
+async function toRequest(req,origin,workbooks=false){
  const host=new URL(origin).host;
  if(!['GET','POST'].includes(req.method))return denied(405);
  if(typeof req.url!=='string'||req.url.length>8192||!req.url.startsWith('/')||
@@ -34,13 +34,15 @@ async function toRequest(req,origin){
   seen.add(name);headers.set(name,value);
  }
  if(headers.get('host')!==host)return denied(421);
+ const workbookUpload=workbooks&&req.method==='POST'&&/^\/admin\/workbooks\/upload\/[a-f0-9-]{36}\/[1-9]\d{0,9}\/(practice|solution)$/.test(path)&&headers.get('content-type')==='application/octet-stream'&&headers.get('origin')===origin&&/^[a-f0-9]{64}$/.test(headers.get('x-cp-admin-context')??'');
+ const limit=workbookUpload?2097152:4096;
  const declared=headers.get('content-length'),transfer=headers.get('transfer-encoding');
  if(headers.has('content-encoding')||transfer!==null&&(transfer.toLowerCase()!=='chunked'||declared!==null||req.method!=='POST'))return denied(400);
- if(declared!==null&&(!/^\d+$/.test(declared)||Number(declared)>4096))return denied(413);
+ if(declared!==null&&(!/^\d+$/.test(declared)||Number(declared)>limit))return denied(413);
  if(req.method==='GET'&&declared!==null&&Number(declared)!==0)return denied(400);
  let body;
  if(req.method==='POST'){
-  try{body=await collect(req);}catch{return denied(413);}
+  try{body=await collect(req,limit);}catch{return denied(413);}
   if(declared!==null&&body.length!==Number(declared))return denied(400);
  }
  return new Request(origin+req.url,{method:req.method,headers,body});
@@ -50,11 +52,11 @@ export function createReviewNodeHandler({mode,gateway}={}){
  return createOriginBoundNodeHandler({origin:REVIEW.origin,gateway});
 }
 // The hosted constructor supplies its validated origin and private gateway.
-export function createOriginBoundNodeHandler({origin,gateway}){
+export function createOriginBoundNodeHandler({origin,gateway,workbooks=false}){
  if(typeof origin!=='string'||new URL(origin).origin!==origin||!origin.startsWith('https://')||typeof gateway!=='function')throw Error('Exact origin required');
  return async function handler(req,res){
   let response;
-  try{const input=await toRequest(req,origin);response=input instanceof Response?input:await gateway(input);}
+  try{const input=await toRequest(req,origin,workbooks);response=input instanceof Response?input:await gateway(input);}
   catch{response=denied(503);}
   const bytes=Buffer.from(await response.arrayBuffer());
   res.statusCode=response.status;
