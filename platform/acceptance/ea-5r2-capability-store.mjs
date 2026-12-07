@@ -11,7 +11,18 @@ const mailbox=x=>typeof x==='string'&&x.length<=254&&/^[^@\s]+@[^@\s]+$/.test(x)
 const revision=x=>Number.isInteger(x)&&x>=1&&x<=2147483647;
 const id=x=>typeof x==='string'&&uuid.test(x);
 export const FIXTURE_ROLES=Object.freeze({admission:'ea_c1_admission',delivery:'ea_c1_delivery',admin:'ea_c1_admin'});
+const accessCommand=q=>{
+ if(keys(q,['op','id','revision','state'])&&q.op==='disable'&&id(q.id)&&revision(q.revision)&&['suspended','revoked'].includes(q.state))return [q];
+ if(!keys(q,['op','id','revision','email','displayName','mask','packageId','version','expiresAt'])||q.op!=='save'||
+  !(q.id===null&&q.revision===0||id(q.id)&&revision(q.revision))||!mailbox(q.email)||typeof q.displayName!=='string'||
+  q.displayName.length>100||q.displayName!==q.displayName.trim()||/[\u0000-\u001f\u007f]/.test(q.displayName)||
+  !Number.isInteger(q.mask)||q.mask<1||q.mask>127||!id(q.packageId)||!revision(q.version)||
+  !(q.expiresAt===null||typeof q.expiresAt==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(q.expiresAt)&&Number.isFinite(Date.parse(q.expiresAt))))return null;
+ return [q];
+};
 const actions=Object.freeze({
+ preauthManage:{sql:'select ea_c1.manage_learner_access($1::jsonb) value',args:accessCommand},
+ preauthHistory:{sql:'select ea_c1.learner_access_history($1::uuid) value',args:d=>keys(d,['id'])&&id(d.id)?[d.id]:null},
  directory:{sql:'select ea_c1.directory() value',args:d=>keys(d,[])?[]:null},
  studioCheck:{sql:'select true value',args:d=>keys(d,[])?[]:null},
  studioSnapshot:{sql:'select ea_c1.studio_snapshot() value',args:d=>keys(d,[])?[]:null},

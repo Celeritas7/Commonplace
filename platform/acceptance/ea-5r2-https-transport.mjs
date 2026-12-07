@@ -8,7 +8,7 @@ const rules={
  delivery:{http_learner_check:'ss',http_learner_sections:'ss',http_learner_package:'ss',http_learner_content:'ssis',http_learner_performance:'sso',http_learner_offline_snapshot:'ss',http_learner_offline_sync:'ssuuio',http_learner_workbook:'sso',close_session:'s'},
  admin:{flow_finish_admin:'sss',admin_close:'s',admin_action:'sssa'}
 };
-const actions={directory:'',studioCheck:'',studioSnapshot:'',packageSnapshot:'',packagePublish:'sisss',packageAssign:'uiui',contentSnapshot:'',contentSave:'o',contentTransition:'o',adminPerformance:'uo',adminWorkbook:'o',prepare:'s',complete:'ui',review:'uis',sections:'uisi',window:'i'};
+const actions={preauthManage:'o',preauthHistory:'u',directory:'',studioCheck:'',studioSnapshot:'',packageSnapshot:'',packagePublish:'sisss',packageAssign:'uiui',contentSnapshot:'',contentSave:'o',contentTransition:'o',adminPerformance:'uo',adminWorkbook:'o',prepare:'s',complete:'ui',review:'uis',sections:'uisi',window:'i'};
 const exact=(x,keys)=>x!==null&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
 const unavailable=()=>Error('EA_HTTPS_UNAVAILABLE');
 const require=x=>{if(!x)throw unavailable();};

@@ -30,14 +30,22 @@ const member=m=>object(m,['id','email','status','revision','section','identity_b
  Number.isInteger(m.section_mask)&&m.section_mask>=0&&m.section_mask<=127&&
  (m.section_mask===0)===(m.section===null)&&['pending','verified','withdrawn','expired','registered'].includes(m.approval_state)&&
  (m.status==='pending')===(m.approval_state!=='registered');
+const accessStates=['granted','active','suspended','expired','revoked'];
+const policyRow=p=>object(p,['id','displayName','mask','expiresAt','firstSignIn','firstKnown','state'])&&
+ typeof p.id==='string'&&uuid.test(p.id)&&validText(p.displayName,100,true)&&Number.isInteger(p.mask)&&p.mask>=0&&p.mask<=127&&
+ (p.expiresAt===null||date(p.expiresAt))&&(p.firstSignIn===null||date(p.firstSignIn))&&typeof p.firstKnown==='boolean'&&
+ (p.firstKnown||p.firstSignIn===null)&&accessStates.includes(p.state)&&(!['granted','active','expired'].includes(p.state)||p.mask>0);
 export function validateStudioSnapshot(x){
  const legacy=object(x,['window_open','open_until','members']);
  const emailOnly=object(x,['window_open','open_until','members','registration_mode'])&&x.registration_mode==='email-approval'&&x.window_open===false&&x.open_until===null;
- if((!legacy&&!emailOnly)||typeof x.window_open!=='boolean'||
+ const simplified=object(x,['window_open','open_until','members','registration_mode','access'])&&x.registration_mode==='preauthorized'&&x.window_open===false&&x.open_until===null;
+ if((!legacy&&!emailOnly&&!simplified)||typeof x.window_open!=='boolean'||
   !(x.open_until===null||date(x.open_until))||x.window_open&&x.open_until===null||
   !Array.isArray(x.members)||!x.members.every(member)||
   new Set(x.members.map(m=>m.id)).size!==x.members.length||
-  new Set(x.members.map(m=>m.email)).size!==x.members.length)throw Error('Invalid administrator readback.');
+  new Set(x.members.map(m=>m.email)).size!==x.members.length||
+  simplified&&(!Array.isArray(x.access)||!x.access.every(policyRow)||new Set(x.access.map(p=>p.id)).size!==x.access.length||
+   !x.access.every(p=>x.members.some(m=>m.id===p.id&&(p.state!=='active'||m.status==='active'&&m.section_mask===p.mask)&&(p.state!=='granted'||m.status==='pending')))))throw Error('Invalid administrator readback.');
  return x;
 }
 export function createRestrictedAdminAPI({context,transport=globalThis.fetch,online=()=>globalThis.navigator?.onLine!==false}={}){
@@ -83,6 +91,18 @@ export function createRestrictedAdminAPI({context,transport=globalThis.fetch,onl
   workbookUpload:(v,kind,file,expected)=>workbookFile('/admin/workbooks/upload/'+v.id+'/'+v.version+'/'+kind,'POST',file,expected),
   workbookPreview:(v,kind)=>workbookFile('/admin/workbooks/file/'+v.id+'/'+v.version+'/'+kind,'GET',v.files[kind]),
   snapshot:async()=>{const result=validateStudioSnapshot(await request('/admin/studio/snapshot'));registrationMode=result.registration_mode??'legacy-window';return result;},
+  manageAccess:async q=>{
+   if(registrationMode!=='preauthorized'||!q||!['save','disable'].includes(q.op))throw Error('Simplified access is unavailable.');
+   const r=await request('/admin/learner-access','POST',q);
+   if(!object(r,['id','revision'])||typeof r.id!=='string'||!uuid.test(r.id)||r.revision!==q.revision+1||q.id!==null&&r.id!==q.id)throw Error('Unconfirmed learner access.');
+   return r;
+  },
+  accessHistory:async id=>{
+   if(registrationMode!=='preauthorized'||typeof id!=='string'||!uuid.test(id))throw Error('History is unavailable.');
+   const h=await request('/admin/learner-access/history','POST',{id});
+   if(!Array.isArray(h)||h.length>100||h.some(v=>!object(v,['action','revision','recordedAt','details'])||typeof v.action!=='string'||!revision(v.revision)||!date(v.recordedAt)||v.details!==null&&(typeof v.details!=='object'||Array.isArray(v.details))))throw Error('Invalid access history.');
+   return h;
+  },
   verify:async()=>{if(await request('/admin/studio/check')!==true)throw Error('Administrator access unavailable.');},
   packageSnapshot:async()=>validatePackageSnapshot(await request('/admin/packages')),
   publishPackage:async d=>{
@@ -154,7 +174,11 @@ export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.conf
   const versionMap=new Map(packages.map(p=>[packageKey(p),p]));
   const latest=[...packages].filter(p=>!packages.some(q=>q.id===p.id&&q.version>p.version));
   const assigned=row=>{const a=assignments.get(row.id);return versionMap.get(a?a.packageId+'@'+a.version:defaultPackage+'@1');};
-  const emailOnly=data.registration_mode==='email-approval';
+  const emailOnly=data.registration_mode==='email-approval',simplified=data.registration_mode==='preauthorized';
+  if(simplified&&!catalog)throw Error('Simplified access requires the package catalog.');
+  const policies=new Map((data.access??[]).map(p=>[p.id,p]));
+  const accessState=row=>policies.get(row.id)?.state??(row.status==='pending'?'review':row.status);
+  const stateLabel={granted:'Access granted — Not yet signed in',active:'Active',suspended:'Suspended',expired:'Expired',revoked:'Revoked',review:'Legacy approval — review required'};
   const enrollment=el('section',undefined,'panel ea-registration');
   enrollment.append(el('h2','Registration & access settings'),el('p',emailOnly?'Approve an individual Google email. The learner can verify their identity whenever convenient before the individual approval expires. Verification alone does not grant study access.':'Approve an individual Google email first. The current registration service also requires a temporary signup window for the first verified sign-in. Existing active learners do not need this window.','muted'));
   const steps=el('ol',undefined,'ea-enrollment-steps');
@@ -229,6 +253,63 @@ export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.conf
   }
   function applyFilters(){let visible=0;const q=search.value.trim().toLowerCase();for(const {row,entry} of entries){const show=(filter.value==='all'||filter.value===row.status)&&row.email.includes(q);entry.hidden=!show;if(show)visible++;}matches.textContent=visible+' of '+entries.length+' learners';empty.hidden=visible!==0;}
   const empty=el('p','No learners match this view.','ea-empty');directory.append(empty);search.addEventListener('input',applyFilters);filter.addEventListener('change',applyFilters);applyFilters();
+  if(simplified){
+   const link=new URL('/account',window.location.origin).href;
+   const copyLink=()=>{const field=el('input');field.value=link;field.readOnly=true;field.setAttribute('aria-label','Learner login link');
+    const wrapper=el('div',undefined,'ea-settings-block');wrapper.append(field,button('Copy learner login link',async()=>{
+     try{await navigator.clipboard.writeText(link);notice.textContent='Learner login link copied.';}catch{field.focus();field.select();notice.textContent='Select and copy the displayed learner login link.';}
+    },'secondary'));return wrapper;};
+   function accessForm(row){
+    const policy=row?policies.get(row.id):null,form=el('form',undefined,'ea-package-editor');
+    const field=(title,type)=>{const label=el('label',title),input=el(type==='select'?'select':'input');if(type!=='select')input.type=type;label.append(input);form.append(label);return input;};
+    const mailbox=field('Google email address','email');mailbox.required=true;mailbox.maxLength=254;mailbox.value=row?.email??'';if(row)mailbox.readOnly=true;
+    const display=field('Display name (optional)','text');display.maxLength=100;display.value=policy?.displayName??'';
+    const sections=el('fieldset',undefined,'ea-settings-block');sections.append(el('legend','Permitted Excel sections'));
+    const checks=sectionNames.map((title,i)=>{const l=el('label'),c=el('input');c.type='checkbox';c.checked=Boolean((policy?.mask??row?.section_mask??0)&(1<<i));l.append(c,document.createTextNode(' '+(i+1)+'. '+title));sections.append(l);return c;});
+    const bulk=el('div',undefined,'ea-bulk-actions');bulk.append(button('Select all',()=>checks.forEach(c=>c.checked=true),'secondary'),button('Clear selection',()=>checks.forEach(c=>c.checked=false),'secondary'));sections.append(bulk);form.append(sections);
+    const choice=field('Professional learning package','select');for(const p of packages){const o=el('option',p.title+' · v'+p.version);o.value=packageKey(p);choice.append(o);}choice.value=packageKey(row?assigned(row):versionMap.get(defaultPackage+'@1'));
+    const duration=field('Access duration','select');for(const [value,title] of [['indefinite','Until suspended or revoked'],['custom','Custom expiration date and time']]){const o=el('option',title);o.value=value;duration.append(o);}duration.value=policy?.expiresAt?'custom':'indefinite';
+    const expiration=field('Expiration (device local time)','datetime-local');
+    const localTime=x=>{const d=new Date(x),offset=d.getTimezoneOffset();return new Date(d.getTime()-offset*60000).toISOString().slice(0,16);};
+    if(policy?.expiresAt)expiration.value=localTime(policy.expiresAt);
+    const oldLocal=expiration.value,updateDuration=()=>{expiration.parentElement.hidden=duration.value!=='custom';expiration.required=duration.value==='custom';};duration.addEventListener('change',updateDuration);updateDuration();
+    const state=row?accessState(row):null;
+    const submit=el('button',!row?'Grant access':state==='revoked'?'Grant fresh access':state==='suspended'?'Restore access':state==='review'?'Grant access':state==='expired'?'Renew access':'Save access');submit.type='submit';form.append(submit);
+    form.addEventListener('submit',event=>{
+     event.preventDefault();const emailValue=mailbox.value.trim().toLowerCase(),name=display.value.trim(),mask=checks.reduce((m,c,i)=>m|(c.checked?1<<i:0),0),pkg=versionMap.get(choice.value);
+     let expiresAt=null;
+     if(duration.value==='custom'){const t=Date.parse(expiration.value);if(!Number.isFinite(t)||t<=Date.now()){notice.textContent='Choose a future expiration date and time.';return;}expiresAt=policy?.expiresAt&&expiration.value===oldLocal?new Date(policy.expiresAt).toISOString():new Date(t).toISOString();}
+     if(!email(emailValue)||!validText(name,100,true)||!mask||!pkg){notice.textContent='Enter a Google email and select at least one section and a package.';return;}
+     const q={op:'save',id:row?.id??null,revision:row?.revision??0,email:emailValue,displayName:name,mask,packageId:pkg.id,version:pkg.version,expiresAt};
+     act((row?'Save access for ':'Grant access to ')+emailValue+'? Only the selected sections and package will be available. The learner may need to sign in again.',()=>api.manageAccess(q));
+    });
+    return form;
+   }
+   enrollment.replaceChildren(el('h2','Add learner'),el('p','Enter an approved Google email, select sections and a professional package, and grant access. The learner can sign in whenever convenient. No signup window or second approval.','muted'),accessForm(null),copyLink());
+   people.replaceChildren(el('h2','Learners'),el('p','Select a learner to edit access. All changes require confirmation and invalidate their current learner session.','muted'),button('Add learner',()=>showView('registration')),copyLink());
+   const searchLabel=el('label','Find learner'),search=el('input');search.type='search';search.placeholder='Search email or name';searchLabel.append(search);
+   const statusLabel=el('label','Account status'),status=el('select');for(const [v,t] of [['all','All accounts'],...Object.entries(stateLabel)]){const o=el('option',t);o.value=v;status.append(o);}statusLabel.append(status);
+   const filterBar=el('div',undefined,'ea-filters');filterBar.append(searchLabel,statusLabel);people.append(filterBar);
+   const result=el('p',undefined,'muted'),directory=el('div',undefined,'ea-directory'),cards=[];people.append(result,directory);
+   for(const row of data.members){
+    const p=policies.get(row.id),state=accessState(row),entry=el('details',undefined,'ea-package-item'),summary=el('summary',(p?.displayName?p.displayName+' · ':'')+row.email+' · '+stateLabel[state]),detail=el('div',undefined,'ea-package-detail');
+    detail.append(el('p','First successful sign-in: '+(p?.firstSignIn?time(p.firstSignIn):p?.firstKnown?'Not yet recorded':'Not recorded in the previous system'),'muted'),
+     el('p','Last recorded sign-in: '+time(row.last_sign_in_at),'muted'),el('p','Access expiration: '+(p?.expiresAt?time(p.expiresAt):state==='review'?'Requires explicit grant':'No expiration'),'muted'),accessForm(row));
+    if(state==='review')detail.append(el('p','This earlier approval has not been automatically granted study access. Review and explicitly select the intended sections and package.','access-preview'));
+    const actions=el('div',undefined,'profile-toolbar');
+    if(!['suspended','revoked'].includes(state))actions.append(button('Suspend access',()=>act('Suspend '+row.email+'?',()=>api.manageAccess({op:'disable',id:row.id,revision:row.revision,state:'suspended'})),'secondary'));
+    if(state!=='revoked')actions.append(button('Revoke access',()=>act('Revoke '+row.email+'? Previously downloaded files cannot be recalled.',()=>api.manageAccess({op:'disable',id:row.id,revision:row.revision,state:'revoked'})),'secondary ea-danger'));
+    const history=el('div',undefined,'ea-package-detail');actions.append(button('View access history',async()=>{
+     if(busy||!ready)return;const current=epoch;history.textContent='Loading access history…';
+     try{const records=await api.accessHistory(row.id);if(current!==epoch||!history.isConnected||!ready)return;history.replaceChildren(el('p','Latest 100 access events · earlier records remain retained','muted'));
+      for(const record of records){const d=record.details;history.append(el('p',time(record.recordedAt)+' · '+record.action.replaceAll('_',' ')+' · revision '+record.revision+(d?' · '+d.state+' · '+countSections(d.mask)+' sections · '+(versionMap.get(d.packageId+'@'+d.version)?.title??'Retained package')+' v'+d.version+' · '+(d.expiresAt?time(d.expiresAt):'No expiration'):'')));}
+      if(!records.length)history.append(el('p','No recorded access events.'));
+     }catch{if(current===epoch&&history.isConnected)history.textContent='History could not be verified. Reload saved access.';}
+    },'secondary'));detail.append(actions,history);entry.append(summary,detail);directory.append(entry);cards.push({entry,row,state,p});
+   }
+   const apply=()=>{let n=0;const q=search.value.trim().toLowerCase();for(const c of cards){const show=(status.value==='all'||status.value===c.state)&&(c.row.email+' '+(c.p?.displayName??'')).toLowerCase().includes(q);c.entry.hidden=!show;if(show)n++;}result.textContent=n+' of '+cards.length+' learners';};
+   search.addEventListener('input',apply);status.addEventListener('change',apply);apply();
+  }
   const library=el('section',undefined,'panel ea-packages');
   if(catalog){
    library.append(el('h2','Learning packages'),el('p','Create a professional package using the five reviewed example templates. Publish changes as new versions. Existing learner assignments remain on their selected version until you change them.','muted'));
@@ -615,13 +696,13 @@ export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.conf
   }
   const overview=el('section',undefined,'panel ea-overview');overview.append(el('p','COMMONPLACE · LEARNING MANAGEMENT','eyebrow'),el('h2','Manage Excel Study'),el('p','Review learner access and prepare learning content in one workspace.','muted'));
   const stats=el('div',undefined,'ea-stats');
-  for(const [title,status] of [['Active learners','active'],['Pending approval','pending'],['Suspended','suspended'],['Revoked','revoked']]){const metric=el('div',undefined,'ea-stat');metric.append(el('strong',String(data.members.filter(row=>row.status===status).length)),el('span',title));stats.append(metric);}overview.append(stats);
+  for(const [title,status] of simplified?[['Active learners','active'],['Awaiting sign-in','granted'],['Suspended','suspended'],['Expired','expired'],['Revoked','revoked'],['Legacy review','review']]:[['Active learners','active'],['Pending approval','pending'],['Suspended','suspended'],['Revoked','revoked']]){const metric=el('div',undefined,'ea-stat');metric.append(el('strong',String(data.members.filter(row=>(simplified?accessState(row):row.status)===status).length)),el('span',title));stats.append(metric);}overview.append(stats);if(simplified)overview.append(button('Add learner',()=>showView('registration')));
   const areas=el('div',undefined,'ea-area-grid');
-  for(const [title,description,target] of [['Learners','Review identities, section permissions and account lifecycle.','learners'],['Registration & settings',emailOnly?'Approve, withdraw or renew individual email invitations.':'Approve email addresses and manage the current signup window.','registration'],['Learning packages','Professional profiles and individual content assignments.',catalog?'packages':null],['Workbooks','Upload, generate, publish and version Excel files.',workbooks?'workbooks':null],['Lessons','Manage study explanations and business examples.',contentCatalog!==null?'content':null],['Assessments','Manage guided practice, assignments and quiz questions.',contentCatalog!==null?'content':null],['Performance','Review learner progress and assessment history.',performanceEnabled?'performance':null],['Offline packages','Manage authorized downloads and updates.']]){
+  for(const [title,description,target] of [['Learners','Review identities, section permissions and account lifecycle.','learners'],['Registration & settings',simplified?'Grant access directly by Google email.':emailOnly?'Approve, withdraw or renew individual email invitations.':'Approve email addresses and manage the current signup window.','registration'],['Learning packages','Professional profiles and individual content assignments.',catalog?'packages':null],['Workbooks','Upload, generate, publish and version Excel files.',workbooks?'workbooks':null],['Lessons','Manage study explanations and business examples.',contentCatalog!==null?'content':null],['Assessments','Manage guided practice, assignments and quiz questions.',contentCatalog!==null?'content':null],['Performance','Review learner progress and assessment history.',performanceEnabled?'performance':null],['Offline packages','Manage authorized downloads and updates.']]){
    const area=target?button('',()=>showView(target),'ea-area ea-area-action'):el('article',undefined,'ea-area ea-area-planned');area.append(el('strong',title),el('span',description),el('span',target?'Open workspace':'Planned · Not available yet','ea-area-status'));areas.append(area);
   }overview.append(areas);
   const nav=el('nav',undefined,'ea-workspace-nav');nav.setAttribute('aria-label','Admin Studio workspace');const views={overview,learners:people,registration:enrollment,...(catalog?{packages:library}:{}),...(workbooks?{workbooks:workbookPanel}:{}),...(contentCatalog!==null?{content:contentPanel}:{}),...(performanceEnabled?{performance:performancePanel}:{})};const tabs={};
-  for(const [key,title] of [['overview','Overview'],['learners','Learners'],['registration','Registration & settings'],...(catalog?[['packages','Learning packages']]:[]),...(workbooks?[['workbooks','Workbooks']]:[]),...(contentCatalog!==null?[['content','Learning content']]:[]),...(performanceEnabled?[['performance','Performance']]:[])]){tabs[key]=button(title,()=>showView(key),'secondary');nav.append(tabs[key]);}
+  for(const [key,title] of [['overview','Overview'],['learners','Learners'],['registration',simplified?'Add learner':'Registration & settings'],...(catalog?[['packages','Learning packages']]:[]),...(workbooks?[['workbooks','Workbooks']]:[]),...(contentCatalog!==null?[['content','Learning content']]:[]),...(performanceEnabled?[['performance','Performance']]:[])]){tabs[key]=button(title,()=>showView(key),'secondary');nav.append(tabs[key]);}
   function showView(key){if(!Object.hasOwn(views,key))return;view=key;for(const k of Object.keys(views)){views[k].hidden=k!==key;if(k===key)tabs[k].setAttribute('aria-current','page');else tabs[k].removeAttribute('aria-current');}}
   content.replaceChildren(nav,overview,people,enrollment,...(catalog?[library]:[]),...(workbooks?[workbookPanel]:[]),...(contentCatalog!==null?[contentPanel]:[]),...(performanceEnabled?[performancePanel]:[]));showView(Object.hasOwn(views,view)?view:'overview');
  }
