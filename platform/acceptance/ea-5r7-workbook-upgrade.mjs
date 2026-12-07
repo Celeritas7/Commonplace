@@ -37,7 +37,7 @@ export async function prepareWorkbookUpgrade({mode,profile='legacy'}={}){
 
 function preauthorizedAssignments(source){
  let ddl=one(source,' member_target uuid;mask integer;current_pkg uuid;', ' member_target uuid;mask integer;policy cp_excel_private.access_policy%rowtype;managed boolean;current_pkg uuid;');
- ddl=one(ddl,"jsonb_typeof(q->'releaseSolution') is distinct from 'boolean' or old.status<>'published' or member.status not in ('active','suspended') then raise exception 'Invalid assignment' using errcode='22023';end if;\n   select g.mask into mask from cp_excel_private.section_grants g where g.member_id=member_target;",
+ ddl=one(ddl,"jsonb_typeof(q->'releaseSolution') is distinct from 'boolean' or old.status<>'published' or member.status not in ('active','suspended') then raise exception 'Invalid assignment' using errcode='22023';end if;\n  select g.mask into mask from cp_excel_private.section_grants g where g.member_id=member_target;",
   "jsonb_typeof(q->'releaseSolution') is distinct from 'boolean' or old.status<>'published' then raise exception 'Invalid assignment' using errcode='22023';end if;\n"+
   "   select * into policy from cp_excel_private.access_policy where member_id=member_target for share;\n"+
   "   managed:=found;\n"+
