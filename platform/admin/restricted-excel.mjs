@@ -264,7 +264,7 @@ export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.conf
    const {revision:expected,versions,assignments:workbookAssignments,lessons,families}=workbooks;
    if(!Number.isSafeInteger(expected)||!Array.isArray(versions)||!Array.isArray(workbookAssignments)||!Array.isArray(lessons)||lessons.length!==7||!Array.isArray(families))throw Error('Invalid workbook catalog.');
    workbookPanel.append(el('h2','Workbook Manager'),el('p','Create independent exercises or retain previous revisions. Publish a reviewed practice workbook, then select exactly which learners receive it. Solutions require a separate release.','muted'),
-    el('p','Review storage: '+Math.ceil(workbooks.usedBytes/1024)+' KB of '+Math.floor(workbooks.limitBytes/1024/1024)+' MiB · '+Math.floor(workbooks.fileLimit/1024/1024)+' MiB per XLSX','access-preview'));
+    el('p','Workbook storage: '+Math.ceil(workbooks.usedBytes/1024)+' KB of '+Math.floor(workbooks.limitBytes/1024/1024)+' MiB · '+Math.floor(workbooks.fileLimit/1024/1024)+' MiB per XLSX','access-preview'));
    const editor=el('form',undefined,'ea-package-editor'),heading=el('h3','New independent workbook');
    const field=(label,tag,max)=>{const wrap=el('label',label),node=el(tag);if(max)node.maxLength=max;wrap.append(node);editor.append(wrap);return node;};
    editor.append(heading);
@@ -644,7 +644,7 @@ export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.conf
 if(typeof document!=='undefined'){
  const root=document.getElementById('restricted-excel-admin');
  if(root){
-  try{mountRestrictedExcelAdmin(root,createRestrictedAdminAPI({context:document.querySelector('meta[name="cp-ea-admin-context"]')?.content}),{sectionPermissions:document.querySelector('meta[name="cp-ea-section-permissions"]')?.content==='seven',packagesEnabled:document.querySelector('meta[name="cp-ea-packages"]')?.content==='enabled',workbooksEnabled:document.querySelector('meta[name="cp-ea-workbooks"]')?.content==='review',contentEnabled:document.querySelector('meta[name="cp-ea-content"]')?.content==='enabled',performanceEnabled:document.querySelector('meta[name="cp-ea-performance"]')?.content==='enabled'});}
+  try{mountRestrictedExcelAdmin(root,createRestrictedAdminAPI({context:document.querySelector('meta[name="cp-ea-admin-context"]')?.content}),{sectionPermissions:document.querySelector('meta[name="cp-ea-section-permissions"]')?.content==='seven',packagesEnabled:document.querySelector('meta[name="cp-ea-packages"]')?.content==='enabled',workbooksEnabled:['review','enabled'].includes(document.querySelector('meta[name="cp-ea-workbooks"]')?.content),contentEnabled:document.querySelector('meta[name="cp-ea-content"]')?.content==='enabled',performanceEnabled:document.querySelector('meta[name="cp-ea-performance"]')?.content==='enabled'});}
   catch{root.textContent='Administrator access unavailable. Reopen Account.';}
  }
 }

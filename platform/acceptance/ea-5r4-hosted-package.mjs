@@ -10,6 +10,9 @@ import {buildOnlineBundle} from '../excel-online/build.mjs';
 import {validateBundle} from '../excel-online/gateway.mjs';
 import {CURRICULUM_FIXTURE} from './ea-5r2-curriculum.mjs';
 import {createHostedUi} from './ea-5r6-ui.mjs';
+import {buildWorkbookTemplatePack} from './ea-5r7-workbook-build.mjs';
+import {prepareOperationalUpgrade} from './ea-5r7-operational-upgrade.mjs';
+const runtimeDependencies=Object.freeze({"jose":"6.2.18","fflate":"0.8.3","fast-xml-parser":"5.12.1","@nodable/entities":"3.1.0","fast-xml-builder":"1.3.2","path-expression-matcher":"1.6.2","xml-naming":"0.3.0","is-unsafe":"2.0.3","strnum":"2.5.1","anynum":"1.0.1","pdf-lib":"1.17.1","@pdf-lib/standard-fonts":"1.0.0","pako":"1.0.11","@pdf-lib/upng":"1.0.1","tslib":"1.14.1"});
 const hash=b=>createHash('sha256').update(b).digest('hex');
 const prefix='excel-hosted.func/';
 export async function prepareHostedFunctionPayload({mode,sourceCommit}={}){
@@ -21,7 +24,8 @@ export async function prepareHostedFunctionPayload({mode,sourceCommit}={}){
  const {routes}=validateBundle(bundle);
  const home=routes.get('/excel/index.html');
  if(home?.scope!=='excel'||bundle.manifestRevision!==review.metadata.manifestRevision)throw Error('Homepage source mismatch');
- const metadata=Object.freeze({...review.metadata,homepageSha256:hash(home.buffer)});
+ const workbooks=await buildWorkbookTemplatePack();
+ const metadata=Object.freeze({...review.metadata,homepageSha256:hash(home.buffer),workbookTemplatesSha256:workbooks.sha256});
  createHostedUi(home.buffer,metadata.homepageSha256);
  const files=new Map();
  for(const item of review.inventory){
@@ -32,12 +36,15 @@ export async function prepareHostedFunctionPayload({mode,sourceCommit}={}){
  files.set(prefix+'ea-5r6-homepage.html',Buffer.from(home.buffer));
  files.set(prefix+'ea-5r6-ui.mjs',await readFile(new URL('./ea-5r6-ui.mjs',import.meta.url)));
  files.set(prefix+'ea-5r4-hosted-runtime.mjs',await readFile(new URL('./ea-5r4-hosted-runtime.mjs',import.meta.url)));
- files.set(prefix+'package.json',Buffer.from(JSON.stringify({private:true,type:'module',dependencies:{jose:'6.2.18'}})));
+ files.set(prefix+'ea-5r7-workbook-runtime.mjs',await readFile(new URL('./ea-5r7-workbook-runtime.mjs',import.meta.url)));
+ files.set(prefix+'workbook-templates.json',workbooks.bytes);
+ files.set(prefix+'materials/file-policy.mjs',await readFile(new URL('../materials/file-policy.mjs',import.meta.url)));
+ files.set(prefix+'package.json',Buffer.from(JSON.stringify({private:true,type:'module',dependencies:runtimeDependencies})));
  files.set(prefix+'.vc-config.json',Buffer.from(JSON.stringify({runtime:'nodejs22.x',handler:'index.mjs',launcherType:'Nodejs'})));
  files.set(prefix+'index.mjs',Buffer.from(
-  "import {readFileSync} from 'node:fs';\nimport {createHostedHandler,unavailable} from './ea-5r4-hosted-runtime.mjs';\n"+
+  "import {readFileSync} from 'node:fs';\nimport {createHostedHandler,unavailable} from './ea-5r4-hosted-runtime.mjs';\nimport {inspectAttachment} from './materials/file-policy.mjs';\n"+
   "let handler=unavailable;\ntry{handler=createHostedHandler({env:process.env,payload:readFileSync(new URL('./private-assets.json',import.meta.url)),metadata:"+
-  JSON.stringify(metadata)+",transport:(url,options)=>fetch(url,options)});}catch{}\nexport default handler;\n"));
+  JSON.stringify(metadata)+",inspectWorkbook:inspectAttachment,transport:(url,options)=>fetch(url,options)});}catch{}\nexport default handler;\n"));
  const inventory=[...files].map(([path,b])=>Object.freeze({path,bytes:b.length,sha256:hash(b)}));
  return Object.freeze({metadata,inventory:Object.freeze(inventory),file:p=>files.has(p)?Buffer.from(files.get(p)):null,
   routing:Object.freeze({version:3,routes:[{src:'^/.*$',dest:'/excel-hosted'}]}),
@@ -53,8 +60,29 @@ async function inventoryTree(root,sub=''){
  }
  return result;
 }
+// Shared exact dependency materializer for the real hosted staging package
+// and its sealed, isolated Node acceptance. Validate the entire locked graph
+// before copying; do not rely on repository-level module resolution or npm
+// installation in the output. Each package is copied without overwriting.
+export async function copyHostedRuntimeDependencies(destination){
+ if(typeof destination!=='string'||!isAbsolute(destination))throw Error('Absolute private dependency output required');
+ const lock=JSON.parse(await readFile(new URL('../package-lock.json',import.meta.url),'utf8'));
+ const packages=[];
+ for(const [name,version] of Object.entries(runtimeDependencies)){
+  const src=fileURLToPath(new URL('../node_modules/'+name,import.meta.url));
+  const meta=JSON.parse(await readFile(join(src,'package.json'),'utf8'));
+  if(meta.version!==version||lock.packages['node_modules/'+name]?.version!==version||!lock.packages['node_modules/'+name]?.integrity)throw Error('Exact locked runtime dependency required');
+  for(const dep of Object.keys(meta.dependencies??{}))if(!Object.hasOwn(runtimeDependencies,dep))throw Error('Unreviewed runtime dependency');
+  await inventoryTree(src);packages.push({name,src});
+ }
+ for(const {name,src} of packages){
+  const out=join(destination,name);
+  await mkdir(dirname(out),{recursive:true,mode:0o700});
+  await cp(src,out,{recursive:true,errorOnExist:true,force:false});
+ }
+}
 // Private output outside the checkout; exact clean tracked source required.
-export async function stageHostedCandidate({destination,sourceCommit}={}){
+export async function stageHostedCandidate({destination,sourceCommit,upgrade=null}={}){
  const root=fileURLToPath(new URL('../../',import.meta.url));
  const git=args=>execFileSync('git',args,{cwd:root,encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:10000}).trim();
  if(git(['rev-parse','HEAD'])!==sourceCommit||git(['status','--porcelain','--untracked-files=no']))throw Error('Clean exact checkout required');
@@ -64,12 +92,9 @@ export async function stageHostedCandidate({destination,sourceCommit}={}){
  if(!fromRoot||(!fromRoot.startsWith('..'+sep)&&!isAbsolute(fromRoot)))throw Error('Output must be outside checkout');
  try{await lstat(actual);throw Error('Output exists');}catch(error){if(error.code!=='ENOENT')throw error;}
  const pack=await prepareHostedFunctionPayload({mode:'hosted-candidate',sourceCommit});
- const schema=await prepareHttpsSchemaCandidate({mode:'review-only'});
- const rollback=await readFile(new URL('./ea-5r4-https-rollback.sql',import.meta.url));
- const jose=fileURLToPath(new URL('../node_modules/jose',import.meta.url));
- const joseMeta=JSON.parse(await readFile(join(jose,'package.json'),'utf8'));
- if(joseMeta.version!=='6.2.18')throw Error('Exact locked runtime dependency required');
- await inventoryTree(jose);
+ const change=upgrade===null?null:await prepareOperationalUpgrade({mode:'review-only',from:upgrade.from,target:upgrade.target});
+ const schema=change?{sql:change.forward,sha256:change.forwardSha256}:await prepareHttpsSchemaCandidate({mode:'review-only'});
+ const rollback=change?change.rollback:await readFile(new URL('./ea-5r4-https-rollback.sql',import.meta.url));
  await mkdir(actual,{mode:0o700});
  const output=join(actual,'.vercel','output');
  await mkdir(join(output,'functions'),{recursive:true,mode:0o700});
@@ -80,13 +105,14 @@ export async function stageHostedCandidate({destination,sourceCommit}={}){
   await mkdir(dirname(out),{recursive:true,mode:0o700});
   await writeFile(out,bytes,{mode:0o600,flag:'wx'});
  }
- await cp(jose,join(output,'functions',prefix,'node_modules','jose'),{recursive:true,errorOnExist:true,force:false});
+ await copyHostedRuntimeDependencies(join(output,'functions',prefix,'node_modules'));
  await writeFile(join(output,'config.json'),JSON.stringify(pack.routing),{mode:0o600,flag:'wx'});
- await writeFile(join(actual,'install.review.sql'),schema.sql,{mode:0o600,flag:'wx'});
+ await writeFile(join(actual,change?'upgrade.review.sql':'install.review.sql'),schema.sql,{mode:0o600,flag:'wx'});
  await writeFile(join(actual,'rollback.review.sql'),rollback,{mode:0o600,flag:'wx'});
  const manifest={sourceCommit,projectRef:'wylxvmkcrexwfpjpbhyy',status:'HOLD_HOSTED_CANDIDATE',
   schemaSha256:schema.sha256,rollbackSha256:hash(rollback),routingSha256:hash(Buffer.from(JSON.stringify(pack.routing))),
-  inventory:await inventoryTree(output),payloadSha256:pack.metadata.expectedSha256,publicAssetCount:0,runtimeDependency:'jose@6.2.18',
+  inventory:await inventoryTree(output),payloadSha256:pack.metadata.expectedSha256,publicAssetCount:0,runtimeDependency:'jose@6.2.18',runtimeDependencies,workbookTemplatesSha256:pack.metadata.workbookTemplatesSha256,
+  ...(change?{upgrade:{from:change.from,target:change.target,phases:change.phases,flags:change.flags,workbookCapacityApprovalRequired:change.workbookCapacityApprovalRequired,offlinePolicyApprovalRequired:change.offlinePolicyApprovalRequired}}:{}),
   hostedInstallationAuthorized:false,deploymentAllowed:false,activationAllowed:false};
  await writeFile(join(actual,'manifest.json'),JSON.stringify(manifest,null,2),{mode:0o600,flag:'wx'});
  return manifest;

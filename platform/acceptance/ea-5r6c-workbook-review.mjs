@@ -50,7 +50,7 @@ export function createWorkbookFixtureRepository({mode}={}){
  });
 }
 let generator;
-function generate(family,scenario,kind){
+export function generateReviewedWorkbook(family,scenario,kind){
  if(!generator){
   const root=new URL('../../Office_work/Excel_study/',import.meta.url),w={};
   for(const name of ['formula-syntax.js','excel-curriculum.js','excel-scenarios.js','excel-formula-foundations.js','excel-reference-foundations.js','excel-table-foundations.js','excel-decision-foundations.js','excel-conditional-foundations.js','excel-lookup-foundations.js','excel-summary-foundations.js','excel-pivot-foundations.js','excel-chart-foundations.js','excel-tutorial-workbooks.js','excel-chart-workbooks.js'])
@@ -177,7 +177,7 @@ export function createWorkbookReview({mode,repository,resolveLearner}={}){
     require(v.status==='draft'&&Object.hasOwn(families,d.family)&&families[d.family][0]===v.section,409);
     const p=catalogVersion(catalog,v.packageId,v.packageVersion);require(p,409);
     for(const kind of kinds){
-     const f=generate(d.family,p.templates[v.section-1],kind);
+     const f=generateReviewedWorkbook(d.family,p.templates[v.section-1],kind);
      if(v.files[kind])remove(v.files[kind].path);
      v.files[kind]=write(f.bytes,f.receipt);
     }
