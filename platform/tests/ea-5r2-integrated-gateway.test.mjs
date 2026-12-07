@@ -14,7 +14,7 @@ import {GOOGLE_REVIEW,createGoogleReviewVerifier} from '../acceptance/ea-5r2-goo
 import {REVIEW,reviewGoogleConfiguration} from '../acceptance/ea-5r2-prepared-gateway.mjs';
 import {PROJECT_REF} from '../acceptance/ea-5r2-runtime-transport.mjs';
 import {HTTPS_RPC_URL} from '../acceptance/ea-5r2-https-transport.mjs';
-import {prepareHostedFunctionPayload} from '../acceptance/ea-5r4-hosted-package.mjs';
+import {prepareHostedFunctionPayload,copyHostedRuntimeDependencies} from '../acceptance/ea-5r4-hosted-package.mjs';
 import {HOSTED_COOKIES} from '../acceptance/ea-5r4-hosted-runtime.mjs';
 
 const sourceCommit='2a490b818981106d6a7fa8346b86c19b13890820';
@@ -256,13 +256,26 @@ for(const variant of ['direct-review','https-review','https-hosted'])test('EA-5R
    const dest=join(work,file.path),bytes=pack.file(file.path);
    assert.equal(hash(bytes),file.sha256);await mkdir(dirname(dest),{recursive:true});await writeFile(dest,bytes,{mode:0o600});
   }
-  // Only the pinned library needed by this graph, no source checkout or build
-  // directory. The package is still an inactive review artifact.
+  // Materialize the same exact runtime dependency closure as production
+  // staging, rather than copying only jose into the isolated hosted fixture.
+  // The direct/HTTPS review graph still needs only jose for this test.
   await mkdir(join(dir,'node_modules'),{recursive:true});
-  await cp(fileURLToPath(new URL('../node_modules/jose',import.meta.url)),join(dir,'node_modules','jose'),{recursive:true});
+  if(hosted)await copyHostedRuntimeDependencies(join(dir,'node_modules'));
+  else await cp(fileURLToPath(new URL('../node_modules/jose',import.meta.url)),join(dir,'node_modules','jose'),{recursive:true});
   const manifest=JSON.parse(await readFile(join(dir,'package.json'),'utf8'));
-  const joseManifest=JSON.parse(await readFile(join(dir,'node_modules/jose/package.json'),'utf8'));
-  assert.equal(joseManifest.version,manifest.dependencies.jose);
+  for(const name of hosted?Object.keys(manifest.dependencies):['jose']){
+   const installed=JSON.parse(await readFile(join(dir,'node_modules',name,'package.json'),'utf8'));
+   assert.equal(installed.version,manifest.dependencies[name],name);
+  }
+  if(hosted){
+   // Verify the workbook validator resolves its transitive dependencies
+   // entirely from this sealed private runtime, not the source checkout.
+   const {inspectAttachment}=await import(pathToFileURL(join(dir,'materials/file-policy.mjs')).href);
+   assert.equal(typeof inspectAttachment,'function');
+   const template=JSON.parse((await readFile(join(dir,'workbook-templates.json'))).toString('utf8')).files.find(f=>f.family==='D2'&&f.scenario==='general-office'&&f.kind==='practice');
+   const receipt=await inspectAttachment(Buffer.from(template.file.data,'base64'),template.file.filename);
+   assert.equal(receipt.sha256,template.file.sha256);
+  }
   const {createPreparedReviewGateway,createPreparedHttpsReviewGateway}=await import(pathToFileURL(join(dir,'ea-5r2-prepared-gateway.mjs')).href);
   const {createReviewNodeHandler}=await import(pathToFileURL(join(dir,'ea-5r2-node-review-adapter.mjs')).href);
   const payload=await readFile(join(dir,'private-assets.json'));

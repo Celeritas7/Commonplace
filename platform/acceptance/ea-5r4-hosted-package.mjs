@@ -60,6 +60,27 @@ async function inventoryTree(root,sub=''){
  }
  return result;
 }
+// Shared exact dependency materializer for the real hosted staging package
+// and its sealed, isolated Node acceptance. Validate the entire locked graph
+// before copying; do not rely on repository-level module resolution or npm
+// installation in the output. Each package is copied without overwriting.
+export async function copyHostedRuntimeDependencies(destination){
+ if(typeof destination!=='string'||!isAbsolute(destination))throw Error('Absolute private dependency output required');
+ const lock=JSON.parse(await readFile(new URL('../package-lock.json',import.meta.url),'utf8'));
+ const packages=[];
+ for(const [name,version] of Object.entries(runtimeDependencies)){
+  const src=fileURLToPath(new URL('../node_modules/'+name,import.meta.url));
+  const meta=JSON.parse(await readFile(join(src,'package.json'),'utf8'));
+  if(meta.version!==version||lock.packages['node_modules/'+name]?.version!==version||!lock.packages['node_modules/'+name]?.integrity)throw Error('Exact locked runtime dependency required');
+  for(const dep of Object.keys(meta.dependencies??{}))if(!Object.hasOwn(runtimeDependencies,dep))throw Error('Unreviewed runtime dependency');
+  await inventoryTree(src);packages.push({name,src});
+ }
+ for(const {name,src} of packages){
+  const out=join(destination,name);
+  await mkdir(dirname(out),{recursive:true,mode:0o700});
+  await cp(src,out,{recursive:true,errorOnExist:true,force:false});
+ }
+}
 // Private output outside the checkout; exact clean tracked source required.
 export async function stageHostedCandidate({destination,sourceCommit,upgrade=null}={}){
  const root=fileURLToPath(new URL('../../',import.meta.url));
@@ -74,15 +95,6 @@ export async function stageHostedCandidate({destination,sourceCommit,upgrade=nul
  const change=upgrade===null?null:await prepareOperationalUpgrade({mode:'review-only',from:upgrade.from,target:upgrade.target});
  const schema=change?{sql:change.forward,sha256:change.forwardSha256}:await prepareHttpsSchemaCandidate({mode:'review-only'});
  const rollback=change?change.rollback:await readFile(new URL('./ea-5r4-https-rollback.sql',import.meta.url));
- const lock=JSON.parse(await readFile(new URL('../package-lock.json',import.meta.url),'utf8'));
- const packages=[];
- for(const [name,version] of Object.entries(runtimeDependencies)){
-  const src=fileURLToPath(new URL('../node_modules/'+name,import.meta.url));
-  const meta=JSON.parse(await readFile(join(src,'package.json'),'utf8'));
-  if(meta.version!==version||lock.packages['node_modules/'+name]?.version!==version||!lock.packages['node_modules/'+name]?.integrity)throw Error('Exact locked runtime dependency required');
-  for(const dep of Object.keys(meta.dependencies??{}))if(!Object.hasOwn(runtimeDependencies,dep))throw Error('Unreviewed runtime dependency');
-  await inventoryTree(src);packages.push({name,src});
- }
  await mkdir(actual,{mode:0o700});
  const output=join(actual,'.vercel','output');
  await mkdir(join(output,'functions'),{recursive:true,mode:0o700});
@@ -93,11 +105,7 @@ export async function stageHostedCandidate({destination,sourceCommit,upgrade=nul
   await mkdir(dirname(out),{recursive:true,mode:0o700});
   await writeFile(out,bytes,{mode:0o600,flag:'wx'});
  }
- for(const {name,src} of packages){
-  const out=join(output,'functions',prefix,'node_modules',name);
-  await mkdir(dirname(out),{recursive:true,mode:0o700});
-  await cp(src,out,{recursive:true,errorOnExist:true,force:false});
- }
+ await copyHostedRuntimeDependencies(join(output,'functions',prefix,'node_modules'));
  await writeFile(join(output,'config.json'),JSON.stringify(pack.routing),{mode:0o600,flag:'wx'});
  await writeFile(join(actual,change?'upgrade.review.sql':'install.review.sql'),schema.sql,{mode:0o600,flag:'wx'});
  await writeFile(join(actual,'rollback.review.sql'),rollback,{mode:0o600,flag:'wx'});
