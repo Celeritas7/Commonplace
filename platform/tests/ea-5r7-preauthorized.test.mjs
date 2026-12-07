@@ -52,7 +52,8 @@ test('Step 1A review packets require exact package-only definitions and cannot a
  assert.equal(plan.flags.CP_EXCEL_PACKAGES_ENABLED,'true');
  for(const k of ['CONTENT','PERFORMANCE','WORKBOOKS','OFFLINE'])assert.equal(plan.flags['CP_EXCEL_'+k+'_ENABLED'],'false');
  await assert.rejects(()=>prepareOperationalUpgrade({mode:'review-only',from:'baseline',target:'preauthorized'}));
- await assert.rejects(()=>prepareOperationalUpgrade({mode:'review-only',from:'preauthorized',target:'online'}));
+ const online=await prepareOperationalUpgrade({mode:'review-only',from:'preauthorized',target:'online'});
+ assert.equal(online.offlineInstalled,false);assert.equal(online.workbookCapacityApprovalRequired,true);assert.equal(online.hostedInstallationAuthorized,false);
 });
 test('Step 1A real signed private bridge: preserved incumbents, preauthorized identity, expiry, lifecycle, ACLs and history',async()=>{
  const {db,store,invoke,af,login,admin,snapshot,row,policy}=await fixture();
