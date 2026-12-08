@@ -1,0 +1,31 @@
+name: OL-3C Mechanisms compatibility (isolated only)
+on:
+  pull_request:
+    paths:
+      - 'Mechanical/Brown_507_Movements/**'
+      - 'docs/OL-3C-MECHANISMS-COMPATIBILITY.md'
+      - '.github/workflows/ol3c-mechanisms.yml'
+permissions:
+  contents: read
+jobs:
+  compatibility:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exercise real controller with fictional Auth and HTTP
+        run: node --test Mechanical/Brown_507_Movements/tests/technical-state.test.mjs
+      - name: Install pinned browser test runtime
+        run: |
+          npm install --prefix /tmp/ol3c-mechanisms playwright@1.56.1
+          /tmp/ol3c-mechanisms/node_modules/.bin/playwright install --with-deps chromium
+      - name: Exercise the page without hosted requests
+        run: node Mechanical/Brown_507_Movements/tests/browser.cjs
+        env:
+          NODE_PATH: /tmp/ol3c-mechanisms/node_modules
