@@ -25,19 +25,18 @@ the actual hosted predecessor before preparing any production proposal.
    enabled and previously built from main merges; keep PR #310 on hold until
    the independent Pages publishing path is demonstrably blocked without
    disturbing the existing live site. No provider settings change in this PR.
-2. **Step 4 offline integration.** PR #311's
-   [offline inventory review](EA-5R7-STEP-4-OFFLINE-INVENTORY.md) has 20/20
-   passing checks on `65bca69ec7e35afe72b336cfe0fb93c5a44874ec`. It remains
-   a stacked draft pending #310. A further dependent review candidate adds
-   [signed v2 manifest and private item delivery](EA-5R7-STEP-4-SIGNED-DOWNLOAD.md)
-   using the exact #311 predecessor. Both are partial Step 4 components, not
-   production issuance or activation candidates. Retarget and requalify in
-   order against verified main after the preceding merges.
-   Remaining: browser verification, download/resume, safe offline raster and
-   workbook controls, original worksheet/quiz capture and exact receipt sync,
-   renewed authorization and conflict recovery. Qualify interruptions, updates,
-   account changes, expiry, revocation and device storage without erasing packs
-   or pending records.
+2. **Step 4 offline integration.** Drafts #311 and #312 passed all 20
+   applicable checks on exact heads `65bca69ec7e35afe72b336cfe0fb93c5a44874ec`
+   and `bccde3cea5d469ad816786f74dd01ea78f747c9a` respectively. See the
+   [offline inventory review](EA-5R7-STEP-4-OFFLINE-INVENTORY.md) and
+   [signed v2 download review](EA-5R7-STEP-4-SIGNED-DOWNLOAD.md).
+   The next dependent draft adds [browser offline storage and rendering](EA-5R7-STEP-4-BROWSER-DOWNLOAD.md).
+   These remain review-only. Retarget and requalify in order against verified
+   main after the preceding merges. No provider activation.
+   Remaining: original worksheet/quiz and authored learning outbox capture,
+   exact idempotent receipt sync, renewed authorization and conflict recovery,
+   full disposable and physical-device acceptance. Preserve old offline packs
+   and every existing pending record.
 3. **Operational recovery and a concrete production candidate.** Inspect the
    exact hosted source and authority through read-only inspection, assemble the appropriate
    reviewed upgrade sequence, prepare targeted backup plus isolated restore

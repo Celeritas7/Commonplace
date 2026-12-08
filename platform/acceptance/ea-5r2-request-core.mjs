@@ -108,7 +108,7 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
  if(imageRuntime&&(!contentEnabled||offline||typeof imageRuntime.handles!=='function'||typeof imageRuntime.handle!=='function'||typeof store.learnerLessonImage!=='function'))throw Error('Online lesson image configuration required');
  if(originalRuntime&&(!performanceEnabled||offline||typeof originalRuntime.handles!=='function'||typeof originalRuntime.handle!=='function'||typeof store.learnerOriginalLearning!=='function'))throw Error('Online original learning configuration required');
  if(offlineV2Review&&(hosted||offline||!performanceEnabled||offlineV2Review.mode!=='review-only'||offlineV2Review.origin!==origin||
-  typeof offlineV2Review.manifest!=='function'||typeof offlineV2Review.download!=='function'||typeof store.learnerOfflineInventory!=='function'||
+  typeof offlineV2Review.manifest!=='function'||typeof offlineV2Review.download!=='function'||typeof offlineV2Review.publicAsset!=='function'||typeof store.learnerOfflineInventory!=='function'||
   typeof store.learnerWorkbook!=='function'||typeof store.learnerLessonImage!=='function'))throw Error('Disposable signed offline v2 review only');
  const workbook=workbookRuntime??workbookReview;
  const revisions=performanceEnabled?Array.from({length:7},(_,i)=>performanceSectionRevision(scoped,i+1)):[];
@@ -201,6 +201,10 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
    if(path==='/auth/callback')return await finish(req,u);
    if(hosted&&path==='/'&&req.method==='GET'&&!u.search&&!u.hash)return reply(303,{state:'account'},{location:'/account'});
    if(u.search||u.hash)return deny(404);
+   if(path.startsWith('/saved-study-v2/')){
+    const asset=offlineV2Review?.publicAsset(path);
+    return req.method==='GET'&&asset&&!req.headers.has('range')?offlinePublicResponse(asset):deny(404);
+   }
    // No production route, v1 fallback or manifest/proof in a URL.
    if(path.startsWith('/learner/offline/v2/')){
     if(!offlineV2Review||!['/learner/offline/v2/manifest','/learner/offline/v2/item'].includes(path))return deny(404);
@@ -292,7 +296,7 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
    if(path==='/account'||path==='/account.js'){
     if(!pageRead(req,path))return deny();
     const asset=readShell(path);if(!asset)return deny(404);
-    const body=offline&&path==='/account'?String(asset.body).replace('</head>','<script src="/saved-study/lock.js" defer></script></head>'):asset.body;
+    const body=path==='/account'&&(offline||offlineV2Review)?String(asset.body).replace('</head>','<script src="'+(offlineV2Review?'/saved-study-v2/lock.js':'/saved-study/lock.js')+'" defer></script></head>'):asset.body;
     return reply(200,body,{type:asset.type,...(path==='/account'?{accountIssuer:profile.issuer}:{})});
    }
    if(path==='/auth/context')return context(req);
@@ -347,6 +351,10 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
      if(performanceEnabled&&path.endsWith('.html'))asset=projectPerformanceAsset(path,asset,lesson?revisions[Number(lesson[1])-1]:null);
      if(originalRuntime&&path.endsWith('.html'))asset=originalRuntime.projectLesson(path,asset,packageAccess);
      if(offline&&path==='/excel/index.html')asset=addOfflineLauncher(asset);
+     if(offlineV2Review&&path.endsWith('.html')){
+      asset={...asset,body:String(asset.body).replace('</head>','<script src="/saved-study-v2/lock.js" defer></script></head>')};
+      if(path==='/excel/index.html')asset={...asset,body:String(asset.body).replace(/<main\b[^>]*>/i,m=>m+'<p class="ea-assigned-package"><a href="/saved-study-v2/">Study offline / Resume download</a></p>')};
+     }
      if(workbook&&path.endsWith('.html')){
       const n=/^\/excel\/section-([1-7])\//.exec(path);
       const link='<p class="ea-assigned-package"><a href="/learner/workbooks'+(n?'/section-'+n[1]:'')+'">Assigned workbooks</a></p>';

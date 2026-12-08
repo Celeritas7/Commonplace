@@ -45,9 +45,9 @@ current session scope, private solution release, binary verification, expiry,
 intervening inventory changes, retry and denial. Extend the existing signed
 disposable database fixture to exercise actual private material delivery.
 
-Next: browser signature verification, durable hash-pinned download/resume
-and safe sandbox raster/workbook rendering; preserve v1 packs and outbox.
-Then offline original worksheet/quiz capture, idempotent receipt sync,
+The dependent [browser download review](EA-5R7-STEP-4-BROWSER-DOWNLOAD.md)
+adds browser verification, durable hash-pinned resume and sandbox rendering.
+Next: offline original worksheet/quiz capture, idempotent receipt sync,
 conflict recovery and browser/device acceptance. Production capacity,
 operational recovery and separate owner approval remain outstanding. No
 additional expenditure or hosted deployment is authorized.

@@ -14,6 +14,7 @@ test('EA-5R7: review branch and production main explicitly disable Git deploymen
     main: false, 'ea-5r7-step3-original-learning': false,
     'ea-5r7-step4-offline-inventory': false,
     'ea-5r7-step4-signed-download': false,
+    'ea-5r7-step4-browser-download': false,
   });
   assert.equal(automaticMainPublicationAllowed(actual), false);
 });

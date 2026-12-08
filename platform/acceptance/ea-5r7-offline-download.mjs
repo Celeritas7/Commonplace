@@ -5,6 +5,7 @@ import {pages} from './ea-5r2-section-runtime.mjs';
 import {buildOfflineLesson,OFFLINE_MAX_HOURS,OFFLINE_ITEM_BYTES} from './ea-5r6f-offline.mjs';
 import {validOfflineInventory,buildOfflineInventoryPlan,matchesOfflineInventoryScope,offlineInventoryMaterial,verifyOfflineInventoryMaterial} from './ea-5r7-offline-inventory.mjs';
 import {inspectAttachment} from '../materials/file-policy.mjs';
+import {makeOfflineV2PublicAssets} from './ea-5r7-offline-v2-browser.mjs';
 
 export const OFFLINE_V2_MANIFEST_BYTES=512*1024;
 const sha=b=>createHash('sha256').update(b).digest('hex');
@@ -48,6 +49,7 @@ export function createOfflineV2Review({mode,origin,privateJwk,hours,scoped,now=D
   throw Error('Explicit synthetic offline v2 review required');
  const privateKey=createPrivateKey({key:privateJwk,format:'jwk'}),publicKey=createPublicKey(privateKey);
  const publicJwk=Object.freeze(publicKey.export({format:'jwk'}));
+ const assets=makeOfflineV2PublicAssets(publicJwk,origin);
  const token=(value,limit=2048)=>{
   const payload=JSON.stringify(value);
   if(Buffer.byteLength(payload)>limit)throw Error('Offline signed payload exceeds candidate limit');
@@ -81,6 +83,7 @@ export function createOfflineV2Review({mode,origin,privateJwk,hours,scoped,now=D
   return {state:'ok',snapshot:s};
  }
  return Object.freeze({mode,origin,publicJwk,
+  publicAsset:path=>assets.get(path)??null,
   async manifest(store,b,t){
    const s=await store.learnerOfflineInventory(b,t);
    if(s===null)return result('denied');
