@@ -20,7 +20,11 @@ the actual hosted predecessor before preparing any production proposal.
 
 1. **Review and merge [PR #310](https://github.com/Celeritas7/Commonplace/pull/310).** Require all applicable
    automated checks to pass. Preserve the exact reviewed commit and acceptance
-   evidence. No automatic merging.
+   evidence. No automatic merging. The Vercel main and review-branch guard
+   and the BAT publishing hold are in the candidate. GitHub Pages is also
+   enabled and previously built from main merges; keep PR #310 on hold until
+   the independent Pages publishing path is demonstrably blocked without
+   disturbing the existing live site. No provider settings change in this PR.
 2. **Step 3/4 offline integration.** Include the authorized custom workbooks and
    private lesson images; integrate original worksheet/quiz pending work with
    reviewed offline issuance and sync. Bind leases to current approved access

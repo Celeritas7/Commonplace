@@ -113,9 +113,29 @@ gateway, then restores the exact image-profile dispatcher. Both new tables,
 all snapshots and all attempts remain retained. Re-enabling a retained catalog
 needs a reviewed reactivation candidate; do not rerun initial CREATE blindly.
 
-The review branch is explicitly disabled in `git.deploymentEnabled` in the root
-Vercel configuration. Other branch behavior remains at the provider default.
+The root Vercel configuration explicitly disables Git-triggered deployments
+for both `main` and the exact review branch. Unrelated branch behavior remains
+at the provider default. The BAT manifest workflow still generates and tests
+the manifest, but both its commit/push and explicit Pages rebuild request are
+blocked during the hold. The acceptance test checks the actual root config,
+the shared fail-closed predicate and both publishing-step conditions.
 This follows the [Vercel Git configuration](https://vercel.com/docs/project-configuration/git-configuration).
+
+**Separate GitHub Pages merge hold:** the repository has Pages enabled, and
+the #309 main merge triggered both a dynamic Pages deployment and the BAT
+workflow's additional Pages rebuild. The repository-level Vercel setting does
+not control the built-in branch-based Pages publisher. The BAT fix removes the
+explicit rebuild path for this candidate, but cannot stop GitHub's independent
+publisher. Do not merge under the no-deployment instruction until the owner
+has an independently verified Pages publishing hold that preserves the current
+site. No change to provider settings, live aliases or current deployments is
+authorized by this candidate. The C++ and Web Studio manifest publishing
+workflows are path-filtered and not triggered by this candidate; any future
+changes to their paths need the same release-boundary review.
+
+Future explicit production release requires a separately approved candidate;
+manual deployment is not authorized by this configuration. Do not restore
+automatic main publication without separate approval.
 
 ## Acceptance and remaining work
 

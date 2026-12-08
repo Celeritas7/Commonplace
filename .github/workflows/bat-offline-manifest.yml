@@ -28,8 +28,12 @@ jobs:
           npx playwright install --with-deps chromium
           node Coding/batch_study/tests/storage.cjs
           node Coding/batch_study/tests/offline.cjs
+      # Keep verification active during the release hold; no publishing side effects.
+      - name: Read explicit Git publication permission
+        id: release
+        run: node platform/acceptance/ea-5r7-deployment-guard.mjs >> "$GITHUB_OUTPUT"
       - name: Commit only the generated BAT list
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && steps.release.outputs.allowed == 'true'
         run: |
           if ! git diff --quiet -- Coding/batch_study/offline-assets.json; then
             git config user.name 'github-actions[bot]'
@@ -43,7 +47,7 @@ jobs:
             git push origin HEAD:main
           fi
       - name: Request Pages rebuild for generated commit
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && steps.release.outputs.allowed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api --method POST "repos/${{ github.repository }}/pages/builds"
