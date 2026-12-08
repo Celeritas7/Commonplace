@@ -48,7 +48,9 @@ test('administrator reviews in existing Workbook Manager using explicit outcome 
  await page.setViewportSize({width:390,height:844});await page.goto(origin+'/admin/studio');
  await page.getByRole('navigation',{name:'Admin Studio workspace'}).getByRole('button',{name:'Workbooks',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Learner workbook submissions'})).toBeVisible();
- const entry=page.locator('details').filter({hasText:'learner@example.invalid'});await entry.locator('summary').click();
+ const entry=page.locator('.ea-workbook-manager details').filter({hasText:'learner@example.invalid · Excel exercise v1'});
+ await expect(entry).toHaveCount(1);
+ await entry.locator('summary').click();
  await entry.getByLabel('Review outcome').selectOption('accepted');
  await entry.getByLabel('Review feedback (optional)').fill('Correct formula.');
  await entry.getByRole('button',{name:'Save manual review'}).click();
