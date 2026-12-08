@@ -4,6 +4,7 @@ import {PREPARED_ROLES,PREPARED_SCHEMA} from './ea-5r2-role-contract.mjs';
 import {publishArgs,assignArgs} from './ea-5r6b-packages.mjs';
 import {saveContentArgs,transitionContentArgs,validLessonTarget} from './ea-5r6d-content.mjs';
 import {validPerformanceCommand,validPerformanceRecord,adminPerformanceArgs} from './ea-5r6e-performance.mjs';
+import {validOriginalCommand,validOriginalAdminQuery} from './ea-5r7-original-contract.mjs';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const digest=s=>createHash('sha256').update(s,'utf8').digest('hex');
 const keys=(x,k)=>x!==null&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===k.length&&k.every(v=>Object.hasOwn(x,v));
@@ -33,6 +34,7 @@ const actions=Object.freeze({
  contentSave:{sql:'select ea_c1.content_save($1::jsonb) value',args:saveContentArgs},
  contentTransition:{sql:'select ea_c1.content_transition($1::jsonb) value',args:transitionContentArgs},
  adminPerformance:{sql:'select ea_c1.admin_performance($1::uuid,$2::jsonb) value',args:adminPerformanceArgs},
+ adminOriginalLearning:{sql:'select ea_c1.admin_original_learning($1::uuid,$2::jsonb) value',args:d=>keys(d,['memberId','query'])&&id(d.memberId)&&validOriginalAdminQuery(d.query)?[d.memberId,d.query]:null},
  adminLessonImage:{sql:'select ea_c1.admin_lesson_image($1::jsonb) value',args:d=>d&&typeof d==='object'&&!Array.isArray(d)&&['list','file','put','retire'].includes(d.op)?[d]:null},
  adminSubmission:{sql:'select ea_c1.admin_submission($1::jsonb) value',args:d=>d&&typeof d==='object'&&!Array.isArray(d)&&['list','file','review'].includes(d.op)?[d]:null},
  adminWorkbook:{sql:'select ea_c1.admin_workbook($1::jsonb) value',args:d=>d&&typeof d==='object'&&!Array.isArray(d)&&['snapshot','file','create','edit','put','publish','archive','restore','assign','unassign'].includes(d.op)?[d]:null},
@@ -88,6 +90,7 @@ function createCapabilityStore(transaction,roles,namespace,invoke){
   learnerPackage:(b,t)=>run('delivery','select ea_c1.http_learner_package($1::text,$2::text) value',[digest(b),digest(t)]),
   learnerContent:(b,t,n,lesson)=>validLessonTarget(n,lesson)&&lesson!==''?run('delivery','select ea_c1.http_learner_content($1::text,$2::text,$3::integer,$4::text) value',[digest(b),digest(t),n,lesson]):Promise.resolve(null),
   learnerPerformance:(b,t,q)=>validPerformanceCommand(q)?run('delivery','select ea_c1.http_learner_performance($1::text,$2::text,$3::jsonb) value',[digest(b),digest(t),q]):Promise.resolve(null),
+  learnerOriginalLearning:(b,t,q)=>validOriginalCommand(q)?run('delivery','select ea_c1.http_learner_original_learning($1::text,$2::text,$3::jsonb) value',[digest(b),digest(t),q]):Promise.resolve(null),
   learnerOfflineSnapshot:(b,t)=>run('delivery','select ea_c1.http_learner_offline_snapshot($1::text,$2::text) value',[digest(b),digest(t)]),
   learnerOfflineSync:(b,t,owner,pkg,pv,q)=>id(owner)&&id(pkg)&&revision(pv)&&validPerformanceRecord(q)?run('delivery','select ea_c1.http_learner_offline_sync($1::text,$2::text,$3::uuid,$4::uuid,$5::integer,$6::jsonb) value',[digest(b),digest(t),owner,pkg,pv,q]):Promise.resolve(null),
   learnerLessonImage:(b,t,q)=>q&&typeof q==='object'&&!Array.isArray(q)&&['list','file'].includes(q.op)?run('delivery','select ea_c1.http_learner_lesson_image($1::text,$2::text,$3::jsonb) value',[digest(b),digest(t),q]):Promise.resolve(null),

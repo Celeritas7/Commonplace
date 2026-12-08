@@ -1,0 +1,52 @@
+# Commonplace — EA-5R7 continuation list
+
+Updated 8 December 2026 (JST), from merged PR #309 and verified main
+`39d72df75b1f9b6ac44591b39f44aa8736ee8631`.
+
+## Completed repository work
+
+| Work | Repository status |
+| --- | --- |
+| Step 1A simplified learner administration | Merged; preserve email preauthorization, section grants and package selection. |
+| Step 2 online management integration | Merged; includes the durable Workbook Manager with preauthorized access. |
+| Step 3 workbook submissions and manual review | Merged; private immutable submission files and reviews. |
+| Step 3 private lesson images | Merged PR #309; version-bound attachments and authorized delivery. |
+| Step 3 original worksheet persistence, original quizzes and Learner Performance | Implemented in the current review candidate; merge remains an owner action after applicable checks pass. See the original-learning acceptance record. |
+
+Repository completion does not imply hosted installation or activation. Review
+the actual hosted predecessor before preparing any production proposal.
+
+## Remaining sequence
+
+1. **Review and merge this original-learning PR.** Require all applicable
+   automated checks to pass. Preserve the exact reviewed commit and acceptance
+   evidence. No automatic merging.
+2. **Step 3/4 offline integration.** Include the authorized custom workbooks and
+   private lesson images; integrate original worksheet/quiz pending work with
+   reviewed offline issuance and sync. Bind leases to current approved access
+   expiry and exact package/content revisions. Qualify interrupted downloads,
+   resume, updates, account changes, expiry, revocation and conflict recovery
+   without erasing existing packs or pending records.
+3. **Operational recovery and a concrete production candidate.** Inspect the
+   exact hosted source and authority through read-only inspection, assemble the appropriate
+   reviewed upgrade sequence, prepare targeted backup plus isolated restore
+   and rollback evidence, check existing Free/Hobby capacity, and bind the
+   private gateway package to the reviewed source and SQL hashes. Present the
+   complete candidate before asking for any production approval.
+4. **Separately approved production installation/deployment/activation.** Use
+   only the existing Supabase and Vercel projects, preserve accounts and records,
+   and stop on verification failure. This work remains unauthorized.
+5. **Final acceptance and handover.** Qualify the original interface, assigned
+   package and sections, direct approved login, workbook/submission/image
+   workflows, original state and quiz history, Learner Performance, offline
+   updates and recovery on Windows, Android and iPad. Confirm friend continuity
+   before declaring final completion.
+
+## Continuing constraints
+
+Preserve the original Commonplace interface, all accounts, permissions,
+learning records and pending offline work. Combine implementation and
+automated acceptance in reviewable GitHub PRs, update this list after each
+completed PR, and require applicable checks to pass. No automatic merging,
+hosted database changes, deployment, activation, new projects or additional
+expenditure without the corresponding explicit authorization.

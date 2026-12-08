@@ -95,7 +95,7 @@ export function createHostedRequestCore(options){
   options.profile?.redirectUri!==options.origin+'/auth/callback')throw Error('Hosted configuration required');
  return requestCore({...options,hosted:true});
 }
-function requestCore({origin,administrator,cookies,profile,verify,store,scoped=null,curriculum=null,adminStudio=false,google=false,readShell,landingNavigation=false,now=Date.now,hosted=false,presentation=null,packagesEnabled=false,workbookReview=null,workbookRuntime=null,contentEnabled=false,performanceEnabled=false,offline=null,imageRuntime=null}){
+function requestCore({origin,administrator,cookies,profile,verify,store,scoped=null,curriculum=null,adminStudio=false,google=false,readShell,landingNavigation=false,now=Date.now,hosted=false,presentation=null,packagesEnabled=false,workbookReview=null,workbookRuntime=null,contentEnabled=false,performanceEnabled=false,offline=null,imageRuntime=null,originalRuntime=null}){
  const validOrigin=typeof origin==='string'&&new URL(origin).origin===origin&&origin.startsWith('https://')&&
   (hosted?/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.vercel\.app$/.test(origin)&&origin!=='https://commonplace-gamma.vercel.app':origin.endsWith('.example.invalid'));
  if(!validOrigin||typeof verify!=='function'||typeof readShell!=='function')throw Error(hosted?'Exact configured origin required':'Synthetic review origin required');
@@ -106,6 +106,7 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
  if(offline&&(!performanceEnabled||typeof offline.publicAsset!=='function'||typeof store.learnerOfflineSnapshot!=='function'||typeof store.learnerOfflineSync!=='function'))throw Error('Offline configuration required');
  if(workbookRuntime&&(!packagesEnabled||!performanceEnabled||workbookReview||workbookRuntime.mode!==(hosted?'hosted-candidate':'review-only')||typeof workbookRuntime.handles!=='function'||typeof workbookRuntime.handle!=='function'||typeof store.learnerWorkbook!=='function'))throw Error('Durable workbook configuration required');
  if(imageRuntime&&(!contentEnabled||offline||typeof imageRuntime.handles!=='function'||typeof imageRuntime.handle!=='function'||typeof store.learnerLessonImage!=='function'))throw Error('Online lesson image configuration required');
+ if(originalRuntime&&(!performanceEnabled||offline||typeof originalRuntime.handles!=='function'||typeof originalRuntime.handle!=='function'||typeof store.learnerOriginalLearning!=='function'))throw Error('Online original learning configuration required');
  const workbook=workbookRuntime??workbookReview;
  const revisions=performanceEnabled?Array.from({length:7},(_,i)=>performanceSectionRevision(scoped,i+1)):[];
  const callback=origin+'/auth/callback';
@@ -189,7 +190,7 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
    set:[setCookie(cookies[p],t,p==='admin'?900:3600)]});
  }
  const paths=Object.freeze({'/admin/directory':'directory','/admin/prepare':'prepare','/admin/complete':'complete',
-  '/admin/window':'window','/admin/review':'review',...(scoped?{'/admin/sections':'sections'}:{'/admin/access':'access'}),...(adminStudio?{'/admin/studio/check':'studioCheck','/admin/studio/snapshot':'studioSnapshot'}:{}),...(packagesEnabled?{'/admin/packages':'packageSnapshot','/admin/packages/publish':'packagePublish','/admin/packages/assign':'packageAssign','/admin/learner-access':'preauthManage','/admin/learner-access/history':'preauthHistory'}:{}),...(contentEnabled?{'/admin/content':'contentSnapshot','/admin/content/save':'contentSave','/admin/content/transition':'contentTransition'}:{}),...(performanceEnabled?{'/admin/performance':'adminPerformance'}:{})});
+  '/admin/window':'window','/admin/review':'review',...(scoped?{'/admin/sections':'sections'}:{'/admin/access':'access'}),...(adminStudio?{'/admin/studio/check':'studioCheck','/admin/studio/snapshot':'studioSnapshot'}:{}),...(packagesEnabled?{'/admin/packages':'packageSnapshot','/admin/packages/publish':'packagePublish','/admin/packages/assign':'packageAssign','/admin/learner-access':'preauthManage','/admin/learner-access/history':'preauthHistory'}:{}),...(contentEnabled?{'/admin/content':'contentSnapshot','/admin/content/save':'contentSave','/admin/content/transition':'contentTransition'}:{}),...(performanceEnabled?{'/admin/performance':'adminPerformance'}:{}),...(originalRuntime?{'/admin/original-learning':'adminOriginalLearning'}:{})});
  return async function handle(req){
   try{
    const u=new URL(req.url),path=u.pathname;
@@ -228,6 +229,15 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
      return result.state==='ok'?reply(200,result):deny(result.state==='invalid'?400:result.state==='conflict'?409:403);
     }
     return deny(404);
+   }
+   if(originalRuntime?.handles(path)){
+    const b=cookie(req,cookies.flow),a=cookie(req,cookies.admin),t=cookie(req,cookies.learner);
+    return await originalRuntime.handle(req,path,{
+     originalLearning:q=>b&&t?store.learnerOriginalLearning(b,t,q):null,
+     learnerContextValid:!!(b&&t&&req.headers.get('x-cp-learner-context')===pageContext(t)),
+     readAllowed:read(req,origin),postAllowed:post(req,origin),
+     adminCheck:async()=>{const r=b&&a?await store.adminAction(b,a,'studioCheck',{}):null;return r?.allowed===true&&r.value===true;}
+    });
    }
    if(imageRuntime?.handles(path)){
     const b=cookie(req,cookies.flow),a=cookie(req,cookies.admin),t=cookie(req,cookies.learner);
@@ -292,7 +302,7 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
     }
     if(!read(req,origin)||!validPackageAccess(await store.learnerPackage(b,t)))return deny(401);
     return path.endsWith('.js')?reply(200,PERFORMANCE_BROWSER,{type:'text/javascript; charset=utf-8'}):
-     reply(200,performancePage(pageContext(t)),{type:'text/html; charset=utf-8',assetHashes:[]});
+     reply(200,originalRuntime?originalRuntime.projectPerformance(performancePage(pageContext(t))):performancePage(pageContext(t)),{type:'text/html; charset=utf-8',assetHashes:[]});
    }
    if(path==='/excel/index.html'||path==='/learner/status'||path==='/ea/session/check'||curriculum?.has(path)||scoped?.has(path)){
     if(!pageRead(req,path)||req.headers.has('range'))return learnerFailure(req,path,403);
@@ -318,6 +328,7 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
       asset=projectContentAsset(path,asset,records,packageAccess,{performance:performanceEnabled,images});
      }
      if(performanceEnabled&&path.endsWith('.html'))asset=projectPerformanceAsset(path,asset,lesson?revisions[Number(lesson[1])-1]:null);
+     if(originalRuntime&&path.endsWith('.html'))asset=originalRuntime.projectLesson(path,asset,packageAccess);
      if(offline&&path==='/excel/index.html')asset=addOfflineLauncher(asset);
      if(workbook&&path.endsWith('.html')){
       const n=/^\/excel\/section-([1-7])\//.exec(path);
@@ -340,6 +351,7 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
     if(path==='/admin/studio'){
      let body=studioPage(adminContext(t),!!scoped,packagesEnabled);
      if(performanceEnabled)body=body.replace('</head>','<meta name="cp-ea-performance" content="enabled"></head>');
+     if(originalRuntime)body=body.replace('</head>','<meta name="cp-ea-original-learning" content="enabled"></head>');
      if(contentEnabled)body=body.replace('</head>','<meta name="cp-ea-content" content="enabled"></head>');
      if(workbook)body=body.replace('</head>','<meta name="cp-ea-workbooks" content="'+(workbookRuntime?'enabled':'review')+'"></head>');
      if(imageRuntime)body=body.replace('</head>','<meta name="cp-ea-images" content="enabled"></head>');
@@ -363,6 +375,7 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
     const r=await store.adminAction(b,t,op,data);
     if(r.invalid)return deny(400);
     if(!r.allowed)return deny(401);
+    if(op==='adminOriginalLearning'&&!originalRuntime.validAdmin(data.memberId,data.query,r.value))return deny(503);
     return reply(200,{state:'ok',value:r.value});
    }
    return deny(404);

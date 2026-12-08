@@ -83,6 +83,7 @@ export function createRestrictedAdminAPI({context,transport=globalThis.fetch,onl
  }
  return Object.freeze({
   adminPerformance:(memberId,query)=>request('/admin/performance','POST',{memberId,query}),
+  adminOriginalLearning:(memberId,query)=>request('/admin/original-learning','POST',{memberId,query}),
   imageSnapshot:()=>request('/admin/content/images'),
   imageUpload:async(v,file,alt,caption)=>{
    if(!file||file.size<1||file.size>1048576||!/^[A-Za-z0-9][A-Za-z0-9 ._-]{0,119}\.(png|jpg|jpeg)$/.test(file.name))throw Error('Invalid image file.');
@@ -161,7 +162,7 @@ export function createRestrictedAdminAPI({context,transport=globalThis.fetch,onl
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const button=(title,fn,cls)=>{const b=el('button',title,cls);b.type='button';b.addEventListener('click',fn);return b;};
 const time=x=>date(x)?new Date(x).toLocaleString():'Not recorded';
-export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.confirm(message),sectionPermissions=false,packagesEnabled=false,workbooksEnabled=false,contentEnabled=false,performanceEnabled=false,submissionsEnabled=false,imagesEnabled=false}={}){
+export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.confirm(message),sectionPermissions=false,packagesEnabled=false,workbooksEnabled=false,contentEnabled=false,performanceEnabled=false,submissionsEnabled=false,imagesEnabled=false,originalLearningEnabled=false}={}){
  let epoch=0,busy=false,disposed=false,ready=false,view='overview';
  root.classList.add('ea-admin-workspace');
  const notice=el('p','Verifying administrator access…','notice');notice.setAttribute('role','status');
@@ -724,7 +725,7 @@ export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.conf
     return x;
    }
    const more=button('Load more records',()=>void load(false),'secondary'),reloadPerformance=button('Refresh performance',()=>void load(true),'secondary');
-   const backup=button('Export complete learner history',()=>void exportHistory(),'secondary'),compare=button('Compare a backup with saved history',()=>void compareHistory(),'secondary');
+   const backup=button(originalLearningEnabled?'Export authored learning history':'Export complete learner history',()=>void exportHistory(),'secondary'),compare=button('Compare a backup with saved history',()=>void compareHistory(),'secondary');
    const uploadLabel=el('label','Private learner backup (.json)'),upload=el('input');upload.type='file';upload.accept='.json,application/json';uploadLabel.append(upload);
    const tools=el('div',undefined,'ea-content-actions');tools.append(more,reloadPerformance,backup);
    function updateControls(){for(const x of [more,reloadPerformance,backup,compare,upload])x.disabled=working||!select.value;more.disabled=more.disabled||done;}
@@ -794,6 +795,18 @@ export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.conf
     finally{if(alive(g,ep,member)){working=false;updateControls();}}
    }
    performancePanel.append(info,el('h3','Assessment and study history'),history,tools,el('h3','Backup and recovery comparison'),uploadLabel,compare,message);
+   if(originalLearningEnabled){
+    const originalHost=el('div',undefined,'ea-original-performance');performancePanel.append(originalHost);
+    let originalView=null;const initialEpoch=epoch;
+    const current=()=>!disposed&&ready&&select.isConnected&&document.visibilityState!=='hidden';
+    select.addEventListener('change',()=>{originalView?.clear();if(select.value)void originalView?.load();});
+    import('/admin/original-performance.js').then(module=>{
+     if(!current()||epoch!==initialEpoch)return;
+     originalView=module.mountOriginalPerformance({root:originalHost,request:q=>api.adminOriginalLearning(select.value,q),identity:()=>select.value,active:current,administrator:true});
+     if(select.value)void originalView.load();
+    }).catch(()=>{if(current())originalHost.append(el('p','Original records are unavailable. Reopen Learner Performance after reconnecting.'));});
+    document.addEventListener('visibilitychange',()=>{if(!current())originalView?.clear();});
+   }
    updateControls();
   }
   const overview=el('section',undefined,'panel ea-overview');overview.append(el('p','COMMONPLACE · LEARNING MANAGEMENT','eyebrow'),el('h2','Manage Excel Study'),el('p','Review learner access and prepare learning content in one workspace.','muted'));
@@ -827,7 +840,7 @@ export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.conf
 if(typeof document!=='undefined'){
  const root=document.getElementById('restricted-excel-admin');
  if(root){
-  try{mountRestrictedExcelAdmin(root,createRestrictedAdminAPI({context:document.querySelector('meta[name="cp-ea-admin-context"]')?.content}),{sectionPermissions:document.querySelector('meta[name="cp-ea-section-permissions"]')?.content==='seven',packagesEnabled:document.querySelector('meta[name="cp-ea-packages"]')?.content==='enabled',workbooksEnabled:['review','enabled'].includes(document.querySelector('meta[name="cp-ea-workbooks"]')?.content),contentEnabled:document.querySelector('meta[name="cp-ea-content"]')?.content==='enabled',performanceEnabled:document.querySelector('meta[name="cp-ea-performance"]')?.content==='enabled',submissionsEnabled:document.querySelector('meta[name="cp-ea-submissions"]')?.content==='enabled',imagesEnabled:document.querySelector('meta[name="cp-ea-images"]')?.content==='enabled'});}
+  try{mountRestrictedExcelAdmin(root,createRestrictedAdminAPI({context:document.querySelector('meta[name="cp-ea-admin-context"]')?.content}),{sectionPermissions:document.querySelector('meta[name="cp-ea-section-permissions"]')?.content==='seven',packagesEnabled:document.querySelector('meta[name="cp-ea-packages"]')?.content==='enabled',workbooksEnabled:['review','enabled'].includes(document.querySelector('meta[name="cp-ea-workbooks"]')?.content),contentEnabled:document.querySelector('meta[name="cp-ea-content"]')?.content==='enabled',performanceEnabled:document.querySelector('meta[name="cp-ea-performance"]')?.content==='enabled',submissionsEnabled:document.querySelector('meta[name="cp-ea-submissions"]')?.content==='enabled',imagesEnabled:document.querySelector('meta[name="cp-ea-images"]')?.content==='enabled',originalLearningEnabled:document.querySelector('meta[name="cp-ea-original-learning"]')?.content==='enabled'});}
   catch{root.textContent='Administrator access unavailable. Reopen Account.';}
  }
 }

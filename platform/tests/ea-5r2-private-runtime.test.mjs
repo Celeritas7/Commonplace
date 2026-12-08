@@ -175,8 +175,11 @@ test('EA-5R2 transaction transport verifies identity, fences fixed unnamed queri
 test('EA-5R2 private function payload loads independently, excludes raw/static files and stays inactive',async()=>{
  const pack=await preparePrivateFunctionPayload({mode:'review-only',sourceCommit});
  assert.equal(pack.deploymentAllowed,false);assert.equal(pack.activationAllowed,false);assert.equal(pack.publicAssetCount,0);
- assert.equal(pack.inventory.length,18);
+ assert.equal(pack.inventory.length,40);
  assert.ok(pack.file('excel-review.func/ea-5r7-image-runtime.mjs'));
+ assert.ok(pack.file('excel-review.func/ea-5r7-original-runtime.mjs'));
+ assert.ok(pack.file('excel-review.func/learning-records/personal-checkpoints.mjs'));
+ assert.equal(pack.file('excel-review.func/learning-records/companion-store.mjs'),null);
  assert.equal(pack.file('static/excel/index.html'),null);assert.equal(pack.file('excel-review.func/.vc-config.json'),null);
  const path='excel-review.func/private-assets.json',bytes=pack.file(path);
  assert.equal(sha(bytes),pack.metadata.expectedSha256);
@@ -184,7 +187,7 @@ test('EA-5R2 private function payload loads independently, excludes raw/static f
  const work=await mkdtemp(join(tmpdir(),'cp-private-function-'));
  try{
   for(const entry of pack.inventory){
-   assert.match(entry.path,/^excel-review\.func\/[a-z0-9.-]+$/);
+   assert.match(entry.path,/^excel-review\.func\/(?:[a-z0-9.-]+|(?:learning-records|content|curriculum)\/[a-z0-9.-]+)$/);
    const b=pack.file(entry.path);assert.equal(sha(b),entry.sha256);
    const dest=join(work,entry.path);await mkdir(dirname(dest),{recursive:true});await writeFile(dest,b,{mode:0o600});
   }

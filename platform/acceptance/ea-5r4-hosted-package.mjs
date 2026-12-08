@@ -15,9 +15,9 @@ import {prepareOperationalUpgrade} from './ea-5r7-operational-upgrade.mjs';
 const runtimeDependencies=Object.freeze({"jose":"6.2.18","fflate":"0.8.3","fast-xml-parser":"5.12.1","@nodable/entities":"3.1.0","fast-xml-builder":"1.3.2","path-expression-matcher":"1.6.2","xml-naming":"0.3.0","is-unsafe":"2.0.3","strnum":"2.5.1","anynum":"1.0.1","pdf-lib":"1.17.1","@pdf-lib/standard-fonts":"1.0.0","pako":"1.0.11","@pdf-lib/upng":"1.0.1","tslib":"1.14.1"});
 const hash=b=>createHash('sha256').update(b).digest('hex');
 const prefix='excel-hosted.func/';
-export async function prepareHostedFunctionPayload({mode,sourceCommit}={}){
+export async function prepareHostedFunctionPayload({mode,sourceCommit,originalLearning=false}={}){
  if(mode!=='hosted-candidate'||!/^[a-f0-9]{40}$/.test(sourceCommit??''))throw Error('Exact source required');
- const review=await prepareHttpsFunctionPayload({mode:'review-only',sourceCommit});
+ const review=await prepareHttpsFunctionPayload({mode:'review-only',sourceCommit,originalLearning});
  // Reuse the exact pinned, already-sanitized original Excel launcher.
  // It remains function-private and is never delivered as a raw template.
  const bundle=await buildOnlineBundle({configuration:CURRICULUM_FIXTURE,sourceCommit});
@@ -92,7 +92,7 @@ export async function stageHostedCandidate({destination,sourceCommit,upgrade=nul
  const fromRoot=relative(await realpath(root),actual);
  if(!fromRoot||(!fromRoot.startsWith('..'+sep)&&!isAbsolute(fromRoot)))throw Error('Output must be outside checkout');
  try{await lstat(actual);throw Error('Output exists');}catch(error){if(error.code!=='ENOENT')throw error;}
- const pack=await prepareHostedFunctionPayload({mode:'hosted-candidate',sourceCommit});
+ const pack=await prepareHostedFunctionPayload({mode:'hosted-candidate',sourceCommit,originalLearning:upgrade?.target==='original-learning'});
  const change=upgrade===null?null:await prepareOperationalUpgrade({mode:'review-only',from:upgrade.from,target:upgrade.target});
  const schema=change?{sql:change.forward,sha256:change.forwardSha256}:await prepareHttpsSchemaCandidate({mode:'review-only'});
  const rollback=change?change.rollback:await readFile(new URL('./ea-5r4-https-rollback.sql',import.meta.url));
@@ -113,7 +113,7 @@ export async function stageHostedCandidate({destination,sourceCommit,upgrade=nul
  const manifest={sourceCommit,projectRef:'wylxvmkcrexwfpjpbhyy',status:'HOLD_HOSTED_CANDIDATE',
   schemaSha256:schema.sha256,rollbackSha256:hash(rollback),routingSha256:hash(Buffer.from(JSON.stringify(pack.routing))),
   inventory:await inventoryTree(output),payloadSha256:pack.metadata.expectedSha256,publicAssetCount:0,runtimeDependency:'jose@6.2.18',runtimeDependencies,workbookTemplatesSha256:pack.metadata.workbookTemplatesSha256,
-  ...(change?{upgrade:{from:change.from,target:change.target,phases:change.phases,flags:change.flags,workbookCapacityApprovalRequired:change.workbookCapacityApprovalRequired,offlinePolicyApprovalRequired:change.offlinePolicyApprovalRequired,...(change.workbookLimits?{workbookLimits:change.workbookLimits,offlineInstalled:change.offlineInstalled}:{}),...(change.submissionLimits?{submissionLimits:change.submissionLimits,submissionCapacityApprovalRequired:change.submissionCapacityApprovalRequired}:{}),...(change.imageLimits?{imageLimits:change.imageLimits,imageCapacityApprovalRequired:change.imageCapacityApprovalRequired}:{})}}:{}),
+  ...(change?{upgrade:{from:change.from,target:change.target,phases:change.phases,flags:change.flags,workbookCapacityApprovalRequired:change.workbookCapacityApprovalRequired,offlinePolicyApprovalRequired:change.offlinePolicyApprovalRequired,...(change.workbookLimits?{workbookLimits:change.workbookLimits,offlineInstalled:change.offlineInstalled}:{}),...(change.submissionLimits?{submissionLimits:change.submissionLimits,submissionCapacityApprovalRequired:change.submissionCapacityApprovalRequired}:{}),...(change.imageLimits?{imageLimits:change.imageLimits,imageCapacityApprovalRequired:change.imageCapacityApprovalRequired}:{}),...(change.originalLimits?{originalLimits:change.originalLimits,originalCapacityApprovalRequired:change.originalCapacityApprovalRequired}:{})}}:{}),
   hostedInstallationAuthorized:false,deploymentAllowed:false,activationAllowed:false};
  await writeFile(join(actual,'manifest.json'),JSON.stringify(manifest,null,2),{mode:0o600,flag:'wx'});
  return manifest;

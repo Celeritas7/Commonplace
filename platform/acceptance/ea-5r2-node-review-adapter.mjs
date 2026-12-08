@@ -15,7 +15,7 @@ async function collect(req,limit){
  try{return await Promise.race([reading,new Promise((_,reject)=>{timer=setTimeout(()=>{req.destroy?.();reject(Error('Body deadline'));},5000);})]);}
  finally{clearTimeout(timer);}
 }
-async function toRequest(req,origin,workbooks=false,submissions=false,images=false){
+async function toRequest(req,origin,workbooks=false,submissions=false,images=false,originalLearning=false){
  const host=new URL(origin).host;
  if(!['GET','POST'].includes(req.method))return denied(405);
  if(typeof req.url!=='string'||req.url.length>8192||!req.url.startsWith('/')||
@@ -37,7 +37,8 @@ async function toRequest(req,origin,workbooks=false,submissions=false,images=fal
  const workbookUpload=workbooks&&req.method==='POST'&&/^\/admin\/workbooks\/upload\/[a-f0-9-]{36}\/[1-9]\d{0,9}\/(practice|solution)$/.test(path)&&headers.get('content-type')==='application/octet-stream'&&headers.get('origin')===origin&&/^[a-f0-9]{64}$/.test(headers.get('x-cp-admin-context')??'');
  const submissionUpload=submissions&&workbooks&&req.method==='POST'&&/^\/learner\/workbooks\/submissions\/upload\/[a-f0-9-]{36}\/[1-9]\d{0,9}$/.test(path)&&headers.get('content-type')==='application/octet-stream'&&headers.get('origin')===origin&&/^[a-f0-9]{64}$/.test(headers.get('x-cp-learner-context')??'')&&/^[a-f0-9-]{36}$/.test(headers.get('x-cp-submission-id')??'');
  const imageUpload=images&&req.method==='POST'&&path==='/admin/content/images/upload'&&headers.get('content-type')==='application/json'&&headers.get('origin')===origin&&/^[a-f0-9]{64}$/.test(headers.get('x-cp-admin-context')??'');
- const limit=workbookUpload||submissionUpload?2097152:imageUpload?1450000:4096;
+ const originalWrite=originalLearning&&req.method==='POST'&&path==='/learner/original-learning/data'&&headers.get('content-type')==='application/json'&&headers.get('origin')===origin&&/^[a-f0-9]{64}$/.test(headers.get('x-cp-learner-context')??'');
+ const limit=workbookUpload||submissionUpload?2097152:imageUpload?1450000:originalWrite?307200:4096;
  const declared=headers.get('content-length'),transfer=headers.get('transfer-encoding');
  if(headers.has('content-encoding')||transfer!==null&&(transfer.toLowerCase()!=='chunked'||declared!==null||req.method!=='POST'))return denied(400);
  if(declared!==null&&(!/^\d+$/.test(declared)||Number(declared)>limit))return denied(413);
@@ -54,11 +55,11 @@ export function createReviewNodeHandler({mode,gateway}={}){
  return createOriginBoundNodeHandler({origin:REVIEW.origin,gateway});
 }
 // The hosted constructor supplies its validated origin and private gateway.
-export function createOriginBoundNodeHandler({origin,gateway,workbooks=false,submissions=false,images=false}){
+export function createOriginBoundNodeHandler({origin,gateway,workbooks=false,submissions=false,images=false,originalLearning=false}){
  if(typeof origin!=='string'||new URL(origin).origin!==origin||!origin.startsWith('https://')||typeof gateway!=='function')throw Error('Exact origin required');
  return async function handler(req,res){
   let response;
-  try{const input=await toRequest(req,origin,workbooks,submissions,images);response=input instanceof Response?input:await gateway(input);}
+  try{const input=await toRequest(req,origin,workbooks,submissions,images,originalLearning);response=input instanceof Response?input:await gateway(input);}
   catch{response=denied(503);}
   const bytes=Buffer.from(await response.arrayBuffer());
   res.statusCode=response.status;
