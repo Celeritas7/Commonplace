@@ -10,6 +10,7 @@ import {prepareOfflineUpgrade} from './ea-5r6f-offline-upgrade.mjs';
 import {prepareWorkbookUpgrade} from './ea-5r7-workbook-upgrade.mjs';
 import {preparePreauthorizedUpgrade} from './ea-5r7-preauthorized-upgrade.mjs';
 import {prepareSubmissionUpgrade} from './ea-5r7-submission-upgrade.mjs';
+import {prepareImageUpgrade} from './ea-5r7-image-upgrade.mjs';
 const sha=s=>createHash('sha256').update(s).digest('hex');
 function body(s){
  const first=s.indexOf('\nbegin;\n'),last=s.lastIndexOf('\ncommit;\n');
@@ -20,6 +21,15 @@ function atomic(packets,key){
  return '-- EA-5R7 existing General_apps restricted learner upgrade; REVIEW ONLY.\nbegin;\n'+packets.map(p=>body(p[key])).join('\n')+'\ncommit;\n';
 }
 export async function prepareOperationalUpgrade({mode,from='baseline',target='online'}={}){
+ if(mode==='review-only'&&from==='submissions'&&target==='images'){
+  const packet=await prepareImageUpgrade({mode});
+  return Object.freeze({...packet,from,target,projectRef:'wylxvmkcrexwfpjpbhyy',phases:['EA-5R7-lesson-images'],
+   flags:Object.freeze({CP_EXCEL_PACKAGES_ENABLED:'true',CP_EXCEL_CONTENT_ENABLED:'true',CP_EXCEL_PERFORMANCE_ENABLED:'true',CP_EXCEL_WORKBOOKS_ENABLED:'true',CP_EXCEL_SUBMISSIONS_ENABLED:'true',CP_EXCEL_IMAGES_ENABLED:'true',CP_EXCEL_OFFLINE_ENABLED:'false'}),
+   workbookCapacityApprovalRequired:true,workbookLimits:Object.freeze({fileBytes:2097152,retainedBytes:16777216,versions:100,assignments:500}),
+   submissionCapacityApprovalRequired:true,submissionLimits:Object.freeze({fileBytes:2097152,retainedBytes:8388608,records:100}),
+   imageCapacityApprovalRequired:true,imageLimits:Object.freeze({fileBytes:1048576,retainedBytes:8388608,records:100,perVersion:6}),
+   offlineInstalled:false,offlinePolicyApprovalRequired:true,hostedInstallationAuthorized:false,deploymentAllowed:false,activationAllowed:false});
+ }
  if(mode==='review-only'&&from==='online'&&target==='submissions'){
   const packet=await prepareSubmissionUpgrade({mode});
   return Object.freeze({...packet,from,target,projectRef:'wylxvmkcrexwfpjpbhyy',phases:['EA-5R7-submissions'],

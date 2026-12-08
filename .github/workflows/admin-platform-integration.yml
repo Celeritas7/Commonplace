@@ -87,8 +87,9 @@ jobs:
           version: 3.3.0
       - run: npm ci --ignore-scripts
         working-directory: platform
-      # Fresh synthetic legacy fixture; never run the report against General_apps.
-      - run: node acceptance/full-stack.mjs --rm-a3d-fixture
+      # Run the same fresh fixture with the former Mailpit port occupied.
+      # This covers the recurring startup collision without skipping assertions.
+      - run: node acceptance/rm-a3d-mailpit-conflict-local.mjs
         working-directory: platform
   ea-2-disposable-isolated-admission:
     runs-on: ubuntu-24.04
