@@ -170,7 +170,8 @@ test('a learner access lock clears original history and prevents a delayed read 
  const response=page.waitForResponse(r=>r.url()===origin+'/learner/original-learning/data'&&r.request().postDataJSON()?.op==='history');
  late.block.release();await response;await rendered(page);
  await expect(original).not.toContainText('Original quiz score');await expect(original).not.toContainText('Worksheet revision');
- await expect(original.getByRole('status')).toHaveText('');
+ // The access gate hides main; verify the retained status node was cleared too.
+ await expect(original.getByRole('status',{includeHidden:true})).toHaveText('');
  expect((await page.goto(origin+'/learner/performance')).status()).toBe(401);
 });
 
