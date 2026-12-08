@@ -3,6 +3,7 @@
 // No fixture repository or browser-supplied owner/grade can reach this path.
 import {createHash} from 'node:crypto';
 import {pages} from './ea-5r2-section-runtime.mjs';
+import {createSubmissionRuntime} from './ea-5r7-submission-runtime.mjs';
 const FILE_LIMIT=2*1024*1024, MIME='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const families=Object.freeze({D2:1,F1:2,F2:3,F3:4,F4:5,F5D1:6,F5D2:6,F5D3:6});
 const uid=s=>typeof s==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(s);
@@ -44,14 +45,14 @@ function snapshot(v){
   v.limitBytes===16777216&&v.fileLimit===FILE_LIMIT&&Number.isSafeInteger(v.usedBytes)&&v.usedBytes>=0&&v.usedBytes<=v.limitBytes,503);
  return {...v,lessons:pages,families:Object.entries(families).map(([id,section])=>({id,section}))};
 }
-function listPage(list,section){
+function listPage(list,section,submissions=false){
  require(Array.isArray(list)&&list.length<=100,503);
  const articles=list.map(v=>{
   require(uid(v.id)&&pos(v.version)&&v.status==='published'&&Number.isInteger(v.section)&&v.section>=1&&v.section<=7&&(!section||v.section===section),503);
   return '<article><h2>'+esc(v.title)+' · v'+v.version+'</h2><p>Section '+v.section+(v.lesson?' · '+esc(v.lesson.replace(/\.html$/,'').replaceAll('_',' ')):'')+'</p><p>'+esc(v.description)+'</p><p style="white-space:pre-wrap">'+esc(v.instructions)+'</p>'+
    ['practice','solution'].filter(k=>Object.hasOwn(v.files,k)).map(k=>'<p><a href="/learner/workbooks/file/'+v.id+'/'+v.version+'/'+k+'">Download '+k+' workbook ('+Math.ceil(v.files[k].bytes/1024)+' KB)</a></p>').join('')+'</article>';
  }).join('');
- return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Assigned workbooks · Commonplace</title><style>body{font:16px system-ui;color:#184d37;max-width:860px;margin:auto;padding:20px;background:#f3f7f3}article{background:white;border:1px solid #ccdcd1;border-radius:12px;padding:16px;margin:12px 0;overflow-wrap:anywhere}a{color:#18583c}h2{font-size:1.1rem}</style><main><a href="/excel/index.html">Excel Study</a><h1>Assigned workbooks'+(section?' · Section '+section:'')+'</h1>'+(articles||'<p>No additional workbooks are assigned.</p>')+'<p>Original lesson-generated workbooks remain available in their original locations.</p></main></html>',{headers:{...headers,'Content-Type':'text/html; charset=utf-8'}});
+ return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Assigned workbooks · Commonplace</title><style>body{font:16px system-ui;color:#184d37;max-width:860px;margin:auto;padding:20px;background:#f3f7f3}article{background:white;border:1px solid #ccdcd1;border-radius:12px;padding:16px;margin:12px 0;overflow-wrap:anywhere}a{color:#18583c}h2{font-size:1.1rem}</style><main><a href="/excel/index.html">Excel Study</a><h1>Assigned workbooks'+(section?' · Section '+section:'')+'</h1>'+(submissions?'<p><a href="/learner/workbooks/submissions">Submit workbooks and view manual reviews</a></p>':'')+(articles||'<p>No additional workbooks are assigned.</p>')+'<p>Original lesson-generated workbooks remain available in their original locations.</p></main></html>',{headers:{...headers,'Content-Type':'text/html; charset=utf-8'}});
 }
 function validMutation(d){
  if(!d||typeof d.op!=='string'||!revision(d.expected)||!(uid(d.id)&&pos(d.version)||d.op==='create'&&d.id===''&&d.version===0))return false;
@@ -76,11 +77,15 @@ export function restoreWorkbookTemplates(bytes,expected){
  }
  return Object.freeze({get:(family,scenario,kind)=>m.get(family+'/'+scenario+'/'+kind)??null});
 }
-export function createDurableWorkbookRuntime({mode,inspectWorkbook,templates}={}){
+export function createDurableWorkbookRuntime({mode,inspectWorkbook,templates,submissions=false}={}){
  require(['review-only','hosted-candidate'].includes(mode)&&typeof inspectWorkbook==='function'&&typeof templates?.get==='function');
- return Object.freeze({mode,
-  handles:path=>path==='/admin/workbooks'||path.startsWith('/admin/workbooks/')||path==='/learner/workbooks'||path.startsWith('/learner/workbooks/'),
+ require(typeof submissions==='boolean');
+ const submissionRuntime=submissions?createSubmissionRuntime({inspectWorkbook}):null;
+ const submissionPath=path=>path==='/learner/workbooks/submissions.js'||/^\/(?:admin|learner)\/workbooks\/submissions(?:\/|$)/.test(path);
+ return Object.freeze({mode,submissions,
+  handles:path=>submissionPath(path)||path==='/admin/workbooks'||path.startsWith('/admin/workbooks/')||path==='/learner/workbooks'||path.startsWith('/learner/workbooks/'),
   async handle(req,path,auth){
+   if(submissionPath(path))return submissionRuntime?submissionRuntime.handle(req,path,auth):json(404,{state:'denied'});
    try{
     require(!req.headers.has('range'),403);
     if(path.startsWith('/admin/')){
@@ -120,7 +125,7 @@ export function createDurableWorkbookRuntime({mode,inspectWorkbook,templates}={}
     require(req.method==='GET'&&auth.readAllowed,403);
     const section=/^\/learner\/workbooks\/section-([1-7])$/.exec(path);
     if(path==='/learner/workbooks'||section){
-     const n=section?Number(section[1]):0,list=await auth.learnerWorkbook({op:'list',section:n});require(list!==null&&list!==undefined,403);return listPage(list,n);
+     const n=section?Number(section[1]):0,list=await auth.learnerWorkbook({op:'list',section:n});require(list!==null&&list!==undefined,403);return listPage(list,n,submissions);
     }
     const m=/^\/learner\/workbooks\/file\/([a-f0-9-]{36})\/([1-9]\d{0,9})\/(practice|solution)$/.exec(path);
     require(m&&uid(m[1])&&pos(Number(m[2])),404);

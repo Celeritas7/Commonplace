@@ -234,6 +234,9 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
     return await workbook.handle(req,path,{
      adminWorkbook:q=>b&&a?store.adminAction(b,a,'adminWorkbook',q):null,
      learnerWorkbook:q=>b&&t?store.learnerWorkbook(b,t,q):null,
+     adminSubmission:q=>b&&a?store.adminAction(b,a,'adminSubmission',q):null,
+     learnerSubmission:q=>b&&t?store.learnerSubmission(b,t,q):null,
+     learnerContext:t?pageContext(t):null,learnerContextValid:!!(b&&t&&req.headers.get('x-cp-learner-context')===pageContext(t)),
      anchor:b,learnerToken:t,adminContextValid:!!(b&&a&&req.headers.get('x-cp-admin-context')===adminContext(a)),
      readAllowed:read(req,origin),postAllowed:post(req,origin),
      adminCheck:async()=>{const r=await check('studioCheck');return r?.allowed===true&&r.value===true;},
@@ -326,6 +329,7 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
      if(performanceEnabled)body=body.replace('</head>','<meta name="cp-ea-performance" content="enabled"></head>');
      if(contentEnabled)body=body.replace('</head>','<meta name="cp-ea-content" content="enabled"></head>');
      if(workbook)body=body.replace('</head>','<meta name="cp-ea-workbooks" content="'+(workbookRuntime?'enabled':'review')+'"></head>');
+     if(workbookRuntime?.submissions)body=body.replace('</head>','<meta name="cp-ea-submissions" content="enabled"></head>');
      if(hosted)body=body.replace('DISPOSABLE REVIEW','ONLINE ONLY');
      if(ui)body=body.replaceAll('href="/account"','href="/admin/account"');
      return reply(200,body,{type:'text/html; charset=utf-8',assetHashes:[]});

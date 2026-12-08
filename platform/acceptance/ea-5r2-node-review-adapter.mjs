@@ -2,7 +2,7 @@
 // listener or deployed handler. Never construct a target from forwarded host,
 // scheme or user supplied absolute URL. Preserve multiple Set-Cookie headers.
 import {REVIEW,isPreparedReviewGateway} from './ea-5r2-prepared-gateway.mjs';
-const headerNames=new Set(['host','origin','cookie','content-type','content-length','transfer-encoding','content-encoding','sec-fetch-site','sec-fetch-mode','sec-fetch-dest','accept','range','x-cp-admin-context','x-cp-learner-context','x-cp-filename','x-cp-workbook-revision']);
+const headerNames=new Set(['host','origin','cookie','content-type','content-length','transfer-encoding','content-encoding','sec-fetch-site','sec-fetch-mode','sec-fetch-dest','accept','range','x-cp-admin-context','x-cp-learner-context','x-cp-filename','x-cp-workbook-revision','x-cp-submission-id']);
 const denied=(status)=>new Response(JSON.stringify({state:'denied'}),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'"}});
 async function collect(req,limit){
  const chunks=[];let length=0,timer;
@@ -15,7 +15,7 @@ async function collect(req,limit){
  try{return await Promise.race([reading,new Promise((_,reject)=>{timer=setTimeout(()=>{req.destroy?.();reject(Error('Body deadline'));},5000);})]);}
  finally{clearTimeout(timer);}
 }
-async function toRequest(req,origin,workbooks=false){
+async function toRequest(req,origin,workbooks=false,submissions=false){
  const host=new URL(origin).host;
  if(!['GET','POST'].includes(req.method))return denied(405);
  if(typeof req.url!=='string'||req.url.length>8192||!req.url.startsWith('/')||
@@ -35,7 +35,8 @@ async function toRequest(req,origin,workbooks=false){
  }
  if(headers.get('host')!==host)return denied(421);
  const workbookUpload=workbooks&&req.method==='POST'&&/^\/admin\/workbooks\/upload\/[a-f0-9-]{36}\/[1-9]\d{0,9}\/(practice|solution)$/.test(path)&&headers.get('content-type')==='application/octet-stream'&&headers.get('origin')===origin&&/^[a-f0-9]{64}$/.test(headers.get('x-cp-admin-context')??'');
- const limit=workbookUpload?2097152:4096;
+ const submissionUpload=submissions&&workbooks&&req.method==='POST'&&/^\/learner\/workbooks\/submissions\/upload\/[a-f0-9-]{36}\/[1-9]\d{0,9}$/.test(path)&&headers.get('content-type')==='application/octet-stream'&&headers.get('origin')===origin&&/^[a-f0-9]{64}$/.test(headers.get('x-cp-learner-context')??'')&&/^[a-f0-9-]{36}$/.test(headers.get('x-cp-submission-id')??'');
+ const limit=workbookUpload||submissionUpload?2097152:4096;
  const declared=headers.get('content-length'),transfer=headers.get('transfer-encoding');
  if(headers.has('content-encoding')||transfer!==null&&(transfer.toLowerCase()!=='chunked'||declared!==null||req.method!=='POST'))return denied(400);
  if(declared!==null&&(!/^\d+$/.test(declared)||Number(declared)>limit))return denied(413);
@@ -52,11 +53,11 @@ export function createReviewNodeHandler({mode,gateway}={}){
  return createOriginBoundNodeHandler({origin:REVIEW.origin,gateway});
 }
 // The hosted constructor supplies its validated origin and private gateway.
-export function createOriginBoundNodeHandler({origin,gateway,workbooks=false}){
+export function createOriginBoundNodeHandler({origin,gateway,workbooks=false,submissions=false}){
  if(typeof origin!=='string'||new URL(origin).origin!==origin||!origin.startsWith('https://')||typeof gateway!=='function')throw Error('Exact origin required');
  return async function handler(req,res){
   let response;
-  try{const input=await toRequest(req,origin,workbooks);response=input instanceof Response?input:await gateway(input);}
+  try{const input=await toRequest(req,origin,workbooks,submissions);response=input instanceof Response?input:await gateway(input);}
   catch{response=denied(503);}
   const bytes=Buffer.from(await response.arrayBuffer());
   res.statusCode=response.status;
