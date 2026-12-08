@@ -3,9 +3,8 @@
 Dependent review candidate against PR #313 exact head
 `3125f5dc8b75436e18287cbbeeb69b43e5e206d8`. At preparation the predecessor
 had 19/20 checks passing. The final job was cancelled during Chromium
-system dependency installation before the browser tests ran, after slow package
-downloads exhausted the job time limit. The cancelled job alone was re-requested.
-This is a browser-acceptance hold, not a passing browser result.
+system dependency installation before browser assertions. The targeted retry
+subsequently passed; #313 has all 20 checks passing on its unchanged head.
 Do not merge until the predecessor is fully qualified, prior merge/deployment
 holds are resolved, and this candidate passes its own exact-head acceptance.
 No hosted installation, provider changes or activation.
@@ -98,3 +97,15 @@ revisions), combined offline regression and device acceptance. Review
 actual capacity, recovery/rollback and complete concrete production
 proposal before separate approval. No paid service, deployment, activation,
 or hosted database change.
+
+## Correction to the first #314 candidate
+
+The initial Node suite passed 1,150 tests, failed two and skipped one. Both
+failures came from the packet projection rejecting the native JavaScript
+selector `meta[name="cp-ea-original-revision"]` as though it were already an
+HTML metadata tag. Inspect the actual markup outside scripts instead, still
+require exactly one reviewed import in an inline controller, reject preexisting
+revision tags and malformed/duplicate hooks, and insert the reviewed bridge
+without replacement-string interpretation. Add a focused regression; keep
+the complete fourteen-page and signed disposable acceptance cases. No test
+is removed or downgraded. All corrected exact-head checks remain required.

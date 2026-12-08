@@ -97,18 +97,42 @@ function offlineOriginalFrame(config){
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const csp=s=>"'sha256-"+createHash('sha256').update(s,'utf8').digest('base64')+"'";
 const json=x=>JSON.stringify(x).replaceAll('<','\\u003c').replaceAll('>','\\u003e').replaceAll('&','\\u0026');
+// Inspect markup and executable bodies separately. The native JavaScript
+// selector deliberately contains the same attribute text as the injected
+// meta tag. It is not itself a tag, and must not trip the duplicate guard.
+export function projectOfflineOriginalController(html,revision,script){
+ const needle="import('/learner/original-learning.js')";
+ const inline=/<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+ if(typeof html!=='string'||typeof script!=='string'||!script||!/^[a-f0-9]{64}$/.test(revision??'')||/<\/script/i.test(script))
+  throw Error('Invalid original offline controller projection');
+ const markup=html.replace(inline,'');
+ if(markup.split('</head>').length!==2||html.split('</head>').length!==2||
+  /<meta\b[^>]*\bname\s*=\s*(?:"cp-ea-original-revision"|'cp-ea-original-revision'|cp-ea-original-revision(?=[\s/>]))[^>]*>/i.test(markup)||
+  html.split(needle).length!==2)throw Error('Original offline controller source mismatch');
+ let hooks=0;
+ const body=html.replace(inline,(tag,attrs,source)=>{
+  if(!source.includes(needle))return tag;
+  if(/\bsrc\s*=/i.test(attrs)||source.split(needle).length!==2)throw Error('Original offline controller source mismatch');
+  hooks++;
+  return tag.replace(needle,'Promise.resolve(globalThis.CPOfflineOriginal)');
+ });
+ if(hooks!==1)throw Error('Original offline controller source mismatch');
+ // Function replacement preserves literal dollar signs in reviewed script
+ // text rather than treating them as replacement-string directives.
+ return body.replace('</head>',()=>'<meta name="cp-ea-original-revision" content="'+revision+'"><script>'+script+'</script></head>');
+}
+
 export function buildOfflineOriginalLesson(scoped,snapshot,n,file,origin){
  const base=buildOfflineLesson(scoped,snapshot,n,file);if(!base)return null;
  const p=JSON.parse(base.bytes.toString('utf8'));
  const catalog=originalPublicCatalog(scoped,n,snapshot.package.templates[n-1]).filter(row=>row.page===file)
   .map(row=>({...row,choiceCounts:originalQuizDefinition(row.lesson,row.scenario).choiceCounts}));
  if(!catalog.length||catalog.some(r=>r.pageRevision!==p.pageRevision))throw Error('Original offline catalog mismatch');
- const needle="import('/learner/original-learning.js')";
- if(p.html.split(needle).length!==2||!p.html.includes('</head>')||p.html.includes('name="cp-ea-original-revision"'))throw Error('Original offline controller source mismatch');
+
  const script='globalThis.CPOfflineOriginal=(()=>{'+ORIGINAL_OFFLINE_NATIVE_HELPERS+'\nreturn ('+offlineOriginalFrame.toString()+')('+json({origin,catalog})+');})();';
  if(/<\/script/i.test(script))throw Error('Unsafe original offline script delimiter');
  // Only the exact original hook is enabled. No network module loading.
- const html=p.html.replace(needle,'Promise.resolve(globalThis.CPOfflineOriginal)').replace('</head>','<meta name="cp-ea-original-revision" content="'+p.pageRevision+'"><script>'+script+'</script></head>');
+ const html=projectOfflineOriginalController(p.html,p.pageRevision,script);
  const hashes=[...new Set([...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(m=>csp(m[1])))];
  const packet={...p,schema:2,html,hashes,originalCatalog:catalog},bytes=Buffer.from(JSON.stringify(packet),'utf8');
  if(bytes.length>OFFLINE_ITEM_BYTES)throw Error('Original offline lesson exceeds candidate limit');

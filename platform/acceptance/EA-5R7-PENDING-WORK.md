@@ -32,13 +32,14 @@ the actual hosted predecessor before preparing any production proposal.
    [signed v2 download review](EA-5R7-STEP-4-SIGNED-DOWNLOAD.md).
    PR #313 adds [browser offline storage and rendering](EA-5R7-STEP-4-BROWSER-DOWNLOAD.md)
    at exact head `3125f5dc8b75436e18287cbbeeb69b43e5e206d8`; its final
-   browser regression check was cancelled at Chromium dependency installation
-   after slow package downloads exhausted the job time limit. The other 19
-   checks passed. The cancelled job alone was re-requested; browser acceptance
-   remains a hold.
+   browser regression check was cancelled during Chromium dependency installation.
+   The targeted retry passed: all 20 checks now pass on that exact head.
    The next dependent draft adds [original worksheet and quiz synchronization](EA-5R7-STEP-4-ORIGINAL-SYNC.md),
    including a sealed native capture adapter, device journal, signed review
-   sync boundary and retained conflicts. All remain review-only. Retarget
+   sync boundary and retained conflicts. PR #314 initially failed two Node
+   tests because its duplicate-meta guard matched a native JavaScript selector.
+   A focused correction preserves the actual-tag and exact-hook checks.
+   Fresh exact-head acceptance is required. All remain review-only. Retarget
    and requalify in order against verified main after preceding merges.
    No provider activation.
    Remaining: authored supplemental learning progress, explicit recovery

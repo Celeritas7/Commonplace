@@ -4,11 +4,35 @@ import {createHash,generateKeyPairSync} from 'node:crypto';
 import {Script} from 'node:vm';
 import {buildFixtureSectionCurriculum} from '../acceptance/ea-5r2-section-curriculum.mjs';
 import {pages} from '../acceptance/ea-5r2-section-runtime.mjs';
-import {buildOfflineOriginalLesson} from '../acceptance/ea-5r7-offline-original-packet.mjs';
+import {buildOfflineOriginalLesson,projectOfflineOriginalController} from '../acceptance/ea-5r7-offline-original-packet.mjs';
 import {buildOfflineLesson} from '../acceptance/ea-5r6f-offline.mjs';
 import {DEFAULT_PACKAGE} from '../acceptance/ea-5r6b-packages.mjs';
 import {offlineV2Client} from '../acceptance/ea-5r7-offline-v2-client.mjs';
 import {makeOfflineV2PublicAssets} from '../acceptance/ea-5r7-offline-v2-browser.mjs';
+
+
+test('original offline projection distinguishes a literal JS selector from actual metadata, and remains fail-closed',()=>{
+ const revision='a'.repeat(64);
+ const hook="import('/learner/original-learning.js')";
+ const selector='const reviewRequested=!!document.querySelector(\'meta[name="cp-ea-original-revision"]\');';
+ const html='<html><head></head><body><script>'+selector+'if(reviewRequested)'+hook+';</script></body></html>';
+ const bridge='globalThis.CPOfflineOriginal={witness:"$&"};';
+ const projected=projectOfflineOriginalController(html,revision,bridge);
+ assert.ok(projected.includes(selector),'preserve the exact native selector');
+ assert.ok(projected.includes('<script>'+bridge+'</script>'),'preserve literal bridge bytes');
+ assert.match(projected,/<meta name="cp-ea-original-revision" content="[a-f0-9]{64}">/);
+ assert.equal(projected.includes(hook),false);
+ assert.ok(projected.includes('if(reviewRequested)Promise.resolve(globalThis.CPOfflineOriginal);'));
+ // All invalid forms retain the existing fail-closed behavior.
+ for(const tag of ['<meta name="cp-ea-original-revision">',"<meta NAME = 'cp-ea-original-revision'>",'<meta name=cp-ea-original-revision>'])
+  assert.throws(()=>projectOfflineOriginalController(html.replace('</head>',tag+'</head>'),revision,bridge),/source mismatch/);
+ assert.throws(()=>projectOfflineOriginalController(projected,revision,bridge),/source mismatch/);
+ assert.throws(()=>projectOfflineOriginalController(html.replace(hook,''),revision,bridge),/source mismatch/);
+ assert.throws(()=>projectOfflineOriginalController(html.replace(hook,hook+';'+hook),revision,bridge),/source mismatch/);
+ assert.throws(()=>projectOfflineOriginalController(html.replace('<script>','<script src="/foreign.js">'),revision,bridge),/source mismatch/);
+ assert.throws(()=>projectOfflineOriginalController('<head></head><p>'+hook+'</p>',revision,bridge),/source mismatch/);
+ assert.throws(()=>projectOfflineOriginalController(html,revision,'</script>'),/Invalid original offline controller projection/);
+});
 
 test('all fourteen native offline packets use only the pinned capture/reconstruction bridge and preserve the v1 packet',async()=>{
  const scoped=await buildFixtureSectionCurriculum({mode:'disposable-only',sourceCommit:'b6dd40047a207e09a0e048640acdd2fc54807511',originalLearning:true});
