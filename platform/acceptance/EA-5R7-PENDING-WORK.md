@@ -30,13 +30,21 @@ the actual hosted predecessor before preparing any production proposal.
    and `bccde3cea5d469ad816786f74dd01ea78f747c9a` respectively. See the
    [offline inventory review](EA-5R7-STEP-4-OFFLINE-INVENTORY.md) and
    [signed v2 download review](EA-5R7-STEP-4-SIGNED-DOWNLOAD.md).
-   The next dependent draft adds [browser offline storage and rendering](EA-5R7-STEP-4-BROWSER-DOWNLOAD.md).
-   These remain review-only. Retarget and requalify in order against verified
-   main after the preceding merges. No provider activation.
-   Remaining: original worksheet/quiz and authored learning outbox capture,
-   exact idempotent receipt sync, renewed authorization and conflict recovery,
-   full disposable and physical-device acceptance. Preserve old offline packs
-   and every existing pending record.
+   PR #313 adds [browser offline storage and rendering](EA-5R7-STEP-4-BROWSER-DOWNLOAD.md)
+   at exact head `3125f5dc8b75436e18287cbbeeb69b43e5e206d8`; its final
+   browser regression check was cancelled at Chromium dependency installation
+   after slow package downloads exhausted the job time limit. The other 19
+   checks passed. The cancelled job alone was re-requested; browser acceptance
+   remains a hold.
+   The next dependent draft adds [original worksheet and quiz synchronization](EA-5R7-STEP-4-ORIGINAL-SYNC.md),
+   including a sealed native capture adapter, device journal, signed review
+   sync boundary and retained conflicts. All remain review-only. Retarget
+   and requalify in order against verified main after preceding merges.
+   No provider activation.
+   Remaining: authored supplemental learning progress, explicit recovery
+   of existing server worksheet revisions and conflict resolution, then
+   consolidated integration, rollback and physical-device acceptance.
+   Preserve old offline packs and every existing pending record.
 3. **Operational recovery and a concrete production candidate.** Inspect the
    exact hosted source and authority through read-only inspection, assemble the appropriate
    reviewed upgrade sequence, prepare targeted backup plus isolated restore

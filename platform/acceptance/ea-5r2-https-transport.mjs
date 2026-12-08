@@ -5,7 +5,7 @@ import {PROJECT_REF} from './ea-5r2-runtime-transport.mjs';
 export const HTTPS_RPC_URL='https://'+PROJECT_REF+'.supabase.co/rest/v1/rpc/cp_excel_https_v1';
 const rules={
  admission:{flow_start:'sssss',flow_take:'ss',flow_cancel:'s',flow_abandon:'ss',flow_finish_learner:'sssss'},
- delivery:{http_learner_check:'ss',http_learner_sections:'ss',http_learner_package:'ss',http_learner_content:'ssis',http_learner_performance:'sso',http_learner_original_learning:'sso',http_learner_offline_snapshot:'ss',http_learner_offline_inventory:'ss',http_learner_offline_sync:'ssuuio',http_learner_workbook:'sso',http_learner_submission:'sso',http_learner_lesson_image:'sso',close_session:'s'},
+ delivery:{http_learner_check:'ss',http_learner_sections:'ss',http_learner_package:'ss',http_learner_content:'ssis',http_learner_performance:'sso',http_learner_original_learning:'sso',http_learner_offline_snapshot:'ss',http_learner_offline_inventory:'ss',http_learner_offline_original_sync:'sso',http_learner_offline_sync:'ssuuio',http_learner_workbook:'sso',http_learner_submission:'sso',http_learner_lesson_image:'sso',close_session:'s'},
  admin:{flow_finish_admin:'sss',admin_close:'s',admin_action:'sssa'}
 };
 const actions={preauthManage:'o',preauthHistory:'u',directory:'',studioCheck:'',studioSnapshot:'',packageSnapshot:'',packagePublish:'sisss',packageAssign:'uiui',contentSnapshot:'',contentSave:'o',contentTransition:'o',adminPerformance:'uo',adminOriginalLearning:'uo',adminWorkbook:'o',adminSubmission:'o',adminLessonImage:'o',prepare:'s',complete:'ui',review:'uis',sections:'uisi',window:'i'};
@@ -52,7 +52,7 @@ function createHttpsTransport({mode,projectRef,publishableKey,keys,transport,now
  return async(capability,op,args)=>{
   try{
    require(Object.hasOwn(rules,capability)&&Object.hasOwn(rules[capability],op)&&types(args,rules[capability][op]));
-   if(op==='http_learner_offline_inventory')require(mode==='review-only');
+   if(['http_learner_offline_inventory','http_learner_offline_original_sync'].includes(op))require(mode==='review-only');
    if(op==='admin_action')require(Object.hasOwn(actions,args[2])&&types(args[3],actions[args[2]]));
    const request=JSON.stringify({op,args});
    const adminWorkbook=capability==='admin'&&op==='admin_action'&&args[2]==='adminWorkbook'?args[3][0]:null;
@@ -61,7 +61,8 @@ function createHttpsTransport({mode,projectRef,publishableKey,keys,transport,now
    const adminSubmission=capability==='admin'&&op==='admin_action'&&args[2]==='adminSubmission'?args[3][0]:null;
    const adminImage=capability==='admin'&&op==='admin_action'&&args[2]==='adminLessonImage'?args[3][0]:null;
    const learnerImage=capability==='delivery'&&op==='http_learner_lesson_image'?args[2]:null;
-   const originalSave=capability==='delivery'&&op==='http_learner_original_learning'&&args[2]?.op==='save';
+   const originalSave=capability==='delivery'&&['http_learner_original_learning','http_learner_offline_original_sync'].includes(op)&&args[2]?.op==='save';
+   if(op==='http_learner_offline_original_sync')require(['save','quiz'].includes(args[2]?.op));
    require(Buffer.byteLength(request)<=((adminWorkbook?.op==='put'||learnerSubmission?.op==='submit'||adminImage?.op==='put')?3000000:originalSave?307200:8192));
    const binaryResponse=adminWorkbook?.op==='file'||learnerWorkbook?.op==='file'||learnerSubmission?.op==='file'||adminSubmission?.op==='file'||adminImage?.op==='file'||learnerImage?.op==='file';
    const issued_at=Math.floor(now()/1000);

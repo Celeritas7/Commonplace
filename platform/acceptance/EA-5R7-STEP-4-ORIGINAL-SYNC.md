@@ -1,0 +1,100 @@
+# EA-5R7 Step 4 — original offline worksheet and quiz synchronization
+
+Dependent review candidate against PR #313 exact head
+`3125f5dc8b75436e18287cbbeeb69b43e5e206d8`. At preparation the predecessor
+had 19/20 checks passing. The final job was cancelled during Chromium
+system dependency installation before the browser tests ran, after slow package
+downloads exhausted the job time limit. The cancelled job alone was re-requested.
+This is a browser-acceptance hold, not a passing browser result.
+Do not merge until the predecessor is fully qualified, prior merge/deployment
+holds are resolved, and this candidate passes its own exact-head acceptance.
+No hosted installation, provider changes or activation.
+
+## Native lesson capture
+
+An explicit review-only originalSync flag seals a new packet format using
+the existing native controller hooks and the pinned reconstruction helpers
+already reviewed in Step 3. The original lesson source files remain unchanged.
+The exact assigned scenario/page revision and inert per-target checkpoint
+metadata are signed with the packet hash. Only question choice counts are
+included in the capture catalog, never private grading keys. The existing
+native quiz UI and ordinary practice feedback remain; no practice task or
+worksheet save is treated as a quiz attempt. The online import hook is
+replaced in the offline packet by the native offline bridge, not a network
+request. The original v1 and previous v2 packet behavior is preserved when the
+review flag is off.
+
+In the opaque-origin frame, Save captures the controller's current worksheet.
+Load and Resume require explicit replacement confirmation and refuse to
+overwrite inputs changed during the read. Original quiz checks queue exact
+answers; the account score remains pending until server grading. The frame
+uses a narrow postMessage bridge; it receives neither cookies, capability
+keys, signed leases nor direct access to the device database. The parent
+accepts messages only from the current sandboxed lesson and generation.
+
+## Device journal
+
+The v2 metadata store retains original operations under a distinct owner and
+operation ID namespace, without opening, migrating or deleting older stores.
+A single transaction checks the current signed selection and freezes the
+exact operation with its original lease, item proof and worksheet checkpoint.
+Local storage confirmation is distinct from a server receipt. The journal
+allows 100 unresolved and 2,000 total retained operations, subject to a 16 MiB
+logical retention bound; existing rows are never pruned automatically.
+Checkpoint input has the existing 32 KiB canonical bound, with additional
+conservative envelope and browser capacity checks.
+
+Each exact target starts with expected server revision zero unless a prior
+local operation establishes the next revision. Subsequent device saves are
+chained to the predecessor; synchronization will not send a dependent write
+until the predecessor is confirmed. A preexisting server worksheet or a
+concurrent device may produce a conflict. This candidate deliberately does
+not assume or rebase to the current server revision. The native local copy
+remains restorable, and retained original rows can be exported for the current
+verified owner. Export is not an import or automatic conflict resolution
+mechanism. Retrieval of the existing server checkpoint and explicit
+conflict resolution remain a separate part of Step 4.
+
+## Synchronization boundary
+
+The review-only route accepts only original save and quiz operations. Signed
+lease and item proof bind the previous owner, package and exact lesson bytes.
+The gateway independently rechecks the current learner, assigned scenario,
+section, expiry and exact page revision before forwarding. Expired leases
+are evidence of a previously issued lesson, not proof of the time an action
+occurred, and cannot authorize opening or downloading. Pending commands may
+synchronize after reconnect only when the same owner has current approved
+access and the signed lesson still matches. Changed lessons are retained
+conflicts; there is no silent migration of targets.
+
+The guarded successor to the reviewed inventory dispatcher repeats current
+access and expiry under the member lock in the same transaction as the
+existing original record writer. Existing operation-ID deduplication, exact
+receipt checks, worksheet compare-and-swap and native server grading are
+reused. No new table or role is created; the narrow wrapper has no direct
+client execute grants. Inverse restores the exact prior dispatcher and removes
+only the new wrapper, preserving every committed record. The hosted transport,
+gateway and operational release assembler remain disabled for this operation.
+
+Browser synchronization is explicit and renews authorization first. It
+acknowledges a row only after a matching saved/duplicate receipt and current
+generation verification; lost or denied responses retain exact pending work.
+An explicit revision conflict remains in recovery and blocks dependent saves.
+Other accounts and packages cannot adopt or send the previous journal. No
+caller-supplied score or authoritative offline timestamp is accepted.
+
+## Acceptance and outstanding work
+
+The candidate includes all-fourteen-packet structural tests, actual signed
+disposable PostgreSQL successor/rollback tests for worksheet and quiz
+receipts, expiry, cross-owner denial and duplicate/conflict behavior, and
+browser acceptance of native formula capture, cold resume, lost-response
+retry and dependent conflict retention. Exact-head CI is required; these
+are test implementations, not a claim of passed tests or deployed features.
+
+Remaining: authored supplemental learning outbox, explicit server/local
+worksheet recovery and conflict resolution (including preexisting online
+revisions), combined offline regression and device acceptance. Review
+actual capacity, recovery/rollback and complete concrete production
+proposal before separate approval. No paid service, deployment, activation,
+or hosted database change.

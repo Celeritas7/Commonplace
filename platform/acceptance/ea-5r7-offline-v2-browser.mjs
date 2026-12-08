@@ -5,13 +5,16 @@ import {pages} from './ea-5r2-section-runtime.mjs';
 import {offlineV2Client} from './ea-5r7-offline-v2-client.mjs';
 
 const prefix='/saved-study-v2/',sha=b=>createHash('sha256').update(b).digest('hex');
-const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="/saved-study-v2/manifest.webmanifest"><title>Saved Excel Study · Commonplace</title><style>:root{font:16px system-ui;color:#18332d;background:#f4f6f2}*{box-sizing:border-box}body{margin:0}main{max-width:950px;margin:auto;padding:16px}h1{font:30px Georgia,serif}section{background:#fffef9;border:1px solid #d7d9ca;border-radius:12px;padding:16px;margin:14px 0;min-width:0;overflow-wrap:anywhere}button,select{font:inherit;min-height:44px;max-width:100%;padding:10px 12px;border:1px solid #397052;border-radius:8px;background:white;color:#18583c}button{margin:4px 4px 4px 0;cursor:pointer}button:disabled{opacity:.55}a{color:#18583c}progress,select{width:100%}iframe{display:block;width:100%;height:76vh;border:1px solid #c9dacd;border-radius:9px;background:white}p{line-height:1.5}[hidden]{display:none!important}</style><script src="/saved-study-v2/app.js" defer></script></head><body><main><a href="/excel/index.html">Online Excel Study</a><h1>Saved Excel Study</h1><p>COMMONPLACE · Assigned learning materials · Review only</p><section><h2>Study offline</h2><p id="status" role="status">Checking saved study…</p><progress id="progress" value="0" max="1"></progress><p id="size">No verified download yet.</p><p id="expiry"></p><button id="download" type="button" disabled>Study offline / Resume download</button><button id="pause" type="button" disabled>Pause download</button><button id="open" type="button" disabled>Open saved study</button><button id="refresh" type="button" disabled>Check permission and updates</button><button id="lock" type="button">Lock saved study</button></section><section id="reader" hidden><h2 id="pack-name">Saved lessons</h2><label for="lesson">Choose lesson</label><select id="lesson"></select><div id="frame"></div><div id="workbooks"></div><p id="study-status" role="status"></p></section><p>Use the same browser or Home Screen installation. Completed files remain on this device after locking. Do not clear website data. This review does not yet persist offline original worksheet edits or quiz attempts.</p></main></body></html>';
+const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="/saved-study-v2/manifest.webmanifest"><title>Saved Excel Study · Commonplace</title><style>:root{font:16px system-ui;color:#18332d;background:#f4f6f2}*{box-sizing:border-box}body{margin:0}main{max-width:950px;margin:auto;padding:16px}h1{font:30px Georgia,serif}section{background:#fffef9;border:1px solid #d7d9ca;border-radius:12px;padding:16px;margin:14px 0;min-width:0;overflow-wrap:anywhere}button,select{font:inherit;min-height:44px;max-width:100%;padding:10px 12px;border:1px solid #397052;border-radius:8px;background:white;color:#18583c}button{margin:4px 4px 4px 0;cursor:pointer}button:disabled{opacity:.55}a{color:#18583c}progress,select{width:100%}iframe{display:block;width:100%;height:76vh;border:1px solid #c9dacd;border-radius:9px;background:white}p{line-height:1.5}[hidden]{display:none!important}</style><script src="/saved-study-v2/app.js" defer></script></head><body><main><a href="/excel/index.html">Online Excel Study</a><h1>Saved Excel Study</h1><p>COMMONPLACE · Assigned learning materials · Review only</p><section><h2>Study offline</h2><p id="status" role="status">Checking saved study…</p><progress id="progress" value="0" max="1"></progress><p id="size">No verified download yet.</p><p id="expiry"></p><button id="download" type="button" disabled>Study offline / Resume download</button><button id="pause" type="button" disabled>Pause download</button><button id="open" type="button" disabled>Open saved study</button><button id="refresh" type="button" disabled>Check permission and updates</button><button id="lock" type="button">Lock saved study</button></section><section id="original-progress" hidden><h2>Saved learning progress</h2><p id="original-count">No current learner selected.</p><button id="original-sync" type="button" disabled>Sync pending worksheets and quizzes</button><button id="original-export" type="button" disabled>Export retained original learning</button><p id="original-sync-status" role="status"></p></section><section id="reader" hidden><h2 id="pack-name">Saved lessons</h2><label for="lesson">Choose lesson</label><select id="lesson"></select><div id="frame"></div><div id="workbooks"></div><p id="study-status" role="status"></p></section><p>Use the same browser or Home Screen installation. Completed files remain on this device after locking. Do not clear website data. <span id="original-note">This review does not yet persist offline original worksheet edits or quiz attempts.</span></p></main></body></html>';
 const icon='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="32" fill="#18583c"/><path d="M48 44h96v104H48z" fill="#fffef9"/><path d="M60 66h72M60 88h72M60 110h72M84 54v82M108 54v82" stroke="#18583c" stroke-width="4"/><path d="m61 118 21-33 21 33m-42-33 21 33 21-33" stroke="#18583c" stroke-width="5" fill="none"/></svg>';
 
 function appRuntime(C){
  'use strict';
  const $=id=>document.getElementById(id),status=$('status'),size=$('size'),expiry=$('expiry'),bar=$('progress'),reader=$('reader'),frame=$('frame'),lesson=$('lesson'),books=$('workbooks'),study=$('study-status');
  const download=$('download'),pause=$('pause'),open=$('open'),refresh=$('refresh'),lock=$('lock');
+ const sync=$('original-sync'),exportRows=$('original-export'),count=$('original-count'),syncStatus=$('original-sync-status');
+ $('original-progress').hidden=!C.originalSync;
+ if(C.originalSync)$('original-note').textContent='Original worksheets and quiz attempts can be saved explicitly on this device. Reconnect to synchronize. Authored supplemental progress is not yet captured in this review.';
  const chan=typeof BroadcastChannel==='function'?new BroadcastChannel('cp-restricted-saved-study-v2'):null;
  let work=0,gen=null,active=null,busy=false,workerReady=false,controller=null,context=null,viewEpoch=0,urls=[];
  const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
@@ -23,6 +26,8 @@ function appRuntime(C){
  function controls(p){
   download.disabled=busy||!navigator.onLine||!workerReady;pause.disabled=!controller;
   refresh.disabled=busy||!navigator.onLine||!workerReady;open.disabled=busy||navigator.onLine||!workerReady||!p?.ready||!['ready','offline'].includes(p.s.phase);lock.disabled=false;
+  sync.disabled=!C.originalSync||busy||!navigator.onLine||!workerReady||!p;exportRows.disabled=!C.originalSync||busy||!p;
+  if(!p)count.textContent='No current learner selected.';
  }
  function show(p){
   bar.max=Math.max(1,p.total);bar.value=p.bytes;
@@ -36,11 +41,11 @@ function appRuntime(C){
   try{
    if(!s||!['partial','ready','offline'].includes(s.phase))throw Error('Saved study locked. Connect and check permission.');
    const p=await C.progress(gen);
-   show(p);return p;
+   show(p);await refreshJournal(p.s.generation);return p;
   }catch(e){closeReader();status.textContent=e.message;size.textContent='Stored files and existing learning records are retained.';expiry.textContent='';bar.value=0;controls(null);return null;}
  }
- async function readResponse(response,max){
-  if(!response.ok||response.redirected||!response.body)throw Error('Online permission or download refused. Existing files kept.');
+ async function readResponse(response,max,conflict=false){
+  if((!response.ok&&!(conflict&&response.status===409))||response.redirected||!response.body)throw Error('Online permission or download refused. Existing files kept.');
   const r=response.body.getReader(),chunks=[];let n=0;
   try{for(;;){const {done,value}=await r.read();if(done)break;n+=value.byteLength;if(n>max){await r.cancel();throw Error('Response exceeds saved-study limit.');}chunks.push(value);}}
   finally{r.releaseLock();}
@@ -66,7 +71,7 @@ function appRuntime(C){
   let p=await C.progress(gen);
   if(p.ready){await C.replace(gen,{...p.s,phase:'ready'});p=await C.progress(gen);}
   if(w!==work)throw Error('Saved study changed.');
-  show(p);return p;
+  show(p);await refreshJournal(p.s.generation);return p;
  }
  async function doDownload(w,p){
   if(!workerReady)throw Error('Saved-study shell unavailable.');
@@ -103,11 +108,61 @@ function appRuntime(C){
   }catch(e){if(own.signal.aborted)throw Error('Download paused or interrupted. Completed items are kept.');throw e;}
   finally{if(controller===own)controller=null;}
  }
+ async function refreshJournal(g){
+  if(!C.originalSync)return;
+  try{
+   const rows=await C.originalRows(g);if(g!==gen)return;
+   const pending=rows.filter(r=>r.state==='pending').length,conflicts=rows.filter(r=>r.state==='conflict').length,confirmed=rows.filter(r=>r.state==='confirmed').length;
+   count.textContent=pending+' pending · '+conflicts+' need recovery · '+confirmed+' synchronized (this account).';
+  }catch{if(g===gen)count.textContent='Connect or reopen to review retained learning.';}
+ }
+ async function synchronize(w,p){
+  if(!C.originalSync||!navigator.onLine)throw Error('Reconnect to synchronize saved learning.');
+  const g=p.s.generation,rows=await C.originalRows(g,['partial','ready']);
+  const states=new Map(rows.map(row=>[row.command.operationId,row.state]));
+  let done=0,conflicts=0,held=0;
+  for(const row of rows){
+   if(row.state!=='pending')continue;
+   if(w!==work||g!==gen||!navigator.onLine)throw Error('Synchronization interrupted. Pending work retained.');
+   const command=row.command,s=command.scope,t=command.target;
+   if(s.learnerId!==p.t.owner||s.packageId!==p.t.packageId||s.packageVersion!==p.t.packageVersion||
+    !p.entries.some(e=>e.type==='lesson'&&e.section===t.section&&e.lesson===t.page&&e.pageRevision===t.pageRevision)||
+    row.dependsOn&&states.get(row.dependsOn)!=='confirmed'){held++;continue;}
+   await C.current(g,['partial','ready']);
+   syncStatus.textContent='Synchronizing saved learning…';
+   const response=await fetch('/learner/offline/v2/original-sync',{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',
+    headers:{'Content-Type':'application/json','X-CP-Learner-Context':context},signal:AbortSignal.timeout(30000),
+    body:JSON.stringify({ticket:row.ticket,proof:row.proof,command})});
+   if(!/^application\/json(?:;|$)/i.test(response.headers.get('content-type')??''))throw Error('Saved learning response unavailable.');
+   const reply=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await readResponse(response,1024*1024,true)));
+   if(w!==work||g!==gen||!navigator.onLine||response.status!==200&&response.status!==409||
+    response.status===200&&reply.state!=='ok'||response.status===409&&reply.state!=='conflict')throw Error('Synchronization not confirmed. Pending work retained.');
+   const saved=await C.acceptOriginal(g,row,reply);states.set(command.operationId,saved.state);
+   if(saved.state==='confirmed')done++;else conflicts++;
+  }
+  if(w!==work||g!==gen)throw Error('Saved study changed.');
+  await refreshJournal(g);
+  syncStatus.textContent=done+' synchronized; '+conflicts+' new conflicts; '+held+' held for exact-scope or dependency recovery. No pending work discarded.';
+ }
+ async function exportJournal(){
+  if(!C.originalSync||busy||!gen)return;
+  const g=gen;
+  try{
+   const rows=await C.originalRows(g);
+   await C.current(g,['partial','ready','offline']);if(g!==gen)throw Error('Saved account changed.');
+   // Deliberately omit live tickets/proofs; export is a recovery witness,
+   // not an import capability or a new offline authorization.
+   const payload={format:'commonplace-offline-original-recovery',version:1,rows:rows.map(({ticket,proof,...row})=>row)};
+   const url=URL.createObjectURL(new Blob([JSON.stringify(payload)],{type:'application/json'})),a=el('a');a.href=url;a.download='excel-offline-original-recovery.json';document.body.append(a);
+   try{a.click();syncStatus.textContent='Recovery copy offered for this account. No server or device record was removed.';}
+   finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
+  }catch(e){syncStatus.textContent=e.message;}
+ }
  async function onlineAction(mode){
   if(busy||!navigator.onLine||!workerReady)return;
   busy=true;const w=++work;controls(null);let error;
-  try{const p=await renew(w);if(mode==='download'&&!p.ready)await doDownload(w,p);}
-  catch(e){error=controller?.signal.aborted?'Download paused. Completed items kept.':e.message;}
+  try{const p=await renew(w);if(mode==='download'&&!p.ready)await doDownload(w,p);if(mode==='sync')await synchronize(w,p);}
+  catch(e){error=controller?.signal.aborted?'Download paused. Completed items kept.':e.message;if(mode==='sync')syncStatus.textContent=error;}
   finally{if(w===work){busy=false;controller=null;const p=await currentStatus();if(error)status.textContent=error;controls(p);}}
  }
  async function localLock(){
@@ -170,6 +225,22 @@ function appRuntime(C){
    await render();
   }catch(e){closeReader();status.textContent=e.message;}
  }
+ if(C.originalSync)window.addEventListener('message',event=>{
+  const a=active,epoch=viewEpoch,iframe=frame.querySelector('iframe'),message=event.data;
+  if(!a||navigator.onLine||event.origin!=='null'||event.source!==iframe?.contentWindow||
+   message?.kind!=='cp-offline-original-request'||!Number.isSafeInteger(message.id)||message.id<1)return;
+  const source=event.source,g=a.generation,key=lesson.value,input=message.input;
+  const still=()=>active===a&&viewEpoch===epoch&&gen===g&&!navigator.onLine&&frame.querySelector('iframe')===iframe;
+  void (async()=>{
+   try{
+    if(!still())return;
+    const value=['save','quiz'].includes(input?.op)?await C.captureOriginal(g,key,input):await C.loadOriginal(g,key,input);
+    await C.current(g,['offline']);if(still())source.postMessage({kind:'cp-offline-original-response',id:message.id,ok:true,value},'*');
+    if(still())await refreshJournal(g);
+   }catch(e){if(still())source.postMessage({kind:'cp-offline-original-response',id:message.id,ok:false,error:String(e.message??e).slice(0,240)},'*');}
+  })();
+ });
+ sync.onclick=()=>void onlineAction('sync');exportRows.onclick=()=>void exportJournal();
  lesson.onchange=()=>void render();download.onclick=()=>void onlineAction('download');refresh.onclick=()=>void onlineAction('refresh');
  pause.onclick=()=>controller?.abort();open.onclick=()=>void openSaved();lock.onclick=()=>void localLock();
  if(chan)chan.onmessage=async()=>{const s=await C.selection();if(s?.generation!==gen){++work;busy=false;controller?.abort();controller=null;context=null;closeReader();await currentStatus();}};
@@ -280,9 +351,10 @@ function lockRuntime(C){
   void block().then(()=>{pending=false;if(!form.isConnected)return;replay=true;try{form.requestSubmit(submitter??undefined);}finally{replay=false;}},()=>{pending=false;alert('Could not lock saved study. Close other saved-study tabs and retry.');});
  },true);
 }
-export function makeOfflineV2PublicAssets(jwk,origin){
+export function makeOfflineV2PublicAssets(jwk,origin,{originalSync=false}={}){
  if(!jwk||Object.hasOwn(jwk,'d')||jwk.kty!=='EC'||jwk.crv!=='P-256')throw Error('Public review key required.');
- const config={jwk,origin,pages},assets=new Map(),js='text/javascript; charset=utf-8';
+ if(typeof originalSync!=='boolean')throw Error('Review original sync flag required.');
+ const config={jwk,origin,pages,originalSync},assets=new Map(),js='text/javascript; charset=utf-8';
  const client='('+offlineV2Client.toString()+')('+JSON.stringify(config)+')';
  const add=(p,body,type)=>assets.set(prefix+p,{body,type});
  add('',html,'text/html; charset=utf-8');add('app.js','('+appRuntime.toString()+')('+client+');',js);
