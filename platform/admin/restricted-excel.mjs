@@ -83,6 +83,24 @@ export function createRestrictedAdminAPI({context,transport=globalThis.fetch,onl
  }
  return Object.freeze({
   adminPerformance:(memberId,query)=>request('/admin/performance','POST',{memberId,query}),
+  imageSnapshot:()=>request('/admin/content/images'),
+  imageUpload:async(v,file,alt,caption)=>{
+   if(!file||file.size<1||file.size>1048576||!/^[A-Za-z0-9][A-Za-z0-9 ._-]{0,119}\.(png|jpg|jpeg)$/.test(file.name))throw Error('Invalid image file.');
+   const bytes=new Uint8Array(await file.arrayBuffer());if(disposed||!online()||bytes.length!==file.size)throw Error('Image unavailable.');
+   let raw='';for(let i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode(...bytes.subarray(i,i+8192));
+   return request('/admin/content/images/upload','POST',{id:crypto.randomUUID(),contentId:v.id,version:v.version,expected:v.revision,filename:file.name,alt,caption,data:btoa(raw)});
+  },
+  imageRetire:(v,i)=>request('/admin/content/images/retire','POST',{id:i.id,contentId:v.id,version:v.version,expected:v.revision}),
+  imagePreview:async i=>{
+   if(disposed||!online())throw Error('Image unavailable.');
+   const r=await transport('/admin/content/images/file/'+i.id,{method:'GET',credentials:'same-origin',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(30000),headers:{'X-CP-Admin-Context':context}});
+   if(disposed||!r.ok||r.redirected||r.headers.get('content-type')!==i.mime||r.headers.get('content-disposition')!=='attachment; filename="'+i.filename+'"')throw Error('Image preview unavailable.');
+   const blob=await r.blob();
+   if(disposed||blob.size!==i.bytes||blob.size>1048576)throw Error('Image preview size mismatch.');
+   const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())),x=>x.toString(16).padStart(2,'0')).join('');
+   if(disposed||digest!==i.sha256)throw Error('Image preview integrity mismatch.');
+   return blob;
+  },
   contentSnapshot:()=>request('/admin/content'),
   saveContent:d=>request('/admin/content/save','POST',d),
   transitionContent:d=>request('/admin/content/transition','POST',d),
@@ -143,7 +161,7 @@ export function createRestrictedAdminAPI({context,transport=globalThis.fetch,onl
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const button=(title,fn,cls)=>{const b=el('button',title,cls);b.type='button';b.addEventListener('click',fn);return b;};
 const time=x=>date(x)?new Date(x).toLocaleString():'Not recorded';
-export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.confirm(message),sectionPermissions=false,packagesEnabled=false,workbooksEnabled=false,contentEnabled=false,performanceEnabled=false,submissionsEnabled=false}={}){
+export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.confirm(message),sectionPermissions=false,packagesEnabled=false,workbooksEnabled=false,contentEnabled=false,performanceEnabled=false,submissionsEnabled=false,imagesEnabled=false}={}){
  let epoch=0,busy=false,disposed=false,ready=false,view='overview';
  root.classList.add('ea-admin-workspace');
  const notice=el('p','Verifying administrator access…','notice');notice.setAttribute('role','status');
@@ -169,12 +187,14 @@ export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.conf
    if(disposed||current!==epoch)return;
    const contentCatalog=contentEnabled?await api.contentSnapshot():null;
    if(disposed||current!==epoch)return;
-   render(snapshot,packages,workbooks,contentCatalog,submissions);ready=true;notice.textContent=mutation?'Saved. Current access verified.':'Administrator access verified.';
+   const imageCatalog=imagesEnabled?await api.imageSnapshot():null;
+   if(disposed||current!==epoch)return;
+   render(snapshot,packages,workbooks,contentCatalog,submissions,imageCatalog);ready=true;notice.textContent=mutation?'Saved. Current access verified.':'Administrator access verified.';
   }catch{if(!disposed&&current===epoch)clear('Access or save could not be confirmed. Reload saved access before retrying; do not repeat a mutation blindly.');}
   finally{if(!disposed&&current===epoch){busy=false;controls(false);}}
  }
  function act(message,mutation){if(!busy&&ready&&confirm(message))void load(mutation);}
- function render(data,catalog,workbooks,contentCatalog,submissions){
+ function render(data,catalog,workbooks,contentCatalog,submissions,imageCatalog){
   const packages=catalog?.versions??[],assignments=new Map((catalog?.assignments??[]).map(a=>[a.id,a]));
   const versionMap=new Map(packages.map(p=>[packageKey(p),p]));
   const latest=[...packages].filter(p=>!packages.some(q=>q.id===p.id&&q.version>p.version));
@@ -489,6 +509,9 @@ export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.conf
    if(!Array.isArray(contentCatalog)||contentCatalog.length>120||contentCatalog.some(v=>!v||typeof v.id!=='string'||!uuid.test(v.id)||!revision(v.version)||!revision(v.revision)||!['draft','published','archived'].includes(v.status)||!Array.isArray(v.blocks)||!v.blocks.length||v.blocks.length>12||typeof v.title!=='string'||!Number.isInteger(v.section)||v.section<1||v.section>7))throw Error('Invalid content catalog.');
    contentPanel.append(el('h2','Learning Content Editor'),el('p','Add material to the existing released lessons. Choose a shared concept or one exact professional package version. Publishing a revision replaces its previous publication but retains the earlier content and quiz keys.','muted'),
     el('p',contentCatalog.length+' / 120 saved versions · Short data-only blocks; use multiple independent items for longer lessons.','access-preview'));
+   const imageText=(v,max,empty=false)=>typeof v==='string'&&v===v.trim()&&v.length<=max&&(empty||v.length>0)&&!/[\x00-\x1f\x7f]/.test(v);
+   if(imagesEnabled&&(!imageCatalog||imageCatalog.limitBytes!==8388608||imageCatalog.maxRecords!==100||imageCatalog.fileLimit!==1048576||imageCatalog.perVersion!==6||!Number.isSafeInteger(imageCatalog.usedBytes)||imageCatalog.usedBytes<0||imageCatalog.usedBytes>imageCatalog.limitBytes||!Array.isArray(imageCatalog.records)||imageCatalog.records.length>100||new Set(imageCatalog.records.map(i=>i.id)).size!==imageCatalog.records.length||!imageCatalog.records.every(i=>i&&uuid.test(i.id)&&uuid.test(i.contentId)&&Number.isSafeInteger(i.version)&&i.version>0&&typeof i.filename==='string'&&/^[A-Za-z0-9][A-Za-z0-9 ._-]{0,119}\.(png|jpg|jpeg)$/.test(i.filename)&&i.mime===(i.filename.endsWith('.png')?'image/png':'image/jpeg')&&Number.isSafeInteger(i.bytes)&&i.bytes>0&&i.bytes<=1048576&&/^[a-f0-9]{64}$/.test(i.sha256)&&imageText(i.alt,200)&&imageText(i.caption,300,true)&&typeof i.retired==='boolean'&&contentCatalog.some(v=>v.id===i.contentId&&v.version===i.version))))throw Error('Invalid lesson image catalog.');
+   if(imagesEnabled)contentPanel.append(el('p','Private lesson images: '+imageCatalog.records.length+' / 100 retained files · '+Math.ceil(imageCatalog.usedBytes/1024)+' KB / 8 MiB. Up to 1 MiB per image, six visible images per content version.','access-preview'));
    const types={explanation:'Lesson explanation',example:'Professional example',dataset:'Custom dataset',guided:'Guided practice',assignment:'Independent assignment',quiz:'Quiz question bank',solution:'Separate solution and explanation'};
    const lessonFiles=[['Section_1_Study.html'],['Section_2_Study.html'],['Section_3_Study.html'],['Section_4_Study.html'],['Section_5_Study.html','Section_5_Conditional_Formatting.html','Section_5_Lookups.html'],['Section_6_Study.html','Section_6_PivotTables.html','Section_6_Charts.html'],['Section_7_Study.html','Section_7_Transform.html','Section_7_Combine.html','Section_7_Refresh.html']];
    const editor=el('form',undefined,'ea-package-editor'),heading=el('h3','New learning content');
@@ -609,7 +632,7 @@ export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.conf
    const actions=el('div',undefined,'ea-content-actions');
    actions.append(button('Preview learner content',()=>{try{preview(read(),previewBox,false);}catch(e){notice.textContent=e.message;}},'secondary'),
     button('Preview private answers',()=>{try{preview(read(),previewBox,true);}catch(e){notice.textContent=e.message;}},'secondary'),save,button('New content item',()=>edit(null),'secondary'));
-   editor.append(blocksBox,addBar,el('p','Images and file attachments will use the shared private file pipeline; no external image URLs are accepted.','muted'),actions,previewBox);
+   editor.append(blocksBox,addBar,el('p',imagesEnabled?'Save a draft first, then attach PNG/JPEG images in its content library card. Images are visible to authorized learners only after publication. New revisions require their own image attachments.':'Images and file attachments will use the shared private file pipeline; no external image URLs are accepted.','muted'),actions,previewBox);
    editor.addEventListener('submit',event=>{event.preventDefault();try{const d=read();act('Save '+d.title+' as a private draft?',()=>api.saveContent(d));}catch(e){notice.textContent=e.message;}});
    const history=el('div',undefined,'ea-package-list'),filterBar=el('div',undefined,'ea-content-actions'),filter=field(filterBar,'Filter content type','select'),search=field(filterBar,'Find content','input');
    option(filter,'','All content types');for(const [k,label] of Object.entries(types))option(filter,k,label);
@@ -622,6 +645,36 @@ export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.conf
       button('Preview learner content',()=>preview(v,shown,false),'secondary'));
      if(v.kind==='quiz')detail.append(button('Preview private answers',()=>preview(v,shown,true),'secondary'));
      detail.append(shown);
+     if(imagesEnabled){
+      const images=imageCatalog.records.filter(i=>i.contentId===v.id&&i.version===v.version),panel=el('div',undefined,'ea-settings-block');
+      panel.append(el('h4','Private lesson images'),el('p','Images are tied to this version. All active images become visible to the authorized learners when this version is published; do not include private quiz answers.','muted'));
+      for(const i of images){
+       const item=el('div',undefined,'ea-content-preview'),previewBox=el('div');
+       item.append(el('p',i.filename+' · '+Math.ceil(i.bytes/1024)+' KB'+(i.retired?' · Removed from draft; retained in history':'')),el('p','Alt text: '+i.alt,'muted'));
+       if(i.caption)item.append(el('p',i.caption,'muted'));
+       item.append(button('Preview image',async()=>{
+        if(busy||!ready)return;const current=epoch;
+        try{const blob=await api.imagePreview(i);if(disposed||current!==epoch||!ready||document.visibilityState==='hidden'||!previewBox.isConnected)return;
+         const url=URL.createObjectURL(blob),img=el('img');img.alt=i.alt;img.style.maxWidth='100%';img.style.height='auto';
+         const release=()=>URL.revokeObjectURL(url);img.addEventListener('load',release,{once:true});img.addEventListener('error',release,{once:true});
+         img.src=url;previewBox.replaceChildren(img);setTimeout(release,30000);
+        }catch{if(current===epoch)notice.textContent='Image preview could not be verified. Reload saved access.';}
+       },'secondary'),previewBox);
+       if(v.status==='draft'&&!i.retired)item.append(button('Remove image from draft',()=>act('Remove this image from the draft? Its bytes and metadata will remain retained.',()=>api.imageRetire(v,i)),'secondary'));
+       panel.append(item);
+      }
+      if(v.status==='draft'&&images.filter(i=>!i.retired).length<6){
+       const fileLabel=el('label','Lesson image (PNG or JPEG)'),file=el('input');file.type='file';file.accept='.png,.jpg,.jpeg,image/png,image/jpeg';fileLabel.append(file);
+       const altLabel=el('label','Image description (alt text)'),alt=el('input');alt.maxLength=200;altLabel.append(alt);
+       const captionLabel=el('label','Image caption (optional)'),caption=el('input');caption.maxLength=300;captionLabel.append(caption);
+       panel.append(fileLabel,altLabel,captionLabel,button('Attach private image',()=>{
+        const f=file.files?.[0],a=alt.value.trim(),c=caption.value.trim();
+        if(!f||f.size<1||f.size>1048576||!/^[A-Za-z0-9][A-Za-z0-9 ._-]{0,119}\.(png|jpg|jpeg)$/.test(f.name)||!imageText(a,200)||!imageText(c,300,true)){notice.textContent='Choose a PNG/JPEG up to 1 MiB and enter an image description.';return;}
+        act('Attach this image to '+v.title+' v'+v.version+'?',()=>api.imageUpload(v,f,a,c));
+       }));
+      }
+      detail.append(panel);
+     }
      const current=contentCatalog.find(q=>q.id===v.id&&q.status==='published')?.version??0;
      function transition(op){const msg=op==='archive'?'Archive this publication and hide it from learners?':(op==='restore'?'Restore':'Publish')+' '+v.title+' v'+v.version+' for '+audienceName+'? '+(current?'The current publication v'+current+' will be archived.':'')+' Original lesson material remains unchanged.';
       act(msg,()=>api.transitionContent({op,id:v.id,version:v.version,expected:v.revision,expectedCurrent:current}));}
@@ -774,7 +827,7 @@ export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.conf
 if(typeof document!=='undefined'){
  const root=document.getElementById('restricted-excel-admin');
  if(root){
-  try{mountRestrictedExcelAdmin(root,createRestrictedAdminAPI({context:document.querySelector('meta[name="cp-ea-admin-context"]')?.content}),{sectionPermissions:document.querySelector('meta[name="cp-ea-section-permissions"]')?.content==='seven',packagesEnabled:document.querySelector('meta[name="cp-ea-packages"]')?.content==='enabled',workbooksEnabled:['review','enabled'].includes(document.querySelector('meta[name="cp-ea-workbooks"]')?.content),contentEnabled:document.querySelector('meta[name="cp-ea-content"]')?.content==='enabled',performanceEnabled:document.querySelector('meta[name="cp-ea-performance"]')?.content==='enabled',submissionsEnabled:document.querySelector('meta[name="cp-ea-submissions"]')?.content==='enabled'});}
+  try{mountRestrictedExcelAdmin(root,createRestrictedAdminAPI({context:document.querySelector('meta[name="cp-ea-admin-context"]')?.content}),{sectionPermissions:document.querySelector('meta[name="cp-ea-section-permissions"]')?.content==='seven',packagesEnabled:document.querySelector('meta[name="cp-ea-packages"]')?.content==='enabled',workbooksEnabled:['review','enabled'].includes(document.querySelector('meta[name="cp-ea-workbooks"]')?.content),contentEnabled:document.querySelector('meta[name="cp-ea-content"]')?.content==='enabled',performanceEnabled:document.querySelector('meta[name="cp-ea-performance"]')?.content==='enabled',submissionsEnabled:document.querySelector('meta[name="cp-ea-submissions"]')?.content==='enabled',imagesEnabled:document.querySelector('meta[name="cp-ea-images"]')?.content==='enabled'});}
   catch{root.textContent='Administrator access unavailable. Reopen Account.';}
  }
 }

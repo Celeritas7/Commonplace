@@ -2,7 +2,7 @@
 import {stageHostedCandidate} from './ea-5r4-hosted-package.mjs';
 const [destination,sourceCommit,from,target,...extra]=process.argv.slice(2);
 if(extra.length||!destination||!sourceCommit||!from||!target){
- process.stderr.write('Usage: node ea-5r7-stage.mjs /absolute/private/new-directory EXACT_COMMIT baseline packages|online (or packages online|preauthorized, or preauthorized online, or online submissions)\n');process.exitCode=2;
+ process.stderr.write('Usage: node ea-5r7-stage.mjs /absolute/private/new-directory EXACT_COMMIT baseline packages|online (or packages online|preauthorized, or preauthorized online, or online submissions, or submissions images)\n');process.exitCode=2;
 }else{
  try{
   const m=await stageHostedCandidate({destination,sourceCommit,upgrade:{from,target}});

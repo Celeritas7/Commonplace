@@ -10,6 +10,7 @@ import {createOriginBoundNodeHandler} from './ea-5r2-node-review-adapter.mjs';
 import {PROJECT_REF} from './ea-5r2-runtime-transport.mjs';
 import {createRestrictedOffline} from './ea-5r6f-offline.mjs';
 import {createDurableWorkbookRuntime,restoreWorkbookTemplates} from './ea-5r7-workbook-runtime.mjs';
+import {createLessonImageRuntime} from './ea-5r7-image-runtime.mjs';
 export const HOSTED_COOKIES=Object.freeze({flow:'__Host-cp_excel_flow',learner:'__Host-cp_excel_learner',admin:'__Host-cp_excel_admin'});
 const fail=()=>{throw Error('EXCEL_HOSTED_CONFIGURATION_REQUIRED');};
 const hex=/^[0-9a-f]{64}$/;
@@ -65,8 +66,11 @@ export function createHostedHandler({env,payload,metadata,transport,inspectWorkb
   const submissionFlag=env.CP_EXCEL_SUBMISSIONS_ENABLED;
   if(submissionFlag!==undefined&&!['true','false'].includes(submissionFlag)||submissionFlag==='true'&&(workbookFlag!=='true'||env.CP_EXCEL_SUBMISSION_CAPACITY_APPROVED!=='true'))fail();
   const workbookRuntime=workbookFlag==='true'?createDurableWorkbookRuntime({mode:'hosted-candidate',inspectWorkbook,submissions:submissionFlag==='true',templates:restoreWorkbookTemplates(readFileSync(new URL('./workbook-templates.json',import.meta.url)),metadata.workbookTemplatesSha256)}):null;
-  const gateway=createHostedRequestCore({workbookRuntime,offline,performanceEnabled:performanceFlag==='true',contentEnabled:contentFlag==='true',packagesEnabled:packageFlag==='true',mode:'hosted-candidate',origin,administrator,cookies:HOSTED_COOKIES,
+  const imageFlag=env.CP_EXCEL_IMAGES_ENABLED;
+  if(imageFlag!==undefined&&!['true','false'].includes(imageFlag)||imageFlag==='true'&&(contentFlag!=='true'||submissionFlag!=='true'||offlineFlag==='true'||env.CP_EXCEL_IMAGE_CAPACITY_APPROVED!=='true'))fail();
+  const imageRuntime=imageFlag==='true'?createLessonImageRuntime({inspectImage:inspectWorkbook}):null;
+  const gateway=createHostedRequestCore({workbookRuntime,offline,imageRuntime,performanceEnabled:performanceFlag==='true',contentEnabled:contentFlag==='true',packagesEnabled:packageFlag==='true',mode:'hosted-candidate',origin,administrator,cookies:HOSTED_COOKIES,
    profile,verify,store,scoped:assets.curriculum,adminStudio:true,google:true,readShell,landingNavigation:true,now,presentation});
-  return createOriginBoundNodeHandler({origin,gateway,workbooks:!!workbookRuntime,submissions:submissionFlag==='true'});
+  return createOriginBoundNodeHandler({origin,gateway,workbooks:!!workbookRuntime,submissions:submissionFlag==='true',images:imageFlag==='true'});
  }catch{return unavailable;}
 }
