@@ -86,6 +86,9 @@ export function createRestrictedAdminAPI({context,transport=globalThis.fetch,onl
   contentSnapshot:()=>request('/admin/content'),
   saveContent:d=>request('/admin/content/save','POST',d),
   transitionContent:d=>request('/admin/content/transition','POST',d),
+  submissionSnapshot:()=>request('/admin/workbooks/submissions'),
+  submissionReview:q=>request('/admin/workbooks/submissions/review','POST',q),
+  submissionDownload:v=>workbookFile('/admin/workbooks/submissions/file/'+v.id,'GET',{filename:v.filename,bytes:v.bytes,sha256:v.sha256}),
   workbookSnapshot:()=>request('/admin/workbooks'),
   workbookAction:d=>request('/admin/workbooks/action','POST',d),
   workbookUpload:(v,kind,file,expected)=>workbookFile('/admin/workbooks/upload/'+v.id+'/'+v.version+'/'+kind,'POST',file,expected),
@@ -140,7 +143,7 @@ export function createRestrictedAdminAPI({context,transport=globalThis.fetch,onl
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const button=(title,fn,cls)=>{const b=el('button',title,cls);b.type='button';b.addEventListener('click',fn);return b;};
 const time=x=>date(x)?new Date(x).toLocaleString():'Not recorded';
-export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.confirm(message),sectionPermissions=false,packagesEnabled=false,workbooksEnabled=false,contentEnabled=false,performanceEnabled=false}={}){
+export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.confirm(message),sectionPermissions=false,packagesEnabled=false,workbooksEnabled=false,contentEnabled=false,performanceEnabled=false,submissionsEnabled=false}={}){
  let epoch=0,busy=false,disposed=false,ready=false,view='overview';
  root.classList.add('ea-admin-workspace');
  const notice=el('p','Verifying administrator access…','notice');notice.setAttribute('role','status');
@@ -162,14 +165,16 @@ export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.conf
    if(disposed||current!==epoch)return;
    const workbooks=workbooksEnabled?await api.workbookSnapshot():null;
    if(disposed||current!==epoch)return;
+   const submissions=submissionsEnabled?await api.submissionSnapshot():null;
+   if(disposed||current!==epoch)return;
    const contentCatalog=contentEnabled?await api.contentSnapshot():null;
    if(disposed||current!==epoch)return;
-   render(snapshot,packages,workbooks,contentCatalog);ready=true;notice.textContent=mutation?'Saved. Current access verified.':'Administrator access verified.';
+   render(snapshot,packages,workbooks,contentCatalog,submissions);ready=true;notice.textContent=mutation?'Saved. Current access verified.':'Administrator access verified.';
   }catch{if(!disposed&&current===epoch)clear('Access or save could not be confirmed. Reload saved access before retrying; do not repeat a mutation blindly.');}
   finally{if(!disposed&&current===epoch){busy=false;controls(false);}}
  }
  function act(message,mutation){if(!busy&&ready&&confirm(message))void load(mutation);}
- function render(data,catalog,workbooks,contentCatalog){
+ function render(data,catalog,workbooks,contentCatalog,submissions){
   const packages=catalog?.versions??[],assignments=new Map((catalog?.assignments??[]).map(a=>[a.id,a]));
   const versionMap=new Map(packages.map(p=>[packageKey(p),p]));
   const latest=[...packages].filter(p=>!packages.some(q=>q.id===p.id&&q.version>p.version));
@@ -441,6 +446,43 @@ export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.conf
     card.append(summary,detail);history.append(card);
    }
    workbookPanel.append(editor,history);edit(null);
+   if(submissionsEnabled){
+    if(!submissions||!Array.isArray(submissions.records)||submissions.records.length>100||submissions.limitBytes!==8388608||submissions.fileLimit!==2097152||submissions.maxRecords!==100||!Number.isSafeInteger(submissions.usedBytes)||submissions.usedBytes<0||submissions.usedBytes>submissions.limitBytes)throw Error('Invalid submission catalog.');
+    const submissionPanel=el('section',undefined,'ea-settings-block');
+    submissionPanel.append(el('h2','Learner workbook submissions'),el('p','Review completed XLSX files against the exact assigned workbook version. Manual review outcomes are separate from automatically graded quizzes. Each review is retained; a revision is a new submission.','muted'),
+     el('p',submissions.records.length+' / '+submissions.maxRecords+' submissions · '+Math.ceil(submissions.usedBytes/1024)+' KB / '+Math.floor(submissions.limitBytes/1048576)+' MiB','access-preview'));
+    const filterLabel=el('label','Find submission by learner or workbook'),filter=el('input');filter.type='search';filterLabel.append(filter);
+    const list=el('div',undefined,'ea-package-list'),entries=[];
+    submissionPanel.append(filterLabel,list);
+    if(!submissions.records.length)list.append(el('p','No workbook submissions yet.','muted'));
+    for(const v of submissions.records){
+     if(!v||!uuid.test(v.id)||!uuid.test(v.memberId)||!uuid.test(v.workbookId)||!Number.isSafeInteger(v.version)||v.version<1||typeof v.email!=='string'||typeof v.title!=='string'||typeof v.filename!=='string'||!/^[A-Za-z0-9][A-Za-z0-9 ._-]{0,119}\.xlsx$/.test(v.filename)||!Number.isSafeInteger(v.bytes)||v.bytes<1||v.bytes>2097152||!/^[a-f0-9]{64}$/.test(v.sha256)||!/^[a-f0-9]{64}$/.test(v.practiceSha256)||!Number.isFinite(Date.parse(v.submittedAt))||!(v.review===null||v.review&&['accepted','revision_requested'].includes(v.review.outcome)&&typeof v.review.note==='string'&&v.review.note.length<=500&&Number.isFinite(Date.parse(v.review.reviewedAt))))throw Error('Invalid submission record.');
+     const card=el('details',undefined,'ea-package-item'),summary=el('summary',v.email+' · '+v.title+' v'+v.version+' · '+(v.review?v.review.outcome==='accepted'?'Accepted':'Revision requested':'Awaiting review'));
+     const detail=el('div',undefined,'ea-package-detail');
+     detail.append(el('p',v.filename+' · '+Math.ceil(v.bytes/1024)+' KB · '+time(v.submittedAt),'muted'),
+      el('p','Original practice file SHA-256: '+v.practiceSha256,'muted'),
+      button('Download submitted XLSX',async()=>{
+       if(busy||!ready)return;const current=epoch;
+       try{const blob=await api.submissionDownload(v);if(disposed||current!==epoch||!ready||document.visibilityState==='hidden')return;
+        const url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download=v.filename;document.body.append(a);
+        try{a.click();}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
+       }catch{if(current===epoch)notice.textContent='Submitted file not confirmed. Reload saved access.';}
+      },'secondary'));
+     if(v.review)detail.append(el('p',(v.review.outcome==='accepted'?'Accepted':'Revision requested')+' · '+time(v.review.reviewedAt)),el('p',v.review.note,'muted'));
+     else{
+      const outcomeLabel=el('label','Review outcome'),outcome=el('select');
+      for(const [value,title] of [['','Choose an outcome'],['accepted','Accepted'],['revision_requested','Request revision']]){const o=el('option',title);o.value=value;outcome.append(o);}outcomeLabel.append(outcome);
+      const noteLabel=el('label','Review feedback (optional)'),note=el('textarea');note.maxLength=500;note.rows=3;noteLabel.append(note);
+      detail.append(outcomeLabel,noteLabel,button('Save manual review',()=>{
+       const value=note.value.trim();if(!['accepted','revision_requested'].includes(outcome.value)||value.length>500||/[\x00-\x09\x0b-\x1f\x7f]/.test(value)){notice.textContent='Choose a review outcome and enter valid feedback.';return;}
+       act('Save this final manual review for '+v.email+'? It does not alter any quiz score.',()=>api.submissionReview({op:'review',id:v.id,expected:0,outcome:outcome.value,note:value}));
+      }));
+     }
+     card.append(summary,detail);list.append(card);entries.push({card,v});
+    }
+    filter.addEventListener('input',()=>{const q=filter.value.trim().toLowerCase();for(const {card,v} of entries)card.hidden=!(v.email+' '+v.title+' '+v.filename).toLowerCase().includes(q);});
+    workbookPanel.append(submissionPanel);
+   }
   }
   const contentPanel=el('section',undefined,'panel ea-packages ea-content-manager');
   if(contentCatalog!==null){
@@ -732,7 +774,7 @@ export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.conf
 if(typeof document!=='undefined'){
  const root=document.getElementById('restricted-excel-admin');
  if(root){
-  try{mountRestrictedExcelAdmin(root,createRestrictedAdminAPI({context:document.querySelector('meta[name="cp-ea-admin-context"]')?.content}),{sectionPermissions:document.querySelector('meta[name="cp-ea-section-permissions"]')?.content==='seven',packagesEnabled:document.querySelector('meta[name="cp-ea-packages"]')?.content==='enabled',workbooksEnabled:['review','enabled'].includes(document.querySelector('meta[name="cp-ea-workbooks"]')?.content),contentEnabled:document.querySelector('meta[name="cp-ea-content"]')?.content==='enabled',performanceEnabled:document.querySelector('meta[name="cp-ea-performance"]')?.content==='enabled'});}
+  try{mountRestrictedExcelAdmin(root,createRestrictedAdminAPI({context:document.querySelector('meta[name="cp-ea-admin-context"]')?.content}),{sectionPermissions:document.querySelector('meta[name="cp-ea-section-permissions"]')?.content==='seven',packagesEnabled:document.querySelector('meta[name="cp-ea-packages"]')?.content==='enabled',workbooksEnabled:['review','enabled'].includes(document.querySelector('meta[name="cp-ea-workbooks"]')?.content),contentEnabled:document.querySelector('meta[name="cp-ea-content"]')?.content==='enabled',performanceEnabled:document.querySelector('meta[name="cp-ea-performance"]')?.content==='enabled',submissionsEnabled:document.querySelector('meta[name="cp-ea-submissions"]')?.content==='enabled'});}
   catch{root.textContent='Administrator access unavailable. Reopen Account.';}
  }
 }

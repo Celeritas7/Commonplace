@@ -37,6 +37,7 @@ export async function prepareHostedFunctionPayload({mode,sourceCommit}={}){
  files.set(prefix+'ea-5r6-ui.mjs',await readFile(new URL('./ea-5r6-ui.mjs',import.meta.url)));
  files.set(prefix+'ea-5r4-hosted-runtime.mjs',await readFile(new URL('./ea-5r4-hosted-runtime.mjs',import.meta.url)));
  files.set(prefix+'ea-5r7-workbook-runtime.mjs',await readFile(new URL('./ea-5r7-workbook-runtime.mjs',import.meta.url)));
+ files.set(prefix+'ea-5r7-submission-runtime.mjs',await readFile(new URL('./ea-5r7-submission-runtime.mjs',import.meta.url)));
  files.set(prefix+'workbook-templates.json',workbooks.bytes);
  files.set(prefix+'materials/file-policy.mjs',await readFile(new URL('../materials/file-policy.mjs',import.meta.url)));
  files.set(prefix+'package.json',Buffer.from(JSON.stringify({private:true,type:'module',dependencies:runtimeDependencies})));
@@ -112,7 +113,7 @@ export async function stageHostedCandidate({destination,sourceCommit,upgrade=nul
  const manifest={sourceCommit,projectRef:'wylxvmkcrexwfpjpbhyy',status:'HOLD_HOSTED_CANDIDATE',
   schemaSha256:schema.sha256,rollbackSha256:hash(rollback),routingSha256:hash(Buffer.from(JSON.stringify(pack.routing))),
   inventory:await inventoryTree(output),payloadSha256:pack.metadata.expectedSha256,publicAssetCount:0,runtimeDependency:'jose@6.2.18',runtimeDependencies,workbookTemplatesSha256:pack.metadata.workbookTemplatesSha256,
-  ...(change?{upgrade:{from:change.from,target:change.target,phases:change.phases,flags:change.flags,workbookCapacityApprovalRequired:change.workbookCapacityApprovalRequired,offlinePolicyApprovalRequired:change.offlinePolicyApprovalRequired,...(change.workbookLimits?{workbookLimits:change.workbookLimits,offlineInstalled:change.offlineInstalled}:{})}}:{}),
+  ...(change?{upgrade:{from:change.from,target:change.target,phases:change.phases,flags:change.flags,workbookCapacityApprovalRequired:change.workbookCapacityApprovalRequired,offlinePolicyApprovalRequired:change.offlinePolicyApprovalRequired,...(change.workbookLimits?{workbookLimits:change.workbookLimits,offlineInstalled:change.offlineInstalled}:{}),...(change.submissionLimits?{submissionLimits:change.submissionLimits,submissionCapacityApprovalRequired:change.submissionCapacityApprovalRequired}:{})}}:{}),
   hostedInstallationAuthorized:false,deploymentAllowed:false,activationAllowed:false};
  await writeFile(join(actual,'manifest.json'),JSON.stringify(manifest,null,2),{mode:0o600,flag:'wx'});
  return manifest;

@@ -5,10 +5,10 @@ import {PROJECT_REF} from './ea-5r2-runtime-transport.mjs';
 export const HTTPS_RPC_URL='https://'+PROJECT_REF+'.supabase.co/rest/v1/rpc/cp_excel_https_v1';
 const rules={
  admission:{flow_start:'sssss',flow_take:'ss',flow_cancel:'s',flow_abandon:'ss',flow_finish_learner:'sssss'},
- delivery:{http_learner_check:'ss',http_learner_sections:'ss',http_learner_package:'ss',http_learner_content:'ssis',http_learner_performance:'sso',http_learner_offline_snapshot:'ss',http_learner_offline_sync:'ssuuio',http_learner_workbook:'sso',close_session:'s'},
+ delivery:{http_learner_check:'ss',http_learner_sections:'ss',http_learner_package:'ss',http_learner_content:'ssis',http_learner_performance:'sso',http_learner_offline_snapshot:'ss',http_learner_offline_sync:'ssuuio',http_learner_workbook:'sso',http_learner_submission:'sso',close_session:'s'},
  admin:{flow_finish_admin:'sss',admin_close:'s',admin_action:'sssa'}
 };
-const actions={preauthManage:'o',preauthHistory:'u',directory:'',studioCheck:'',studioSnapshot:'',packageSnapshot:'',packagePublish:'sisss',packageAssign:'uiui',contentSnapshot:'',contentSave:'o',contentTransition:'o',adminPerformance:'uo',adminWorkbook:'o',prepare:'s',complete:'ui',review:'uis',sections:'uisi',window:'i'};
+const actions={preauthManage:'o',preauthHistory:'u',directory:'',studioCheck:'',studioSnapshot:'',packageSnapshot:'',packagePublish:'sisss',packageAssign:'uiui',contentSnapshot:'',contentSave:'o',contentTransition:'o',adminPerformance:'uo',adminWorkbook:'o',adminSubmission:'o',prepare:'s',complete:'ui',review:'uis',sections:'uisi',window:'i'};
 const exact=(x,keys)=>x!==null&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
 const unavailable=()=>Error('EA_HTTPS_UNAVAILABLE');
 const require=x=>{if(!x)throw unavailable();};
@@ -56,8 +56,10 @@ function createHttpsTransport({projectRef,publishableKey,keys,transport,now=Date
    const request=JSON.stringify({op,args});
    const adminWorkbook=capability==='admin'&&op==='admin_action'&&args[2]==='adminWorkbook'?args[3][0]:null;
    const learnerWorkbook=capability==='delivery'&&op==='http_learner_workbook'?args[2]:null;
-   require(Buffer.byteLength(request)<=(adminWorkbook?.op==='put'?3000000:8192));
-   const binaryResponse=adminWorkbook?.op==='file'||learnerWorkbook?.op==='file';
+   const learnerSubmission=capability==='delivery'&&op==='http_learner_submission'?args[2]:null;
+   const adminSubmission=capability==='admin'&&op==='admin_action'&&args[2]==='adminSubmission'?args[3][0]:null;
+   require(Buffer.byteLength(request)<=((adminWorkbook?.op==='put'||learnerSubmission?.op==='submit')?3000000:8192));
+   const binaryResponse=adminWorkbook?.op==='file'||learnerWorkbook?.op==='file'||learnerSubmission?.op==='file'||adminSubmission?.op==='file';
    const issued_at=Math.floor(now()/1000);
    require(Number.isSafeInteger(issued_at)&&issued_at>0);
    const nonce=randomBytes(32).toString('hex');
