@@ -18,7 +18,7 @@ see the [review-candidate runbook](../operations/general-apps/README.md).
 ## Run
 
 Use Node 22, Docker Engine and **Supabase CLI 3.3.0** on a development machine or
-an isolated CI runner. Ports 54321, 54322 and 54324 must be available. The pinned
+an isolated CI runner. Ports 54321, 54322 and 8025 must be available. The pinned
 `Admin platform local Supabase` workflow installs these prerequisites on Ubuntu.
 From the repository root:
 
@@ -33,6 +33,15 @@ environment variables first; the runner deliberately refuses them. Docker or
 image/dependency registry unavailability is a failed prerequisite, not a pass.
 The first run downloads local service images and npm dependencies. No hosted
 project, account, subscription or cloud resource is created.
+
+The disposable Mailpit web API uses port 8025. This avoids the former 54324
+binding, which repeatedly failed during Docker startup and lies within Linux's
+usual ephemeral client-port range. SMTP and email confirmations remain enabled;
+the full integration still retrieves and verifies a real synthetic signup email.
+The owner-inventory CI job holds a loopback listener on the former port while
+running its unchanged fixture. If that port is already occupied, the regression
+uses the existing conflict without stopping or changing its owner. Other startup
+errors still fail normally; no assertion is skipped or retried.
 
 The runner creates a random project ID and a temporary directory outside the
 repository. It applies byte-identical migration copies to an empty local database,

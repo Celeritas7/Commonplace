@@ -435,7 +435,7 @@ export async function sharedAccessAcceptance({
 
       // Only the disposable Mailpit inbox receives this synthetic confirmation.
       const options = {redirect:"error", signal:AbortSignal.timeout(5000)};
-      const inbox = "http://127.0.0.1:54324/api/v1";
+      const inbox = "http://127.0.0.1:8025/api/v1";
       let messageId;
       for (let attempt=0; attempt<40 && !messageId; attempt++) {
         const response = await fetch(inbox + "/messages", options);
