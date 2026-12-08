@@ -25,15 +25,16 @@ the actual hosted predecessor before preparing any production proposal.
    enabled and previously built from main merges; keep PR #310 on hold until
    the independent Pages publishing path is demonstrably blocked without
    disturbing the existing live site. No provider settings change in this PR.
-2. **Step 4 offline integration.** Work begins against exact PR #310 head
-   `71b6d6441529d07e0f561f112dd37981344a43a8` in a stacked draft. The
-   [offline inventory review](EA-5R7-STEP-4-OFFLINE-INVENTORY.md) adds a
-   signed read-only database inventory of authorized custom workbook and image
-   metadata, plus a bounded expiry/material planning contract. This is a
-   partial Step 4 implementation, not an issuance or activation candidate.
-   Review and qualify it after #310 merges. Remaining in Step 4: signed v2
-   manifest and download delivery, private offline rendering and download
-   resume, pending original worksheet/quiz capture and exact receipt sync,
+2. **Step 4 offline integration.** PR #311's
+   [offline inventory review](EA-5R7-STEP-4-OFFLINE-INVENTORY.md) has 20/20
+   passing checks on `65bca69ec7e35afe72b336cfe0fb93c5a44874ec`. It remains
+   a stacked draft pending #310. A further dependent review candidate adds
+   [signed v2 manifest and private item delivery](EA-5R7-STEP-4-SIGNED-DOWNLOAD.md)
+   using the exact #311 predecessor. Both are partial Step 4 components, not
+   production issuance or activation candidates. Retarget and requalify in
+   order against verified main after the preceding merges.
+   Remaining: browser verification, download/resume, safe offline raster and
+   workbook controls, original worksheet/quiz capture and exact receipt sync,
    renewed authorization and conflict recovery. Qualify interruptions, updates,
    account changes, expiry, revocation and device storage without erasing packs
    or pending records.

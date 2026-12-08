@@ -44,8 +44,9 @@ No saved pack, pending event, worksheet record or learner data is modified.
 
 ## Remaining integration within Step 4
 
-- Compose an actual signed v2 manifest and a current-authorized private
-  material delivery route; preserve v1 recovery and original file controls.
+- A dependent [signed v2 download review](EA-5R7-STEP-4-SIGNED-DOWNLOAD.md)
+  composes the manifest and current-authorized delivery. It remains review-only
+  and preserves v1 recovery and original file controls.
 - Use the plan to download/resume workbook and image bytes, hash-verify them
   before ready, render images inside the opaque sandbox, and serve only
   current authorized offline files. Keep owner-scoped cached bytes and frozen
