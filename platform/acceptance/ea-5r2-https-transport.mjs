@@ -5,7 +5,7 @@ import {PROJECT_REF} from './ea-5r2-runtime-transport.mjs';
 export const HTTPS_RPC_URL='https://'+PROJECT_REF+'.supabase.co/rest/v1/rpc/cp_excel_https_v1';
 const rules={
  admission:{flow_start:'sssss',flow_take:'ss',flow_cancel:'s',flow_abandon:'ss',flow_finish_learner:'sssss'},
- delivery:{http_learner_check:'ss',http_learner_sections:'ss',http_learner_package:'ss',http_learner_content:'ssis',http_learner_performance:'sso',http_learner_original_learning:'sso',http_learner_offline_snapshot:'ss',http_learner_offline_sync:'ssuuio',http_learner_workbook:'sso',http_learner_submission:'sso',http_learner_lesson_image:'sso',close_session:'s'},
+ delivery:{http_learner_check:'ss',http_learner_sections:'ss',http_learner_package:'ss',http_learner_content:'ssis',http_learner_performance:'sso',http_learner_original_learning:'sso',http_learner_offline_snapshot:'ss',http_learner_offline_inventory:'ss',http_learner_offline_sync:'ssuuio',http_learner_workbook:'sso',http_learner_submission:'sso',http_learner_lesson_image:'sso',close_session:'s'},
  admin:{flow_finish_admin:'sss',admin_close:'s',admin_action:'sssa'}
 };
 const actions={preauthManage:'o',preauthHistory:'u',directory:'',studioCheck:'',studioSnapshot:'',packageSnapshot:'',packagePublish:'sisss',packageAssign:'uiui',contentSnapshot:'',contentSave:'o',contentTransition:'o',adminPerformance:'uo',adminOriginalLearning:'uo',adminWorkbook:'o',adminSubmission:'o',adminLessonImage:'o',prepare:'s',complete:'ui',review:'uis',sections:'uisi',window:'i'};
@@ -44,7 +44,7 @@ export function createHostedHttpsTransport(options={}){
  require(options.mode==='hosted-candidate');
  return createHttpsTransport(options);
 }
-function createHttpsTransport({projectRef,publishableKey,keys,transport,now=Date.now}){
+function createHttpsTransport({mode,projectRef,publishableKey,keys,transport,now=Date.now}){
  require(projectRef===PROJECT_REF&&typeof transport==='function'&&typeof now==='function');
  require(typeof publishableKey==='string'&&/^sb_publishable_[A-Za-z0-9_-]{16,200}$/.test(publishableKey));
  require(exact(keys,Object.keys(rules))&&Object.values(keys).every(v=>typeof v==='string'&&hex.test(v))&&new Set(Object.values(keys)).size===3);
@@ -52,6 +52,7 @@ function createHttpsTransport({projectRef,publishableKey,keys,transport,now=Date
  return async(capability,op,args)=>{
   try{
    require(Object.hasOwn(rules,capability)&&Object.hasOwn(rules[capability],op)&&types(args,rules[capability][op]));
+   if(op==='http_learner_offline_inventory')require(mode==='review-only');
    if(op==='admin_action')require(Object.hasOwn(actions,args[2])&&types(args[3],actions[args[2]]));
    const request=JSON.stringify({op,args});
    const adminWorkbook=capability==='admin'&&op==='admin_action'&&args[2]==='adminWorkbook'?args[3][0]:null;

@@ -25,12 +25,18 @@ the actual hosted predecessor before preparing any production proposal.
    enabled and previously built from main merges; keep PR #310 on hold until
    the independent Pages publishing path is demonstrably blocked without
    disturbing the existing live site. No provider settings change in this PR.
-2. **Step 3/4 offline integration.** Include the authorized custom workbooks and
-   private lesson images; integrate original worksheet/quiz pending work with
-   reviewed offline issuance and sync. Bind leases to current approved access
-   expiry and exact package/content revisions. Qualify interrupted downloads,
-   resume, updates, account changes, expiry, revocation and conflict recovery
-   without erasing existing packs or pending records.
+2. **Step 4 offline integration.** Work begins against exact PR #310 head
+   `71b6d6441529d07e0f561f112dd37981344a43a8` in a stacked draft. The
+   [offline inventory review](EA-5R7-STEP-4-OFFLINE-INVENTORY.md) adds a
+   signed read-only database inventory of authorized custom workbook and image
+   metadata, plus a bounded expiry/material planning contract. This is a
+   partial Step 4 implementation, not an issuance or activation candidate.
+   Review and qualify it after #310 merges. Remaining in Step 4: signed v2
+   manifest and download delivery, private offline rendering and download
+   resume, pending original worksheet/quiz capture and exact receipt sync,
+   renewed authorization and conflict recovery. Qualify interruptions, updates,
+   account changes, expiry, revocation and device storage without erasing packs
+   or pending records.
 3. **Operational recovery and a concrete production candidate.** Inspect the
    exact hosted source and authority through read-only inspection, assemble the appropriate
    reviewed upgrade sequence, prepare targeted backup plus isolated restore
