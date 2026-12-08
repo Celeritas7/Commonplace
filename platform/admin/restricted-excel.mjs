@@ -415,10 +415,17 @@ export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.conf
     if(v.version===Math.max(...versions.filter(q=>q.id===v.id).map(q=>q.version)))detail.append(button('Create next revision',()=>{edit(v,true);editor.scrollIntoView({block:'start'});},'secondary'));
     if(v.status==='published'){
      detail.append(button('Archive version',()=>mutation(v,'archive'),'secondary'));
-     const eligible=data.members.filter(row=>['active','suspended'].includes(row.status)&&assigned(row)?.id===v.packageId&&assigned(row)?.version===v.packageVersion&&(row.status==='suspended'||Boolean(row.section_mask&(1<<(v.section-1)))));
+     const eligible=data.members.filter(row=>{
+      if(assigned(row)?.id!==v.packageId||assigned(row)?.version!==v.packageVersion)return false;
+      if(!simplified)return ['active','suspended'].includes(row.status)&&(row.status==='suspended'||Boolean(row.section_mask&(1<<(v.section-1))));
+      const policy=policies.get(row.id),state=accessState(row);
+      if(!['active','granted','suspended'].includes(state)||policy?.expiresAt&&Date.parse(policy.expiresAt)<=Date.now())return false;
+      if(!policy&&row.status!=='active')return false;
+      return Boolean((policy?.mask??row.section_mask)&(1<<(v.section-1)));
+     });
      if(eligible.length){
       const label=el('label','Assign this exact version to learner'),choice=el('select');
-      for(const row of eligible)option(choice,row.id,row.email);label.append(choice);
+      for(const row of eligible)option(choice,row.id,row.email+(simplified?' · '+stateLabel[accessState(row)]:''));label.append(choice);
       const solLabel=el('label','Also release separate solution'),sol=el('input');sol.type='checkbox';solLabel.prepend(sol);
       detail.append(label);if(v.files.solution)detail.append(solLabel);
       detail.append(button('Save workbook assignment',()=>{const row=eligible.find(r=>r.id===choice.value);if(row)mutation(v,'assign',{memberId:row.id,memberRevision:row.revision,releaseSolution:!!v.files.solution&&sol.checked});}));
@@ -592,7 +599,7 @@ export function mountRestrictedExcelAdmin(root,api,{confirm=message=>window.conf
    performancePanel.append(el('h2','Learner performance'),el('p','Read-only records for an individual learner across retained professional package and material versions. Reading and self-marked completion are not assessment grades.','muted'));
    const choose=el('label','Select learner'),select=el('select');select.setAttribute('aria-label','Performance learner');
    const blank=el('option','Choose a learner');blank.value='';select.append(blank);
-   for(const row of data.members.filter(r=>r.status!=='pending')){const o=el('option',row.email+' · '+row.status);o.value=row.id;select.append(o);}
+   for(const row of data.members.filter(r=>simplified?r.identity_bound||policies.has(r.id):r.status!=='pending')){const o=el('option',row.email+' · '+(simplified?stateLabel[accessState(row)]:row.status));o.value=row.id;select.append(o);}
    choose.append(select);performancePanel.append(choose);
    const info=el('div'),history=el('div',undefined,'ea-package-list'),message=el('p',undefined,'notice');message.setAttribute('role','status');
    let generation=0,working=false,snapshot=null,after=0,done=true;

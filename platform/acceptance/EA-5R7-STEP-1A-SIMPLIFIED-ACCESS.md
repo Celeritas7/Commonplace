@@ -18,7 +18,7 @@ The migration builder derives the exact three replaced definitions from EA-5R6A 
 
 The prior gateway does not understand the new snapshot mode. A rollback that restores the old admission routine is safe only before any new policy/history row exists; the supplied packet refuses otherwise. Retained tables are not dropped. After any new grant or edit, require a separately reviewed policy-preserving recovery; do not disable expiration by restoring old code. A retained-catalog reactivation packet must also be reviewed.
 
-Step 2's online upgrade currently expects the original package-only dispatcher; its composition must explicitly incorporate the new Step 1A dispatcher before online rollout. Do not use the old packages-to-online packet after Step 1A. Offline leases must honor the account expiry before Step 4 activation. No new numbered development phase is needed.
+Step 2 now has an explicit `preauthorized online` review-only upgrade path; see [Step 2 online integration](EA-5R7-STEP-2-ONLINE-INTEGRATION.md). Do not use the old packages-to-online packet after Step 1A. Offline leases must honor the account expiry before Step 4 activation. No new numbered development phase is needed.
 
 ## Acceptance
 - Disposable PostgreSQL tests use the existing signed RPC and verify incumbent rows/sessions/ACLs, exact identity and duplicate denial, grants and professional context, expiry and session invalidation, suspend/restore/regrant, legacy-pending hold, history, stale revisions, and guarded rollback.

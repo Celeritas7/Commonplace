@@ -112,7 +112,7 @@ export async function stageHostedCandidate({destination,sourceCommit,upgrade=nul
  const manifest={sourceCommit,projectRef:'wylxvmkcrexwfpjpbhyy',status:'HOLD_HOSTED_CANDIDATE',
   schemaSha256:schema.sha256,rollbackSha256:hash(rollback),routingSha256:hash(Buffer.from(JSON.stringify(pack.routing))),
   inventory:await inventoryTree(output),payloadSha256:pack.metadata.expectedSha256,publicAssetCount:0,runtimeDependency:'jose@6.2.18',runtimeDependencies,workbookTemplatesSha256:pack.metadata.workbookTemplatesSha256,
-  ...(change?{upgrade:{from:change.from,target:change.target,phases:change.phases,flags:change.flags,workbookCapacityApprovalRequired:change.workbookCapacityApprovalRequired,offlinePolicyApprovalRequired:change.offlinePolicyApprovalRequired}}:{}),
+  ...(change?{upgrade:{from:change.from,target:change.target,phases:change.phases,flags:change.flags,workbookCapacityApprovalRequired:change.workbookCapacityApprovalRequired,offlinePolicyApprovalRequired:change.offlinePolicyApprovalRequired,...(change.workbookLimits?{workbookLimits:change.workbookLimits,offlineInstalled:change.offlineInstalled}:{})}}:{}),
   hostedInstallationAuthorized:false,deploymentAllowed:false,activationAllowed:false};
  await writeFile(join(actual,'manifest.json'),JSON.stringify(manifest,null,2),{mode:0o600,flag:'wx'});
  return manifest;

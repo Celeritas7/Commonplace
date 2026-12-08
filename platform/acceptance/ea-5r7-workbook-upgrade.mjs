@@ -2,11 +2,16 @@
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {prepareOfflineUpgrade} from './ea-5r6f-offline-upgrade.mjs';
+import {preparePerformanceUpgrade} from './ea-5r6e-performance-upgrade.mjs';
 const sha=s=>createHash('sha256').update(s).digest('hex');
 const one=(s,a,b)=>{if(s.split(a).length!==2)throw Error('Workbook dispatcher anchor mismatch');return s.replace(a,()=>b);};
-export async function prepareWorkbookUpgrade({mode}={}){
- if(mode!=='review-only')throw Error('Review-only workbook upgrade required');
- const [prior,ddl]=await Promise.all([prepareOfflineUpgrade({mode}),readFile(new URL('./ea-5r7-workbooks.sql',import.meta.url),'utf8')]);
+export async function prepareWorkbookUpgrade({mode,profile='legacy'}={}){
+ if(mode!=='review-only'||!['legacy','preauthorized'].includes(profile))throw Error('Review-only workbook upgrade required');
+ const [prior,source]=await Promise.all([profile==='preauthorized'?preparePerformanceUpgrade({mode,profile}):prepareOfflineUpgrade({mode}),readFile(new URL('./ea-5r7-workbooks.sql',import.meta.url),'utf8')]);
+ // The historical fixture/legacy packet stays byte-for-byte unchanged.
+ // Step 1A keeps planned grants for preauthorized and suspended learners in
+ // its separate policy row; never infer permission from a legacy pending row.
+ const ddl=profile==='preauthorized'?preauthorizedAssignments(source):source;
  const anchor='create or replace function cp_excel_rpc_private.invoke(';
  if(prior.forward.split(anchor).length!==2)throw Error('Prior dispatcher mismatch');
  const tail=prior.forward.slice(prior.forward.indexOf(anchor)),end=tail.indexOf('$$;');
@@ -27,5 +32,23 @@ export async function prepareWorkbookUpgrade({mode}={}){
  const begin="-- EA-5R7 REVIEW ONLY. Separate approval required.\nbegin;\nset local role cp_excel_owner;\nset local lock_timeout='5s';\nlock table cp_excel_rpc_private.capability_keys,cp_excel_rpc_private.nonces in access exclusive mode nowait;\n";
  const forward=begin+guard(old)+ddl+'\n'+next+'\ncommit;\n',rollback=begin+guard(next)+old+'\ncommit;\n';
  return Object.freeze({forward,rollback,forwardSha256:sha(forward),rollbackSha256:sha(rollback),hostedInstallationAuthorized:false,
- rollbackPolicy:'Disable workbooks first; restore exact EA-5R6F dispatcher; retain all workbook versions, files and assignments.'});
+ rollbackPolicy:profile==='preauthorized'?'Disable workbooks first; restore the Step 1A performance dispatcher; retain all workbook versions, files and assignments.':'Disable workbooks first; restore exact EA-5R6F dispatcher; retain all workbook versions, files and assignments.'});
+}
+
+function preauthorizedAssignments(source){
+ let ddl=one(source,' member_target uuid;mask integer;current_pkg uuid;', ' member_target uuid;mask integer;policy cp_excel_private.access_policy%rowtype;managed boolean;current_pkg uuid;');
+ ddl=one(ddl,"jsonb_typeof(q->'releaseSolution') is distinct from 'boolean' or old.status<>'published' or member.status not in ('active','suspended') then raise exception 'Invalid assignment' using errcode='22023';end if;\n  select g.mask into mask from cp_excel_private.section_grants g where g.member_id=member_target;",
+  "jsonb_typeof(q->'releaseSolution') is distinct from 'boolean' or old.status<>'published' then raise exception 'Invalid assignment' using errcode='22023';end if;\n"+
+  "   select * into policy from cp_excel_private.access_policy where member_id=member_target for share;\n"+
+  "   managed:=found;\n"+
+  "   select g.mask into mask from cp_excel_private.section_grants g where g.member_id=member_target;\n"+
+  "   if managed then\n"+
+  "    if policy.state not in ('enabled','suspended') or (policy.expires_at is not null and policy.expires_at<=clock_timestamp()) or\n"+
+  "     (policy.state='enabled' and member.status not in ('active','pending')) or\n"+
+  "     (policy.state='suspended' and member.status not in ('suspended','pending')) or\n"+
+  "     (member.status='active' and mask is distinct from policy.mask) then raise exception 'Learner access unavailable' using errcode='22023';end if;\n"+
+  "    mask:=policy.mask;\n"+
+  "   elsif member.status<>'active' then raise exception 'Explicit current learner grant required' using errcode='22023';end if;");
+ ddl=one(ddl,"(member.status='active' and (coalesce(mask,0)&(1<<(old.section-1)))=0) or","(coalesce(mask,0)&(1<<(old.section-1)))=0 or");
+ return ddl;
 }

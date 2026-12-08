@@ -4,9 +4,9 @@ import {createHash} from 'node:crypto';
 import {prepareContentUpgrade} from './ea-5r6d-content-upgrade.mjs';
 const sha=s=>createHash('sha256').update(s).digest('hex');
 const one=(s,a,b)=>{if(s.split(a).length!==2)throw Error('Performance dispatcher anchor mismatch');return s.replace(a,()=>b);};
-export async function preparePerformanceUpgrade({mode}={}){
- if(mode!=='review-only')throw Error('Review-only performance upgrade required');
- const [prior,ddl]=await Promise.all([prepareContentUpgrade({mode}),readFile(new URL('./ea-5r6e-performance.sql',import.meta.url),'utf8')]);
+export async function preparePerformanceUpgrade({mode,profile='legacy'}={}){
+ if(mode!=='review-only'||!['legacy','preauthorized'].includes(profile))throw Error('Review-only performance upgrade required');
+ const [prior,ddl]=await Promise.all([prepareContentUpgrade({mode,profile}),readFile(new URL('./ea-5r6e-performance.sql',import.meta.url),'utf8')]);
  const anchor='create or replace function cp_excel_rpc_private.invoke(';
  if(prior.forward.split(anchor).length!==2)throw Error('Prior content dispatcher not unique');
  const tail=prior.forward.slice(prior.forward.indexOf(anchor)),end=tail.indexOf('$$;');
