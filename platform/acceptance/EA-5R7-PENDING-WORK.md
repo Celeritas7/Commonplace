@@ -39,6 +39,11 @@ the actual hosted predecessor before preparing any production proposal.
    sync boundary and retained conflicts. PR #314 initially failed two Node
    tests because its duplicate-meta guard matched a native JavaScript selector.
    A focused correction preserves the actual-tag and exact-hook checks.
+   All fourteen original packet checks then passed. The remaining integration
+   failure returned HTTP 503 at the first valid original sync. A second
+   focused correction disambiguates the authorization wrapper's PL/pgSQL
+   local names from access-policy columns. The test now reports bounded
+   disposable database diagnostics and checks mismatched policy masks.
    Fresh exact-head acceptance is required. All remain review-only. Retarget
    and requalify in order against verified main after preceding merges.
    No provider activation.

@@ -109,3 +109,19 @@ revision tags and malformed/duplicate hooks, and insert the reviewed bridge
 without replacement-string interpretation. Add a focused regression; keep
 the complete fourteen-page and signed disposable acceptance cases. No test
 is removed or downgraded. All corrected exact-head checks remain required.
+
+## Correction to the second #314 candidate
+
+On head `8dceb719cf15de16101bd5c71702f5f1f1dce87b`, all fourteen native
+packet tests and the focused projection regression passed. The Node suite
+reported 1,152 passes, one failure and one skip. The remaining failure was
+HTTP 503 for the valid signed quiz operation at the first original sync.
+Static review identified the ambiguous PL/pgSQL local variable `mask` in
+`p.mask=mask`, where the access-policy table also defines that column.
+Use `allowed_mask` and `target_member` locals, preserving the exact scope,
+policy equality, expiry, lock, receipt and deduplication conditions. Do not
+change the PostgreSQL variable-conflict setting. Add fixture-only bounded
+error diagnostics and a deliberately mismatched policy-mask denial witness,
+including preservation of the existing ledger. All original integration
+assertions remain. This is a source-based correction; the disposable SQL
+execution and full browser acceptance must still pass on the corrected head.

@@ -71,8 +71,21 @@ test('signed read-only offline inventory follows original-learning dispatcher; c
   await db.exec((await prepareHttpsSchemaCandidate({mode:'review-only'})).sql);
   const keys=Object.fromEntries(['admission','delivery','admin'].map(k=>[k,random()]));
   await db.transaction(async tx=>{await tx.exec('set local role cp_excel_owner');for(const [k,v] of Object.entries(keys))await tx.query("insert into cp_excel_rpc_private.capability_keys values($1,decode($2,'hex'))",[k,v]);});
+  // Fixture-only diagnostics. The real HTTP transport deliberately masks
+  // database failures. Preserve a bounded error code/message (not signed
+  // request bodies, keys, or credentials) to identify the failing test stage.
+  let lastSyncFailure=null;
   const options={projectRef:PROJECT_REF,publishableKey:'sb_publishable_fixture_only_1234567890',keys,transport:async(_url,opts)=>{
-   const b=JSON.parse(opts.body);const value=await db.transaction(async tx=>{await tx.exec('set local role anon');return (await tx.query('select public.cp_excel_https_v1($1::text,$2::bigint,$3::text,$4::text,$5::text) value',[b.capability,b.issued_at,b.nonce,b.request,b.proof])).rows[0].value;});return new Response(JSON.stringify(value),{status:200,headers:{'content-type':'application/json'}});
+   const b=JSON.parse(opts.body),isSync=JSON.parse(b.request).op==='http_learner_offline_original_sync';
+   if(isSync)lastSyncFailure=null;
+   try{
+    const value=await db.transaction(async tx=>{await tx.exec('set local role anon');return (await tx.query('select public.cp_excel_https_v1($1::text,$2::bigint,$3::text,$4::text,$5::text) value',[b.capability,b.issued_at,b.nonce,b.request,b.proof])).rows[0].value;});
+    if(isSync&&value?.accepted!==true)lastSyncFailure='Signed dispatcher refused the synchronization request';
+    return new Response(JSON.stringify(value),{status:200,headers:{'content-type':'application/json'}});
+   }catch(error){
+    if(isSync)lastSyncFailure=String(error?.code??'DATABASE_ERROR')+': '+String(error?.message??'Database error').slice(0,300);
+    throw error;
+   }
   }};
   const invoke=createReviewHttpsTransport({mode:'review-only',...options}),store=createPreparedHttpsStore({mode:'review-only',invoke});
   const hosted=createHostedHttpsTransport({mode:'hosted-candidate',...options});
@@ -171,7 +184,7 @@ test('signed read-only offline inventory follows original-learning dispatcher; c
   assert.equal((await post(B,input(ma,quiz))).status,403);
   assert.equal((await post(A,input(ma,{...quiz,score:100}))).status,400);
   assert.equal((await post(A,{...input(ma,quiz),proof:ma.proofs.find(p=>p.key==='image/'+imageId).token})).status,403);
-  const response=await post(A,input(ma,quiz));assert.equal(response.status,200);
+  const response=await post(A,input(ma,quiz));assert.equal(response.status,200,lastSyncFailure??'Original synchronization route did not accept the valid signed operation');
   const graded=(await response.json()).value;assert.equal(graded.status,'saved');assert.equal(graded.record.score,basics.row.answers.length);
   assert.ok(originalReceiptMatchesCommand(graded.record,quiz));
   const retry=await sync(A,ma,quiz);assert.equal(retry.value.status,'duplicate');assert.deepEqual(retry.value.record,graded.record);
@@ -188,6 +201,13 @@ test('signed read-only offline inventory follows original-learning dispatcher; c
   const beforeSyncRollback=await db.query('select member_id,operation_id,kind,revision,command from cp_excel_private.original_learning_records order by member_id,seq');
   assert.equal(beforeSyncRollback.rows.length,3);
   clock=Date.now();
+  // Directly exercise the policy predicate in the disposable fixture through
+  // the signed transport, independently of the gateway's inventory check.
+  // A mismatched policy mask must deny, not become an always-true comparison.
+  await db.query("update cp_excel_private.access_policy set mask=2 where member_id=$1",[a.id]);
+  assert.equal(await store.learnerOfflineOriginalSync(A.b,A.t,{...quiz,operationId:randomUUID()}),null);
+  assert.deepEqual(await db.query('select member_id,operation_id,kind,revision,command from cp_excel_private.original_learning_records order by member_id,seq'),beforeSyncRollback);
+  await db.query("update cp_excel_private.access_policy set mask=1 where member_id=$1",[a.id]);
   // Simulate expiry without changing real clocks or any hosted record.
   await db.query("update cp_excel_private.access_policy set expires_at=clock_timestamp()-interval '1 second' where member_id=$1",[a.id]);
   assert.equal(await read(A),null);
