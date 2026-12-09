@@ -50,6 +50,11 @@ the actual hosted predecessor before preparing any production proposal.
    permits local form events only in verified review-only native packets,
    preserving the opaque frame and explicit CSP ban on form navigation.
    An additional browser witness checks actual form-action enforcement.
+   The subsequent head passed 450/451 browser cases: native quiz and cold
+   resume passed, but the dropped-socket fixture could transparently retry and
+   complete all three operations during the first explicit sync. The fourth
+   correction withholds a valid receipt after committing, reports the unreadable
+   receipt, and explicitly verifies one request before the exact retry.
    Fresh exact-head acceptance is required. All remain review-only. Retarget
    and requalify in order against verified main after preceding merges.
    No provider activation.

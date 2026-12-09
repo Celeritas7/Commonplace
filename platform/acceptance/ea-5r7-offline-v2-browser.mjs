@@ -134,7 +134,10 @@ function appRuntime(C){
     headers:{'Content-Type':'application/json','X-CP-Learner-Context':context},signal:AbortSignal.timeout(30000),
     body:JSON.stringify({ticket:row.ticket,proof:row.proof,command})});
    if(!/^application\/json(?:;|$)/i.test(response.headers.get('content-type')??''))throw Error('Saved learning response unavailable.');
-   const reply=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await readResponse(response,1024*1024,true)));
+   const receiptBytes=await readResponse(response,1024*1024,true);
+   let reply;
+   try{reply=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(receiptBytes));}
+   catch{throw Error('Synchronization receipt unreadable. Pending work retained; retry to recover.');}
    if(w!==work||g!==gen||!navigator.onLine||response.status!==200&&response.status!==409||
     response.status===200&&reply.state!=='ok'||response.status===409&&reply.state!=='conflict')throw Error('Synchronization not confirmed. Pending work retained.');
    const saved=await C.acceptOriginal(g,row,reply);states.set(command.operationId,saved.state);

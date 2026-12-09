@@ -140,3 +140,24 @@ packet policy remains unchanged. Add a real-browser witness that a direct
 form submission triggers a form-action violation and cannot access the parent,
 while the existing quiz assertion continues to require an exact pending
 record. Full corrected-head browser and regression checks remain required.
+
+## Correction to the fourth #314 candidate
+
+The next exact head `01073421bf9164df8e33d6d7beff02fe8c99c5c8` again passed 450 of 451 browser cases.
+The native quiz now queues successfully and the cold-resume assertions pass.
+The remaining failure occurs after reconnection: the test expects three
+pending operations after a dropped receipt, but Chromium completes all three.
+The fixture destroyed the socket before response headers; transparent HTTP
+transport retries can turn the same explicit synchronization into a successful
+duplicate request. Instead, commit the first operation before returning a
+complete HTTP 200 envelope with deliberately incomplete JSON, withholding the
+receipt without triggering a transport-level retry.
+
+The client explicitly reports an unreadable receipt and retains pending
+operations. The browser case must witness exactly one command and one committed
+server record after the first explicit sync, all three device operations still
+pending, then the same frozen command on the next explicit sync, three
+synchronized records, and no duplicate record. Existing authorization,
+dependency/conflict, form CSP and owner-isolation assertions remain unchanged.
+Node syntax checks and a local loopback HTTP receipt-decoding harness passed.
+Full corrected-head browser and CI acceptance remain required.

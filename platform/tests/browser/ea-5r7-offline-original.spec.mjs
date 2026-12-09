@@ -56,7 +56,14 @@ test('native offline formula checkpoint, quiz, cold resume, exact lost-response 
      record={...record,kind:'quiz',title:'Original quiz',answers:q.answers,correct,score:correct.filter(Boolean).length,total:correct.length};
     }
     receipts.set(q.operationId,record);
-    if(lost){lost=false;res.destroy();return;}
+    // Commit before withholding the receipt. Sending a complete HTTP response with
+    // an incomplete JSON body prevents Chromium's transparent transport retry
+    // from turning the first explicit sync into a successful duplicate request.
+    if(lost){
+     lost=false;
+     res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','Connection':'close'});
+     res.end('{"state":"ok","value":');return;
+    }
     return await json(res,{state:'ok',value:{status:'saved',record}});
    }
    return await json(res,{state:'denied'},404);
@@ -103,7 +110,9 @@ test('native offline formula checkpoint, quiz, cold resume, exact lost-response 
   await expect(frame().locator('#f1-formula')).toHaveValue('=SUM(A1');
   await context.setOffline(false);await expect(page.locator('#original-sync')).toBeEnabled({timeout:30000});
   await page.locator('#original-sync').click();await expect(page.locator('#original-sync')).toBeEnabled({timeout:30000});
-  await expect(page.locator('#original-count')).toContainText('3 pending');expect(receipts.size).toBe(1);
+  await expect(page.locator('#original-sync-status')).toContainText('Synchronization receipt unreadable. Pending work retained');
+  await expect(page.locator('#original-count')).toContainText('3 pending · 0 need recovery · 0 synchronized');
+  expect(receipts.size).toBe(1);expect(commands).toHaveLength(1);
   await page.locator('#original-sync').click();await expect(page.locator('#original-sync-status')).toContainText('3 synchronized;', {timeout:30000});
   await expect(page.locator('#original-count')).toContainText('0 pending · 0 need recovery · 3 synchronized');
   expect(receipts.size).toBe(3);expect(commands[0]).toEqual(commands[1]);expect(commands.filter(q=>q.op==='save').map(q=>q.expectedRevision)).toEqual([0,0,1]);
