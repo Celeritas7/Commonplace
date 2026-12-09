@@ -75,11 +75,27 @@ test('native offline formula checkpoint, quiz, cold resume, exact lost-response 
   await page.goto(url);await expect(page.locator('#download')).toBeEnabled({timeout:30000});await page.locator('#download').click();
   await expect(page.locator('#status')).toHaveText('Ready offline',{timeout:30000});
   await context.setOffline(true);await page.goto('about:blank');await page.goto(url);await offlineOpen();
+  // A native form submit must reach its reviewed local handler, but no form
+  // may navigate or transmit its values. Check actual CSP enforcement in the
+  // sandboxed frame, not just the presence of a policy string.
+  const boundary=await frame().locator('body').evaluate((body,origin)=>new Promise((resolve,reject)=>{
+   const form=document.createElement('form');form.action=origin+'/offline-form-probe';form.method='post';body.append(form);
+   let isolated=false;try{void parent.document;}catch{isolated=true;}
+   const timer=setTimeout(()=>{form.remove();reject(Error('Expected form-action CSP violation'));},5000);
+   const violation=event=>{
+    if(event.effectiveDirective!=='form-action')return;
+    clearTimeout(timer);document.removeEventListener('securitypolicyviolation',violation);form.remove();
+    resolve({isolated,opaque:self.origin==='null',directive:event.effectiveDirective});
+   };
+   document.addEventListener('securitypolicyviolation',violation);form.submit();
+  }),origin);
+  expect(boundary).toEqual({isolated:true,opaque:true,directive:'form-action'});
   await save('=SUM(');await expect(page.locator('#original-count')).toContainText('1 pending');
   await save('=SUM(A1');
   await frame().getByRole('tab',{name:'Quiz',exact:true}).click();await frame().locator('#f1-options input').first().check();
   await frame().getByRole('button',{name:'Check answer',exact:true}).click();
   await expect(frame().locator('#ea-original-status')).toContainText('Score pending server grading.');
+  await expect(frame().locator('#f1-quiz-feedback')).not.toBeEmpty();
   await expect(page.locator('#original-count')).toContainText('3 pending');
   await page.goto('about:blank');await page.goto(url);await offlineOpen();
   await frame().locator('#ea-original-confirm-load').check();await frame().locator('#ea-original-resume').click();

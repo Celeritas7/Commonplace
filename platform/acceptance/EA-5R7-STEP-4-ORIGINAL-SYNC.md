@@ -125,3 +125,18 @@ error diagnostics and a deliberately mismatched policy-mask denial witness,
 including preservation of the existing ledger. All original integration
 assertions remain. This is a source-based correction; the disposable SQL
 execution and full browser acceptance must still pass on the corrected head.
+
+## Correction to the third #314 candidate
+
+Exact head `eba113d47b92645437550f642cc40f4fcdb5e27c` passed 1,153 Node
+tests (zero failures, one skip), and both Deno suites (3 and 6 passes).
+The browser suite passed 450 of 451 tests. The native formula quiz's Check
+answer button did not reach its handler: the sandboxed-forms flag suppresses
+native submit events even when the controller cancels navigation. Permit
+local form events only in the explicitly enabled, verified schema-2 native
+packet. Preserve `form-action 'none'`, `connect-src 'none'`, opaque origin,
+script hashes and the existing parent/owner/generation validation; legacy
+packet policy remains unchanged. Add a real-browser witness that a direct
+form submission triggers a form-action violation and cannot access the parent,
+while the existing quiz assertion continues to require an exact pending
+record. Full corrected-head browser and regression checks remain required.

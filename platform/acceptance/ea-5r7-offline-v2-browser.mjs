@@ -326,8 +326,13 @@ function workerRuntime(C,config){
    const bytes=await C.readItem(v.t.owner,e),p=bytes&&C.parseLesson(bytes,e);
    if(!p)return deny();
    const html=await lessonHtml(v,e,p);await C.touch(v.s.generation,['offline']);
+   // Native quiz/practice controllers cancel the submit event themselves. The
+   // sandboxed-forms flag suppresses that event before their handlers run.
+   // Permit local form events only for verified native v2 packets; actual
+   // form navigation remains forbidden by the independent form-action policy.
+   const localFormEvents=C.originalSync&&p.schema===2?' allow-forms':'';
    return new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff',
-    'Content-Security-Policy':"default-src 'none'; script-src "+p.hashes.join(' ')+"; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors "+origin+"; sandbox allow-scripts allow-downloads"}});
+    'Content-Security-Policy':"default-src 'none'; script-src "+p.hashes.join(' ')+"; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors "+origin+"; sandbox allow-scripts allow-downloads"+localFormEvents}});
   }catch{return deny();}
  }
  self.addEventListener('fetch',event=>{

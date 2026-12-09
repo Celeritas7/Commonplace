@@ -44,6 +44,12 @@ the actual hosted predecessor before preparing any production proposal.
    focused correction disambiguates the authorization wrapper's PL/pgSQL
    local names from access-policy columns. The test now reports bounded
    disposable database diagnostics and checks mismatched policy masks.
+   The SQL correction passed all 1,153 applicable Node tests (one skip) and
+   both Deno suites. Browser acceptance passed 450 of 451 tests; the native
+   form submit event was suppressed by the sandbox. The third correction
+   permits local form events only in verified review-only native packets,
+   preserving the opaque frame and explicit CSP ban on form navigation.
+   An additional browser witness checks actual form-action enforcement.
    Fresh exact-head acceptance is required. All remain review-only. Retarget
    and requalify in order against verified main after preceding merges.
    No provider activation.
