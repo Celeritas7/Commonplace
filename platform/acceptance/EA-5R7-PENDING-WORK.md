@@ -55,6 +55,12 @@ the actual hosted predecessor before preparing any production proposal.
    complete all three operations during the first explicit sync. The fourth
    correction withholds a valid receipt after committing, reports the unreadable
    receipt, and explicitly verifies one request before the exact retry.
+   The fourth correction passed native quiz, cold resume, exact retry and
+   three-record synchronization; the remaining conflict test could reconnect
+   before the second repeated save committed because the success text was
+   identical. The fifth correction displays capture-in-progress status and
+   requires each exact durable pending-count increment before reconnecting,
+   retaining the dependent-conflict and account-isolation checks.
    Fresh exact-head acceptance is required. All remain review-only. Retarget
    and requalify in order against verified main after preceding merges.
    No provider activation.

@@ -76,8 +76,16 @@ test('native offline formula checkpoint, quiz, cold resume, exact lost-response 
  const offlineOpen=async()=>{await expect(page.locator('#open')).toBeEnabled({timeout:20000});await page.locator('#open').click();
   await expect(frame().locator('#ea-original-learning')).toBeAttached({timeout:15000});await frame().locator('#ea-original-learning > summary').click();
   await expect(frame().locator('#ea-original-status')).toContainText('Offline saved study is ready.',{timeout:15000});};
- const save=async value=>{await frame().getByRole('tab',{name:'Practice',exact:true}).click();await frame().locator('#f1-formula').fill(value);
-  await frame().locator('#ea-original-save').click();await expect(frame().locator('#ea-original-status')).toContainText('Worksheet saved on this device.',{timeout:15000});};
+ const save=async(value,pendingCount,confirmedCount)=>{
+  await frame().getByRole('tab',{name:'Practice',exact:true}).click();await frame().locator('#f1-formula').fill(value);
+  const button=frame().locator('#ea-original-save');
+  await button.click();
+  await expect(frame().locator('#ea-original-status')).toHaveText('Worksheet saved on this device. Pending synchronization.',{timeout:15000});
+  await expect(button).toBeEnabled();
+  // A repeated identical status is not evidence that this capture committed.
+  // Wait for this exact durable journal count before editing or reconnecting.
+  await expect(page.locator('#original-count')).toHaveText(pendingCount+' pending · 0 need recovery · '+confirmedCount+' synchronized (this account).',{timeout:15000});
+ };
  try{
   await page.goto(url);await expect(page.locator('#download')).toBeEnabled({timeout:30000});await page.locator('#download').click();
   await expect(page.locator('#status')).toHaveText('Ready offline',{timeout:30000});
@@ -97,8 +105,8 @@ test('native offline formula checkpoint, quiz, cold resume, exact lost-response 
    document.addEventListener('securitypolicyviolation',violation);form.submit();
   }),origin);
   expect(boundary).toEqual({isolated:true,opaque:true,directive:'form-action'});
-  await save('=SUM(');await expect(page.locator('#original-count')).toContainText('1 pending');
-  await save('=SUM(A1');
+  await save('=SUM(',1,0);
+  await save('=SUM(A1',2,0);
   await frame().getByRole('tab',{name:'Quiz',exact:true}).click();await frame().locator('#f1-options input').first().check();
   await frame().getByRole('button',{name:'Check answer',exact:true}).click();
   await expect(frame().locator('#ea-original-status')).toContainText('Score pending server grading.');
@@ -116,11 +124,13 @@ test('native offline formula checkpoint, quiz, cold resume, exact lost-response 
   await page.locator('#original-sync').click();await expect(page.locator('#original-sync-status')).toContainText('3 synchronized;', {timeout:30000});
   await expect(page.locator('#original-count')).toContainText('0 pending · 0 need recovery · 3 synchronized');
   expect(receipts.size).toBe(3);expect(commands[0]).toEqual(commands[1]);expect(commands.filter(q=>q.op==='save').map(q=>q.expectedRevision)).toEqual([0,0,1]);
-  await context.setOffline(true);await offlineOpen();await save('=SUM(A2');await save('=SUM(A3');
+  await context.setOffline(true);await offlineOpen();await save('=SUM(A2',1,3);await save('=SUM(A3',2,3);
   forceConflict=true;await context.setOffline(false);await expect(page.locator('#original-sync')).toBeEnabled({timeout:30000});
   const before=commands.length;await page.locator('#original-sync').click();
   await expect(page.locator('#original-sync-status')).toContainText('1 new conflicts; 1 held',{timeout:30000});
   expect(commands.length).toBe(before+1);expect(receipts.size).toBe(3);
+  expect(commands.at(-1).expectedRevision).toBe(2);
+  expect(commands.at(-1).checkpoint.state.formula).toBe('=SUM(A2');
   await expect(page.locator('#original-count')).toContainText('1 pending · 1 need recovery · 3 synchronized');
   currentOwner=other;await page.locator('#refresh').click();await expect(page.locator('#original-count')).toContainText('0 pending · 0 need recovery · 0 synchronized',{timeout:30000});
   currentOwner=owner;await page.locator('#refresh').click();await expect(page.locator('#original-count')).toContainText('1 pending · 1 need recovery · 3 synchronized',{timeout:30000});

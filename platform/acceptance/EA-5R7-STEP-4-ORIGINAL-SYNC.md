@@ -161,3 +161,20 @@ synchronized records, and no duplicate record. Existing authorization,
 dependency/conflict, form CSP and owner-isolation assertions remain unchanged.
 Node syntax checks and a local loopback HTTP receipt-decoding harness passed.
 Full corrected-head browser and CI acceptance remain required.
+
+## Correction to the fifth #314 candidate
+
+Exact head `d94b1a9b1805306f14143afaf56c7a81d7958cfd` passed 1,153 Node tests (one skip), both Deno
+suites and 450/451 browser cases. The native quiz, cold resume, unreadable
+receipt, exact retry, and all three synchronized records were witnessed.
+The remaining browser failure reported one new conflict and zero held rows
+instead of the required one conflict and one dependent pending row. The
+fixture's repeated worksheet saves waited on identical success text, which
+could still describe the previous operation when reconnect closed the frame.
+Show an in-progress status before awaiting each worksheet/quiz capture. The
+browser fixture now waits for the exact durable journal increment after each
+save and the enabled save control, before changing inputs or reconnecting.
+Preserve the conflict/held and owner-isolation assertions and additionally
+require the exact first conflicting formula and expected revision. No change
+to capture eligibility, ledger, scope or dependency semantics. Exact-head
+CI remains required.

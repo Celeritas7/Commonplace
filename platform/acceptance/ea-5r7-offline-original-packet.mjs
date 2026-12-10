@@ -67,7 +67,9 @@ function offlineOriginalFrame(config){
    restore(cp.selection,clone(cp.state));confirm.checked=false;say(saved.pending?'Pending worksheet restored from this device.':'Previously synchronized worksheet restored. No quiz credit was created.');
   }
   button('save','Save worksheet',()=>void run(async()=>{
-   const saved=checkpoint(),t=target(saved.selection);await rpc({op:'save',target:t,checkpoint:saved});
+   const saved=checkpoint(),t=target(saved.selection);
+   // Never leave a previous save's success visible while a different capture is pending.
+   say('Saving worksheet on this device…');await rpc({op:'save',target:t,checkpoint:saved});
    say(same(checkpoint(),saved)?'Worksheet saved on this device. Pending synchronization.':'Captured worksheet saved on this device. Newer editor changes still need saving.');
   }));
   button('load','Load selected worksheet',()=>void run(()=>load(false)));
@@ -82,7 +84,7 @@ function offlineOriginalFrame(config){
    if(!available())return false;
    let t,copy;try{t=target();copy=clone(answers);const m=metadata();if(!m.choiceCounts.length||copy.length!==m.choiceCounts.length||copy.some((a,i)=>a===null?family!=='query':!Number.isInteger(a)||a<0||a>=m.choiceCounts[i]))fail('Choose the required answers first.');}
    catch(e){say(e.message);return false;}
-   void run(async()=>{await rpc({op:'quiz',target:t,answers:copy});say('Original quiz saved on this device. Score pending server grading.');});return true;
+   void run(async()=>{say('Saving original quiz on this device…');await rpc({op:'quiz',target:t,answers:copy});say('Original quiz saved on this device. Score pending server grading.');});return true;
   }
   window.addEventListener('pagehide',()=>{closed=true;lock();});
   lock();
