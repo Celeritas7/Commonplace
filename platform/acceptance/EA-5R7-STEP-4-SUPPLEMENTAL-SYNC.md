@@ -9,3 +9,7 @@ Depends on PR #314, merged into the #313 review branch, not main.
 - Forward and rollback use exact predecessor dispatcher source/authority guards. Rollback removes only the review operation; it never deletes learning history or device records.
 - Tests cover the contract, authorized disposable database delivery, invalid guesses/grade injection, owner and policy checks, changed packets, exact retry, rollback and browser capture/cold resume/recovery retention. CI must pass on the exact review head. Physical-device acceptance and explicit native worksheet conflict resolution remain separate.
 - No production installation, merge to main, provider settings, deployment or activation. Vercel branch deployment is explicitly disabled; the existing independent Pages hold remains.
+
+## Initial CI correction
+
+The first exact head passed the disposable inventory/sync/rollback integration and 1,151 of 1,156 Node checks (one skip). Four failures shared an omitted static validation dependency in the sealed review/hosted gateway package. Include only the pure contract in the explicit package allowlist; keep review-only SQL and sync runtime excluded. Verify the hosted route returns 404 without transport calls. Fresh exact-head CI is required, including browser tests that were skipped after the Node failure.
