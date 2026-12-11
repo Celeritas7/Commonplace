@@ -30,13 +30,44 @@ the actual hosted predecessor before preparing any production proposal.
    and `bccde3cea5d469ad816786f74dd01ea78f747c9a` respectively. See the
    [offline inventory review](EA-5R7-STEP-4-OFFLINE-INVENTORY.md) and
    [signed v2 download review](EA-5R7-STEP-4-SIGNED-DOWNLOAD.md).
-   The next dependent draft adds [browser offline storage and rendering](EA-5R7-STEP-4-BROWSER-DOWNLOAD.md).
-   These remain review-only. Retarget and requalify in order against verified
-   main after the preceding merges. No provider activation.
-   Remaining: original worksheet/quiz and authored learning outbox capture,
-   exact idempotent receipt sync, renewed authorization and conflict recovery,
-   full disposable and physical-device acceptance. Preserve old offline packs
-   and every existing pending record.
+   PR #313 adds [browser offline storage and rendering](EA-5R7-STEP-4-BROWSER-DOWNLOAD.md)
+   at exact head `3125f5dc8b75436e18287cbbeeb69b43e5e206d8`; its final
+   browser regression check was cancelled during Chromium dependency installation.
+   The targeted retry passed: all 20 checks now pass on that exact head.
+   The next dependent draft adds [original worksheet and quiz synchronization](EA-5R7-STEP-4-ORIGINAL-SYNC.md),
+   including a sealed native capture adapter, device journal, signed review
+   sync boundary and retained conflicts. PR #314 initially failed two Node
+   tests because its duplicate-meta guard matched a native JavaScript selector.
+   A focused correction preserves the actual-tag and exact-hook checks.
+   All fourteen original packet checks then passed. The remaining integration
+   failure returned HTTP 503 at the first valid original sync. A second
+   focused correction disambiguates the authorization wrapper's PL/pgSQL
+   local names from access-policy columns. The test now reports bounded
+   disposable database diagnostics and checks mismatched policy masks.
+   The SQL correction passed all 1,153 applicable Node tests (one skip) and
+   both Deno suites. Browser acceptance passed 450 of 451 tests; the native
+   form submit event was suppressed by the sandbox. The third correction
+   permits local form events only in verified review-only native packets,
+   preserving the opaque frame and explicit CSP ban on form navigation.
+   An additional browser witness checks actual form-action enforcement.
+   The subsequent head passed 450/451 browser cases: native quiz and cold
+   resume passed, but the dropped-socket fixture could transparently retry and
+   complete all three operations during the first explicit sync. The fourth
+   correction withholds a valid receipt after committing, reports the unreadable
+   receipt, and explicitly verifies one request before the exact retry.
+   The fourth correction passed native quiz, cold resume, exact retry and
+   three-record synchronization; the remaining conflict test could reconnect
+   before the second repeated save committed because the success text was
+   identical. The fifth correction displays capture-in-progress status and
+   requires each exact durable pending-count increment before reconnecting,
+   retaining the dependent-conflict and account-isolation checks.
+   Fresh exact-head acceptance is required. All remain review-only. Retarget
+   and requalify in order against verified main after preceding merges.
+   No provider activation.
+   Remaining: authored supplemental learning progress, explicit recovery
+   of existing server worksheet revisions and conflict resolution, then
+   consolidated integration, rollback and physical-device acceptance.
+   Preserve old offline packs and every existing pending record.
 3. **Operational recovery and a concrete production candidate.** Inspect the
    exact hosted source and authority through read-only inspection, assemble the appropriate
    reviewed upgrade sequence, prepare targeted backup plus isolated restore

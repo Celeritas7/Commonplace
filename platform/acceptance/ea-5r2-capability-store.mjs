@@ -70,7 +70,8 @@ export function createPreparedHttpsStore({mode,invoke}={}){
  if(mode!=='review-only'||typeof invoke!=='function')throw Error('Review HTTPS store required');
  const existing=createCapabilityStore(null,PREPARED_ROLES,PREPARED_SCHEMA,invoke);
  // Step 4 read-only qualification. Hosted stores do not expose this operation.
- return Object.freeze({...existing,learnerOfflineInventory:(b,t)=>invoke('delivery','http_learner_offline_inventory',[digest(b),digest(t)])});
+ return Object.freeze({...existing,learnerOfflineInventory:(b,t)=>invoke('delivery','http_learner_offline_inventory',[digest(b),digest(t)]),
+  learnerOfflineOriginalSync:(b,t,q)=>['save','quiz'].includes(q?.op)&&validOriginalCommand(q)?invoke('delivery','http_learner_offline_original_sync',[digest(b),digest(t),q]):Promise.resolve(null)});
 }
 export function createHostedHttpsStore({mode,invoke}={}){
  if(mode!=='hosted-candidate'||typeof invoke!=='function')throw Error('Hosted HTTPS store required');

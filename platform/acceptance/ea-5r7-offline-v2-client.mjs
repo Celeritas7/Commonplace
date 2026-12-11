@@ -163,7 +163,9 @@ export function offlineV2Client(config){
  function parseLesson(bytes,e){
   try{
    const p=JSON.parse(decoder.decode(bytes));
-   if(!exact(p,['schema','section','lesson','pageRevision','html','hashes','records'])||p.schema!==1||p.section!==e.section||p.lesson!==e.lesson||p.pageRevision!==e.pageRevision||
+   const fields=['schema','section','lesson','pageRevision','html','hashes','records'];
+   if(config.originalSync===true)fields.push('originalCatalog');
+   if(!exact(p,fields)||p.schema!==(config.originalSync===true?2:1)||p.section!==e.section||p.lesson!==e.lesson||p.pageRevision!==e.pageRevision||
     typeof p.html!=='string'||!Array.isArray(p.hashes)||p.hashes.length>40||p.hashes.some(s=>typeof s!=='string'||!/^'sha256-[A-Za-z0-9+/]{43}='$/.test(s))||
     !Array.isArray(p.records)||p.records.length>120)return null;
    const ids=new Set();
@@ -171,6 +173,15 @@ export function offlineV2Client(config){
     if(!uuid(v?.id)||ids.has(v.id)||!pos(v.version)||!pos(v.revision)||v.status!=='published'||v.section!==e.section||v.lesson&&v.lesson!==e.lesson||!Array.isArray(v.blocks))return null;
     ids.add(v.id);
     for(const b of v.blocks)if(b?.kind==='question'&&(!exact(b,['kind','prompt','choices'])||!Array.isArray(b.choices)))return null;
+   }
+   if(config.originalSync===true){
+    if(!Array.isArray(p.originalCatalog)||!p.originalCatalog.length||p.originalCatalog.length>100||
+     p.originalCatalog.some(r=>!exact(r,['section','pageRevision','page','family','lesson','scenario','mode','views','targetDefinition','choiceCounts'])||
+      r.section!==e.section||r.page!==e.lesson||r.pageRevision!==e.pageRevision||
+      !['section1','f1','f2','table','decision','conditional','lookup','summary','pivot','chart','import','transform','combine','query','output'].includes(r.family)||
+      !text(r.lesson,100)||!text(r.scenario,100)||!['guided','independent'].includes(r.mode)||!Array.isArray(r.views)||
+      !r.views.includes('practice')||r.views.some(v=>!['study','practice','quiz','files','workbooks'].includes(v))||
+      !Array.isArray(r.choiceCounts)||r.choiceCounts.length>12||r.choiceCounts.some(n=>!Number.isInteger(n)||n<2||n>3)))return null;
    }
    return p;
   }catch{return null;}
@@ -209,5 +220,154 @@ export function offlineV2Client(config){
   for(const e of v.entries)if(await readItem(v.t.owner,e)){bytes+=e.bytes;count++;}
   await current(gen,phases);return {...v,bytes,count,total:v.m.plan.totalBytes,ready:count===v.entries.length};
  }
- return Object.freeze({name,hex,uuid,digest,manifest,selection,replace,block,current,touch,parseLesson,readItem,save,progress});
+ // The same metadata transaction fences selection changes and pending writes.
+ // Existing v2 packs, v1 storage, and the online original journal are untouched.
+ const targetFields=['section','pageRevision','page','family','lesson','scenario','mode'];
+ const rowKey=(owner,operationId)=>'original:'+owner+':'+operationId;
+ const allRange=()=>IDBKeyRange.bound('original:','original:\uffff');
+ const ownerRange=owner=>IDBKeyRange.bound('original:'+owner+':','original:'+owner+':\uffff');
+ const same=(a,b)=>stable(a)===stable(b);
+ const scopeOf=t=>({learnerId:t.owner,packageId:t.packageId,packageVersion:t.packageVersion});
+ // Bounded, ordinary JSON only. Do not normalize away unsupported worksheet
+ // inputs or execute accessors. The exact server validator remains authoritative.
+ function cloneBounded(input){
+  const seen=new Set();let count=0,units=0;
+  function visit(v,depth){
+   if(++count>5000||depth>20)fail('Offline operation is too complex.');
+   if(typeof v==='string'){units+=v.length;if(units>32768)fail('Offline operation exceeds its bound.');return JSON.stringify(v);}
+   if(v===null||typeof v==='boolean')return JSON.stringify(v);
+   if(typeof v==='number'){if(!Number.isFinite(v)||Object.is(v,-0))fail('Unsupported worksheet number.');return JSON.stringify(v);}
+   if(!v||typeof v!=='object'||seen.has(v))fail('Unsupported or cyclic worksheet input.');
+   seen.add(v);
+   const keys=Reflect.ownKeys(v);
+   function field(k){const d=Object.getOwnPropertyDescriptor(v,k);if(!d||!d.enumerable||!Object.hasOwn(d,'value'))fail('Unsupported worksheet field.');return visit(d.value,depth+1);}
+   let out;
+   if(Array.isArray(v)){
+    if(Object.getPrototypeOf(v)!==Array.prototype||keys.length!==v.length+1||v.length>5000)fail('Unsupported worksheet array.');
+    out='['+Array.from({length:v.length},(_,i)=>field(String(i))).join(',')+']';
+   }else{
+    if(Object.getPrototypeOf(v)!==Object.prototype||keys.some(k=>typeof k!=='string'||['__proto__','constructor','prototype'].includes(k)))fail('Unsupported worksheet object.');
+    out='{'+keys.sort().map(k=>{units+=k.length;if(units>32768)fail('Offline operation exceeds its bound.');return JSON.stringify(k)+':'+field(k);}).join(',')+'}';
+   }
+   seen.delete(v);return out;
+  }
+  const json=visit(input,0);if(encoder.encode(json).length>32768)fail('Offline operation exceeds its bound. Export current inputs.');
+  return JSON.parse(json);
+ }
+ function targetOf(row){return Object.fromEntries(targetFields.map(k=>[k,row[k]]));}
+ async function originalPage(gen,key){
+  if(config.originalSync!==true)fail('Original offline capture unavailable.');
+  const v=await current(gen,['offline']),e=v.entries.find(x=>x.type==='lesson'&&x.key===key);
+  if(!e)fail('Saved lesson not authorized.');
+  const bytes=await readItem(v.t.owner,e),p=bytes&&parseLesson(bytes,e);
+  if(!p||!Array.isArray(p.originalCatalog))fail('Verified original lesson unavailable.');
+  return {v,e,p};
+ }
+ function rowValid(row){
+  return !!row&&uuid(row.command?.operationId)&&Number.isSafeInteger(row.ordinal)&&row.ordinal>0&&
+   ['pending','confirmed','conflict'].includes(row.state)&&['save','quiz'].includes(row.command?.op)&&
+   uuid(row.command.scope?.learnerId)&&uuid(row.command.scope?.packageId)&&pos(row.command.scope?.packageVersion);
+ }
+ function matched(row,v){
+  return same(row.command.scope,scopeOf(v.t))&&v.entries.some(e=>e.type==='lesson'&&e.section===row.command.target?.section&&e.lesson===row.command.target?.page&&e.pageRevision===row.command.target?.pageRevision);
+ }
+ function authorizedRows(gen,phases,work){
+  return transaction(['meta'],'readonly',(tx,set,abort)=>{
+   const meta=tx.objectStore('meta'),sel=meta.get(selectionKey);
+   sel.onsuccess=()=>{
+    if(!eligible(sel.result,gen,work,phases)){abort(Error('Saved study changed or expired.'));return;}
+    const req=meta.getAll(ownerRange(work.t.owner));
+    req.onsuccess=()=>{if(req.result.some(r=>!rowValid(r)||r.command.scope.learnerId!==work.t.owner)){abort(Error('Retained journal needs recovery review. Nothing removed.'));return;}set(req.result.sort((a,b)=>a.ordinal-b.ordinal));};
+   };
+  });
+ }
+ async function originalRows(gen,phases=['partial','ready','offline']){
+  if(config.originalSync!==true)return [];
+  const v=await current(gen,phases);
+  return authorizedRows(gen,phases,{t:v.t,token:v.s.token});
+ }
+ async function captureOriginal(gen,key,input){
+  const {v,e,p}=await originalPage(gen,key);
+  const request=cloneBounded(input);
+  if(!['save','quiz'].includes(request?.op)||!exact(request,request.op==='save'?['op','target','checkpoint']:['op','target','answers']))fail('Invalid offline operation.');
+  const m=p.originalCatalog.find(r=>same(targetOf(r),request.target));
+  if(!m)fail('Worksheet target changed.');
+  if(request.op==='save'){
+   const cp=request.checkpoint,s=cp?.selection;
+   if(!exact(cp,['schema_version','kind','selection','state'])||cp.schema_version!==1||cp.kind!=='draft'||!exact(s,['lesson','scenario','mode','view','page','family','target'])||
+    ['lesson','scenario','mode','page','family'].some(k=>s[k]!==m[k])||!m.views.includes(s.view)||!same(s.target,m.targetDefinition))fail('Worksheet checkpoint target mismatch.');
+  }else if(!Array.isArray(request.answers)||!m.choiceCounts.length||request.answers.length!==m.choiceCounts.length||
+   request.answers.some((a,i)=>a===null?m.family!=='query':!Number.isInteger(a)||a<0||a>=m.choiceCounts[i]))fail('Original quiz choices invalid.');
+  const operationId=crypto.randomUUID(),scope=scopeOf(v.t);
+  return transaction(['meta'],'readwrite',(tx,set,abort)=>{
+   const meta=tx.objectStore('meta'),sel=meta.get(selectionKey);
+   sel.onsuccess=()=>{
+    if(!eligible(sel.result,gen,{t:v.t,token:v.s.token},['offline'])){abort(Error('Saved study changed or expired.'));return;}
+    const req=meta.getAll(allRange());
+    req.onsuccess=()=>{try{
+     const rows=req.result;if(rows.some(r=>!rowValid(r)))fail('Retained journal needs recovery review. Nothing removed.');
+     if(rows.length>=2000||rows.filter(r=>r.state!=='confirmed').length>=100)fail('Pending retention limit reached. Export current inputs; no earlier record was removed.');
+     const previous=request.op==='save'?rows.filter(r=>r.command.op==='save'&&same(r.command.scope,scope)&&same(r.command.target,request.target)).sort((a,b)=>b.ordinal-a.ordinal)[0]:null;
+     // No implicit rebase. Chain later device saves to the exact predecessor;
+     // if it conflicts, later operations cannot leapfrog it on reconnect.
+     const expected=previous?previous.command.expectedRevision+1:0;
+     if(request.op==='save'&&(!Number.isSafeInteger(expected)||expected>=2147483647))fail('Worksheet revision limit reached.');
+     const command={op:request.op,scope,target:request.target,operationId,...(request.op==='save'?{expectedRevision:expected,checkpoint:request.checkpoint}:{answers:request.answers})};
+     const ordinal=Math.max(0,...rows.map(r=>r.ordinal))+1;
+     if(!Number.isSafeInteger(ordinal))fail('Offline journal sequence exhausted.');
+     const row={ordinal,state:'pending',dependsOn:previous&&previous.state!=='confirmed'?previous.command.operationId:null,
+      command,ticket:v.m.ticket,proof:v.proofs[e.key],queuedAt:Date.now(),receipt:null};
+     const bytes=rows.reduce((n,r)=>n+encoder.encode(JSON.stringify(r)).length,0)+encoder.encode(JSON.stringify(row)).length;
+     if(bytes>16*1024*1024)fail('Offline journal retention limit reached. No earlier record was removed.');
+     meta.add(row,rowKey(scope.learnerId,operationId));set({operationId});
+    }catch(e){abort(e);}};
+   };
+  });
+ }
+ async function loadOriginal(gen,key,input){
+  const {v,p}=await originalPage(gen,key),q=cloneBounded(input);
+  if(q?.op==='check'&&exact(q,['op']))return true;
+  if(!q||!['load','resume'].includes(q.op)||!exact(q,q.op==='load'?['op','target']:['op','family']))fail('Invalid saved worksheet read.');
+  const allowed=p.originalCatalog.filter(r=>q.op==='load'?same(targetOf(r),q.target):r.family===q.family);
+  if(!allowed.length)fail('Saved worksheet target unavailable.');
+  const rows=await originalRows(gen,['offline']);
+  const row=rows.filter(r=>r.command.op==='save'&&matched(r,v)&&allowed.some(m=>same(targetOf(m),r.command.target))).at(-1);
+  await current(gen,['offline']);
+  return row?{target:row.command.target,checkpoint:row.command.checkpoint,pending:row.state!=='confirmed'}:null;
+ }
+ function receiptMatches(record,command){
+  if(!record||!pos(record.seq)||record.operationId!==command.operationId||!same(record.scope,command.scope)||!same(record.target,command.target)||
+   typeof record.recordedAt!=='string'||!Number.isFinite(Date.parse(record.recordedAt)))return false;
+  const common=['seq','operationId','kind','scope','target','recordedAt'];
+  if(command.op==='save')return exact(record,[...common,'revision','checkpoint'])&&record.kind==='worksheet'&&record.revision===command.expectedRevision+1&&same(record.checkpoint,command.checkpoint);
+  return exact(record,[...common,'title','answers','correct','score','total'])&&record.kind==='quiz'&&typeof record.title==='string'&&record.title.length<=200&&
+   same(record.answers,command.answers)&&Array.isArray(record.correct)&&record.correct.every(x=>typeof x==='boolean')&&record.total===command.answers.length&&
+   record.correct.length===record.total&&record.score===record.correct.filter(Boolean).length;
+ }
+ async function acceptOriginal(gen,row,reply){
+  const phases=['partial','ready'],v=await current(gen,phases);
+  if(!rowValid(row)||row.state!=='pending'||!matched(row,v))fail('Account, package or original lesson changed. Pending operation retained.');
+  let next;
+  if(exact(reply,['state','value'])&&reply.state==='ok'&&exact(reply.value,['status','record'])&&['saved','duplicate'].includes(reply.value.status)&&receiptMatches(reply.value.record,row.command))
+   next={...row,state:'confirmed',receipt:structuredClone(reply.value.record)};
+  else if(reply?.state==='conflict'&&(exact(reply,['state'])||exact(reply,['state','revision'])&&Number.isInteger(reply.revision)&&reply.revision>=0&&reply.revision<=2147483647))
+   next={...row,state:'conflict',conflictRevision:reply.revision??null};
+  else fail('Receipt did not match the frozen operation. Pending work retained.');
+  return transaction(['meta'],'readwrite',(tx,set,abort)=>{
+   const meta=tx.objectStore('meta'),sel=meta.get(selectionKey);
+   sel.onsuccess=()=>{
+    if(!eligible(sel.result,gen,{t:v.t,token:v.s.token},phases)){abort(Error('Saved study changed or expired.'));return;}
+    const key=rowKey(v.t.owner,row.command.operationId),req=meta.getAll(allRange());
+    req.onsuccess=()=>{try{
+     const rows=req.result,old=rows.find(r=>r.command?.operationId===row.command.operationId&&r.command.scope.learnerId===v.t.owner);
+     if(!old||!same(old,row))fail('Pending operation changed in another tab. Nothing removed.');
+     const bytes=rows.reduce((n,r)=>n+encoder.encode(JSON.stringify(r)).length,0)-encoder.encode(JSON.stringify(old)).length+encoder.encode(JSON.stringify(next)).length;
+     if(bytes>16*1024*1024)fail('Receipt retention limit reached. Retry after recovery review; pending work kept.');
+     meta.put(next,key);set(next);
+    }catch(e){abort(e);}};
+   };
+  });
+ }
+ return Object.freeze({name,hex,uuid,digest,manifest,selection,replace,block,current,touch,parseLesson,readItem,save,progress,
+  captureOriginal,loadOriginal,originalRows,acceptOriginal,originalSync:config.originalSync===true});
 }

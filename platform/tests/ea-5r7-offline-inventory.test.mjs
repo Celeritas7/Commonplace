@@ -2,6 +2,10 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash,randomUUID,randomBytes,generateKeyPairSync} from 'node:crypto';
 import {createOfflineV2Review} from '../acceptance/ea-5r7-offline-download.mjs';
+import {prepareOfflineOriginalSyncUpgrade} from '../acceptance/ea-5r7-offline-original-sync-upgrade.mjs';
+import {buildOriginalCatalog,originalReceiptMatchesCommand} from '../acceptance/ea-5r7-original-contract.mjs';
+import {createStudyCheckpoint} from '../learning-records/personal-checkpoints.mjs';
+import {createRequestCore} from '../acceptance/ea-5r2-request-core.mjs';
 import {buildFixtureSectionCurriculum} from '../acceptance/ea-5r2-section-curriculum.mjs';
 import {readFile} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
@@ -67,8 +71,21 @@ test('signed read-only offline inventory follows original-learning dispatcher; c
   await db.exec((await prepareHttpsSchemaCandidate({mode:'review-only'})).sql);
   const keys=Object.fromEntries(['admission','delivery','admin'].map(k=>[k,random()]));
   await db.transaction(async tx=>{await tx.exec('set local role cp_excel_owner');for(const [k,v] of Object.entries(keys))await tx.query("insert into cp_excel_rpc_private.capability_keys values($1,decode($2,'hex'))",[k,v]);});
+  // Fixture-only diagnostics. The real HTTP transport deliberately masks
+  // database failures. Preserve a bounded error code/message (not signed
+  // request bodies, keys, or credentials) to identify the failing test stage.
+  let lastSyncFailure=null;
   const options={projectRef:PROJECT_REF,publishableKey:'sb_publishable_fixture_only_1234567890',keys,transport:async(_url,opts)=>{
-   const b=JSON.parse(opts.body);const value=await db.transaction(async tx=>{await tx.exec('set local role anon');return (await tx.query('select public.cp_excel_https_v1($1::text,$2::bigint,$3::text,$4::text,$5::text) value',[b.capability,b.issued_at,b.nonce,b.request,b.proof])).rows[0].value;});return new Response(JSON.stringify(value),{status:200,headers:{'content-type':'application/json'}});
+   const b=JSON.parse(opts.body),isSync=JSON.parse(b.request).op==='http_learner_offline_original_sync';
+   if(isSync)lastSyncFailure=null;
+   try{
+    const value=await db.transaction(async tx=>{await tx.exec('set local role anon');return (await tx.query('select public.cp_excel_https_v1($1::text,$2::bigint,$3::text,$4::text,$5::text) value',[b.capability,b.issued_at,b.nonce,b.request,b.proof])).rows[0].value;});
+    if(isSync&&value?.accepted!==true)lastSyncFailure='Signed dispatcher refused the synchronization request';
+    return new Response(JSON.stringify(value),{status:200,headers:{'content-type':'application/json'}});
+   }catch(error){
+    if(isSync)lastSyncFailure=String(error?.code??'DATABASE_ERROR')+': '+String(error?.message??'Database error').slice(0,300);
+    throw error;
+   }
   }};
   const invoke=createReviewHttpsTransport({mode:'review-only',...options}),store=createPreparedHttpsStore({mode:'review-only',invoke});
   const hosted=createHostedHttpsTransport({mode:'hosted-candidate',...options});
@@ -133,11 +150,75 @@ test('signed read-only offline inventory follows original-learning dispatcher; c
   const renewed=JSON.parse((await runtime.manifest(store,A.b,A.t)).value.payload);
   const solution=renewed.proofs.find(p=>p.key.endsWith('/solution'));
   assert.deepEqual((await runtime.download(store,A.b,A.t,{ticket:renewed.ticket,proof:solution.token})).bytes,xlsx);
+  // Qualify the actual signed SQL successor and inverse, not a mock writer.
+  const syncPacket=await prepareOfflineOriginalSyncUpgrade({mode:'review-only',scoped});
+  assert.equal(syncPacket.hostedInstallationAuthorized,false);assert.equal(syncPacket.activationAllowed,false);
+  assert.equal(syncPacket.forwardSha256,sha(syncPacket.forward));assert.equal(syncPacket.rollbackSha256,sha(syncPacket.rollback));
+  await assert.rejects(()=>prepareOfflineOriginalSyncUpgrade({mode:'production',scoped}));
+  await db.exec(syncPacket.forward);
+  assert.equal(typeof createHostedHttpsStore({mode:'hosted-candidate',invoke:hosted}).learnerOfflineOriginalSync,'undefined');
+  await assert.rejects(()=>hosted('delivery','http_learner_offline_original_sync',[random(),random(),{op:'quiz'}]));
+  let clock=Date.now();
+  const syncOrigin='https://offline-original.example.invalid';
+  const syncRuntime=createOfflineV2Review({mode:'review-only',origin:syncOrigin,hours:1,scoped,originalSync:true,now:()=>clock,
+   privateJwk:generateKeyPairSync('ec',{namedCurve:'prime256v1'}).privateKey.export({format:'jwk'})});
+  const scopeFor=async who=>{const v=await store.learnerOriginalLearning(who.b,who.t,{op:'context'});return {learnerId:v.learnerId,packageId:v.packageId,packageVersion:v.packageVersion};};
+  const targets=buildOriginalCatalog(scoped);
+  const targetFor=(section,name,scenario)=>{const row=targets.find(r=>r.section===section&&r.lesson===name&&r.scenario===scenario&&r.mode==='guided');
+   return {row,target:Object.fromEntries(['section','pageRevision','page','family','lesson','scenario','mode'].map(k=>[k,row[k]]))};};
+  const bScope=await scopeFor(B),aScope=await scopeFor(A),f1=targetFor(2,'sum','mechanical-engineering'),basics=targetFor(1,'section1-basics','mechanical-engineering');
+  const makeSave=(formula,expectedRevision=0)=>({op:'save',scope:bScope,target:f1.target,operationId:randomUUID(),expectedRevision,
+   checkpoint:createStudyCheckpoint({kind:'draft',lesson:'sum',scenario:'mechanical-engineering',mode:'guided',view:'practice',state:{values:['12','','5'],formula,quizChoice:null}})});
+  const quiz={op:'quiz',scope:aScope,target:basics.target,operationId:randomUUID(),answers:basics.row.answers};
+  const sm=async who=>{const x=await syncRuntime.manifest(store,who.b,who.t);assert.equal(x.state,'ok');return JSON.parse(x.value.payload);};
+  const ma=await sm(A),mb=await sm(B);
+  const input=(manifest,command)=>({ticket:manifest.ticket,proof:manifest.proofs.find(p=>p.key==='lesson/'+command.target.section+'/'+command.target.page).token,command});
+  const sync=(who,manifest,command)=>syncRuntime.syncOriginal(store,who.b,who.t,input(manifest,command));
+  const cookies={flow:'__Host-cp_excel_flow',learner:'__Host-cp_excel_learner',admin:'__Host-cp_excel_admin'};
+  const core=createRequestCore({origin:syncOrigin,cookies,administrator:{email:'admin@example.invalid',sub:'owner'},profile:{issuer:'https://accounts.example.invalid',clientId:'fixture',authorizationEndpoint:'https://accounts.example.invalid/auth'},verify:async()=>{throw Error('No OAuth');},store,scoped,adminStudio:true,packagesEnabled:true,contentEnabled:true,performanceEnabled:true,readShell:()=>null,offlineV2Review:syncRuntime});
+  const post=(who,body,headers={})=>core(new Request(syncOrigin+'/learner/offline/v2/original-sync',{method:'POST',headers:{cookie:cookies.flow+'='+who.b+'; '+cookies.learner+'='+who.t,origin:syncOrigin,'content-type':'application/json','x-cp-learner-context':sha('ea5r2-page-context-v1:'+who.t),...headers},body:JSON.stringify(body)}));
+  const path='lesson/1/'+lesson;
+  assert.equal((await post(A,input(ma,quiz),{origin:'https://foreign.example.invalid'})).status,403);
+  assert.equal((await post(A,input(ma,quiz),{'x-cp-learner-context':'stale'})).status,403);
+  assert.equal((await post(A,{...input(ma,quiz),proof:{...input(ma,quiz).proof,signature:'A'.repeat(86)}})).status,403);
+  assert.equal((await post(B,input(ma,quiz))).status,403);
+  assert.equal((await post(A,input(ma,{...quiz,score:100}))).status,400);
+  assert.equal((await post(A,{...input(ma,quiz),proof:ma.proofs.find(p=>p.key==='image/'+imageId).token})).status,403);
+  const response=await post(A,input(ma,quiz));assert.equal(response.status,200,lastSyncFailure??'Original synchronization route did not accept the valid signed operation');
+  const graded=(await response.json()).value;assert.equal(graded.status,'saved');assert.equal(graded.record.score,basics.row.answers.length);
+  assert.ok(originalReceiptMatchesCommand(graded.record,quiz));
+  const retry=await sync(A,ma,quiz);assert.equal(retry.value.status,'duplicate');assert.deepEqual(retry.value.record,graded.record);
+  const save=makeSave('=SUM('),first=await sync(B,mb,save);
+  assert.equal(first.value.status,'saved');assert.ok(originalReceiptMatchesCommand(first.value.record,save));
+  const stale=makeSave('=SUM(stale');assert.deepEqual(await sync(B,mb,stale),{state:'conflict',revision:1});
+  const next=makeSave('=SUM(new draft',1);
+  // An expired ticket is only evidence of the previously issued lesson;
+  // current same-owner authorization is still required.
+  clock=JSON.parse(mb.ticket.payload).expiresAt+1;
+  assert.equal((await syncRuntime.download(store,B.b,B.t,{ticket:mb.ticket,proof:mb.proofs.find(p=>p.key==='lesson/2/Section_2_Study.html').token})).state,'denied');
+  const updated=await sync(B,mb,next);assert.equal(updated.value.status,'saved');assert.equal(updated.value.record.revision,2);
+  assert.equal((await sync(B,mb,next)).value.status,'duplicate');
+  const beforeSyncRollback=await db.query('select member_id,operation_id,kind,revision,command from cp_excel_private.original_learning_records order by member_id,seq');
+  assert.equal(beforeSyncRollback.rows.length,3);
+  clock=Date.now();
+  // Directly exercise the policy predicate in the disposable fixture through
+  // the signed transport, independently of the gateway's inventory check.
+  // A mismatched policy mask must deny, not become an always-true comparison.
+  await db.query("update cp_excel_private.access_policy set mask=2 where member_id=$1",[a.id]);
+  assert.equal(await store.learnerOfflineOriginalSync(A.b,A.t,{...quiz,operationId:randomUUID()}),null);
+  assert.deepEqual(await db.query('select member_id,operation_id,kind,revision,command from cp_excel_private.original_learning_records order by member_id,seq'),beforeSyncRollback);
+  await db.query("update cp_excel_private.access_policy set mask=1 where member_id=$1",[a.id]);
   // Simulate expiry without changing real clocks or any hosted record.
   await db.query("update cp_excel_private.access_policy set expires_at=clock_timestamp()-interval '1 second' where member_id=$1",[a.id]);
   assert.equal(await read(A),null);
   assert.equal((await runtime.download(store,A.b,A.t,{ticket:renewed.ticket,proof:solution.token})).state,'denied');
-  for(const role of ['anon','authenticated','authenticator','service_role','cp_excel_delivery','cp_excel_admin'])await assert.rejects(()=>db.transaction(async tx=>{await tx.exec('set local role '+role);await tx.query("select cp_excel_private.http_learner_offline_inventory('x','y')");}),e=>e.code==='42501');
+  assert.equal((await sync(A,ma,{...quiz,operationId:randomUUID()})).state,'denied');
+  // Even a correctly signed delivery transport must independently check expiry.
+  assert.equal(await store.learnerOfflineOriginalSync(A.b,A.t,{...quiz,operationId:randomUUID()}),null);
+  for(const role of ['anon','authenticated','authenticator','service_role','cp_excel_delivery','cp_excel_admin'])for(const statement of ["select cp_excel_private.http_learner_offline_inventory('x','y')","select cp_excel_private.http_learner_offline_original_sync('x','y','{}'::jsonb)"])await assert.rejects(()=>db.transaction(async tx=>{await tx.exec('set local role '+role);await tx.query(statement);}),e=>e.code==='42501');
+  await db.exec(syncPacket.rollback);
+  await assert.rejects(()=>store.learnerOfflineOriginalSync(B.b,B.t,next));
+  assert.deepEqual(await db.query('select member_id,operation_id,kind,revision,command from cp_excel_private.original_learning_records order by member_id,seq'),beforeSyncRollback);
   await db.exec(packet.rollback);await assert.rejects(()=>read(A));
   assert.deepEqual(await db.query('select count(*)::int n from cp_excel_private.workbook_files'),rowsBefore);
   assert.equal((await db.query('select count(*)::int n from cp_excel_private.lesson_images')).rows[0].n,1);
