@@ -1,6 +1,6 @@
 # Commonplace — EA-5R7 continuation list
 
-Updated 8 December 2026 (JST), from merged PR #309 and verified main
+Updated 11 December 2026 (JST), from merged PR #309 and verified main
 `39d72df75b1f9b6ac44591b39f44aa8736ee8631`.
 
 ## Completed repository work
@@ -61,10 +61,14 @@ the actual hosted predecessor before preparing any production proposal.
    identical. The fifth correction displays capture-in-progress status and
    requires each exact durable pending-count increment before reconnecting,
    retaining the dependent-conflict and account-isolation checks.
-   Fresh exact-head acceptance is required. All remain review-only. Retarget
+   PR #314 subsequently passed all 20 checks at exact head
+   `9cc51a8b1a3da2a2ce946aede366f661f68cd8c9` and merged into #313,
+   not main. The parent review head is `9e091c47fef91f4fda34f1bf17bf5b3d599bcc67`.
+   The next dependent draft implements [authored supplemental sync](EA-5R7-STEP-4-SUPPLEMENTAL-SYNC.md).
+   Fresh exact-head acceptance is required for that draft. All remain review-only. Retarget
    and requalify in order against verified main after preceding merges.
    No provider activation.
-   Remaining: authored supplemental learning progress, explicit recovery
+   Remaining after authored supplemental acceptance: explicit recovery
    of existing server worksheet revisions and conflict resolution, then
    consolidated integration, rollback and physical-device acceptance.
    Preserve old offline packs and every existing pending record.

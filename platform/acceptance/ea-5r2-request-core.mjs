@@ -111,6 +111,7 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
  if(offlineV2Review&&(hosted||offline||!performanceEnabled||offlineV2Review.mode!=='review-only'||offlineV2Review.origin!==origin||
   typeof offlineV2Review.manifest!=='function'||typeof offlineV2Review.download!=='function'||typeof offlineV2Review.publicAsset!=='function'||typeof store.learnerOfflineInventory!=='function'||
   typeof store.learnerWorkbook!=='function'||typeof store.learnerLessonImage!=='function'))throw Error('Disposable signed offline v2 review only');
+ if(offlineV2Review?.supplementalSync===true&&(offlineV2Review.originalSync!==true||typeof offlineV2Review.syncSupplemental!=='function'||typeof store.learnerOfflineSupplementalSync!=='function'))throw Error('Review-only supplemental synchronization configuration required');
  if(offlineV2Review?.originalSync===true&&(typeof offlineV2Review.syncOriginal!=='function'||typeof store.learnerOfflineOriginalSync!=='function'))throw Error('Review-only original synchronization configuration required');
  const workbook=workbookRuntime??workbookReview;
  const revisions=performanceEnabled?Array.from({length:7},(_,i)=>performanceSectionRevision(scoped,i+1)):[];
@@ -214,6 +215,17 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
     if(!post(req,origin)||req.headers.get('x-cp-learner-context')!==pageContext(t))return deny();
     const data=await boundedJSON(req,307200);if(!data)return deny(400);
     const result=await offlineV2Review.syncOriginal(store,b,t,data);
+    if(result.state==='ok')return reply(200,result);
+    if(result.state==='conflict')return reply(409,result);
+    return deny(({invalid:400,denied:403,unavailable:503})[result.state]??503);
+   }
+   if(path==='/learner/offline/v2/supplemental-sync'){
+    if(offlineV2Review?.supplementalSync!==true)return deny(404);
+    const b=cookie(req,cookies.flow),t=cookie(req,cookies.learner);
+    if(!b||!t||req.headers.has('range'))return deny(401);
+    if(!post(req,origin)||req.headers.get('x-cp-learner-context')!==pageContext(t))return deny();
+    const data=await boundedJSON(req);if(!data)return deny(400);
+    const result=await offlineV2Review.syncSupplemental(store,b,t,data);
     if(result.state==='ok')return reply(200,result);
     if(result.state==='conflict')return reply(409,result);
     return deny(({invalid:400,denied:403,unavailable:503})[result.state]??503);

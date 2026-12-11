@@ -29,7 +29,8 @@ test('EA-5R4 handoff binds clean checkout, private schema, package and configura
  'hostedPoolerTlsVerified','actualGoogleSettingsVerified','actualHostingVerified','hostedInstallationAuthorized','deploymentAllowed','activationAllowed'])
   assert.equal(manifest[key],false,key);
  assert.equal(manifest.publicAssetCount,0);
- assert.equal(manifest.inventory.length,40);
+ assert.equal(manifest.inventory.length,41);
+ assert.ok(payload.file('excel-review.func/ea-5r7-offline-supplemental-contract.mjs'));
  for(const item of manifest.inventory)assert.equal(sha(payload.file(item.path)),item.sha256);
  assert.equal(payload.file('excel-review.func/.vc-config.json'),null);
  assert.equal(payload.file('static/excel/index.html'),null);
@@ -55,7 +56,8 @@ test('EA-5R4 HTTPS handoff binds exact source, bridge and separate private packa
  assert.equal(manifest.privateSchemaSha256,sha(schema.sql));
  assert.equal(manifest.bridgeSha256,schema.bridgeSha256);
  assert.equal(manifestSha256,sha(JSON.stringify(manifest)));
- assert.equal(manifest.inventory.length,41);
+ assert.equal(manifest.inventory.length,42);
+ assert.ok(payload.file('excel-review.func/ea-5r7-offline-supplemental-contract.mjs'));
  for(const item of manifest.inventory)assert.equal(sha(payload.file(item.path)),item.sha256);
  assert.ok(payload.file('excel-review.func/ea-5r2-https-transport.mjs'));
  assert.match(payload.file('excel-review.func/index.mjs').toString(),/status:503/);

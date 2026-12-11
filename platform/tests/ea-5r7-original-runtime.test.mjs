@@ -133,6 +133,8 @@ test('sealed hosted package resolves original modules independently and refuses 
  const pack=await prepareHostedFunctionPayload({mode:'hosted-candidate',sourceCommit,originalLearning:true});
  assert.equal(pack.metadata.originalLearning,true);assert.equal(pack.publicAssetCount,0);assert.equal(pack.activationAllowed,false);
  assert.ok(pack.file('excel-hosted.func/ea-5r7-original-contract.mjs'));
+ assert.ok(pack.file('excel-hosted.func/ea-5r7-offline-supplemental-contract.mjs'),'shared validation dependency is sealed');
+ for(const name of ['ea-5r7-offline-supplemental-sync.sql','ea-5r7-offline-supplemental-sync-upgrade.mjs','ea-5r7-offline-download.mjs'])assert.equal(pack.file('excel-hosted.func/'+name),null,'review-only implementation is not packaged');
  assert.equal(pack.file('excel-hosted.func/learning-records/companion-store.mjs'),null,'no legacy personal database opener is packaged');
  const work=await mkdtemp(join(tmpdir(),'cp-original-runtime-')),dir=join(work,'excel-hosted.func');
  try{
@@ -154,6 +156,8 @@ test('sealed hosted package resolves original modules independently and refuses 
   assert.equal((await nodeCall(active,'/account',{requestOrigin,method:'GET'})).status,200);assert.equal(calls,0);
   const protectedRequest={requestOrigin,body:JSON.stringify({op:'context'}),headers:{Cookie:cookies.flow+'='+flow+'; '+cookies.learner+'='+token,'X-CP-Learner-Context':pageContext}};
   assert.equal((await nodeCall(active,'/learner/original-learning/data',protectedRequest)).status,200);assert.equal(calls,1);
+  assert.equal((await nodeCall(active,'/learner/offline/v2/supplemental-sync',protectedRequest)).status,404);
+  assert.equal(calls,1,'review-only route does not invoke hosted transport');
   const before=calls;
   const offlineKey=generateKeyPairSync('ec',{namedCurve:'prime256v1'}).privateKey.export({format:'jwk'});
   for(const patch of [{CP_EXCEL_ORIGINAL_CAPACITY_APPROVED:'false'},{CP_EXCEL_ORIGINAL_LEARNING_ENABLED:'yes'},{CP_EXCEL_IMAGES_ENABLED:'false'},
