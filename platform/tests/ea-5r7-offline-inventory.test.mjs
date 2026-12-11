@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash,randomUUID,randomBytes,generateKeyPairSync} from 'node:crypto';
 import {createOfflineV2Review} from '../acceptance/ea-5r7-offline-download.mjs';
+import {prepareOfflineSupplementalSyncUpgrade} from '../acceptance/ea-5r7-offline-supplemental-sync-upgrade.mjs';
 import {prepareOfflineOriginalSyncUpgrade} from '../acceptance/ea-5r7-offline-original-sync-upgrade.mjs';
 import {buildOriginalCatalog,originalReceiptMatchesCommand} from '../acceptance/ea-5r7-original-contract.mjs';
 import {createStudyCheckpoint} from '../learning-records/personal-checkpoints.mjs';
@@ -201,6 +202,49 @@ test('signed read-only offline inventory follows original-learning dispatcher; c
   const beforeSyncRollback=await db.query('select member_id,operation_id,kind,revision,command from cp_excel_private.original_learning_records order by member_id,seq');
   assert.equal(beforeSyncRollback.rows.length,3);
   clock=Date.now();
+  // Authored sync extends the exact reviewed dispatcher. No new ledger.
+  const supplementUpgrade=await prepareOfflineSupplementalSyncUpgrade({mode:'review-only',scoped});
+  assert.equal(supplementUpgrade.hostedInstallationAuthorized,false);
+  assert.equal(supplementUpgrade.forwardSha256,sha(supplementUpgrade.forward));
+  assert.equal(supplementUpgrade.rollbackSha256,sha(supplementUpgrade.rollback));
+  await assert.rejects(()=>prepareOfflineSupplementalSyncUpgrade({mode:'production',scoped}));
+  await db.exec(supplementUpgrade.forward);
+  assert.equal(typeof createHostedHttpsStore({mode:'hosted-candidate',invoke:hosted}).learnerOfflineSupplementalSync,'undefined');
+  await assert.rejects(()=>hosted('delivery','http_learner_offline_supplemental_sync',[random(),random(),{}]));
+  const supplementalRuntime=createOfflineV2Review({mode:'review-only',origin:syncOrigin,hours:1,scoped,originalSync:true,supplementalSync:true,now:()=>clock,
+   privateJwk:generateKeyPairSync('ec',{namedCurve:'prime256v1'}).privateKey.export({format:'jwk'})});
+  const suppManifest=await supplementalRuntime.manifest(store,A.b,A.t);assert.equal(suppManifest.state,'ok');
+  const supp=JSON.parse(suppManifest.value.payload),suppProof=supp.proofs.find(p=>p.key===path).token;
+  const event={op:'record',eventId:randomUUID(),kind:'quiz',section:1,lesson,pageRevision:basics.target.pageRevision,contentId:c.id,contentVersion:c.version,answers:[0]};
+  const authored={scope:aScope,event},suppBody={ticket:supp.ticket,proof:suppProof,command:authored};
+  const authCore=createRequestCore({origin:syncOrigin,cookies,administrator:{email:'admin@example.invalid',sub:'owner'},profile:{issuer:'https://accounts.example.invalid',clientId:'fixture',authorizationEndpoint:'https://accounts.example.invalid/auth'},verify:async()=>{throw Error('No OAuth');},store,scoped,adminStudio:true,packagesEnabled:true,contentEnabled:true,performanceEnabled:true,readShell:()=>null,offlineV2Review:supplementalRuntime});
+  const suppPost=(who,body,headers={})=>authCore(new Request(syncOrigin+'/learner/offline/v2/supplemental-sync',{method:'POST',headers:{cookie:cookies.flow+'='+who.b+'; '+cookies.learner+'='+who.t,origin:syncOrigin,'content-type':'application/json','x-cp-learner-context':sha('ea5r2-page-context-v1:'+who.t),...headers},body:JSON.stringify(body)}));
+  assert.equal((await suppPost(B,suppBody)).status,403);
+  assert.equal((await suppPost(A,suppBody,{origin:'https://foreign.example.invalid'})).status,403);
+  assert.equal((await suppPost(A,{...suppBody,command:{...authored,event:{...event,score:1}}})).status,400);
+  assert.equal((await suppPost(A,{...suppBody,command:{...authored,event:{...event,answers:[5]}}})).status,400);
+  assert.equal((await suppPost(A,{...suppBody,command:{...authored,event:{...event,contentId:draft.id}}})).status,400);
+  const savedSupplement=await suppPost(A,suppBody);assert.equal(savedSupplement.status,200);
+  const suppReceipt=(await savedSupplement.json()).value;assert.equal(suppReceipt.score,1);assert.deepEqual(suppReceipt.answers,[0]);
+  assert.deepEqual((await (await suppPost(A,suppBody)).json()).value,suppReceipt);
+  const reading={...authored,event:{...event,eventId:randomUUID(),kind:'reading',contentId:'',contentVersion:0,answers:[]}};
+  assert.equal((await suppPost(A,{...suppBody,command:reading})).status,200);
+  // Old proof must not silently migrate to an updated/archived content version.
+  const changedStore={...store,learnerOfflineInventory:async(b,t)=>({...await store.learnerOfflineInventory(b,t),records:[] ,images:[]})};
+  assert.equal((await supplementalRuntime.syncSupplemental(changedStore,A.b,A.t,suppBody)).state,'conflict');
+  const perfBefore=await db.query('select member_id,event_id,command,score from cp_excel_private.performance_events order by member_id,seq');
+  assert.equal(perfBefore.rows.length,2);
+  await db.query("update cp_excel_private.access_policy set mask=2 where member_id=$1",[a.id]);
+  assert.equal(await store.learnerOfflineSupplementalSync(A.b,A.t,{...reading,event:{...reading.event,eventId:randomUUID()}}),null);
+  await db.query("update cp_excel_private.access_policy set mask=1 where member_id=$1",[a.id]);
+  await db.query("update cp_excel_private.access_policy set expires_at=clock_timestamp()-interval '1 second' where member_id=$1",[a.id]);
+  assert.equal(await store.learnerOfflineSupplementalSync(A.b,A.t,reading),null);
+  await db.query("update cp_excel_private.access_policy set expires_at=$2 where member_id=$1",[a.id,expiry]);
+  for(const role of ['anon','authenticated','authenticator','service_role','cp_excel_delivery','cp_excel_admin'])
+   await assert.rejects(()=>db.transaction(async tx=>{await tx.exec('set local role '+role);await tx.query("select cp_excel_private.http_learner_offline_supplemental_sync('x','y','{}'::jsonb)");}),e=>e.code==='42501');
+  await db.exec(supplementUpgrade.rollback);
+  await assert.rejects(()=>store.learnerOfflineSupplementalSync(A.b,A.t,reading));
+  assert.deepEqual(await db.query('select member_id,event_id,command,score from cp_excel_private.performance_events order by member_id,seq'),perfBefore);
   // Directly exercise the policy predicate in the disposable fixture through
   // the signed transport, independently of the gateway's inventory check.
   // A mismatched policy mask must deny, not become an always-true comparison.

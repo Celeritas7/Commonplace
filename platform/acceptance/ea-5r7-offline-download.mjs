@@ -8,6 +8,7 @@ import {inspectAttachment} from '../materials/file-policy.mjs';
 import {makeOfflineV2PublicAssets} from './ea-5r7-offline-v2-browser.mjs';
 import {validOriginalCommand,originalReceiptMatchesCommand} from './ea-5r7-original-contract.mjs';
 import {buildOfflineOriginalLesson} from './ea-5r7-offline-original-packet.mjs';
+import {validSupplementalCommand,supplementalAllowed,supplementalReceiptMatches} from './ea-5r7-offline-supplemental-contract.mjs';
 
 export const OFFLINE_V2_MANIFEST_BYTES=512*1024;
 const sha=b=>createHash('sha256').update(b).digest('hex');
@@ -44,14 +45,14 @@ function materialBytes(value,entry){
  const bytes=Buffer.from(value.data,'base64');
  return bytes.length===entry.bytes&&bytes.toString('base64')===value.data&&sha(bytes)===entry.sha256?bytes:null;
 }
-export function createOfflineV2Review({mode,origin,privateJwk,hours,scoped,now=Date.now,originalSync=false}={}){
- if(typeof originalSync!=='boolean'||mode!=='review-only'||typeof origin!=='string'||!/^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)*\.example\.invalid$/.test(origin)||
+export function createOfflineV2Review({mode,origin,privateJwk,hours,scoped,now=Date.now,originalSync=false,supplementalSync=false}={}){
+ if(typeof supplementalSync!=='boolean'||supplementalSync&&!originalSync||typeof originalSync!=='boolean'||mode!=='review-only'||typeof origin!=='string'||!/^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)*\.example\.invalid$/.test(origin)||
   new URL(origin).origin!==origin||typeof scoped?.inventory!=='function'||typeof scoped?.get!=='function'||typeof now!=='function'||
   !Number.isInteger(hours)||hours<1||hours>OFFLINE_MAX_HOURS||privateJwk?.kty!=='EC'||privateJwk?.crv!=='P-256'||typeof privateJwk.d!=='string')
   throw Error('Explicit synthetic offline v2 review required');
  const privateKey=createPrivateKey({key:privateJwk,format:'jwk'}),publicKey=createPublicKey(privateKey);
  const publicJwk=Object.freeze(publicKey.export({format:'jwk'}));
- const assets=makeOfflineV2PublicAssets(publicJwk,origin,{originalSync});
+ const assets=makeOfflineV2PublicAssets(publicJwk,origin,{originalSync,supplementalSync});
  const buildPacket=(snapshot,n,page)=>originalSync?buildOfflineOriginalLesson(scoped,snapshot,n,page,origin):buildOfflineLesson(scoped,snapshot,n,page);
  const token=(value,limit=2048)=>{
   const payload=JSON.stringify(value);
@@ -85,7 +86,7 @@ export function createOfflineV2Review({mode,origin,privateJwk,hours,scoped,now=D
   if(!matchesOfflineInventoryScope(l,s,now()))return {state:'conflict'};
   return {state:'ok',snapshot:s};
  }
- return Object.freeze({mode,origin,publicJwk,originalSync,
+ return Object.freeze({mode,origin,publicJwk,originalSync,supplementalSync,
   publicAsset:path=>assets.get(path)??null,
   async manifest(store,b,t){
    const s=await store.learnerOfflineInventory(b,t);
@@ -140,6 +141,27 @@ export function createOfflineV2Review({mode,origin,privateJwk,hours,scoped,now=D
     return {state:'conflict',revision:reply.revision};
    if(!exact(reply,['status','record'])||!['saved','duplicate'].includes(reply.status)||!originalReceiptMatchesCommand(reply.record,q))return result('unavailable');
    return {state:'ok',value:reply};
+  },
+  async syncSupplemental(store,b,t,input){
+   if(!supplementalSync||typeof store.learnerOfflineSupplementalSync!=='function')return result('denied');
+   if(!exact(input,['ticket','proof','command'])||!validSupplementalCommand(input.command))return result('invalid');
+   const q=input.command,e=q.event,l=lease(input.ticket);
+   if(!l)return result('denied');
+   const item=proof(input.proof,l),clock=now();
+   if(!item||item.key!=='lesson/'+e.section+'/'+e.lesson||!time(clock)||clock<l.issuedAt||
+    !(l.mask&(1<<(e.section-1)))||q.scope.learnerId!==l.owner||q.scope.packageId!==l.packageId||q.scope.packageVersion!==l.packageVersion)return result('denied');
+   const s=await store.learnerOfflineInventory(b,t);
+   if(s===null)return result('denied');
+   if(!validOfflineInventory(s))return result('unavailable');
+   if(!time(now())||now()>=s.approvalExpiresAt||s.owner!==l.owner||s.package.id!==l.packageId||s.package.version!==l.packageVersion||
+    !(s.mask&(1<<(e.section-1))))return result('denied');
+   const packet=buildPacket(lessonSnapshot(s),e.section,e.lesson);
+   if(!packet||packet.entry.pageRevision!==e.pageRevision||packet.entry.bytes!==item.bytes||packet.entry.sha256!==item.sha256)return result('conflict');
+   if(!supplementalAllowed(q,s.records))return result('invalid');
+   const receipt=await store.learnerOfflineSupplementalSync(b,t,q);
+   if(receipt===null)return result('denied');
+   if(!supplementalReceiptMatches(receipt,q))return result('unavailable');
+   return {state:'ok',value:receipt};
   },
   async download(store,b,t,command){
    if(!exact(command,['ticket','proof']))return result('invalid');

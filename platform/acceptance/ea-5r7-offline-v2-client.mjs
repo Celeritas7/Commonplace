@@ -368,6 +368,95 @@ export function offlineV2Client(config){
    };
   });
  }
+ // Independent authored outbox, in the same generation-fenced metadata store.
+ const supplementKey=(owner,id)=>'supplement:'+owner+':'+id;
+ const supplementRange=owner=>IDBKeyRange.bound('supplement:'+(owner?owner+':':''),'supplement:'+(owner?owner+':':'')+'\uffff');
+ function validSupplement(q){
+  const e=q?.event,s=q?.scope;
+  if(!exact(q,['scope','event'])||!exact(s,['learnerId','packageId','packageVersion'])||!uuid(s.learnerId)||!uuid(s.packageId)||!pos(s.packageVersion)||
+   !exact(e,['op','eventId','kind','section','lesson','pageRevision','contentId','contentVersion','answers'])||e.op!=='record'||!uuid(e.eventId)||
+   !validTarget(e.section,e.lesson,127)||!e.lesson||!hex(e.pageRevision)||!Array.isArray(e.answers)||e.answers.length>12||
+   e.answers.some(n=>!Number.isInteger(n)||n<0||n>5))return false;
+  if(e.kind==='reading')return e.contentId===''&&e.contentVersion===0&&!e.answers.length;
+  return uuid(e.contentId)&&pos(e.contentVersion)&&(e.kind==='material'&&!e.answers.length||e.kind==='quiz'&&e.answers.length>0);
+ }
+ function validSupplementRow(r){return !!r&&validSupplement(r.command)&&pos(r.ordinal)&&['pending','confirmed','conflict'].includes(r.state);}
+ function supplementMatched(r,v){const e=r.command.event;return same(r.command.scope,scopeOf(v.t))&&v.entries.some(x=>x.type==='lesson'&&x.section===e.section&&x.lesson===e.lesson&&x.pageRevision===e.pageRevision);}
+ function supplementReceipt(r,q){
+  const e=q.event;
+  return exact(r,['seq','eventId','kind','section','lesson','pageRevision','packageId','packageVersion','contentId','contentVersion','title','answers','correct','score','total','recordedAt'])&&
+   pos(r.seq)&&r.packageId===q.scope.packageId&&r.packageVersion===q.scope.packageVersion&&
+   ['eventId','kind','section','lesson','pageRevision','contentId','contentVersion'].every(k=>r[k]===e[k])&&same(r.answers,e.answers)&&
+   typeof r.title==='string'&&r.title.length<=200&&Array.isArray(r.correct)&&r.correct.length===e.answers.length&&r.correct.every(x=>typeof x==='boolean')&&
+   r.total===e.answers.length&&r.score===r.correct.filter(Boolean).length&&typeof r.recordedAt==='string'&&Number.isFinite(Date.parse(r.recordedAt));
+ }
+ async function supplementalRows(gen,phases=['partial','ready','offline']){
+  if(config.supplementalSync!==true)return [];
+  const v=await current(gen,phases);
+  return transaction(['meta'],'readonly',(tx,set,abort)=>{
+   const meta=tx.objectStore('meta'),sel=meta.get(selectionKey);
+   sel.onsuccess=()=>{
+    if(!eligible(sel.result,gen,{t:v.t,token:v.s.token},phases)){abort(Error('Saved study changed or expired.'));return;}
+    const req=meta.getAll(supplementRange(v.t.owner));
+    req.onsuccess=()=>{if(req.result.some(r=>!validSupplementRow(r)||r.command.scope.learnerId!==v.t.owner)){abort(Error('Authored journal needs recovery review. Nothing removed.'));return;}set(req.result.sort((a,b)=>a.ordinal-b.ordinal));};
+   };
+  });
+ }
+ async function captureSupplemental(gen,key,input){
+  if(config.supplementalSync!==true)fail('Authored offline capture unavailable.');
+  const {v,e,p}=await originalPage(gen,key),q=cloneBounded(input);
+  if(!exact(q,['kind','contentId','contentVersion','answers']))fail('Invalid authored event.');
+  const event={op:'record',eventId:crypto.randomUUID(),section:e.section,lesson:e.lesson,pageRevision:e.pageRevision,...q};
+  const command={scope:scopeOf(v.t),event};
+  if(!validSupplement(command))fail('Invalid authored event.');
+  if(event.kind!=='reading'){
+   const record=p.records.find(r=>r.id===event.contentId&&r.version===event.contentVersion);
+   if(!record||record.packageId&&(record.packageId!==v.t.packageId||record.packageVersion!==v.t.packageVersion))fail('Saved material not authorized.');
+   if(event.kind==='material'&&!['explanation','example','dataset','guided','assignment'].includes(record.kind))fail('Not an eligible material.');
+   if(event.kind==='quiz'){
+    const questions=record.blocks.filter(b=>b.kind==='question');
+    if(record.kind!=='quiz'||event.answers.length!==questions.length||event.answers.some((a,i)=>a>=questions[i].choices.length))fail('Choose the required answers first.');
+   }
+  }
+  return transaction(['meta'],'readwrite',(tx,set,abort)=>{
+   const meta=tx.objectStore('meta'),sel=meta.get(selectionKey);
+   sel.onsuccess=()=>{
+    if(!eligible(sel.result,gen,{t:v.t,token:v.s.token},['offline'])){abort(Error('Saved study changed or expired.'));return;}
+    const req=meta.getAll(supplementRange());
+    req.onsuccess=()=>{try{
+     const rows=req.result;if(rows.some(r=>!validSupplementRow(r)))fail('Authored journal needs recovery review.');
+     if(rows.length>=2000||rows.filter(r=>r.state!=='confirmed').length>=100)fail('Authored retention limit reached. No records removed.');
+     const ordinal=Math.max(0,...rows.map(r=>r.ordinal))+1;if(!pos(ordinal))fail('Authored journal sequence exhausted.');
+     const row={ordinal,state:'pending',command,ticket:v.m.ticket,proof:v.proofs[e.key],queuedAt:Date.now(),receipt:null};
+     if(rows.reduce((n,r)=>n+encoder.encode(JSON.stringify(r)).length,0)+encoder.encode(JSON.stringify(row)).length>4*1024*1024)fail('Authored retention byte limit reached.');
+     meta.add(row,supplementKey(v.t.owner,event.eventId));set({eventId:event.eventId});
+    }catch(e){abort(e);}};
+   };
+  });
+ }
+ async function acceptSupplemental(gen,row,reply){
+  if(config.supplementalSync!==true)fail('Authored offline sync unavailable.');
+  const phases=['partial','ready'],v=await current(gen,phases);
+  if(!validSupplementRow(row)||row.state!=='pending'||!supplementMatched(row,v))fail('Account, package or lesson changed. Pending event retained.');
+  let next;
+  if(exact(reply,['state','value'])&&reply.state==='ok'&&supplementReceipt(reply.value,row.command))next={...row,state:'confirmed',receipt:structuredClone(reply.value)};
+  else if(exact(reply,['state'])&&reply.state==='conflict')next={...row,state:'conflict'};
+  else fail('Authored receipt did not match. Pending event retained.');
+  return transaction(['meta'],'readwrite',(tx,set,abort)=>{
+   const meta=tx.objectStore('meta'),sel=meta.get(selectionKey);
+   sel.onsuccess=()=>{
+    if(!eligible(sel.result,gen,{t:v.t,token:v.s.token},phases)){abort(Error('Saved study changed or expired.'));return;}
+    const req=meta.getAll(supplementRange());
+    req.onsuccess=()=>{try{
+     const rows=req.result,key=supplementKey(v.t.owner,row.command.event.eventId),old=rows.find(r=>r.command?.scope?.learnerId===v.t.owner&&r.command.event.eventId===row.command.event.eventId);
+     if(!old||!same(old,row))fail('Authored event changed in another tab. Nothing removed.');
+     if(rows.reduce((n,r)=>n+encoder.encode(JSON.stringify(r)).length,0)-encoder.encode(JSON.stringify(old)).length+encoder.encode(JSON.stringify(next)).length>4*1024*1024)fail('Authored receipt retention limit reached.');
+     meta.put(next,key);set(next);
+    }catch(e){abort(e);}};
+   };
+  });
+ }
  return Object.freeze({name,hex,uuid,digest,manifest,selection,replace,block,current,touch,parseLesson,readItem,save,progress,
+  captureSupplemental,supplementalRows,acceptSupplemental,supplementalSync:config.supplementalSync===true,
   captureOriginal,loadOriginal,originalRows,acceptOriginal,originalSync:config.originalSync===true});
 }
