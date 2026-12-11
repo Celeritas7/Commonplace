@@ -175,7 +175,10 @@ test('EA-5R2 transaction transport verifies identity, fences fixed unnamed queri
 test('EA-5R2 private function payload loads independently, excludes raw/static files and stays inactive',async()=>{
  const pack=await preparePrivateFunctionPayload({mode:'review-only',sourceCommit});
  assert.equal(pack.deploymentAllowed,false);assert.equal(pack.activationAllowed,false);assert.equal(pack.publicAssetCount,0);
- assert.equal(pack.inventory.length,40);
+ assert.equal(pack.inventory.length,41);
+ assert.ok(pack.file('excel-review.func/ea-5r7-offline-supplemental-contract.mjs'));
+ assert.equal(pack.file('excel-review.func/ea-5r7-offline-supplemental-sync.sql'),null);
+ assert.equal(pack.file('excel-review.func/ea-5r7-offline-supplemental-sync-upgrade.mjs'),null);
  assert.ok(pack.file('excel-review.func/ea-5r7-image-runtime.mjs'));
  assert.ok(pack.file('excel-review.func/ea-5r7-original-runtime.mjs'));
  assert.ok(pack.file('excel-review.func/learning-records/personal-checkpoints.mjs'));
@@ -192,6 +195,8 @@ test('EA-5R2 private function payload loads independently, excludes raw/static f
    const dest=join(work,entry.path);await mkdir(dirname(dest),{recursive:true});await writeFile(dest,b,{mode:0o600});
   }
   assert.deepEqual(await readdir(work),['excel-review.func']);
+  const supplemental=await import(pathToFileURL(join(work,'excel-review.func/ea-5r7-offline-supplemental-contract.mjs')).href);
+  assert.equal(supplemental.validSupplementalCommand({}),false);
   const isolated=await import(pathToFileURL(join(work,'excel-review.func/ea-5r2-private-assets-runtime.mjs')).href);
   const restored=isolated.restorePrivateFunctionPayload(await readFile(join(work,path)),pack.metadata);
   assert.deepEqual(restored.curriculum.inventory(),original.curriculum.inventory());
