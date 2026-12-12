@@ -5,7 +5,7 @@ import {pages} from './ea-5r2-section-runtime.mjs';
 import {offlineV2Client} from './ea-5r7-offline-v2-client.mjs';
 
 const prefix='/saved-study-v2/',sha=b=>createHash('sha256').update(b).digest('hex');
-const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="/saved-study-v2/manifest.webmanifest"><title>Saved Excel Study · Commonplace</title><style>:root{font:16px system-ui;color:#18332d;background:#f4f6f2}*{box-sizing:border-box}body{margin:0}main{max-width:950px;margin:auto;padding:16px}h1{font:30px Georgia,serif}section{background:#fffef9;border:1px solid #d7d9ca;border-radius:12px;padding:16px;margin:14px 0;min-width:0;overflow-wrap:anywhere}button,select{font:inherit;min-height:44px;max-width:100%;padding:10px 12px;border:1px solid #397052;border-radius:8px;background:white;color:#18583c}button{margin:4px 4px 4px 0;cursor:pointer}button:disabled{opacity:.55}a{color:#18583c}progress,select{width:100%}iframe{display:block;width:100%;height:76vh;border:1px solid #c9dacd;border-radius:9px;background:white}p{line-height:1.5}[hidden]{display:none!important}</style><script src="/saved-study-v2/app.js" defer></script></head><body><main><a href="/excel/index.html">Online Excel Study</a><h1>Saved Excel Study</h1><p>COMMONPLACE · Assigned learning materials · Review only</p><section><h2>Study offline</h2><p id="status" role="status">Checking saved study…</p><progress id="progress" value="0" max="1"></progress><p id="size">No verified download yet.</p><p id="expiry"></p><button id="download" type="button" disabled>Study offline / Resume download</button><button id="pause" type="button" disabled>Pause download</button><button id="open" type="button" disabled>Open saved study</button><button id="refresh" type="button" disabled>Check permission and updates</button><button id="lock" type="button">Lock saved study</button></section><section id="original-progress" hidden><h2>Saved learning progress</h2><p id="original-count">No current learner selected.</p><button id="original-sync" type="button" disabled>Sync pending worksheets and quizzes</button><button id="original-export" type="button" disabled>Export retained original learning</button><p id="original-sync-status" role="status"></p></section><section id="supplement-progress" hidden><h2>Additional learning progress</h2><p id="supplement-count">No current learner selected.</p><button id="supplement-sync" type="button" disabled>Sync additional learning progress</button><button id="supplement-export" type="button" disabled>Export retained additional learning</button><p id="supplement-sync-status" role="status"></p></section><section id="reader" hidden><h2 id="pack-name">Saved lessons</h2><label for="lesson">Choose lesson</label><select id="lesson"></select><div id="frame"></div><div id="workbooks"></div><div id="supplements"></div><p id="study-status" role="status"></p></section><p>Use the same browser or Home Screen installation. Completed files remain on this device after locking. Do not clear website data. <span id="original-note">This review does not yet persist offline original worksheet edits or quiz attempts.</span></p></main></body></html>';
+const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="/saved-study-v2/manifest.webmanifest"><title>Saved Excel Study · Commonplace</title><style>:root{font:16px system-ui;color:#18332d;background:#f4f6f2}*{box-sizing:border-box}body{margin:0}main{max-width:950px;margin:auto;padding:16px}h1{font:30px Georgia,serif}section{background:#fffef9;border:1px solid #d7d9ca;border-radius:12px;padding:16px;margin:14px 0;min-width:0;overflow-wrap:anywhere}button,select{font:inherit;min-height:44px;max-width:100%;padding:10px 12px;border:1px solid #397052;border-radius:8px;background:white;color:#18583c}button{margin:4px 4px 4px 0;cursor:pointer}button:disabled{opacity:.55}a{color:#18583c}progress,select{width:100%}iframe{display:block;width:100%;height:76vh;border:1px solid #c9dacd;border-radius:9px;background:white}p{line-height:1.5}[hidden]{display:none!important}</style><script src="/saved-study-v2/app.js" defer></script></head><body><main><a href="/excel/index.html">Online Excel Study</a><h1>Saved Excel Study</h1><p>COMMONPLACE · Assigned learning materials · Review only</p><section><h2>Study offline</h2><p id="status" role="status">Checking saved study…</p><progress id="progress" value="0" max="1"></progress><p id="size">No verified download yet.</p><p id="expiry"></p><button id="download" type="button" disabled>Study offline / Resume download</button><button id="pause" type="button" disabled>Pause download</button><button id="open" type="button" disabled>Open saved study</button><button id="refresh" type="button" disabled>Check permission and updates</button><button id="lock" type="button">Lock saved study</button></section><section id="original-progress" hidden><h2>Saved learning progress</h2><p id="original-count">No current learner selected.</p><button id="original-sync" type="button" disabled>Sync pending worksheets and quizzes</button><button id="original-export" type="button" disabled>Export retained original learning</button><p id="original-sync-status" role="status"></p><div id="original-recovery" hidden></div></section><section id="supplement-progress" hidden><h2>Additional learning progress</h2><p id="supplement-count">No current learner selected.</p><button id="supplement-sync" type="button" disabled>Sync additional learning progress</button><button id="supplement-export" type="button" disabled>Export retained additional learning</button><p id="supplement-sync-status" role="status"></p></section><section id="reader" hidden><h2 id="pack-name">Saved lessons</h2><label for="lesson">Choose lesson</label><select id="lesson"></select><div id="frame"></div><div id="workbooks"></div><div id="supplements"></div><p id="study-status" role="status"></p></section><p>Use the same browser or Home Screen installation. Completed files remain on this device after locking. Do not clear website data. <span id="original-note">This review does not yet persist offline original worksheet edits or quiz attempts.</span></p></main></body></html>';
 const icon='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="32" fill="#18583c"/><path d="M48 44h96v104H48z" fill="#fffef9"/><path d="M60 66h72M60 88h72M60 110h72M84 54v82M108 54v82" stroke="#18583c" stroke-width="4"/><path d="m61 118 21-33 21 33m-42-33 21 33 21-33" stroke="#18583c" stroke-width="5" fill="none"/></svg>';
 
 function appRuntime(C){
@@ -14,7 +14,7 @@ function appRuntime(C){
  const download=$('download'),pause=$('pause'),open=$('open'),refresh=$('refresh'),lock=$('lock');
  const supplements=$('supplements'),supplementSync=$('supplement-sync'),supplementExport=$('supplement-export'),supplementCount=$('supplement-count'),supplementStatus=$('supplement-sync-status');
  $('supplement-progress').hidden=!C.supplementalSync;
- const sync=$('original-sync'),exportRows=$('original-export'),count=$('original-count'),syncStatus=$('original-sync-status');
+ const sync=$('original-sync'),exportRows=$('original-export'),count=$('original-count'),syncStatus=$('original-sync-status'),recovery=$('original-recovery');
  $('original-progress').hidden=!C.originalSync;
  if(C.originalSync)$('original-note').textContent='Original worksheets and quiz attempts can be saved explicitly on this device. Reconnect to synchronize. '+(C.supplementalSync?'Additional authored reading, materials and quiz responses can also be saved.':'Authored supplemental progress is not yet captured in this review.');
  const chan=typeof BroadcastChannel==='function'?new BroadcastChannel('cp-restricted-saved-study-v2'):null;
@@ -116,8 +116,63 @@ function appRuntime(C){
   try{
    const rows=await C.originalRows(g);if(g!==gen)return;
    const pending=rows.filter(r=>r.state==='pending').length,conflicts=rows.filter(r=>r.state==='conflict').length,confirmed=rows.filter(r=>r.state==='confirmed').length;
-   count.textContent=pending+' pending · '+conflicts+' need recovery · '+confirmed+' synchronized (this account).';
-  }catch{if(g===gen)count.textContent='Connect or reopen to review retained learning.';}
+   const resolved=rows.filter(r=>r.state==='resolved').length;
+   count.textContent=pending+' pending · '+conflicts+' need recovery · '+confirmed+' synchronized'+(resolved?' · '+resolved+' resolved':'')+' (this account).';
+   renderRecovery(g,rows);
+  }catch{if(g===gen){count.textContent='Connect or reopen to review retained learning.';recovery.replaceChildren();recovery.hidden=true;}}
+ }
+ // Explicit worksheet conflict recovery. The server copy is only read; the
+ // learner chooses which copy to keep and nothing retained is removed.
+ function renderRecovery(g,rows){
+  recovery.replaceChildren();
+  const conflicts=C.originalRecovery?rows.filter(r=>r.state==='conflict'&&r.command.op==='save'):[];
+  recovery.hidden=!conflicts.length;
+  if(!conflicts.length)return;
+  recovery.append(el('h3','Worksheet conflicts'));
+  for(const row of conflicts){
+   const t=row.command.target,item=el('div'),id=row.command.operationId;item.className='original-conflict';item.dataset.operation=id;
+   item.append(el('p',title(t.page)+' · '+t.lesson+' ('+t.mode+'): this device expected server revision '+row.command.expectedRevision+(Number.isSafeInteger(row.conflictRevision)?'; the server has revision '+row.conflictRevision+'.':'.')));
+   if(!Number.isSafeInteger(row.conflictRevision)){item.append(el('p','The saved lesson changed since download. The device copy is kept; export it for review.'));recovery.append(item);continue;}
+   const fetchButton=button(row.recovery?'Refresh server copy':'Get server copy',()=>void onlineAction('recover',id));
+   fetchButton.disabled=busy||!navigator.onLine||!workerReady;item.append(fetchButton);
+   if(row.recovery){
+    const r=row.recovery;
+    item.append(el('p',r.record?'Server copy: revision '+r.revision+', saved '+new Date(r.record.recordedAt).toLocaleString()+'.':'The server has no saved worksheet for this exercise.'));
+    const keepServer=button('Keep server copy',()=>void onlineAction('resolve',{id,choice:'server'}));
+    const keepDevice=button('Keep device copy',()=>void onlineAction('resolve',{id,choice:'device'}));
+    for(const b of [keepServer,keepDevice])b.disabled=busy||!navigator.onLine||!workerReady;
+    item.append(keepServer,keepDevice);
+   }
+   recovery.append(item);
+  }
+ }
+ async function recoverServer(w,p,id){
+  if(!C.originalRecovery||!navigator.onLine)throw Error('Reconnect to recover the server copy.');
+  const g=p.s.generation,row=(await C.originalRows(g,['partial','ready'])).find(r=>r.command.operationId===id);
+  if(!row||row.state!=='conflict')throw Error('Conflict changed. Nothing removed.');
+  await C.current(g,['partial','ready']);syncStatus.textContent='Getting the server copy…';
+  const command={op:'load',scope:row.command.scope,target:row.command.target};
+  const response=await fetch('/learner/offline/v2/original-recover',{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',
+   headers:{'Content-Type':'application/json','X-CP-Learner-Context':context},signal:AbortSignal.timeout(30000),
+   body:JSON.stringify({ticket:row.ticket,proof:row.proof,command})});
+  if(response.status===409)throw Error('The saved lesson changed since download. Device copy retained; export it for review.');
+  if(!/^application\/json(?:;|$)/i.test(response.headers.get('content-type')??''))throw Error('Server copy unavailable. Device copy retained.');
+  let reply;
+  try{reply=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await readResponse(response,1024*1024)));}
+  catch(e){throw Error(/refused/.test(e.message)?e.message:'Server copy unreadable. Device copy retained; retry.');}
+  if(w!==work||g!==gen||response.status!==200||reply.state!=='ok')throw Error('Server copy not confirmed. Device copy retained.');
+  await C.recordRecovery(g,row,reply);
+  if(w!==work||g!==gen)throw Error('Saved study changed.');
+  syncStatus.textContent='Server copy retrieved. Choose which worksheet to keep; nothing has been replaced yet.';
+ }
+ async function resolveConflict(w,p,{id,choice}){
+  if(!C.originalRecovery||!navigator.onLine)throw Error('Reconnect to resolve worksheet conflicts.');
+  const g=p.s.generation,row=(await C.originalRows(g,['partial','ready'])).find(r=>r.command.operationId===id);
+  if(!row||row.state!=='conflict')throw Error('Conflict changed. Nothing removed.');
+  const done=await C.resolveOriginal(g,row,choice);
+  if(w!==work||g!==gen)throw Error('Saved study changed.');
+  syncStatus.textContent=choice==='server'?'Server copy kept on this device. '+done.resolved+' device saves retained for export.':
+   'Device copy queued as the next server revision. Sync to send it. '+done.resolved+' earlier saves retained for export.';
  }
  async function synchronize(w,p){
   if(!C.originalSync||!navigator.onLine)throw Error('Reconnect to synchronize saved learning.');
@@ -200,11 +255,12 @@ function appRuntime(C){
    try{link.click();supplementStatus.textContent='Recovery copy offered; no record removed.';}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
   }catch(e){supplementStatus.textContent=e.message;}
  }
- async function onlineAction(mode){
+ async function onlineAction(mode,arg){
   if(busy||!navigator.onLine||!workerReady)return;
   busy=true;const w=++work;controls(null);let error;
-  try{const p=await renew(w);if(mode==='download'&&!p.ready)await doDownload(w,p);if(mode==='sync')await synchronize(w,p);if(mode==='supplement')await synchronizeSupplemental(w,p);}
-  catch(e){error=controller?.signal.aborted?'Download paused. Completed items kept.':e.message;if(mode==='sync')syncStatus.textContent=error;if(mode==='supplement')supplementStatus.textContent=error;}
+  try{const p=await renew(w);if(mode==='download'&&!p.ready)await doDownload(w,p);if(mode==='sync')await synchronize(w,p);if(mode==='supplement')await synchronizeSupplemental(w,p);
+   if(mode==='recover')await recoverServer(w,p,arg);if(mode==='resolve')await resolveConflict(w,p,arg);}
+  catch(e){error=controller?.signal.aborted?'Download paused. Completed items kept.':e.message;if(['sync','recover','resolve'].includes(mode))syncStatus.textContent=error;if(mode==='supplement')supplementStatus.textContent=error;}
   finally{if(w===work){busy=false;controller=null;const p=await currentStatus();if(error)status.textContent=error;controls(p);}}
  }
  async function localLock(){
@@ -434,10 +490,11 @@ function lockRuntime(C){
   void block().then(()=>{pending=false;if(!form.isConnected)return;replay=true;try{form.requestSubmit(submitter??undefined);}finally{replay=false;}},()=>{pending=false;alert('Could not lock saved study. Close other saved-study tabs and retry.');});
  },true);
 }
-export function makeOfflineV2PublicAssets(jwk,origin,{originalSync=false,supplementalSync=false}={}){
+export function makeOfflineV2PublicAssets(jwk,origin,{originalSync=false,supplementalSync=false,originalRecovery=false}={}){
  if(!jwk||Object.hasOwn(jwk,'d')||jwk.kty!=='EC'||jwk.crv!=='P-256')throw Error('Public review key required.');
- if(typeof originalSync!=='boolean'||typeof supplementalSync!=='boolean'||supplementalSync&&!originalSync)throw Error('Review original sync flag required.');
- const config={jwk,origin,pages,originalSync,supplementalSync},assets=new Map(),js='text/javascript; charset=utf-8';
+ if(typeof originalSync!=='boolean'||typeof supplementalSync!=='boolean'||supplementalSync&&!originalSync||typeof originalRecovery!=='boolean'||originalRecovery&&!originalSync)throw Error('Review original sync flag required.');
+ // The recovery flag is only present in the client configuration when enabled.
+ const config={jwk,origin,pages,originalSync,supplementalSync,...(originalRecovery?{originalRecovery}:{})},assets=new Map(),js='text/javascript; charset=utf-8';
  const client='('+offlineV2Client.toString()+')('+JSON.stringify(config)+')';
  const add=(p,body,type)=>assets.set(prefix+p,{body,type});
  add('',html,'text/html; charset=utf-8');add('app.js','('+appRuntime.toString()+')('+client+');',js);

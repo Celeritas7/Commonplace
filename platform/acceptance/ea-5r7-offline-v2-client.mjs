@@ -265,8 +265,16 @@ export function offlineV2Client(config){
  }
  function rowValid(row){
   return !!row&&uuid(row.command?.operationId)&&Number.isSafeInteger(row.ordinal)&&row.ordinal>0&&
-   ['pending','confirmed','conflict'].includes(row.state)&&['save','quiz'].includes(row.command?.op)&&
-   uuid(row.command.scope?.learnerId)&&uuid(row.command.scope?.packageId)&&pos(row.command.scope?.packageVersion);
+   ['pending','confirmed','conflict','resolved'].includes(row.state)&&['save','quiz'].includes(row.command?.op)&&
+   uuid(row.command.scope?.learnerId)&&uuid(row.command.scope?.packageId)&&pos(row.command.scope?.packageVersion)&&
+   (row.state!=='resolved'||resolutionValid(row));
+ }
+ // An explicit device decision. The resolved rows are retained unchanged
+ // (command, ticket, proof, recovery copy) and remain in the export.
+ function resolutionValid(row){
+  const r=row.resolution;
+  return row.command.op==='save'&&exact(r,['choice','by','revision','replacement'])&&['server','device'].includes(r.choice)&&uuid(r.by)&&
+   Number.isSafeInteger(r.revision)&&r.revision>=0&&r.revision<2147483647&&(r.choice==='server'?r.replacement===null:uuid(r.replacement));
  }
  function matched(row,v){
   return same(row.command.scope,scopeOf(v.t))&&v.entries.some(e=>e.type==='lesson'&&e.section===row.command.target?.section&&e.lesson===row.command.target?.page&&e.pageRevision===row.command.target?.pageRevision);
@@ -310,12 +318,16 @@ export function offlineV2Client(config){
      const previous=request.op==='save'?rows.filter(r=>r.command.op==='save'&&same(r.command.scope,scope)&&same(r.command.target,request.target)).sort((a,b)=>b.ordinal-a.ordinal)[0]:null;
      // No implicit rebase. Chain later device saves to the exact predecessor;
      // if it conflicts, later operations cannot leapfrog it on reconnect.
-     const expected=previous?previous.command.expectedRevision+1:0;
+     // A device-resolved chain always has a later replacement row; a server
+     // resolution adopts the recovered revision as the new explicit base.
+     if(previous?.state==='resolved'&&previous.resolution.choice!=='server')fail('Worksheet recovery review incomplete. Nothing removed.');
+     const adopted=previous?.state==='resolved';
+     const expected=adopted?previous.resolution.revision:previous?previous.command.expectedRevision+1:0;
      if(request.op==='save'&&(!Number.isSafeInteger(expected)||expected>=2147483647))fail('Worksheet revision limit reached.');
      const command={op:request.op,scope,target:request.target,operationId,...(request.op==='save'?{expectedRevision:expected,checkpoint:request.checkpoint}:{answers:request.answers})};
      const ordinal=Math.max(0,...rows.map(r=>r.ordinal))+1;
      if(!Number.isSafeInteger(ordinal))fail('Offline journal sequence exhausted.');
-     const row={ordinal,state:'pending',dependsOn:previous&&previous.state!=='confirmed'?previous.command.operationId:null,
+     const row={ordinal,state:'pending',dependsOn:previous&&!adopted&&previous.state!=='confirmed'?previous.command.operationId:null,
       command,ticket:v.m.ticket,proof:v.proofs[e.key],queuedAt:Date.now(),receipt:null};
      const bytes=rows.reduce((n,r)=>n+encoder.encode(JSON.stringify(r)).length,0)+encoder.encode(JSON.stringify(row)).length;
      if(bytes>16*1024*1024)fail('Offline journal retention limit reached. No earlier record was removed.');
@@ -333,7 +345,12 @@ export function offlineV2Client(config){
   const rows=await originalRows(gen,['offline']);
   const row=rows.filter(r=>r.command.op==='save'&&matched(r,v)&&allowed.some(m=>same(targetOf(m),r.command.target))).at(-1);
   await current(gen,['offline']);
-  return row?{target:row.command.target,checkpoint:row.command.checkpoint,pending:row.state!=='confirmed'}:null;
+  if(row?.state==='resolved'&&row.resolution.choice==='server'){
+   // The explicitly kept server copy is what this device now restores.
+   const source=rows.find(r=>r.command.operationId===row.resolution.by),record=source?.recovery?.record;
+   return record?{target:record.target,checkpoint:record.checkpoint,pending:false,recovered:true}:null;
+  }
+  return row?{target:row.command.target,checkpoint:row.command.checkpoint,pending:!['confirmed','resolved'].includes(row.state)}:null;
  }
  function receiptMatches(record,command){
   if(!record||!pos(record.seq)||record.operationId!==command.operationId||!same(record.scope,command.scope)||!same(record.target,command.target)||
@@ -367,6 +384,90 @@ export function offlineV2Client(config){
     }catch(e){abort(e);}};
    };
   });
+ }
+ // Explicit recovery of an existing server worksheet revision for a retained
+ // revision conflict, then an explicit device decision. Nothing is removed:
+ // the conflicting chain is marked resolved and kept for export. Keeping the
+ // device copy queues one new save of the newest device checkpoint at the
+ // recovered revision; the server CAS still refuses it if the server moved.
+ function recoverable(row){return rowValid(row)&&row.state==='conflict'&&row.command.op==='save'&&Number.isSafeInteger(row.conflictRevision);}
+ async function catalogRow(v,target){
+  const e=v.entries.find(x=>x.type==='lesson'&&x.section===target.section&&x.lesson===target.page&&x.pageRevision===target.pageRevision);
+  const bytes=e&&await readItem(v.t.owner,e),p=bytes&&parseLesson(bytes,e);
+  const m=p&&Array.isArray(p.originalCatalog)?p.originalCatalog.find(r=>same(targetOf(r),target)):null;
+  if(!m)fail('Saved lesson changed. Device copy retained; export it for review.');
+  return {e,m};
+ }
+ function recoveredRecord(value,row,m){
+  if(!exact(value,['revision','record'])||!Number.isSafeInteger(value.revision)||value.revision<0||value.revision>=2147483647)return false;
+  if(value.revision===0)return value.record===null;
+  const r=value.record,cp=r?.checkpoint,s=cp?.selection;
+  if(!exact(r,['seq','operationId','kind','scope','target','recordedAt','revision','checkpoint'])||!pos(r.seq)||!uuid(r.operationId)||r.kind!=='worksheet'||
+   r.revision!==value.revision||!same(r.scope,row.command.scope)||!same(r.target,row.command.target)||typeof r.recordedAt!=='string'||!Number.isFinite(Date.parse(r.recordedAt)))return false;
+  if(!exact(cp,['schema_version','kind','selection','state'])||cp.schema_version!==1||cp.kind!=='draft'||!exact(s,['lesson','scenario','mode','view','page','family','target'])||
+   ['lesson','scenario','mode','page','family'].some(k=>s[k]!==m[k])||!m.views.includes(s.view)||!same(s.target,m.targetDefinition))return false;
+  return same(cloneBounded(cp),cp);
+ }
+ function updateRows(gen,phases,v,work){
+  return transaction(['meta'],'readwrite',(tx,set,abort)=>{
+   const meta=tx.objectStore('meta'),sel=meta.get(selectionKey);
+   sel.onsuccess=()=>{
+    if(!eligible(sel.result,gen,{t:v.t,token:v.s.token},phases)){abort(Error('Saved study changed or expired.'));return;}
+    const req=meta.getAll(allRange());
+    req.onsuccess=()=>{try{
+     const rows=req.result;if(rows.some(r=>!rowValid(r)))fail('Retained journal needs recovery review. Nothing removed.');
+     const writes=work(rows);
+     const changed=new Map(writes.map(r=>[r.command.operationId,r]));
+     const bytes=rows.reduce((n,r)=>n+encoder.encode(JSON.stringify(changed.get(r.command.operationId)??r)).length,0)+
+      writes.filter(r=>!rows.some(x=>x.command.operationId===r.command.operationId)).reduce((n,r)=>n+encoder.encode(JSON.stringify(r)).length,0);
+     if(bytes>16*1024*1024)fail('Offline journal retention limit reached. Nothing removed; export current rows.');
+     for(const r of writes)meta.put(r,rowKey(r.command.scope.learnerId,r.command.operationId));
+     set(writes);
+    }catch(e){abort(e);}};
+   };
+  });
+ }
+ async function recordRecovery(gen,row,reply){
+  if(config.originalRecovery!==true)fail('Worksheet recovery unavailable.');
+  const phases=['partial','ready'],v=await current(gen,phases);
+  if(!recoverable(row)||!matched(row,v))fail('Account, package or original lesson changed. Conflict retained.');
+  const {m}=await catalogRow(v,row.command.target);
+  if(!exact(reply,['state','value'])||reply.state!=='ok'||!recoveredRecord(reply.value,row,m))fail('Server worksheet copy did not match this conflict. Nothing changed.');
+  const recovery={revision:reply.value.revision,record:structuredClone(reply.value.record),fetchedAt:Date.now()};
+  const [next]=await updateRows(gen,phases,v,rows=>{
+   const old=rows.find(r=>r.command.operationId===row.command.operationId&&r.command.scope.learnerId===v.t.owner);
+   if(!old||old.state!=='conflict'||!same(old.command,row.command))fail('Conflict changed in another tab. Nothing removed.');
+   return [{...old,recovery}];
+  });
+  return next;
+ }
+ async function resolveOriginal(gen,row,choice){
+  if(config.originalRecovery!==true)fail('Worksheet recovery unavailable.');
+  if(!['server','device'].includes(choice))fail('Choose which worksheet copy to keep.');
+  const phases=['partial','ready'],v=await current(gen,phases);
+  if(!recoverable(row)||!matched(row,v))fail('Account, package or original lesson changed. Conflict retained.');
+  const {e,m}=await catalogRow(v,row.command.target),proof=v.proofs[e.key];
+  if(!proof)fail('Saved lesson proof unavailable. Check permission and updates.');
+  const operationId=crypto.randomUUID();
+  const writes=await updateRows(gen,phases,v,rows=>{
+   const old=rows.find(r=>r.command.operationId===row.command.operationId&&r.command.scope.learnerId===v.t.owner);
+   const r=old?.recovery;
+   if(!old||old.state!=='conflict'||!same(old.command,row.command)||!exact(r,['revision','record','fetchedAt'])||!recoveredRecord({revision:r.revision,record:r.record},old,m))
+    fail('Get the current server copy before choosing. Nothing changed.');
+   // Every unconfirmed save of this exact target is behind the conflict.
+   const chain=rows.filter(x=>x.command.op==='save'&&['pending','conflict'].includes(x.state)&&same(x.command.scope,old.command.scope)&&same(x.command.target,old.command.target))
+    .sort((a,b)=>a.ordinal-b.ordinal);
+   if(chain[0]?.command.operationId!==old.command.operationId||chain.filter(x=>x.state==='conflict').length!==1)fail('Worksheet chain changed. Nothing removed.');
+   const resolution={choice,by:old.command.operationId,revision:r.revision,replacement:choice==='device'?operationId:null};
+   const resolved=chain.map(x=>({...x,state:'resolved',resolution}));
+   if(choice==='server')return resolved;
+   const latest=chain.at(-1),ordinal=Math.max(0,...rows.map(x=>x.ordinal))+1;
+   if(!Number.isSafeInteger(ordinal))fail('Offline journal sequence exhausted.');
+   if(rows.length>=2000)fail('Retention limit reached. Export current rows; nothing removed.');
+   const command={op:'save',scope:old.command.scope,target:old.command.target,operationId,expectedRevision:r.revision,checkpoint:latest.command.checkpoint};
+   return [...resolved,{ordinal,state:'pending',dependsOn:null,command,ticket:v.m.ticket,proof,queuedAt:Date.now(),receipt:null,replaces:old.command.operationId}];
+  });
+  return {choice,resolved:writes.filter(x=>x.state==='resolved').length,operationId:choice==='device'?operationId:null};
  }
  // Independent authored outbox, in the same generation-fenced metadata store.
  const supplementKey=(owner,id)=>'supplement:'+owner+':'+id;
@@ -458,5 +559,6 @@ export function offlineV2Client(config){
  }
  return Object.freeze({name,hex,uuid,digest,manifest,selection,replace,block,current,touch,parseLesson,readItem,save,progress,
   captureSupplemental,supplementalRows,acceptSupplemental,supplementalSync:config.supplementalSync===true,
-  captureOriginal,loadOriginal,originalRows,acceptOriginal,originalSync:config.originalSync===true});
+  captureOriginal,loadOriginal,originalRows,acceptOriginal,originalSync:config.originalSync===true,
+  recordRecovery,resolveOriginal,originalRecovery:config.originalRecovery===true});
 }

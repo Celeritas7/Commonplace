@@ -17,6 +17,7 @@ test('EA-5R7: review branch and production main explicitly disable Git deploymen
     'ea-5r7-step4-browser-download': false,
     'ea-5r7-step4-supplemental-sync': false,
     'ea-5r7-step4-original-sync': false,
+    'claude/project-thread-23f9je': false,
   });
   assert.equal(automaticMainPublicationAllowed(actual), false);
 });

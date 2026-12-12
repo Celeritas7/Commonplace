@@ -4,6 +4,7 @@ import {createHash,randomUUID,randomBytes,generateKeyPairSync} from 'node:crypto
 import {createOfflineV2Review} from '../acceptance/ea-5r7-offline-download.mjs';
 import {prepareOfflineSupplementalSyncUpgrade} from '../acceptance/ea-5r7-offline-supplemental-sync-upgrade.mjs';
 import {prepareOfflineOriginalSyncUpgrade} from '../acceptance/ea-5r7-offline-original-sync-upgrade.mjs';
+import {prepareOfflineOriginalRecoveryUpgrade} from '../acceptance/ea-5r7-offline-original-recovery-upgrade.mjs';
 import {buildOriginalCatalog,originalReceiptMatchesCommand} from '../acceptance/ea-5r7-original-contract.mjs';
 import {createStudyCheckpoint} from '../learning-records/personal-checkpoints.mjs';
 import {createRequestCore} from '../acceptance/ea-5r2-request-core.mjs';
@@ -199,7 +200,7 @@ test('signed read-only offline inventory follows original-learning dispatcher; c
   assert.equal((await syncRuntime.download(store,B.b,B.t,{ticket:mb.ticket,proof:mb.proofs.find(p=>p.key==='lesson/2/Section_2_Study.html').token})).state,'denied');
   const updated=await sync(B,mb,next);assert.equal(updated.value.status,'saved');assert.equal(updated.value.record.revision,2);
   assert.equal((await sync(B,mb,next)).value.status,'duplicate');
-  const beforeSyncRollback=await db.query('select member_id,operation_id,kind,revision,command from cp_excel_private.original_learning_records order by member_id,seq');
+  let beforeSyncRollback=await db.query('select member_id,operation_id,kind,revision,command from cp_excel_private.original_learning_records order by member_id,seq');
   assert.equal(beforeSyncRollback.rows.length,3);
   clock=Date.now();
   // Authored sync extends the exact reviewed dispatcher. No new ledger.
@@ -242,6 +243,82 @@ test('signed read-only offline inventory follows original-learning dispatcher; c
   await db.query("update cp_excel_private.access_policy set expires_at=$2 where member_id=$1",[a.id,expiry]);
   for(const role of ['anon','authenticated','authenticator','service_role','cp_excel_delivery','cp_excel_admin'])
    await assert.rejects(()=>db.transaction(async tx=>{await tx.exec('set local role '+role);await tx.query("select cp_excel_private.http_learner_offline_supplemental_sync('x','y','{}'::jsonb)");}),e=>e.code==='42501');
+  // Explicit read-only recovery of the existing server worksheet revision
+  // extends the exact supplemental dispatcher. It never writes or rebases.
+  const recoveryUpgrade=await prepareOfflineOriginalRecoveryUpgrade({mode:'review-only',scoped});
+  assert.equal(recoveryUpgrade.hostedInstallationAuthorized,false);assert.equal(recoveryUpgrade.deploymentAllowed,false);assert.equal(recoveryUpgrade.activationAllowed,false);
+  assert.equal(recoveryUpgrade.forwardSha256,sha(recoveryUpgrade.forward));assert.equal(recoveryUpgrade.rollbackSha256,sha(recoveryUpgrade.rollback));
+  await assert.rejects(()=>prepareOfflineOriginalRecoveryUpgrade({mode:'production',scoped}));
+  const load={op:'load',scope:bScope,target:f1.target};
+  await assert.rejects(()=>store.learnerOfflineOriginalRecover(B.b,B.t,load),'operation must not exist on predecessor');
+  await db.exec(recoveryUpgrade.forward);
+  assert.equal(typeof createHostedHttpsStore({mode:'hosted-candidate',invoke:hosted}).learnerOfflineOriginalRecover,'undefined');
+  await assert.rejects(()=>hosted('delivery','http_learner_offline_original_recover',[random(),random(),load]));
+  await assert.rejects(()=>invoke('delivery','http_learner_offline_original_recover',[random(),random(),{...load,op:'save'}]));
+  assert.equal(await store.learnerOfflineOriginalRecover(B.b,B.t,{...makeSave('=SUM(x',2)}),null);
+  assert.throws(()=>createOfflineV2Review({mode:'review-only',origin:syncOrigin,hours:1,scoped,originalRecovery:true,
+   privateJwk:generateKeyPairSync('ec',{namedCurve:'prime256v1'}).privateKey.export({format:'jwk'})}),/Explicit synthetic/);
+  const recoveryRuntime=createOfflineV2Review({mode:'review-only',origin:syncOrigin,hours:1,scoped,originalSync:true,supplementalSync:true,originalRecovery:true,now:()=>clock,
+   privateJwk:generateKeyPairSync('ec',{namedCurve:'prime256v1'}).privateKey.export({format:'jwk'})});
+  const recoveryCore=createRequestCore({origin:syncOrigin,cookies,administrator:{email:'admin@example.invalid',sub:'owner'},profile:{issuer:'https://accounts.example.invalid',clientId:'fixture',authorizationEndpoint:'https://accounts.example.invalid/auth'},verify:async()=>{throw Error('No OAuth');},store,scoped,adminStudio:true,packagesEnabled:true,contentEnabled:true,performanceEnabled:true,readShell:()=>null,offlineV2Review:recoveryRuntime});
+  const recoverPost=(who,body,headers={})=>recoveryCore(new Request(syncOrigin+'/learner/offline/v2/original-recover',{method:'POST',headers:{cookie:cookies.flow+'='+who.b+'; '+cookies.learner+'='+who.t,origin:syncOrigin,'content-type':'application/json','x-cp-learner-context':sha('ea5r2-page-context-v1:'+who.t),...headers},body:JSON.stringify(body)}));
+  // The predecessor runtime does not expose the recovery route at all.
+  assert.equal((await post(B,input(mb,load))).status,400);
+  assert.equal((await core(new Request(syncOrigin+'/learner/offline/v2/original-recover',{method:'POST',headers:{cookie:cookies.flow+'='+B.b+'; '+cookies.learner+'='+B.t,origin:syncOrigin,'content-type':'application/json','x-cp-learner-context':sha('ea5r2-page-context-v1:'+B.t)},body:JSON.stringify(input(mb,load))}))).status,404);
+  const rm=async who=>{const x=await recoveryRuntime.manifest(store,who.b,who.t);assert.equal(x.state,'ok');return JSON.parse(x.value.payload);};
+  const mr=await rm(B),mra=await rm(A);
+  const recordsBeforeRecovery=await db.query('select member_id,operation_id,kind,revision,command from cp_excel_private.original_learning_records order by member_id,seq');
+  assert.equal((await recoverPost(B,input(mr,load),{origin:'https://foreign.example.invalid'})).status,403);
+  assert.equal((await recoverPost(B,input(mr,load),{'x-cp-learner-context':'stale'})).status,403);
+  assert.equal((await recoverPost(A,input(mr,load))).status,403);
+  assert.equal((await recoverPost(B,input(mr,{...load,scope:aScope}))).status,403);
+  assert.equal((await recoverPost(B,input(mr,{...load,expectedRevision:0}))).status,400);
+  assert.equal((await recoverPost(B,input(mr,makeSave('=SUM(write',2)))).status,400);
+  assert.equal((await recoverPost(B,{...input(mr,load),proof:mra.proofs.find(p=>p.key===path).token})).status,403);
+  const recovered=await recoverPost(B,input(mr,load));assert.equal(recovered.status,200);
+  const server=(await recovered.json()).value;
+  assert.equal(server.revision,2);assert.equal(server.record.revision,2);assert.equal(server.record.checkpoint.state.formula,'=SUM(new draft');
+  assert.deepEqual(server.record.scope,bScope);assert.deepEqual(server.record.target,f1.target);
+  // An earlier (expired) signed lesson is still provenance for recovery when
+  // current same-owner authorization holds, exactly as for synchronization.
+  clock=JSON.parse(mr.ticket.payload).expiresAt+1;
+  assert.equal((await recoveryRuntime.recoverOriginal(store,B.b,B.t,input(mr,load))).value.revision,2);
+  clock=Date.now();
+  // A target with no server worksheet reports revision zero, not an error.
+  const empty=await recoveryRuntime.recoverOriginal(store,A.b,A.t,input(mra,{op:'load',scope:aScope,target:basics.target}));
+  assert.deepEqual(empty,{state:'ok',value:{revision:0,record:null}});
+  // Changed signed lesson is a retained conflict; no silent target migration.
+  const movedStore={...store,learnerOfflineInventory:async(b,t)=>{const v=await store.learnerOfflineInventory(b,t);return v&&{...v,package:{...v.package,templates:v.package.templates.map((x,i)=>i===1?'general-office':x)}};}};
+  assert.equal((await recoveryRuntime.recoverOriginal(movedStore,B.b,B.t,input(mr,load))).state,'denied');
+  const changedPacket={...store,learnerOfflineInventory:async(b,t)=>({...await store.learnerOfflineInventory(b,t),records:[],images:[]})};
+  assert.equal((await recoveryRuntime.recoverOriginal(changedPacket,A.b,A.t,input(mra,{op:'load',scope:aScope,target:basics.target}))).state,'conflict');
+  // Recovery is read-only: no ledger row is added, removed or rewritten.
+  assert.deepEqual(await db.query('select member_id,operation_id,kind,revision,command from cp_excel_private.original_learning_records order by member_id,seq'),recordsBeforeRecovery);
+  // The explicit device replacement still goes through the existing CAS
+  // writer at the recovered revision; a stale replacement is a conflict.
+  const replacement=makeSave('=SUM(device copy',server.revision),rebased=await recoveryRuntime.syncOriginal(store,B.b,B.t,input(mr,replacement));
+  assert.equal(rebased.value.status,'saved');assert.equal(rebased.value.record.revision,3);
+  assert.deepEqual(await recoveryRuntime.syncOriginal(store,B.b,B.t,input(mr,makeSave('=SUM(stale device',server.revision))),{state:'conflict',revision:3});
+  assert.equal((await recoveryRuntime.recoverOriginal(store,B.b,B.t,input(mr,load))).value.record.checkpoint.state.formula,'=SUM(device copy');
+  beforeSyncRollback=await db.query('select member_id,operation_id,kind,revision,command from cp_excel_private.original_learning_records order by member_id,seq');
+  assert.equal(beforeSyncRollback.rows.length,4);
+  // Current authorization is rechecked in SQL independently of the gateway.
+  await db.query("update cp_excel_private.access_policy set mask=1 where member_id=$1",[bScope.learnerId]);
+  assert.equal(await store.learnerOfflineOriginalRecover(B.b,B.t,load),null);
+  await db.query("update cp_excel_private.access_policy set mask=2 where member_id=$1",[bScope.learnerId]);
+  await db.query("update cp_excel_private.access_policy set expires_at=clock_timestamp()-interval '1 second' where member_id=$1",[bScope.learnerId]);
+  assert.equal(await store.learnerOfflineOriginalRecover(B.b,B.t,load),null);
+  assert.equal((await recoveryRuntime.recoverOriginal(store,B.b,B.t,input(mr,load))).state,'denied');
+  await db.query("update cp_excel_private.access_policy set expires_at=null where member_id=$1",[bScope.learnerId]);
+  assert.equal(await store.learnerOfflineOriginalRecover(A.b,A.t,load),null);
+  assert.equal((await store.learnerOfflineOriginalRecover(B.b,B.t,load)).revision,3);
+  for(const role of ['anon','authenticated','authenticator','service_role','cp_excel_delivery','cp_excel_admin'])
+   await assert.rejects(()=>db.transaction(async tx=>{await tx.exec('set local role '+role);await tx.query("select cp_excel_private.http_learner_offline_original_recover('x','y','{}'::jsonb)");}),e=>e.code==='42501');
+  await db.exec(recoveryUpgrade.rollback);
+  await assert.rejects(()=>store.learnerOfflineOriginalRecover(B.b,B.t,load));
+  assert.deepEqual(await db.query('select member_id,operation_id,kind,revision,command from cp_excel_private.original_learning_records order by member_id,seq'),beforeSyncRollback);
+  // Rollback restores the exact supplemental dispatcher, so its own inverse
+  // guard still passes below.
   await db.exec(supplementUpgrade.rollback);
   await assert.rejects(()=>store.learnerOfflineSupplementalSync(A.b,A.t,reading));
   assert.deepEqual(await db.query('select member_id,event_id,command,score from cp_excel_private.performance_events order by member_id,seq'),perfBefore);
