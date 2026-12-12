@@ -95,7 +95,7 @@ export function createHostedRequestCore(options){
   options.profile?.redirectUri!==options.origin+'/auth/callback')throw Error('Hosted configuration required');
  return requestCore({...options,hosted:true});
 }
-function requestCore({origin,administrator,cookies,profile,verify,store,scoped=null,curriculum=null,adminStudio=false,google=false,readShell,landingNavigation=false,now=Date.now,hosted=false,presentation=null,packagesEnabled=false,workbookReview=null,workbookRuntime=null,contentEnabled=false,performanceEnabled=false,offline=null,imageRuntime=null,originalRuntime=null}){
+function requestCore({origin,administrator,cookies,profile,verify,store,scoped=null,curriculum=null,adminStudio=false,google=false,readShell,landingNavigation=false,now=Date.now,hosted=false,presentation=null,packagesEnabled=false,workbookReview=null,workbookRuntime=null,contentEnabled=false,performanceEnabled=false,offline=null,imageRuntime=null,originalRuntime=null,offlineV2Review=null}){
  const validOrigin=typeof origin==='string'&&new URL(origin).origin===origin&&origin.startsWith('https://')&&
   (hosted?/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.vercel\.app$/.test(origin)&&origin!=='https://commonplace-gamma.vercel.app':origin.endsWith('.example.invalid'));
  if(!validOrigin||typeof verify!=='function'||typeof readShell!=='function')throw Error(hosted?'Exact configured origin required':'Synthetic review origin required');
@@ -107,6 +107,9 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
  if(workbookRuntime&&(!packagesEnabled||!performanceEnabled||workbookReview||workbookRuntime.mode!==(hosted?'hosted-candidate':'review-only')||typeof workbookRuntime.handles!=='function'||typeof workbookRuntime.handle!=='function'||typeof store.learnerWorkbook!=='function'))throw Error('Durable workbook configuration required');
  if(imageRuntime&&(!contentEnabled||offline||typeof imageRuntime.handles!=='function'||typeof imageRuntime.handle!=='function'||typeof store.learnerLessonImage!=='function'))throw Error('Online lesson image configuration required');
  if(originalRuntime&&(!performanceEnabled||offline||typeof originalRuntime.handles!=='function'||typeof originalRuntime.handle!=='function'||typeof store.learnerOriginalLearning!=='function'))throw Error('Online original learning configuration required');
+ if(offlineV2Review&&(hosted||offline||!performanceEnabled||offlineV2Review.mode!=='review-only'||offlineV2Review.origin!==origin||
+  typeof offlineV2Review.manifest!=='function'||typeof offlineV2Review.download!=='function'||typeof store.learnerOfflineInventory!=='function'||
+  typeof store.learnerWorkbook!=='function'||typeof store.learnerLessonImage!=='function'))throw Error('Disposable signed offline v2 review only');
  const workbook=workbookRuntime??workbookReview;
  const revisions=performanceEnabled?Array.from({length:7},(_,i)=>performanceSectionRevision(scoped,i+1)):[];
  const callback=origin+'/auth/callback';
@@ -198,6 +201,20 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
    if(path==='/auth/callback')return await finish(req,u);
    if(hosted&&path==='/'&&req.method==='GET'&&!u.search&&!u.hash)return reply(303,{state:'account'},{location:'/account'});
    if(u.search||u.hash)return deny(404);
+   // No production route, v1 fallback or manifest/proof in a URL.
+   if(path.startsWith('/learner/offline/v2/')){
+    if(!offlineV2Review||!['/learner/offline/v2/manifest','/learner/offline/v2/item'].includes(path))return deny(404);
+    const b=cookie(req,cookies.flow),t=cookie(req,cookies.learner);
+    if(!b||!t||req.headers.has('range'))return deny(401);
+    if(!post(req,origin)||req.headers.get('x-cp-learner-context')!==pageContext(t))return deny();
+    const data=await boundedJSON(req);
+    if(!data||typeof data!=='object'||Array.isArray(data))return deny(400);
+    const manifest=path.endsWith('/manifest');
+    if(manifest&&Object.keys(data).length)return deny(400);
+    const result=manifest?await offlineV2Review.manifest(store,b,t):await offlineV2Review.download(store,b,t,data);
+    if(result.state==='ok')return manifest?reply(200,{state:'ok',value:result.value}):reply(200,result.bytes,{type:'application/octet-stream'});
+    return deny(({invalid:400,denied:403,conflict:409,capacity:413,unavailable:503})[result.state]??503);
+   }
    if(offline&&path.startsWith('/saved-study/')){
     const asset=offline.publicAsset(path);
     return req.method==='GET'&&asset&&!req.headers.has('range')?offlinePublicResponse(asset):deny(404);

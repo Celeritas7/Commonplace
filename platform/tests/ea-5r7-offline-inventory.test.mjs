@@ -1,6 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createHash,randomUUID,randomBytes} from 'node:crypto';
+import {createHash,randomUUID,randomBytes,generateKeyPairSync} from 'node:crypto';
+import {createOfflineV2Review} from '../acceptance/ea-5r7-offline-download.mjs';
+import {buildFixtureSectionCurriculum} from '../acceptance/ea-5r2-section-curriculum.mjs';
 import {readFile} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
 import {prepareHttpsSchemaCandidate} from '../acceptance/ea-5r2-private-schema.mjs';
@@ -76,7 +78,8 @@ test('signed read-only offline inventory follows original-learning dispatcher; c
   const af=await flow('admin');assert.equal(await store.adminLogin(af.s,af.b,af.t),true);
   const admin=async(op,q={})=>{const result=await store.adminAction(af.b,af.t,op,q);assert.equal(result.allowed,true);return result.value;};
   for(const [from,target] of [['baseline','packages'],['packages','preauthorized'],['preauthorized','online'],['online','submissions'],['submissions','images']])await db.exec((await prepareOperationalUpgrade({mode:'review-only',from,target})).forward);
-  await db.exec((await prepareOriginalUpgrade({mode:'review-only'})).forward);
+  const scoped=await buildFixtureSectionCurriculum({mode:'disposable-only',sourceCommit:'b6dd40047a207e09a0e048640acdd2fc54807511',originalLearning:true});
+  await db.exec((await prepareOriginalUpgrade({mode:'review-only',scoped})).forward);
   const expiry=new Date(Date.now()+3600000).toISOString();
   const grant=(email,mask,pkg,expiresAt)=>({op:'save',id:null,revision:0,email,displayName:'',mask,packageId:pkg,version:1,expiresAt});
   const a=await admin('preauthManage',grant('offline-a@example.invalid',1,engineering,expiry));
@@ -102,7 +105,7 @@ test('signed read-only offline inventory follows original-learning dispatcher; c
   await assign(false);
   const read=f=>store.learnerOfflineInventory(f.b,f.t);
   await assert.rejects(()=>read(A),'operation must not exist on predecessor');
-  const packet=await prepareOfflineInventoryUpgrade({mode:'review-only'});
+  const packet=await prepareOfflineInventoryUpgrade({mode:'review-only',scoped});
   assert.equal(packet.hostedInstallationAuthorized,false);assert.equal(packet.activationAllowed,false);assert.equal(packet.forwardSha256,sha(packet.forward));assert.equal(packet.rollbackSha256,sha(packet.rollback));
   await assert.rejects(()=>prepareOfflineInventoryUpgrade({mode:'production'}));
   await db.exec(packet.forward);
@@ -114,10 +117,26 @@ test('signed read-only offline inventory follows original-learning dispatcher; c
   assert.equal(await read({...A,b:B.b}),null);
   const planA=buildOfflineInventoryPlan(s,lessons,{issuedAt:Date.now(),hours:24});
   assert.equal(planA.expiresAt,Date.parse(expiry));assert.equal(verifyOfflineInventoryMaterial(planA,s,'workbook/'+workbook.id+'/1/practice',xlsx,Date.now()),true);
-  await assign(true);s=await read(A);assert.ok(s.workbooks[0].files.solution);assert.equal(verifyOfflineInventoryMaterial(planA,s,'workbook/'+workbook.id+'/1/practice',xlsx,Date.now()),false);
+  const runtime=createOfflineV2Review({mode:'review-only',origin:'https://offline-delivery.example.invalid',hours:24,scoped,
+   privateJwk:generateKeyPairSync('ec',{namedCurve:'prime256v1'}).privateKey.export({format:'jwk'})});
+  const signed=await runtime.manifest(store,A.b,A.t);assert.equal(signed.state,'ok');
+  const manifest=JSON.parse(signed.value.payload);
+  const command=key=>({ticket:manifest.ticket,proof:manifest.proofs.find(p=>p.key===key).token});
+  assert.equal(manifest.plan.expiresAt,Date.parse(expiry));assert.doesNotMatch(signed.value.payload,/PRIVATE_KEY_WITNESS/);
+  const bookKey='workbook/'+workbook.id+'/1/practice',imageKey='image/'+imageId;
+  assert.deepEqual((await runtime.download(store,A.b,A.t,command(bookKey))).bytes,xlsx);
+  assert.deepEqual((await runtime.download(store,A.b,A.t,command(imageKey))).bytes,png);
+  assert.equal((await runtime.download(store,B.b,B.t,command(bookKey))).state,'conflict');
+  assert.equal(manifest.proofs.some(p=>p.key.endsWith('/solution')),false);
+  await assign(true);s=await read(A);assert.ok(s.workbooks[0].files.solution);assert.equal(verifyOfflineInventoryMaterial(planA,s,bookKey,xlsx,Date.now()),false);
+  assert.equal((await runtime.download(store,A.b,A.t,command(bookKey))).state,'conflict');
+  const renewed=JSON.parse((await runtime.manifest(store,A.b,A.t)).value.payload);
+  const solution=renewed.proofs.find(p=>p.key.endsWith('/solution'));
+  assert.deepEqual((await runtime.download(store,A.b,A.t,{ticket:renewed.ticket,proof:solution.token})).bytes,xlsx);
   // Simulate expiry without changing real clocks or any hosted record.
   await db.query("update cp_excel_private.access_policy set expires_at=clock_timestamp()-interval '1 second' where member_id=$1",[a.id]);
   assert.equal(await read(A),null);
+  assert.equal((await runtime.download(store,A.b,A.t,{ticket:renewed.ticket,proof:solution.token})).state,'denied');
   for(const role of ['anon','authenticated','authenticator','service_role','cp_excel_delivery','cp_excel_admin'])await assert.rejects(()=>db.transaction(async tx=>{await tx.exec('set local role '+role);await tx.query("select cp_excel_private.http_learner_offline_inventory('x','y')");}),e=>e.code==='42501');
   await db.exec(packet.rollback);await assert.rejects(()=>read(A));
   assert.deepEqual(await db.query('select count(*)::int n from cp_excel_private.workbook_files'),rowsBefore);

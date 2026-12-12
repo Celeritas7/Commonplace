@@ -1,6 +1,6 @@
 // Step 4 review-only material planning. Trusted server inventory is returned
 // by the bound signed SQL operation. No browser JSON is authorization.
-// A future signed v2 manifest must bind this entire plan; do not expose this
+// The signed v2 review runtime binds this entire plan; do not expose this
 // module or treat an unsigned plan as offline permission.
 import {createHash} from 'node:crypto';
 import {pages} from './ea-5r2-section-runtime.mjs';
@@ -65,11 +65,18 @@ export function buildOfflineInventoryPlan(s,lessons,{issuedAt,hours}={}){
 // Verify a complete immutable file against the planned entry AND a fresh,
 // independently authorized inventory. A changed scope, expiry, version or
 // released material is a conflict. No storage mutation or fallback here.
+export function matchesOfflineInventoryScope(scope,s,now){
+ return !!scope&&validOfflineInventory(s)&&time(now)&&time(scope.issuedAt)&&time(scope.expiresAt)&&
+  now>=scope.issuedAt&&now<scope.expiresAt&&now<s.approvalExpiresAt&&scope.expiresAt<=s.approvalExpiresAt&&
+  scope.owner===s.owner&&scope.packageId===s.package.id&&scope.packageVersion===s.package.version&&scope.mask===s.mask&&
+  scope.inventorySha256===fingerprint(s);
+}
+export function offlineInventoryMaterial(s,key){
+ return validOfflineInventory(s)?materialEntries(s).find(e=>e.key===key)??null:null;
+}
 export function verifyOfflineInventoryMaterial(plan,s,key,bytes,now){
- if(!validOfflineInventory(s)||plan?.schema!=='cp-excel-offline-inventory-plan/1'||!time(now)||!time(plan.issuedAt)||!time(plan.expiresAt)||
-  now<plan.issuedAt||now>=plan.expiresAt||now>=s.approvalExpiresAt||plan.expiresAt>s.approvalExpiresAt||
-  plan.owner!==s.owner||plan.packageId!==s.package.id||plan.packageVersion!==s.package.version||plan.mask!==s.mask||
-  plan.inventorySha256!==fingerprint(s)||!Array.isArray(plan.materials)||!Buffer.isBuffer(bytes))return false;
+ if(plan?.schema!=='cp-excel-offline-inventory-plan/1'||!matchesOfflineInventoryScope(plan,s,now)||
+  !Array.isArray(plan.materials)||!Buffer.isBuffer(bytes))return false;
  const entry=materialEntries(s).find(e=>e.key===key),saved=plan.materials.find(e=>e.key===key);
  return !!entry&&!!saved&&stable(entry)===stable(saved)&&bytes.length===entry.bytes&&sha(bytes)===entry.sha256;
 }
