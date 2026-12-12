@@ -73,7 +73,9 @@ export function createPreparedHttpsStore({mode,invoke}={}){
  // Step 4 read-only qualification. Hosted stores do not expose this operation.
  return Object.freeze({...existing,learnerOfflineInventory:(b,t)=>invoke('delivery','http_learner_offline_inventory',[digest(b),digest(t)]),
   learnerOfflineSupplementalSync:(b,t,q)=>validSupplementalCommand(q)?invoke('delivery','http_learner_offline_supplemental_sync',[digest(b),digest(t),q]):Promise.resolve(null),
-  learnerOfflineOriginalSync:(b,t,q)=>['save','quiz'].includes(q?.op)&&validOriginalCommand(q)?invoke('delivery','http_learner_offline_original_sync',[digest(b),digest(t),q]):Promise.resolve(null)});
+  learnerOfflineOriginalSync:(b,t,q)=>['save','quiz'].includes(q?.op)&&validOriginalCommand(q)?invoke('delivery','http_learner_offline_original_sync',[digest(b),digest(t),q]):Promise.resolve(null),
+  // Read-only exact-target recovery of the latest server worksheet revision.
+  learnerOfflineOriginalRecover:(b,t,q)=>q?.op==='load'&&validOriginalCommand(q)?invoke('delivery','http_learner_offline_original_recover',[digest(b),digest(t),q]):Promise.resolve(null)});
 }
 export function createHostedHttpsStore({mode,invoke}={}){
  if(mode!=='hosted-candidate'||typeof invoke!=='function')throw Error('Hosted HTTPS store required');

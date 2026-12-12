@@ -6,7 +6,7 @@ import {buildOfflineLesson,OFFLINE_MAX_HOURS,OFFLINE_ITEM_BYTES} from './ea-5r6f
 import {validOfflineInventory,buildOfflineInventoryPlan,matchesOfflineInventoryScope,offlineInventoryMaterial,verifyOfflineInventoryMaterial} from './ea-5r7-offline-inventory.mjs';
 import {inspectAttachment} from '../materials/file-policy.mjs';
 import {makeOfflineV2PublicAssets} from './ea-5r7-offline-v2-browser.mjs';
-import {validOriginalCommand,originalReceiptMatchesCommand} from './ea-5r7-original-contract.mjs';
+import {validOriginalCommand,originalReceiptMatchesCommand,validOriginalLoad} from './ea-5r7-original-contract.mjs';
 import {buildOfflineOriginalLesson} from './ea-5r7-offline-original-packet.mjs';
 import {validSupplementalCommand,supplementalAllowed,supplementalReceiptMatches} from './ea-5r7-offline-supplemental-contract.mjs';
 
@@ -45,14 +45,14 @@ function materialBytes(value,entry){
  const bytes=Buffer.from(value.data,'base64');
  return bytes.length===entry.bytes&&bytes.toString('base64')===value.data&&sha(bytes)===entry.sha256?bytes:null;
 }
-export function createOfflineV2Review({mode,origin,privateJwk,hours,scoped,now=Date.now,originalSync=false,supplementalSync=false}={}){
- if(typeof supplementalSync!=='boolean'||supplementalSync&&!originalSync||typeof originalSync!=='boolean'||mode!=='review-only'||typeof origin!=='string'||!/^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)*\.example\.invalid$/.test(origin)||
+export function createOfflineV2Review({mode,origin,privateJwk,hours,scoped,now=Date.now,originalSync=false,supplementalSync=false,originalRecovery=false}={}){
+ if(typeof originalRecovery!=='boolean'||originalRecovery&&!originalSync||typeof supplementalSync!=='boolean'||supplementalSync&&!originalSync||typeof originalSync!=='boolean'||mode!=='review-only'||typeof origin!=='string'||!/^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)*\.example\.invalid$/.test(origin)||
   new URL(origin).origin!==origin||typeof scoped?.inventory!=='function'||typeof scoped?.get!=='function'||typeof now!=='function'||
   !Number.isInteger(hours)||hours<1||hours>OFFLINE_MAX_HOURS||privateJwk?.kty!=='EC'||privateJwk?.crv!=='P-256'||typeof privateJwk.d!=='string')
   throw Error('Explicit synthetic offline v2 review required');
  const privateKey=createPrivateKey({key:privateJwk,format:'jwk'}),publicKey=createPublicKey(privateKey);
  const publicJwk=Object.freeze(publicKey.export({format:'jwk'}));
- const assets=makeOfflineV2PublicAssets(publicJwk,origin,{originalSync,supplementalSync});
+ const assets=makeOfflineV2PublicAssets(publicJwk,origin,{originalSync,supplementalSync,originalRecovery});
  const buildPacket=(snapshot,n,page)=>originalSync?buildOfflineOriginalLesson(scoped,snapshot,n,page,origin):buildOfflineLesson(scoped,snapshot,n,page);
  const token=(value,limit=2048)=>{
   const payload=JSON.stringify(value);
@@ -86,7 +86,29 @@ export function createOfflineV2Review({mode,origin,privateJwk,hours,scoped,now=D
   if(!matchesOfflineInventoryScope(l,s,now()))return {state:'conflict'};
   return {state:'ok',snapshot:s};
  }
- return Object.freeze({mode,origin,publicJwk,originalSync,supplementalSync,
+ // Shared by original writes and recovery reads: the signed lease and item
+ // proof bind the previous owner, package and exact lesson bytes, then current
+ // same-owner authorization and the rebuilt packet must still match.
+ async function originalScope(store,b,t,input){
+  const q=input.command,l=lease(input.ticket);
+  if(!l)return result('denied');
+  const item=proof(input.proof,l),clock=now(),target=q.target;
+  if(!item||item.key!=='lesson/'+target.section+'/'+target.page||!time(clock)||clock<l.issuedAt||
+   !(l.mask&(1<<(target.section-1)))||q.scope.learnerId!==l.owner||q.scope.packageId!==l.packageId||q.scope.packageVersion!==l.packageVersion)
+   return result('denied');
+  const s=await store.learnerOfflineInventory(b,t);
+  if(s===null)return result('denied');
+  if(!validOfflineInventory(s))return result('unavailable');
+  if(!time(now())||now()>=s.approvalExpiresAt||s.owner!==l.owner||s.package.id!==l.packageId||s.package.version!==l.packageVersion||
+   !(s.mask&(1<<(target.section-1)))||s.package.templates[target.section-1]!==target.scenario)return result('denied');
+  // Exact native revision AND the signed lesson bytes must still match.
+  // A changed lesson is a retained conflict; do not rewrite the frozen target.
+  const packet=buildPacket(lessonSnapshot(s),target.section,target.page);
+  if(!packet||packet.entry.pageRevision!==target.pageRevision||packet.entry.bytes!==item.bytes||packet.entry.sha256!==item.sha256)
+   return result('conflict');
+  return {state:'ok'};
+ }
+ return Object.freeze({mode,origin,publicJwk,originalSync,supplementalSync,originalRecovery,
   publicAsset:path=>assets.get(path)??null,
   async manifest(store,b,t){
    const s=await store.learnerOfflineInventory(b,t);
@@ -110,28 +132,28 @@ export function createOfflineV2Review({mode,origin,privateJwk,hours,scoped,now=D
     return {state:'ok',value};
    }catch(e){return result(/candidate limit/.test(String(e?.message))?'capacity':'unavailable');}
   },
+  // Recovery is an explicit read of the latest server revision for the same
+  // frozen target. It never writes, rebases or resolves on the server; the
+  // device chooses, and any replacement still uses the existing CAS writer.
+  async recoverOriginal(store,b,t,input){
+   if(!originalRecovery||typeof store.learnerOfflineOriginalRecover!=='function')return result('denied');
+   if(!exact(input,['ticket','proof','command'])||input.command?.op!=='load'||!validOriginalCommand(input.command))return result('invalid');
+   const q=input.command,checked=await originalScope(store,b,t,input);
+   if(checked.state!=='ok')return checked;
+   const reply=await store.learnerOfflineOriginalRecover(b,t,q);
+   if(reply===null)return result('denied');
+   if(!validOriginalLoad(reply)||reply.record&&(JSON.stringify(reply.record.scope)!==JSON.stringify(q.scope)||
+    Object.keys(q.target).some(k=>reply.record.target[k]!==q.target[k])))return result('unavailable');
+   return {state:'ok',value:reply};
+  },
   // Old signed tickets authenticate provenance only. They cannot authorize a
   // download, open a page, or establish the time an offline action occurred.
   // Current same-owner authorization is independently required for every write.
   async syncOriginal(store,b,t,input){
    if(!originalSync||typeof store.learnerOfflineOriginalSync!=='function')return result('denied');
    if(!exact(input,['ticket','proof','command'])||!['save','quiz'].includes(input.command?.op)||!validOriginalCommand(input.command))return result('invalid');
-   const q=input.command,l=lease(input.ticket);
-   if(!l)return result('denied');
-   const item=proof(input.proof,l),clock=now(),target=q.target;
-   if(!item||item.key!=='lesson/'+target.section+'/'+target.page||!time(clock)||clock<l.issuedAt||
-    !(l.mask&(1<<(target.section-1)))||q.scope.learnerId!==l.owner||q.scope.packageId!==l.packageId||q.scope.packageVersion!==l.packageVersion)
-    return result('denied');
-   const s=await store.learnerOfflineInventory(b,t);
-   if(s===null)return result('denied');
-   if(!validOfflineInventory(s))return result('unavailable');
-   if(!time(now())||now()>=s.approvalExpiresAt||s.owner!==l.owner||s.package.id!==l.packageId||s.package.version!==l.packageVersion||
-    !(s.mask&(1<<(target.section-1)))||s.package.templates[target.section-1]!==target.scenario)return result('denied');
-   // Exact native revision AND the signed lesson bytes must still match.
-   // A changed lesson is a retained conflict; do not rewrite the frozen target.
-   const packet=buildPacket(lessonSnapshot(s),target.section,target.page);
-   if(!packet||packet.entry.pageRevision!==target.pageRevision||packet.entry.bytes!==item.bytes||packet.entry.sha256!==item.sha256)
-    return result('conflict');
+   const q=input.command,checked=await originalScope(store,b,t,input);
+   if(checked.state!=='ok')return checked;
    // The signed SQL wrapper repeats current expiry/scope checks under the
    // incumbent member lock, in the same transaction as the existing ledger.
    // No client grade, timestamp, rebasing, or automatic retry is accepted.
