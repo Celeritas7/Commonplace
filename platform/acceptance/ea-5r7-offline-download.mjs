@@ -5,6 +5,10 @@ import {pages} from './ea-5r2-section-runtime.mjs';
 import {buildOfflineLesson,OFFLINE_MAX_HOURS,OFFLINE_ITEM_BYTES} from './ea-5r6f-offline.mjs';
 import {validOfflineInventory,buildOfflineInventoryPlan,matchesOfflineInventoryScope,offlineInventoryMaterial,verifyOfflineInventoryMaterial} from './ea-5r7-offline-inventory.mjs';
 import {inspectAttachment} from '../materials/file-policy.mjs';
+import {makeOfflineV2PublicAssets} from './ea-5r7-offline-v2-browser.mjs';
+import {validOriginalCommand,originalReceiptMatchesCommand} from './ea-5r7-original-contract.mjs';
+import {buildOfflineOriginalLesson} from './ea-5r7-offline-original-packet.mjs';
+import {validSupplementalCommand,supplementalAllowed,supplementalReceiptMatches} from './ea-5r7-offline-supplemental-contract.mjs';
 
 export const OFFLINE_V2_MANIFEST_BYTES=512*1024;
 const sha=b=>createHash('sha256').update(b).digest('hex');
@@ -41,13 +45,15 @@ function materialBytes(value,entry){
  const bytes=Buffer.from(value.data,'base64');
  return bytes.length===entry.bytes&&bytes.toString('base64')===value.data&&sha(bytes)===entry.sha256?bytes:null;
 }
-export function createOfflineV2Review({mode,origin,privateJwk,hours,scoped,now=Date.now}={}){
- if(mode!=='review-only'||typeof origin!=='string'||!/^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)*\.example\.invalid$/.test(origin)||
+export function createOfflineV2Review({mode,origin,privateJwk,hours,scoped,now=Date.now,originalSync=false,supplementalSync=false}={}){
+ if(typeof supplementalSync!=='boolean'||supplementalSync&&!originalSync||typeof originalSync!=='boolean'||mode!=='review-only'||typeof origin!=='string'||!/^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)*\.example\.invalid$/.test(origin)||
   new URL(origin).origin!==origin||typeof scoped?.inventory!=='function'||typeof scoped?.get!=='function'||typeof now!=='function'||
   !Number.isInteger(hours)||hours<1||hours>OFFLINE_MAX_HOURS||privateJwk?.kty!=='EC'||privateJwk?.crv!=='P-256'||typeof privateJwk.d!=='string')
   throw Error('Explicit synthetic offline v2 review required');
  const privateKey=createPrivateKey({key:privateJwk,format:'jwk'}),publicKey=createPublicKey(privateKey);
  const publicJwk=Object.freeze(publicKey.export({format:'jwk'}));
+ const assets=makeOfflineV2PublicAssets(publicJwk,origin,{originalSync,supplementalSync});
+ const buildPacket=(snapshot,n,page)=>originalSync?buildOfflineOriginalLesson(scoped,snapshot,n,page,origin):buildOfflineLesson(scoped,snapshot,n,page);
  const token=(value,limit=2048)=>{
   const payload=JSON.stringify(value);
   if(Buffer.byteLength(payload)>limit)throw Error('Offline signed payload exceeds candidate limit');
@@ -80,7 +86,8 @@ export function createOfflineV2Review({mode,origin,privateJwk,hours,scoped,now=D
   if(!matchesOfflineInventoryScope(l,s,now()))return {state:'conflict'};
   return {state:'ok',snapshot:s};
  }
- return Object.freeze({mode,origin,publicJwk,
+ return Object.freeze({mode,origin,publicJwk,originalSync,supplementalSync,
+  publicAsset:path=>assets.get(path)??null,
   async manifest(store,b,t){
    const s=await store.learnerOfflineInventory(b,t);
    if(s===null)return result('denied');
@@ -90,7 +97,7 @@ export function createOfflineV2Review({mode,origin,privateJwk,hours,scoped,now=D
    try{
     const snapshot=lessonSnapshot(s),lessons=[];
     for(let section=1;section<=7;section++)if(s.mask&(1<<(section-1)))for(const name of pages[section-1])
-     lessons.push(buildOfflineLesson(scoped,snapshot,section,name).entry);
+     lessons.push(buildPacket(snapshot,section,name).entry);
     const plan=buildOfflineInventoryPlan(s,lessons,{issuedAt,hours});
     const l={schema:'cp-excel-offline-ticket/2',origin,leaseId:randomUUID(),owner:plan.owner,packageId:plan.packageId,packageVersion:plan.packageVersion,
      mask:plan.mask,issuedAt:plan.issuedAt,expiresAt:plan.expiresAt,inventorySha256:plan.inventorySha256,planSha256:sha(JSON.stringify(plan))};
@@ -103,6 +110,59 @@ export function createOfflineV2Review({mode,origin,privateJwk,hours,scoped,now=D
     return {state:'ok',value};
    }catch(e){return result(/candidate limit/.test(String(e?.message))?'capacity':'unavailable');}
   },
+  // Old signed tickets authenticate provenance only. They cannot authorize a
+  // download, open a page, or establish the time an offline action occurred.
+  // Current same-owner authorization is independently required for every write.
+  async syncOriginal(store,b,t,input){
+   if(!originalSync||typeof store.learnerOfflineOriginalSync!=='function')return result('denied');
+   if(!exact(input,['ticket','proof','command'])||!['save','quiz'].includes(input.command?.op)||!validOriginalCommand(input.command))return result('invalid');
+   const q=input.command,l=lease(input.ticket);
+   if(!l)return result('denied');
+   const item=proof(input.proof,l),clock=now(),target=q.target;
+   if(!item||item.key!=='lesson/'+target.section+'/'+target.page||!time(clock)||clock<l.issuedAt||
+    !(l.mask&(1<<(target.section-1)))||q.scope.learnerId!==l.owner||q.scope.packageId!==l.packageId||q.scope.packageVersion!==l.packageVersion)
+    return result('denied');
+   const s=await store.learnerOfflineInventory(b,t);
+   if(s===null)return result('denied');
+   if(!validOfflineInventory(s))return result('unavailable');
+   if(!time(now())||now()>=s.approvalExpiresAt||s.owner!==l.owner||s.package.id!==l.packageId||s.package.version!==l.packageVersion||
+    !(s.mask&(1<<(target.section-1)))||s.package.templates[target.section-1]!==target.scenario)return result('denied');
+   // Exact native revision AND the signed lesson bytes must still match.
+   // A changed lesson is a retained conflict; do not rewrite the frozen target.
+   const packet=buildPacket(lessonSnapshot(s),target.section,target.page);
+   if(!packet||packet.entry.pageRevision!==target.pageRevision||packet.entry.bytes!==item.bytes||packet.entry.sha256!==item.sha256)
+    return result('conflict');
+   // The signed SQL wrapper repeats current expiry/scope checks under the
+   // incumbent member lock, in the same transaction as the existing ledger.
+   // No client grade, timestamp, rebasing, or automatic retry is accepted.
+   const reply=await store.learnerOfflineOriginalSync(b,t,q);
+   if(reply===null)return result('denied');
+   if(q.op==='save'&&exact(reply,['status','revision'])&&reply.status==='conflict'&&Number.isSafeInteger(reply.revision)&&reply.revision>=0&&reply.revision<=2147483647)
+    return {state:'conflict',revision:reply.revision};
+   if(!exact(reply,['status','record'])||!['saved','duplicate'].includes(reply.status)||!originalReceiptMatchesCommand(reply.record,q))return result('unavailable');
+   return {state:'ok',value:reply};
+  },
+  async syncSupplemental(store,b,t,input){
+   if(!supplementalSync||typeof store.learnerOfflineSupplementalSync!=='function')return result('denied');
+   if(!exact(input,['ticket','proof','command'])||!validSupplementalCommand(input.command))return result('invalid');
+   const q=input.command,e=q.event,l=lease(input.ticket);
+   if(!l)return result('denied');
+   const item=proof(input.proof,l),clock=now();
+   if(!item||item.key!=='lesson/'+e.section+'/'+e.lesson||!time(clock)||clock<l.issuedAt||
+    !(l.mask&(1<<(e.section-1)))||q.scope.learnerId!==l.owner||q.scope.packageId!==l.packageId||q.scope.packageVersion!==l.packageVersion)return result('denied');
+   const s=await store.learnerOfflineInventory(b,t);
+   if(s===null)return result('denied');
+   if(!validOfflineInventory(s))return result('unavailable');
+   if(!time(now())||now()>=s.approvalExpiresAt||s.owner!==l.owner||s.package.id!==l.packageId||s.package.version!==l.packageVersion||
+    !(s.mask&(1<<(e.section-1))))return result('denied');
+   const packet=buildPacket(lessonSnapshot(s),e.section,e.lesson);
+   if(!packet||packet.entry.pageRevision!==e.pageRevision||packet.entry.bytes!==item.bytes||packet.entry.sha256!==item.sha256)return result('conflict');
+   if(!supplementalAllowed(q,s.records))return result('invalid');
+   const receipt=await store.learnerOfflineSupplementalSync(b,t,q);
+   if(receipt===null)return result('denied');
+   if(!supplementalReceiptMatches(receipt,q))return result('unavailable');
+   return {state:'ok',value:receipt};
+  },
   async download(store,b,t,command){
    if(!exact(command,['ticket','proof']))return result('invalid');
    const l=lease(command.ticket);if(!l)return result('denied');
@@ -114,7 +174,7 @@ export function createOfflineV2Review({mode,origin,privateJwk,hours,scoped,now=D
    let bytes,entry=null;
    if(target.type==='lesson'){
     if(!(s.mask&(1<<(target.section-1))))return result('denied');
-    const p=buildOfflineLesson(scoped,lessonSnapshot(s),target.section,target.lesson);
+    const p=buildPacket(lessonSnapshot(s),target.section,target.lesson);
     if(!p||p.entry.bytes!==q.bytes||p.entry.sha256!==q.sha256)return result('conflict');
     bytes=p.bytes;
    }else{

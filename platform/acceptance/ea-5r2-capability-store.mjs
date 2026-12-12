@@ -4,6 +4,7 @@ import {PREPARED_ROLES,PREPARED_SCHEMA} from './ea-5r2-role-contract.mjs';
 import {publishArgs,assignArgs} from './ea-5r6b-packages.mjs';
 import {saveContentArgs,transitionContentArgs,validLessonTarget} from './ea-5r6d-content.mjs';
 import {validPerformanceCommand,validPerformanceRecord,adminPerformanceArgs} from './ea-5r6e-performance.mjs';
+import {validSupplementalCommand} from './ea-5r7-offline-supplemental-contract.mjs';
 import {validOriginalCommand,validOriginalAdminQuery} from './ea-5r7-original-contract.mjs';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const digest=s=>createHash('sha256').update(s,'utf8').digest('hex');
@@ -70,7 +71,9 @@ export function createPreparedHttpsStore({mode,invoke}={}){
  if(mode!=='review-only'||typeof invoke!=='function')throw Error('Review HTTPS store required');
  const existing=createCapabilityStore(null,PREPARED_ROLES,PREPARED_SCHEMA,invoke);
  // Step 4 read-only qualification. Hosted stores do not expose this operation.
- return Object.freeze({...existing,learnerOfflineInventory:(b,t)=>invoke('delivery','http_learner_offline_inventory',[digest(b),digest(t)])});
+ return Object.freeze({...existing,learnerOfflineInventory:(b,t)=>invoke('delivery','http_learner_offline_inventory',[digest(b),digest(t)]),
+  learnerOfflineSupplementalSync:(b,t,q)=>validSupplementalCommand(q)?invoke('delivery','http_learner_offline_supplemental_sync',[digest(b),digest(t),q]):Promise.resolve(null),
+  learnerOfflineOriginalSync:(b,t,q)=>['save','quiz'].includes(q?.op)&&validOriginalCommand(q)?invoke('delivery','http_learner_offline_original_sync',[digest(b),digest(t),q]):Promise.resolve(null)});
 }
 export function createHostedHttpsStore({mode,invoke}={}){
  if(mode!=='hosted-candidate'||typeof invoke!=='function')throw Error('Hosted HTTPS store required');
