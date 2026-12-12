@@ -44,10 +44,10 @@ const post=(req,origin)=>req.method==='POST'&&req.headers.get('origin')===origin
  (!req.headers.has('sec-fetch-site')||req.headers.get('sec-fetch-site')==='same-origin');
 const read=(req,origin)=>req.method==='GET'&&(!req.headers.has('origin')||req.headers.get('origin')===origin)&&
  !['cross-site','same-site'].includes(req.headers.get('sec-fetch-site'));
-async function boundedJSON(req){
+async function boundedJSON(req,limit=4096){
  if(!/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(req.headers.get('content-type')??''))return null;
  const length=req.headers.get('content-length');
- if(length!==null&&(!/^\d+$/.test(length)||Number(length)>4096))return null;
+ if(length!==null&&(!/^\d+$/.test(length)||Number(length)>limit))return null;
  if(!req.body)return null;
  const reader=req.body.getReader(),chunks=[];
  let total=0;
@@ -55,10 +55,11 @@ async function boundedJSON(req){
   while(true){
    const {done,value}=await reader.read();if(done)break;
    total+=value.byteLength;
-   if(total>4096){await reader.cancel();return null;}
+   if(total>limit){await reader.cancel();return null;}
    chunks.push(Buffer.from(value));
   }
-  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  if(length!==null&&Number(length)!==total)return null;
+  return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)));
  }catch{return null;}finally{reader.releaseLock();}
 }
 // Additional constraints AFTER the trusted adapter verifies the token.
@@ -95,7 +96,7 @@ export function createHostedRequestCore(options){
   options.profile?.redirectUri!==options.origin+'/auth/callback')throw Error('Hosted configuration required');
  return requestCore({...options,hosted:true});
 }
-function requestCore({origin,administrator,cookies,profile,verify,store,scoped=null,curriculum=null,adminStudio=false,google=false,readShell,landingNavigation=false,now=Date.now,hosted=false,presentation=null,packagesEnabled=false,workbookReview=null,workbookRuntime=null,contentEnabled=false,performanceEnabled=false,offline=null,imageRuntime=null,originalRuntime=null}){
+function requestCore({origin,administrator,cookies,profile,verify,store,scoped=null,curriculum=null,adminStudio=false,google=false,readShell,landingNavigation=false,now=Date.now,hosted=false,presentation=null,packagesEnabled=false,workbookReview=null,workbookRuntime=null,contentEnabled=false,performanceEnabled=false,offline=null,imageRuntime=null,originalRuntime=null,offlineV2Review=null}){
  const validOrigin=typeof origin==='string'&&new URL(origin).origin===origin&&origin.startsWith('https://')&&
   (hosted?/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.vercel\.app$/.test(origin)&&origin!=='https://commonplace-gamma.vercel.app':origin.endsWith('.example.invalid'));
  if(!validOrigin||typeof verify!=='function'||typeof readShell!=='function')throw Error(hosted?'Exact configured origin required':'Synthetic review origin required');
@@ -107,6 +108,11 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
  if(workbookRuntime&&(!packagesEnabled||!performanceEnabled||workbookReview||workbookRuntime.mode!==(hosted?'hosted-candidate':'review-only')||typeof workbookRuntime.handles!=='function'||typeof workbookRuntime.handle!=='function'||typeof store.learnerWorkbook!=='function'))throw Error('Durable workbook configuration required');
  if(imageRuntime&&(!contentEnabled||offline||typeof imageRuntime.handles!=='function'||typeof imageRuntime.handle!=='function'||typeof store.learnerLessonImage!=='function'))throw Error('Online lesson image configuration required');
  if(originalRuntime&&(!performanceEnabled||offline||typeof originalRuntime.handles!=='function'||typeof originalRuntime.handle!=='function'||typeof store.learnerOriginalLearning!=='function'))throw Error('Online original learning configuration required');
+ if(offlineV2Review&&(hosted||offline||!performanceEnabled||offlineV2Review.mode!=='review-only'||offlineV2Review.origin!==origin||
+  typeof offlineV2Review.manifest!=='function'||typeof offlineV2Review.download!=='function'||typeof offlineV2Review.publicAsset!=='function'||typeof store.learnerOfflineInventory!=='function'||
+  typeof store.learnerWorkbook!=='function'||typeof store.learnerLessonImage!=='function'))throw Error('Disposable signed offline v2 review only');
+ if(offlineV2Review?.supplementalSync===true&&(offlineV2Review.originalSync!==true||typeof offlineV2Review.syncSupplemental!=='function'||typeof store.learnerOfflineSupplementalSync!=='function'))throw Error('Review-only supplemental synchronization configuration required');
+ if(offlineV2Review?.originalSync===true&&(typeof offlineV2Review.syncOriginal!=='function'||typeof store.learnerOfflineOriginalSync!=='function'))throw Error('Review-only original synchronization configuration required');
  const workbook=workbookRuntime??workbookReview;
  const revisions=performanceEnabled?Array.from({length:7},(_,i)=>performanceSectionRevision(scoped,i+1)):[];
  const callback=origin+'/auth/callback';
@@ -198,6 +204,46 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
    if(path==='/auth/callback')return await finish(req,u);
    if(hosted&&path==='/'&&req.method==='GET'&&!u.search&&!u.hash)return reply(303,{state:'account'},{location:'/account'});
    if(u.search||u.hash)return deny(404);
+   if(path.startsWith('/saved-study-v2/')){
+    const asset=offlineV2Review?.publicAsset(path);
+    return req.method==='GET'&&asset&&!req.headers.has('range')?offlinePublicResponse(asset):deny(404);
+   }
+   if(path==='/learner/offline/v2/original-sync'){
+    if(offlineV2Review?.originalSync!==true)return deny(404);
+    const b=cookie(req,cookies.flow),t=cookie(req,cookies.learner);
+    if(!b||!t||req.headers.has('range'))return deny(401);
+    if(!post(req,origin)||req.headers.get('x-cp-learner-context')!==pageContext(t))return deny();
+    const data=await boundedJSON(req,307200);if(!data)return deny(400);
+    const result=await offlineV2Review.syncOriginal(store,b,t,data);
+    if(result.state==='ok')return reply(200,result);
+    if(result.state==='conflict')return reply(409,result);
+    return deny(({invalid:400,denied:403,unavailable:503})[result.state]??503);
+   }
+   if(path==='/learner/offline/v2/supplemental-sync'){
+    if(offlineV2Review?.supplementalSync!==true)return deny(404);
+    const b=cookie(req,cookies.flow),t=cookie(req,cookies.learner);
+    if(!b||!t||req.headers.has('range'))return deny(401);
+    if(!post(req,origin)||req.headers.get('x-cp-learner-context')!==pageContext(t))return deny();
+    const data=await boundedJSON(req);if(!data)return deny(400);
+    const result=await offlineV2Review.syncSupplemental(store,b,t,data);
+    if(result.state==='ok')return reply(200,result);
+    if(result.state==='conflict')return reply(409,result);
+    return deny(({invalid:400,denied:403,unavailable:503})[result.state]??503);
+   }
+   // No production route, v1 fallback or manifest/proof in a URL.
+   if(path.startsWith('/learner/offline/v2/')){
+    if(!offlineV2Review||!['/learner/offline/v2/manifest','/learner/offline/v2/item'].includes(path))return deny(404);
+    const b=cookie(req,cookies.flow),t=cookie(req,cookies.learner);
+    if(!b||!t||req.headers.has('range'))return deny(401);
+    if(!post(req,origin)||req.headers.get('x-cp-learner-context')!==pageContext(t))return deny();
+    const data=await boundedJSON(req);
+    if(!data||typeof data!=='object'||Array.isArray(data))return deny(400);
+    const manifest=path.endsWith('/manifest');
+    if(manifest&&Object.keys(data).length)return deny(400);
+    const result=manifest?await offlineV2Review.manifest(store,b,t):await offlineV2Review.download(store,b,t,data);
+    if(result.state==='ok')return manifest?reply(200,{state:'ok',value:result.value}):reply(200,result.bytes,{type:'application/octet-stream'});
+    return deny(({invalid:400,denied:403,conflict:409,capacity:413,unavailable:503})[result.state]??503);
+   }
    if(offline&&path.startsWith('/saved-study/')){
     const asset=offline.publicAsset(path);
     return req.method==='GET'&&asset&&!req.headers.has('range')?offlinePublicResponse(asset):deny(404);
@@ -275,7 +321,7 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
    if(path==='/account'||path==='/account.js'){
     if(!pageRead(req,path))return deny();
     const asset=readShell(path);if(!asset)return deny(404);
-    const body=offline&&path==='/account'?String(asset.body).replace('</head>','<script src="/saved-study/lock.js" defer></script></head>'):asset.body;
+    const body=path==='/account'&&(offline||offlineV2Review)?String(asset.body).replace('</head>','<script src="'+(offlineV2Review?'/saved-study-v2/lock.js':'/saved-study/lock.js')+'" defer></script></head>'):asset.body;
     return reply(200,body,{type:asset.type,...(path==='/account'?{accountIssuer:profile.issuer}:{})});
    }
    if(path==='/auth/context')return context(req);
@@ -330,6 +376,10 @@ function requestCore({origin,administrator,cookies,profile,verify,store,scoped=n
      if(performanceEnabled&&path.endsWith('.html'))asset=projectPerformanceAsset(path,asset,lesson?revisions[Number(lesson[1])-1]:null);
      if(originalRuntime&&path.endsWith('.html'))asset=originalRuntime.projectLesson(path,asset,packageAccess);
      if(offline&&path==='/excel/index.html')asset=addOfflineLauncher(asset);
+     if(offlineV2Review&&path.endsWith('.html')){
+      asset={...asset,body:String(asset.body).replace('</head>','<script src="/saved-study-v2/lock.js" defer></script></head>')};
+      if(path==='/excel/index.html')asset={...asset,body:String(asset.body).replace(/<main\b[^>]*>/i,m=>m+'<p class="ea-assigned-package"><a href="/saved-study-v2/">Study offline / Resume download</a></p>')};
+     }
      if(workbook&&path.endsWith('.html')){
       const n=/^\/excel\/section-([1-7])\//.exec(path);
       const link='<p class="ea-assigned-package"><a href="/learner/workbooks'+(n?'/section-'+n[1]:'')+'">Assigned workbooks</a></p>';

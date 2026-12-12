@@ -231,4 +231,6 @@ function createOriginalQuerySession(Q,O,scenario,mode,recovery=null){
   return Object.freeze({exercise:()=>capture(x),save,refresh,state,grade:session.grade,checkpoint,requestExport});
 }
 
+// Reuse only native reconstruction helpers for the opaque offline frame.
+export const ORIGINAL_OFFLINE_NATIVE_HELPERS=ORIGINAL_HELPERS+'\n'+createOriginalQuerySession.toString()+'\n';
 export const ORIGINAL_LEARNING_BROWSER=ORIGINAL_HELPERS+'\n'+createOriginalQuerySession.toString()+'\nconst originalLearning=('+originalLearningBrowser.toString()+')();\nexport const attachReleasedPersonalStudy=originalLearning.attachReleasedPersonalStudy;\nexport const attachCurriculumPersonalReview=originalLearning.attachCurriculumPersonalReview;\n';

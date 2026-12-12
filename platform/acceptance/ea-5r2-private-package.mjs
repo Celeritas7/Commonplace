@@ -32,7 +32,7 @@ export async function preparePrivateFunctionPayload({mode,sourceCommit,originalL
  ]);
  // Include only the explicitly reviewed server module graph, never raw sources,
  // repository fixtures or credentials. Runtime dependency versions are exact.
- for(const name of ['ea-5r6b-packages.mjs','ea-5r6d-content.mjs','ea-5r7-image-runtime.mjs','ea-5r6e-performance.mjs','ea-5r6f-offline.mjs','ea-5r6f-offline-browser.mjs','ea-5r2-role-contract.mjs','ea-5r2-capability-store.mjs','ea-5r2-request-core.mjs','ea-5r2-google-oidc.mjs','ea-5r2-runtime-transport.mjs','ea-5r2-prepared-gateway.mjs','ea-5r2-node-review-adapter.mjs'])
+ for(const name of ['ea-5r6b-packages.mjs','ea-5r6d-content.mjs','ea-5r7-image-runtime.mjs','ea-5r6e-performance.mjs','ea-5r7-offline-supplemental-contract.mjs','ea-5r6f-offline.mjs','ea-5r6f-offline-browser.mjs','ea-5r2-role-contract.mjs','ea-5r2-capability-store.mjs','ea-5r2-request-core.mjs','ea-5r2-google-oidc.mjs','ea-5r2-runtime-transport.mjs','ea-5r2-prepared-gateway.mjs','ea-5r2-node-review-adapter.mjs'])
   files.set('excel-review.func/'+name,await readFile(new URL('./'+name,import.meta.url)));
  // Exact private validation graph reused from the original personal-study
  // contracts. Only the generated browser bridge is ever a delivered module;
