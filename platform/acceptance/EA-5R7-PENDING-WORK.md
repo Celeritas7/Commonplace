@@ -75,8 +75,13 @@ the actual hosted predecessor before preparing any production proposal.
    recovery of the existing server revision, then an explicit device choice
    to keep the server or device copy. Resolved rows are retained and exported.
    Exact-head CI is required; no automatic merge.
-   Remaining after that: consolidated offline integration and rollback
-   rehearsal, then physical-device acceptance.
+   That candidate merged as PR #317 (main `118527a`). The next candidate adds
+   the [consolidated integration and rollback rehearsal](EA-5R7-STEP-4-INTEGRATION-REHEARSAL.md):
+   one ordered, sealed Step 4 release packet and a disposable rehearsal of
+   full forward, every operation, full rollback and reinstall.
+   Remaining after that: [physical-device acceptance](EA-5R7-STEP-4-DEVICE-ACCEPTANCE.md)
+   on Windows, Android and iPad, run by the owner. It needs a reachable HTTPS
+   review host, which needs owner approval.
    Preserve old offline packs and every existing pending record.
 3. **Operational recovery and a concrete production candidate.** Inspect the
    exact hosted source and authority through read-only inspection, assemble the appropriate
