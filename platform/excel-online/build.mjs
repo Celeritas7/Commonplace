@@ -4,6 +4,7 @@ import {resolve,dirname,relative,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {validateOnlineConfiguration,projectNamespace} from '../auth/configuration.mjs';
+import {buildOriginalLearningOverrides} from '../acceptance/ea-5r7-original-build.mjs';
 
 export const repositoryRoot=resolve(dirname(fileURLToPath(import.meta.url)),'../..');
 const sourceDir='Office_work/Excel_study/';
@@ -80,8 +81,9 @@ function checkLessonCode(text,path,known){
   if(/@import\b/i.test(text))throw Error('Unexpected CSS import');
  }
 }
-export async function buildOnlineBundle({configuration,sourceCommit}){
+export async function buildOnlineBundle({configuration,sourceCommit,originalLearning=false}){
  const config=validateOnlineConfiguration(configuration);
+ if(typeof originalLearning!=='boolean')throw Error('Explicit original learning build selection required');
  if(!/^[a-f0-9]{40}$/.test(sourceCommit))throw Error('Reviewed source commit required');
  const entries=new Map();
  function add(route,bytes,scope,hashes=[]){
@@ -95,10 +97,17 @@ export async function buildOnlineBundle({configuration,sourceCommit}){
  const known=new Set(pin.assets.map(x=>x.path));
  if(known.size!==pin.assets.length||pin.assets.filter(x=>x.path.endsWith('.html')).length!==15)throw Error('Incomplete seven-section source inventory');
  for(const p of pin.excluded)if(!expected.has(p))throw Error('Excluded source changed');
+ const originals=new Map();
  for(const f of pin.assets){
   if(!/^[A-Za-z0-9_.-]+\.(?:html|js|css)$/.test(f.path)||f.path.startsWith('.')||!expected.has(f.path))throw Error('Unsafe curriculum path');
   const b=await source(sourceDir+f.path),m=expected.get(f.path);
   if(b.length!==f.bytes||digest(b)!==f.sha256||m.sha256!==f.sha256||m.bytes!==f.bytes)throw Error('Curriculum hash drift: '+f.path);
+  originals.set('/'+sourceDir+f.path,b);
+ }
+ const selected=originalLearning?await buildOriginalLearningOverrides({assets:originals,app:'/'+sourceDir}):originals;
+ for(const f of pin.assets){
+  const b=selected.get('/'+sourceDir+f.path);
+  if(!Buffer.isBuffer(b))throw Error('Missing original learning source: '+f.path);
   if(f.path.endsWith('.html')){
    const compiled=compileLesson(b.toString('utf8'),f.path,known);
    add('/excel/'+f.path,compiled.bytes,'excel',compiled.hashes);

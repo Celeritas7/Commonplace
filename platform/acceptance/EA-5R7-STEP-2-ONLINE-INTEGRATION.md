@@ -21,4 +21,4 @@ After installation, disable online-management gateway flags before applying the 
 ## Pending gates
 - Step 1A production activation and authenticated acceptance.
 - Explicit workbook capacity approval, current free-tier headroom, exact hosted definition and authority checks, targeted recovery evidence, reviewed staged package, separate production authorization.
-- Physical Windows/Android/iPad acceptance of all enabled workspaces and learner access. Step 3 submissions, images and original assessment/worksheet persistence remain pending; Step 4 offline remains disabled.
+- Physical Windows/Android/iPad acceptance of all enabled workspaces and learner access. Step 3 submissions and private lesson images are now merged; original worksheet/quiz persistence and performance integration are implemented in the [original-learning review candidate](EA-5R7-STEP-3-ORIGINAL-LEARNING.md). Step 4 offline remains disabled. Follow the current [pending-work list](EA-5R7-PENDING-WORK.md).

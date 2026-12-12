@@ -84,9 +84,9 @@ function scenarioProjection(lines,n){
  return Buffer.from(n===1?lines.join('\n'):span(lines,1,15)+
   '  global.CommonplaceExcelScenarios=Object.freeze({list:()=>copy(scenarios),select,total,revisedTotal,matchingTotal});\n})(window);\n');
 }
-export async function buildFixtureSectionCurriculum({mode,sourceCommit}={}){
+export async function buildFixtureSectionCurriculum({mode,sourceCommit,originalLearning=false}={}){
  if(mode!=='disposable-only')throw Error('Disposable section compiler required');
- const bundle=await buildOnlineBundle({configuration:CURRICULUM_FIXTURE,sourceCommit});
+ const bundle=await buildOnlineBundle({configuration:CURRICULUM_FIXTURE,sourceCommit,originalLearning});
  const {routes}=validateBundle(bundle);
  const lines=sourceLines(routes,'excel-curriculum.js'),workbooks=sourceLines(routes,'excel-tutorial-workbooks.js'),scenarios=sourceLines(routes,'excel-scenarios.js');
  if(lines.length!==1982||workbooks.length!==771||scenarios.length!==68)throw Error('Section source line pin drift');
