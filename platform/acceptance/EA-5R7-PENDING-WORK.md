@@ -1,7 +1,7 @@
 # Commonplace — EA-5R7 continuation list
 
-Updated 11 December 2026 (JST), from merged PR #309 and verified main
-`39d72df75b1f9b6ac44591b39f44aa8736ee8631`.
+Updated 12 December 2026 (JST), after merged PR #316 and verified main
+`a080081`.
 
 ## Completed repository work
 
@@ -11,7 +11,8 @@ Updated 11 December 2026 (JST), from merged PR #309 and verified main
 | Step 2 online management integration | Merged; includes the durable Workbook Manager with preauthorized access. |
 | Step 3 workbook submissions and manual review | Merged; private immutable submission files and reviews. |
 | Step 3 private lesson images | Merged PR #309; version-bound attachments and authorized delivery. |
-| Step 3 original worksheet persistence, original quizzes and Learner Performance | Implemented in [PR #310](https://github.com/Celeritas7/Commonplace/pull/310); merge remains an owner action after applicable checks pass. See the [original-learning acceptance record](EA-5R7-STEP-3-ORIGINAL-LEARNING.md). |
+| Step 3 original worksheet persistence, original quizzes and Learner Performance | Merged [PR #310](https://github.com/Celeritas7/Commonplace/pull/310). See the [original-learning acceptance record](EA-5R7-STEP-3-ORIGINAL-LEARNING.md). |
+| Step 4 offline inventory, signed download, browser storage, original and authored sync | Merged PRs #311–#315 through [PR #316](https://github.com/Celeritas7/Commonplace/pull/316). Review only; nothing hosted or activated. |
 
 Repository completion does not imply hosted installation or activation. Review
 the actual hosted predecessor before preparing any production proposal.
@@ -68,9 +69,14 @@ the actual hosted predecessor before preparing any production proposal.
    Fresh exact-head acceptance is required for that draft. All remain review-only. Retarget
    and requalify in order against verified main after preceding merges.
    No provider activation.
-   Remaining after authored supplemental acceptance: explicit recovery
-   of existing server worksheet revisions and conflict resolution, then
-   consolidated integration, rollback and physical-device acceptance.
+   PRs #311–#315 landed on main through PR #316 (main `a080081`).
+   The next review candidate adds [original worksheet recovery and conflict
+   resolution](EA-5R7-STEP-4-ORIGINAL-RECOVERY.md): a read-only signed
+   recovery of the existing server revision, then an explicit device choice
+   to keep the server or device copy. Resolved rows are retained and exported.
+   Exact-head CI is required; no automatic merge.
+   Remaining after that: consolidated offline integration and rollback
+   rehearsal, then physical-device acceptance.
    Preserve old offline packs and every existing pending record.
 3. **Operational recovery and a concrete production candidate.** Inspect the
    exact hosted source and authority through read-only inspection, assemble the appropriate
