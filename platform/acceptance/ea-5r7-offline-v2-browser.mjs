@@ -490,19 +490,28 @@ function lockRuntime(C){
   void block().then(()=>{pending=false;if(!form.isConnected)return;replay=true;try{form.requestSubmit(submitter??undefined);}finally{replay=false;}},()=>{pending=false;alert('Could not lock saved study. Close other saved-study tabs and retry.');});
  },true);
 }
-export function makeOfflineV2PublicAssets(jwk,origin,{originalSync=false,supplementalSync=false,originalRecovery=false}={}){
+export function makeOfflineV2PublicAssets(jwk,origin,{originalSync=false,supplementalSync=false,originalRecovery=false,deviceReview=null}={}){
  if(!jwk||Object.hasOwn(jwk,'d')||jwk.kty!=='EC'||jwk.crv!=='P-256')throw Error('Public review key required.');
  if(typeof originalSync!=='boolean'||typeof supplementalSync!=='boolean'||supplementalSync&&!originalSync||typeof originalRecovery!=='boolean'||originalRecovery&&!originalSync)throw Error('Review original sync flag required.');
+ // Static device-review bundles only: a different same-origin path prefix,
+ // a synthetic in-worker server prelude and extra review pages. The reviewed
+ // runtimes are unchanged; only their path literal is rewritten.
+ if(deviceReview!==null&&(typeof deviceReview?.prefix!=='string'||!/^\/(?:[A-Za-z0-9-]+\/)+$/.test(deviceReview.prefix)||deviceReview.prefix===prefix||
+  typeof deviceReview.workerPrelude!=='string'||!deviceReview.extraFiles||typeof deviceReview.extraFiles!=='object'||
+  Object.keys(deviceReview.extraFiles).some(k=>!/^[a-z0-9-]+\.(?:html|js|bin)$/.test(k))))throw Error('Explicit static device review bundle required.');
+ const base=deviceReview?.prefix??prefix;
+ const scope=body=>deviceReview?body.replaceAll(prefix,base).replaceAll(prefix.replaceAll('/','\\/'),base.replaceAll('/','\\/')):body;
  // The recovery flag is only present in the client configuration when enabled.
  const config={jwk,origin,pages,originalSync,supplementalSync,...(originalRecovery?{originalRecovery}:{})},assets=new Map(),js='text/javascript; charset=utf-8';
  const client='('+offlineV2Client.toString()+')('+JSON.stringify(config)+')';
- const add=(p,body,type)=>assets.set(prefix+p,{body,type});
- add('',html,'text/html; charset=utf-8');add('app.js','('+appRuntime.toString()+')('+client+');',js);
- add('manifest.webmanifest',JSON.stringify({id:prefix,name:'Commonplace Saved Excel Study',short_name:'Saved Excel',start_url:prefix,scope:prefix,display:'standalone',background_color:'#f4f6f2',theme_color:'#18583c',icons:[{src:prefix+'icon.svg',sizes:'any',type:'image/svg+xml',purpose:'any'}]}),'application/manifest+json; charset=utf-8');
+ const add=(p,body,type)=>assets.set(base+p,{body,type});
+ add('',scope(html),'text/html; charset=utf-8');add('app.js',scope('('+appRuntime.toString()+')('+client+');'),js);
+ add('manifest.webmanifest',JSON.stringify({id:base,name:'Commonplace Saved Excel Study',short_name:'Saved Excel',start_url:base,scope:base,display:'standalone',background_color:'#f4f6f2',theme_color:'#18583c',icons:[{src:base+'icon.svg',sizes:'any',type:'image/svg+xml',purpose:'any'}]}),'application/manifest+json; charset=utf-8');
  add('icon.svg',icon,'image/svg+xml; charset=utf-8');
+ for(const [name,file] of Object.entries(deviceReview?.extraFiles??{}))add(name,file.body,file.type);
  const publicFiles=Object.fromEntries([...assets].map(([path,v])=>[path,sha(v.body)]));
  const cache='cp-restricted-saved-shell-v2-'+sha(JSON.stringify(publicFiles)).slice(0,32);
- add('sw.js','('+workerRuntime.toString()+')('+client+','+JSON.stringify({origin,cache,publicFiles})+');',js);
+ add('sw.js',(deviceReview?.workerPrelude??'')+scope('('+workerRuntime.toString()+')('+client+','+JSON.stringify({origin,cache,publicFiles})+');'),js);
  add('lock.js','('+lockRuntime.toString()+')('+client+');',js);
  return assets;
 }
