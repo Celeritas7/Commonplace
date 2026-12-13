@@ -1,5 +1,5 @@
-/* Web Studio redesign prototype (direction review only).
-   Loaded after studio.css; overrides look and feel without changing behaviour. */
+/* Web Studio 1.9.0 visual redesign.
+   Loaded after studio.css; changes look and feel only, never behaviour or markup contracts. */
 :root{color-scheme:light}
 body{background:#f4f2ec}
 #web-book{--wb-bg:#f4f2ec;--wb-paper:#fffdf8;--wb-ink:#16222b;--wb-muted:#5b6870;--wb-line:#e3e0d6;--wb-soft:#eeebe3;--wb-brand:#1f5b4a;--wb-on:#fff;
@@ -15,6 +15,7 @@ body{background:#f4f2ec}
 #web-book .wb-logo{width:48px;height:48px;border-radius:12px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);color:#fff;font-size:18px}
 #web-book .wb-brand strong{display:block;font:600 28px/1.1 Georgia,serif;letter-spacing:-.5px;color:#fff}
 #web-book .wb-brand::after{content:"Learn HTML, CSS and JavaScript by building one real page";display:block;margin-top:4px;font-size:14px;color:rgba(255,255,255,.78)}
+#web-book .wb-top :focus-visible{outline:3px solid #fff!important;outline-offset:2px}
 #web-book .wb-top #wb-offline-toggle{position:relative;z-index:1;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.35);color:#fff;border-radius:999px;font-weight:600}
 
 /* 2. Navigation as a clear segmented control; save state becomes a quiet pill */
@@ -25,6 +26,7 @@ body{background:#f4f2ec}
 #wb-save-status{order:1;padding:6px 12px!important;border:0!important;border-radius:999px;background:#e7f1ea!important;color:#1f5b4a!important;font:600 12px/1.4 system-ui,sans-serif!important}
 #wb-save-status::before{content:"● ";color:#2f9a6a}
 #wb-save-status[data-error=true]{background:#fde8e6!important;color:#9d342a!important}
+#wb-save-status[data-error=true]::before{content:"! ";color:#9d342a}
 #web-book .wb-sync-details{order:2;font-size:13px}
 
 /* 3. Larger, readable type; no 10-11px labels */
@@ -79,7 +81,7 @@ body{background:#f4f2ec}
 #web-book .wb-code-head button{background:#1f2a37!important;border-color:#334155!important;color:#e6edf3!important;border-radius:999px!important}
 #web-book .wb-codeblock pre{color:var(--rd-code-ink)!important;font-size:14px!important;padding:18px 20px!important}
 #web-book .wb-syntax-tag{color:#ff9e7a}#web-book .wb-syntax-property{color:#8cc4ff}#web-book .wb-syntax-keyword{color:#f5d76e}
-#web-book .wb-prose code{color:var(--wb-accent);background:var(--wb-tint);font-size:.82em!important}
+#web-book .wb-prose :not(pre)>code{color:var(--wb-accent);background:var(--wb-tint);font-size:.82em!important}
 
 /* Bottom navigation */
 #web-book .wb-book-bottom{padding:16px 24px;background:#faf8f3}
@@ -127,9 +129,9 @@ body{background:#f4f2ec}
 #web-book .wb-save-row #wb-save-status{flex:0 0 auto!important;margin-left:auto!important;order:1}
 #web-book .wb-save-row .wb-sync-details{order:2}
 #web-book .wb-save-row .wb-app-tabs{order:3;flex:1 1 100%!important;background:#e9e6dd!important;box-shadow:none!important}
-#web-book .wb-part h2:focus{outline:none}
+#web-book [tabindex="-1"]:focus{outline:none}
 @container(max-width:580px){
- #web-book .wb-save-row{flex-wrap:nowrap!important;flex-direction:row;flex-wrap:wrap!important}
+ #web-book .wb-save-row{flex-wrap:wrap!important}
  #web-book .wb-save-row #wb-save-status{margin-left:0!important;font-size:12px!important;padding:5px 10px!important}
  #web-book .wb-save-row .wb-sync-details{margin-left:auto}
  #web-book .wb-app-tabs>button,#web-book .wb-more-menu>summary{white-space:nowrap;font-size:12.5px!important}
@@ -137,3 +139,8 @@ body{background:#f4f2ec}
  #web-book .wb-top #wb-offline-toggle{padding:8px 14px;font-size:13px}
 }
 #web-book .wb-save-row .wb-sync-details{flex:0 0 auto!important;width:auto!important;align-self:center}#web-book .wb-save-row #wb-save-status{flex-basis:auto!important}
+
+@media (forced-colors:active){#web-book .wb-top{background:Canvas;color:CanvasText;border:1px solid CanvasText}#web-book .wb-brand strong,#web-book .wb-brand::after{color:CanvasText}}
+/* Readability floor: nothing under 12px, code at least 13px */
+#web-book .wb-underbook,#web-book footer,#web-book .wb-example-result small,#web-book .wb-preview-label{font-size:12px!important}
+#web-book .wb-codeblock pre{font-size:max(13px,1em)!important}
