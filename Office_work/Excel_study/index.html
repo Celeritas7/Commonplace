@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script src="../../_lib/gate.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Excel Study · Commonplace</title>
+<link rel="manifest" href="pwa/manifest.json">
+<link rel="apple-touch-icon" href="pwa/icon-192.png">
+<meta name="theme-color" content="#1b6742">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="excel-offline.css">
+<style>
+:root{color-scheme:light;--paper:#f3eee2;--card:#fcfaf4;--ink:#252a22;--muted:#626b60;--line:#dad4c5;--green:#1b6742;--deep:#143e2d;--mint:#e5eee5;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace;--sans:system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.45 var(--sans)}a{color:var(--green)}a:focus-visible,button:focus-visible{outline:3px solid #259962;outline-offset:3px}svg{display:block}[hidden]{display:none!important}
+.wrap{max-width:1040px;margin:auto;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(30px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));background:radial-gradient(ellipse at 0 0,#fffaf0,transparent 40%),var(--paper);min-height:100vh;min-height:100dvh}
+.crumb{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-height:32px;margin-bottom:10px;font:11px/1.4 var(--mono);letter-spacing:.45px;text-transform:uppercase;color:var(--muted)}.crumb a{color:inherit;text-decoration:none;display:flex;align-items:center;min-height:44px}.crumb span[aria-current]{color:#284a37;font-weight:700}.crumb .sep{color:#9d9f90}
+.hero{position:relative;overflow:hidden;border-radius:17px;padding:18px 17px 14px;background:linear-gradient(138deg,#123e2b,#1b5a3b 68%,#247448);color:#fffdf5;box-shadow:0 12px 22px -17px #164a37b0}.hero:before{content:"";position:absolute;right:-8px;top:-12px;width:173px;height:145px;background-image:linear-gradient(#a4e4b91b 1px,transparent 1px),linear-gradient(90deg,#a4e4b91b 1px,transparent 1px);background-size:22px 22px;mask-image:linear-gradient(135deg,transparent,#000);pointer-events:none}
+.hero-content{min-width:0}.hero-main{display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:6px;align-items:center;position:relative}.kicker{font:650 11px/1.3 var(--mono);letter-spacing:1.2px;color:#bde0c8;text-transform:uppercase}.hero h1{font:600 clamp(29px,8.5vw,35px)/1.03 Georgia,serif;letter-spacing:-.9px;margin:6px 0 7px}.hero p{color:#e3eee4;margin:0;font-size:13px;line-height:1.45;max-width:23ch}.hero-art{width:100%;height:auto;filter:drop-shadow(0 6px 6px #092e2345)}
+.facts{display:flex;flex-wrap:wrap;gap:8px 9px;align-items:center;justify-content:flex-start;margin-top:13px;padding-top:11px;border-top:1px solid #a2d9b94a;font-size:11px;color:#d2e7d7;position:relative}.facts div{display:flex;align-items:center;gap:4px;white-space:nowrap}.facts div+div:before{content:"";width:1px;height:12px;background:#c3e2c64f;margin-right:5px}.facts strong{font-size:15px;line-height:1;color:white}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.demo{display:none;min-width:0;background:#fafcf9;border:1px solid #b9d0be;border-radius:10px;color:#20372a;overflow:hidden;box-shadow:0 10px 30px #092b2350;font-size:12px;position:relative}.demo-head{background:#e4ede4;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;font:700 11px var(--mono);letter-spacing:.6px}.demo-head span:last-child{font-weight:400}.fxbar{display:flex;gap:9px;padding:10px 12px;border-bottom:1px solid #d7e2d8;font:12px var(--mono)}.fxbar b{color:var(--green)}.demo table{width:100%;table-layout:fixed;border-collapse:collapse}.demo th,.demo td{padding:6px 8px;border:1px solid #dce5dc;overflow-wrap:anywhere}.demo th{background:#edf1eb;color:#506756;font-weight:500}.demo th:first-child{width:32px;padding:7px 4px}.demo td:last-child{text-align:right;font-family:var(--mono)}.demo .result{background:#e2f3e7;box-shadow:inset 0 0 0 2px var(--green);color:var(--green);font-weight:700}.demo-note{padding:8px 12px;background:#edf1eb;font:11px/1.5 var(--mono);color:#506756}
+.modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;border:1px solid #d7d0bf;background:#eae5d9;border-radius:13px;padding:4px;margin:13px 0 17px}.mode{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:7px 2px 6px;min-height:60px;color:#546257;text-decoration:none;border:1px solid transparent;border-radius:9px;font-size:11px;font-weight:650;line-height:1.2}.mode svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}.mode[aria-selected="true"]{background:var(--card);color:var(--green);border-color:#d2cbb9;box-shadow:0 2px 5px #51462f0d}.mode[aria-selected="true"] svg{fill:#e5eee5}.mode:hover{background:var(--card)}
+.pane:focus-visible{outline:3px solid var(--green);outline-offset:5px}.sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:10px}.sec-head h2{font:600 23px/1.15 Georgia,serif;margin:0;letter-spacing:-.4px}.sec-head .count{font:11px/1.35 var(--mono);color:var(--muted);white-space:nowrap}.shelf{display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}.lesson{display:grid;grid-template-columns:68px minmax(0,1fr) 12px;align-items:center;gap:12px;padding:12px 12px 12px 10px;border:1px solid var(--line);border-radius:13px;background:var(--card);text-decoration:none;color:var(--ink);min-height:100px;box-shadow:0 3px 9px -8px #31382660}.lesson:hover,.task a:hover{border-color:#5c9c72;background:#fffdf8}.mini{width:68px;height:68px;border:1px solid #cedfd1;border-radius:10px;background:#edf4e9;display:grid;place-items:center;overflow:hidden}.mini svg{width:64px;height:64px}.lesson-copy{min-width:0}.index{font:700 10px/1.2 var(--mono);letter-spacing:.75px;color:var(--green);margin-bottom:4px}.lesson h3{font:650 15px/1.2 var(--sans);letter-spacing:-.15px;margin:0 0 5px}.lesson p{font-size:12px;line-height:1.4;color:var(--muted);margin:0;overflow-wrap:anywhere}.arrow{color:#42815a;width:12px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.task{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:13px;min-width:0}.task-head{display:grid;grid-template-columns:48px minmax(0,1fr);gap:11px;align-items:center;margin-bottom:9px}.task-head .mini{width:48px;height:48px;border-radius:8px}.task-head .mini svg{width:45px;height:45px}.task h3{font-size:14px;line-height:1.25;margin:0}.task a{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;min-height:44px;border-top:1px solid #e2ded2;text-decoration:none;color:var(--green);font-size:13px;font-weight:600}.note{font-size:12px;color:var(--muted);margin:8px 0 0;padding:12px;background:#ebe8dc;border-radius:9px;line-height:1.5}
+.planned-list{display:grid;gap:9px}.planned-item{display:grid;grid-template-columns:56px minmax(0,1fr);align-items:center;gap:12px;padding:12px;border:1px dashed #cbc6b7;border-radius:13px;background:#f5f2ea}.planned-item .mini{width:56px;height:56px;background:#eae9e1;border-color:#d5d2c8;opacity:.75}.planned-item .mini svg{width:52px;height:52px}.planned-item h3{font-size:14px;margin:3px 0}.planned-item p{font-size:12px;margin:0;color:var(--muted)}.context{margin:18px 0 14px;padding:14px 2px;border-top:1px solid var(--line)}.context h2{font:600 18px/1.2 Georgia,serif;margin:0 0 8px}.contexts{display:flex;flex-wrap:wrap;gap:5px}.contexts span{padding:4px 7px;font-size:12px;border:1px solid #d9ddd0;border-radius:5px;color:#46604d;background:#f9f8f0}.related{margin-top:11px;display:flex;align-items:center;gap:10px;min-height:49px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;text-decoration:none;background:#f8f5ed;font-weight:650;font-size:13px}.related .vba{display:grid;place-items:center;width:30px;height:30px;background:var(--mint);border-radius:6px;font:700 11px var(--mono);color:var(--green)}.related .arrow{margin-left:auto}.foot{font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding:12px 0}.foot a{display:inline-flex;min-height:44px;align-items:center;font-weight:650}.sprite{position:absolute;width:0;height:0;overflow:hidden}
+@media(max-width:345px){.wrap{padding-inline:max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right))}.hero-main{grid-template-columns:minmax(0,1fr) 80px}.hero{padding:15px 12px 12px}.hero h1{font-size:29px}.facts{gap:5px;font-size:10px}.facts div+div:before{margin-right:2px}.lesson{grid-template-columns:56px minmax(0,1fr) 10px;gap:9px;padding:10px}.mini{width:56px;height:56px}.mini svg{width:52px;height:52px}.mode{font-size:10px}.sec-head h2{font-size:21px}}
+/* Keep the approved phone composition; use available width on tablets/desktops. */
+@media(min-width:500px){.wrap{padding-inline:max(20px,env(safe-area-inset-left)) max(20px,env(safe-area-inset-right))}.hero-main{grid-template-columns:minmax(0,1fr) 120px}.hero h1{font-size:40px}.hero p{max-width:36ch;font-size:15px}.facts{font-size:13px;gap:14px}.mode{font-size:13px}.lesson h3{font-size:17px}.lesson p{font-size:13px}}
+@media(min-width:721px){.wrap{padding:26px max(24px,env(safe-area-inset-right)) 60px max(24px,env(safe-area-inset-left))}.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:center;gap:24px;padding:24px}.hero-main{grid-template-columns:minmax(0,1fr) 90px}.hero h1{font-size:clamp(30px,4.2vw,48px)}.demo{display:block}.shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.modes{margin:20px 0 24px}.mode{flex-direction:row;gap:10px;font-size:14px}.sec-head h2{font-size:28px}.sec-head .count{font-size:12px}.lesson{min-height:114px}.lesson p{font-size:13px}.task{display:flex;flex-direction:column}.task a:first-of-type{margin-top:auto}}
+@media(min-width:950px){.hero{padding:28px;gap:28px}.hero-main{grid-template-columns:minmax(0,1fr) 120px}.hero h1{font-size:48px}.mini{width:76px;height:76px}.mini svg{width:70px;height:70px}.lesson{grid-template-columns:76px minmax(0,1fr) 12px}.planned-item .mini{width:56px;height:56px}.planned-item .mini svg{width:52px;height:52px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+/* UX-1B: retain the illustrated launcher; spend less height on its chrome. */
+.hero{padding:14px 16px 12px;border-radius:14px}
+.hero h1{line-height:1.12;margin:4px 0 5px}
+.facts{margin-top:9px;padding-top:8px}
+.crumb{margin-bottom:6px}
+.modes{margin:10px 0 12px;border-radius:10px;padding:4px}
+.mode{min-height:52px;gap:3px;padding:5px 2px;border-radius:7px}
+.mode svg{width:20px;height:20px}
+.sec-head{margin-bottom:8px}
+.shelf{gap:7px}
+.lesson{grid-template-columns:60px minmax(0,1fr) 12px;gap:10px;padding:9px 10px;min-height:80px;border-radius:10px}
+#learn .mini{width:60px;height:60px}
+#learn .mini svg{width:56px;height:56px}
+.lesson h3{line-height:1.25;margin-bottom:3px}
+.lesson .index{margin-bottom:3px}
+.task{padding:10px 12px;border-radius:10px}
+.task-head{margin-bottom:6px}
+.task a{padding:6px 0;min-width:0;overflow-wrap:anywhere}
+#workbooks .workbook-description{font-size:12px;line-height:1.4;color:var(--muted);margin:0 0 6px;overflow-wrap:anywhere}
+@media(max-width:345px){
+  .hero{padding:12px 10px 10px}
+  .lesson{grid-template-columns:56px minmax(0,1fr) 10px;gap:8px;padding:8px}
+  #learn .mini{width:56px;height:56px}
+  #learn .mini svg{width:52px;height:52px}
+}
+@media(min-width:721px){
+  .hero{padding:18px;gap:18px}
+  .demo-head,.fxbar,.demo-note{padding-block:6px}
+  .demo th,.demo td{padding-block:4px}
+  .modes{margin:14px 0 16px}
+  .shelf{gap:9px}
+  .lesson{grid-template-columns:64px minmax(0,1fr) 12px;min-height:88px;padding:10px}
+  #learn .mini{width:64px;height:64px}
+  #learn .mini svg{width:60px;height:60px}
+}
+@media(min-width:950px){
+  .hero{padding:20px;gap:22px}
+  .lesson{grid-template-columns:68px minmax(0,1fr) 12px}
+  #learn .mini{width:68px;height:68px}
+  #learn .mini svg{width:64px;height:64px}
+}
+#excel-modes[role="tablist"] .mode { scroll-margin: 6px; }
+/* Only the enhanced tablist stays available when scrolling. Native fragment
+   navigation without JS retains its original non-sticky flow. */
+@media(min-height:480px){
+  html:has(#excel-modes[role="tablist"]){scroll-padding-top:calc(78px + env(safe-area-inset-top))}
+  #excel-modes[role="tablist"]{position:sticky;top:max(4px,env(safe-area-inset-top));z-index:10;box-shadow:0 3px 8px #252a2215}
+}
+</style>
+</head>
+<body>
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+<defs>
+<symbol id="i-learn" viewBox="0 0 24 24"><path d="M12 5c-3-2.2-6-2.2-9-1v14c3-1.2 6-1.2 9 1 3-2.2 6-2.2 9-1V4c-3-1.2-6-1.2-9 1zM12 5v14M6 8h3M6 11h3M15 8h3M15 11h3"/></symbol>
+<symbol id="i-practice" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11M15 9v11M3 14h18"/><path d="m15 17 2 2 4-5" stroke-width="2"/></symbol>
+<symbol id="i-workbooks" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM15 3v5h4M9 12h7M9 16h7M12 12v4"/></symbol>
+<symbol id="i-roadmap" viewBox="0 0 24 24"><path d="M6 5v14M6 6h9M6 12h9M6 18h9"/><circle cx="6" cy="5" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="6" cy="19" r="2"/><path d="M18 4v4M16 6h4M16 12h4M16 18h4"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 12 18"><path d="m4 5 4 4-4 4"/></symbol>
+<symbol id="m-cells" viewBox="0 0 64 64"><rect x="5" y="10" width="54" height="45" rx="4" fill="#fff" stroke="#a7c3ab"/><path d="M9 10h46q4 0 4 4v8H5v-8q0-4 4-4" fill="#cce1cf"/><path d="M18 10v45M32 10v45M45 10v45M5 22h54M5 33h54M5 44h54" stroke="#c4d9c6" fill="none"/><rect x="32.5" y="33.5" width="12" height="10" fill="#c1e7ce" stroke="#1b6742" stroke-width="1.7"/><g fill="#50745a" font-family="system-ui" font-size="6.5" text-anchor="middle"><text x="25" y="18">A</text><text x="38.5" y="18">B</text><text x="51" y="18">C</text><text x="11.5" y="30">1</text><text x="11.5" y="41">2</text><text x="11.5" y="52">3</text></g></symbol>
+<symbol id="m-formula" viewBox="0 0 64 64"><rect x="6" y="9" width="52" height="46" rx="5" fill="white" stroke="#a8c5af"/><path d="M7 14q0-4 4-4h42q4 0 4 4v9H7z" fill="#1b6742"/><text x="11" y="19.5" font-family="monospace" font-size="7" font-weight="700" fill="white">fx</text><text x="23" y="19.5" font-family="monospace" font-size="7" fill="white">=SUM</text><path d="M32 24v30M7 34h50M7 44h50" fill="none" stroke="#c4d9c6"/><text x="17" y="41" font-family="Georgia" font-size="20" font-weight="700" fill="#1b6742">Σ</text><g fill="#4e7159" font-family="monospace" font-size="7.5" text-anchor="middle"><text x="44" y="31">12</text><text x="44" y="41">8</text></g><rect x="32.5" y="44.5" width="24.5" height="9" fill="#d4eedb" stroke="#1b6742"/><text x="44" y="51.5" font-family="monospace" font-size="8" font-weight="700" text-anchor="middle" fill="#1b6742">20</text></symbol>
+<symbol id="m-ref" viewBox="0 0 64 64"><rect x="6" y="9" width="52" height="46" rx="5" fill="white" stroke="#a8c5af"/><rect x="7" y="10" width="50" height="12" rx="3" fill="#cfe3d1"/><path d="M24 23v31M40 23v31M7 33h50M7 44h50" stroke="#c4d9c6"/><rect x="24.5" y="23" width="15" height="10" fill="#d7ebd9" stroke="#1b6742"/><rect x="40.5" y="44" width="16" height="10" fill="#d7ebd9" stroke="#1b6742"/><path d="M32 34v10q0 5 6 5h2" fill="none" stroke="#21754b" stroke-width="1.7" stroke-dasharray="2 2"/><path d="m37 46 3 3-3 3" stroke="#21754b" fill="none" stroke-width="1.4"/><text x="32" y="18" text-anchor="middle" fill="#1b6742" font-size="9" font-weight="700" font-family="monospace">$B$2</text></symbol>
+<symbol id="m-table" viewBox="0 0 64 64"><rect x="5" y="10" width="54" height="44" rx="4" fill="white" stroke="#a8c5af"/><path d="M6 14q0-3 3-3h46q3 0 3 3v9H6z" fill="#24744a"/><path d="M6 33h52v10H6z" fill="#e0efdf"/><path d="M28 23v30M44 23v30M6 33h52M6 43h52" stroke="#c4d9c6"/><path d="m21 16 2 3 2-3m12 0 2 3 2-3m11 0 2 3 2-3" fill="#fff"/><g stroke="#6c9675" stroke-width="2" stroke-linecap="round"><path d="M10 28h12m11 0h5m11 0h5M10 38h12m11 0h5m11 0h5M10 48h12m11 0h5m11 0h5"/></g></symbol>
+<symbol id="m-logic" viewBox="0 0 64 64"><rect x="6" y="10" width="52" height="44" rx="4" fill="white" stroke="#a8c5af"/><rect x="7" y="11" width="50" height="13" rx="3" fill="#1b6742"/><text x="32" y="20" font-family="monospace" font-size="9" font-weight="700" fill="white" text-anchor="middle">=IF(…)</text><rect x="10" y="28" width="21" height="21" rx="3" fill="#dcefe0"/><rect x="33" y="28" width="21" height="21" rx="3" fill="#f5ebcc"/><path d="m15 38 4 4 7-8" stroke="#1b6742" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M43.5 33v7m0 4v.2" stroke="#99701d" stroke-width="2.3" stroke-linecap="round"/></symbol>
+<symbol id="m-report" viewBox="0 0 64 64"><rect x="6" y="10" width="52" height="44" rx="4" fill="white" stroke="#a8c5af"/><rect x="7" y="11" width="50" height="12" rx="3" fill="#1b6742"/><text x="32" y="19" font-family="monospace" font-size="8.5" font-weight="700" fill="white" text-anchor="middle">SUMIFS</text><rect x="8" y="24" width="48" height="9" fill="#d7ebd9"/><rect x="8" y="42" width="48" height="11" fill="#d7ebd9"/><path d="M34 24v29M8 33h48M8 42h48" stroke="#bdd5c0"/><g fill="#1b6742" font-family="monospace" font-size="7" text-anchor="middle"><text x="21" y="30.5">YES</text><text x="45" y="30.5">12</text><text x="21" y="39.5">NO</text><text x="45" y="39.5">8</text><text x="21" y="49.5" font-weight="700">Σ</text><text x="45" y="49.5" font-weight="700">12</text></g></symbol>
+<symbol id="m-query" viewBox="0 0 64 64"><rect x="6" y="11" width="52" height="43" rx="4" fill="white" stroke="#bfcabd"/><path d="M10 18h44M12 27h10m-10 7h10m-10 7h10" stroke="#7b9983" stroke-width="2" stroke-linecap="round"/><path d="M31 27h20l-7 10v8l-6 3V37z" fill="#d4e7d8" stroke="#527b5c" stroke-width="1.4"/></symbol>
+</defs>
+</svg>
+<main class="wrap">
+  <nav class="crumb" aria-label="Breadcrumb"><a href="../../index.html">Commonplace</a><span class="sep" aria-hidden="true">/</span><a href="../index.html">Office Work</a><span class="sep" aria-hidden="true">/</span><span aria-current="page">Excel Study</span></nav>
+  <header class="hero">
+    <div class="hero-content">
+      <div class="hero-main"><div><div class="kicker">Office Work</div><h1>Excel Study</h1><p>Learn formulas. Practise with business examples.</p></div>
+      <svg class="hero-art" viewBox="0 0 112 104" role="img" aria-label="Excel-inspired workbook and spreadsheet grid" focusable="false">
+<defs><linearGradient id="cover" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#28864e"/><stop offset="1" stop-color="#0b482c"/></linearGradient><clipPath id="sheetClip"><rect x="35" y="8" width="71" height="85" rx="7"/></clipPath></defs>
+<rect x="39" y="12" width="71" height="85" rx="8" fill="#0e3629" opacity=".5"/>
+<rect x="35" y="8" width="71" height="85" rx="7" fill="#e9f6e8"/>
+<g clip-path="url(#sheetClip)"><path d="M35 8h71v17H35" fill="#88c69d"/><path d="M35 25h71v23H35" fill="#bee0c7"/><path d="M35 48h71v23H35" fill="#f0f8ee"/><path d="M35 71h71v22H35" fill="#9ad1ad"/><path d="M58 25v68M82 25v68M35 48h71M35 71h71" stroke="#6fa980" stroke-width="1.3"/><path d="M82 48h24v23H82z" fill="#4a9e6c"/><path d="M84 50h20v19H84z" fill="none" stroke="#fff" stroke-width="1.2"/></g>
+<text x="70" y="19" fill="#184a32" font-family="monospace" font-size="8" font-weight="700" text-anchor="middle">A   B   C</text>
+<rect x="2" y="27" width="61" height="56" rx="7" fill="#082e20" opacity=".32"/>
+<rect x="0" y="23" width="61" height="56" rx="7" fill="url(#cover)" stroke="#58a875" stroke-width=".8"/>
+<path d="m17 37 9 14-10 14h8l7-10 7 10h8L35 51l10-14h-8l-6 10-6-10z" fill="#fff"/>
+<path d="M88 58h12" stroke="#edf8ef" stroke-width="1.5" stroke-linecap="round"/>
+</svg></div>
+      <div class="facts"><div><strong>7</strong><span><span class="sr-only">Available </span>sections</span></div><div><strong>5</strong><span aria-hidden="true">essentials</span><span class="sr-only">Essential functions</span></div><div><strong>5</strong><span><span class="sr-only">Professional </span>contexts</span></div></div>
+    </div>
+    <div class="demo">
+      <div class="demo-head"><span>EXCEL · SHEET 1</span><span>Example</span></div>
+      <div class="fxbar"><b>B5</b><span aria-hidden="true">fx</span><span>=SUM(B2:B4)</span></div>
+      <table aria-label="Illustrative Excel worksheet"><thead><tr><th scope="col">#</th><th scope="col">A</th><th scope="col">B</th></tr></thead><tbody>
+      <tr><th scope="row">1</th><td>Item</td><td>Quantity</td></tr><tr><th scope="row">2</th><td>Notebooks</td><td>12</td></tr><tr><th scope="row">3</th><td>Pens</td><td>8</td></tr><tr><th scope="row">4</th><td>Folders</td><td>5</td></tr><tr><th scope="row">5</th><td>Total</td><td class="result">25</td></tr>
+      </tbody></table>
+      <div class="demo-note">Illustration · open a lesson to edit a worksheet.</div>
+    </div>
+  </header>
+
+  <section class="excel-offline" id="excel-offline" aria-labelledby="excel-offline-title" data-state="checking">
+    <div class="excel-offline-heading">
+      <h2 id="excel-offline-title"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v11m-4-4 4 4 4-4M5 14v6h14v-6"/></svg>Study offline</h2>
+      <p id="excel-offline-status" class="excel-offline-status" role="status" aria-live="polite" aria-atomic="true">Not checked</p>
+    </div>
+    <p id="excel-offline-message" class="excel-offline-message">Save all 7 sections for offline study.</p>
+    <div id="excel-offline-controls" hidden>
+      <p id="excel-offline-metrics" class="excel-offline-metrics">Checking download size and saved files…</p>
+      <progress id="excel-offline-progress" max="100" value="0" aria-label="Offline download progress" aria-describedby="excel-offline-metrics" hidden></progress>
+      <div class="excel-offline-actions">
+        <button id="excel-offline-download" class="excel-offline-primary" type="button" disabled>Download for offline</button>
+        <button id="excel-offline-pause" type="button" hidden>Pause download</button>
+        <button id="excel-offline-check" type="button">Check saved files</button>
+        <button id="excel-offline-reload" type="button" hidden>Reload to use update</button>
+      </div>
+      <p id="excel-offline-connection" class="excel-offline-connection" hidden>No connection detected. You can still check saved files; reconnect to finish a download.</p>
+      <p id="excel-offline-worker-update" class="excel-offline-connection" role="status" hidden>An app update is ready. Finish your practice and any download, then close all Excel Study windows and reopen the app. Your saved lessons and reading progress are kept.</p>
+    </div>
+    <div class="excel-offline-help-row">
+      <details class="excel-offline-help"><summary>What is saved?</summary><p>All 7 available sections: 14 lesson pages, browser practice tools, CSV preparation samples and the generators for Excel workbooks. Download while connected and keep this page open until it finishes. Reopen this same Excel Study app to use the saved lessons. VBA &amp; Macros is a separate app.</p><p>This download saves the study materials. It does not back up your learning records.</p></details>
+      <details class="excel-offline-help" id="excel-offline-ipad-help"><summary>Use on iPad / Home Screen</summary><p>In Safari, open this Excel Study page and choose Share → Add to Home Screen. Enable Open as Web App if shown. If you already have an Excel Study icon for this page, use that icon.</p><p>Open the Home Screen icon while connected. Sign in there if asked, then tap Download for offline and wait for Ready offline. Safari and the Home Screen app can keep separate sign-ins and downloads.</p><p>Before relying on it away from Wi-Fi, turn on Airplane Mode, turn Wi-Fi off, then close and reopen the same icon. If a check reports missing files, reconnect and use Resume or Repair download. Keep your existing app and saved data.</p></details>
+    </div>
+    <noscript><p class="excel-offline-message">Enable JavaScript to check and download offline study materials.</p></noscript>
+  </section>
+
+  <nav class="modes" id="excel-modes" aria-label="Excel study modes">
+    <a id="mode-learn" class="mode" href="#learn"><svg aria-hidden="true" focusable="false"><use href="#i-learn"/></svg>Learn</a>
+    <a id="mode-practice" class="mode" href="#practice"><svg aria-hidden="true" focusable="false"><use href="#i-practice"/></svg>Practice</a>
+    <a id="mode-workbooks" class="mode" href="#workbooks"><svg aria-hidden="true" focusable="false"><use href="#i-workbooks"/></svg>Workbooks</a>
+    <a id="mode-roadmap" class="mode" href="#roadmap"><svg aria-hidden="true" focusable="false"><use href="#i-roadmap"/></svg>Roadmap</a>
+  </nav>
+
+  <section class="pane" id="learn">
+    <div class="sec-head"><h2>Start learning</h2><span class="count">7 available</span></div>
+    <div class="shelf">
+      <a class="lesson" href="Section_1_Study.html" aria-label="01 · Cells, ranges and everyday tools"><div class="mini"><svg aria-hidden="true" focusable="false"><use href="#m-cells"/></svg></div><div class="lesson-copy"><div class="index">SECTION 01</div><h3>Cells, ranges and everyday tools</h3><p>Ribbon · formatting · copy &amp; paste</p></div><svg class="arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a>
+      <a class="lesson" href="Section_2_Study.html" aria-label="02 · Essential formulas"><div class="mini"><svg aria-hidden="true" focusable="false"><use href="#m-formula"/></svg></div><div class="lesson-copy"><div class="index">SECTION 02</div><h3>Essential formulas</h3><p>SUM · AVERAGE · COUNT · MIN · MAX</p></div><svg class="arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a>
+      <a class="lesson" href="Section_3_Study.html" aria-label="03 · References and business calculations"><div class="mini"><svg aria-hidden="true" focusable="false"><use href="#m-ref"/></svg></div><div class="lesson-copy"><div class="index">SECTION 03</div><h3>References and business calculations</h3><p>Relative · absolute · mixed references</p></div><svg class="arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a>
+      <a class="lesson" href="Section_4_Study.html" aria-label="04 · Working with business tables"><div class="mini"><svg aria-hidden="true" focusable="false"><use href="#m-table"/></svg></div><div class="lesson-copy"><div class="index">SECTION 04</div><h3>Working with business tables</h3><p>Format · sort · filter · validation</p></div><svg class="arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a>
+      <a class="lesson" href="Section_5_Study.html" aria-label="05 · Decisions and lookups"><div class="mini"><svg aria-hidden="true" focusable="false"><use href="#m-logic"/></svg></div><div class="lesson-copy"><div class="index">SECTION 05</div><h3>Decisions and lookups</h3><p>IF · conditional formatting · lookups</p></div><svg class="arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a>
+      <a class="lesson" href="Section_6_Study.html" aria-label="06 · Summarize and report"><div class="mini"><svg aria-hidden="true" focusable="false"><use href="#m-report"/></svg></div><div class="lesson-copy"><div class="index">SECTION 06</div><h3>Summarize and report</h3><p>SUMIF · SUMIFS · COUNTIF · PivotTables · Charts</p></div><svg class="arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a>
+      <a class="lesson" href="Section_7_Study.html" aria-label="07 · Data import and preparation"><div class="mini"><svg aria-hidden="true" focusable="false"><use href="#m-query"/></svg></div><div class="lesson-copy"><div class="index">SECTION 07</div><h3>Data import and preparation</h3><p>CSV / TSV · clean · types · merge · append · refresh · export</p></div><svg class="arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a>
+    </div>
+    <a class="related" href="../VBA_macros/Section_1_Study.html"><span class="vba" aria-hidden="true">VBA</span> Excel VBA &amp; Macros <svg class="arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a>
+  </section>
+
+  <section class="pane" id="practice">
+    <div class="sec-head"><h2>Practice &amp; assessments</h2></div>
+    <div class="shelf">
+      <article class="task"><div class="task-head"><div class="mini"><svg aria-hidden="true" focusable="false"><use href="#m-cells"/></svg></div><div><div class="index">SECTION 01</div><h3>Everyday Excel tools</h3></div></div><a href="Section_1_Study.html#excel-preview">Worksheet simulator <svg class="arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a><a href="Section_1_Study.html#excel-guided">Guided practice <svg class="arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a><a href="Section_1_Study.html#excel-assessment">Independent practice <svg class="arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a></article>
+      <article class="task"><div class="task-head"><div class="mini"><svg aria-hidden="true" focusable="false"><use href="#m-formula"/></svg></div><div><div class="index">SECTION 02</div><h3>Formula practice</h3></div></div><a href="Section_2_Study.html#f1-guided">Open formula practice <svg class="arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a></article>
+      <article class="task"><div class="task-head"><div class="mini"><svg aria-hidden="true" focusable="false"><use href="#m-ref"/></svg></div><div><div class="index">SECTION 03</div><h3>Reference practice</h3></div></div><a href="Section_3_Study.html#f2-choose-title">Open reference practice <svg class="arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a></article>
+      <article class="task"><div class="task-head"><div class="mini"><svg aria-hidden="true" focusable="false"><use href="#m-table"/></svg></div><div><div class="index">SECTION 04</div><h3>Business table practice</h3></div></div><a href="Section_4_Study.html#f3-choose-title">Open table practice <svg class="arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a></article>
+      <article class="task"><div class="task-head"><div class="mini"><svg aria-hidden="true" focusable="false"><use href="#m-logic"/></svg></div><div><div class="index">SECTION 05</div><h3>Decision and lookup practice</h3></div></div><a href="Section_5_Study.html#f4a-practice">Open IF practice <svg class="arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a><a href="Section_5_Conditional_Formatting.html#f4b-practice">Open conditional formatting practice <svg class="arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a><a href="Section_5_Lookups.html#f4c-practice">Open lookup practice <svg class="arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a></article>
+      <article class="task"><div class="task-head"><div class="mini"><svg aria-hidden="true" focusable="false"><use href="#m-report"/></svg></div><div><div class="index">SECTION 06</div><h3>Summaries, PivotTables and charts</h3></div></div><a href="Section_6_Study.html#f5a-practice">Open summary practice <svg class="arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a><a href="Section_6_PivotTables.html#f5b-practice">Open PivotTable practice <svg class="arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a><a href="Section_6_Charts.html#f5c-practice">Open chart and report practice <svg class="arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a></article>
+      <article class="task"><div class="task-head"><div class="mini"><svg aria-hidden="true" focusable="false"><use href="#m-query"/></svg></div><div><div class="index">SECTION 07</div><h3>Data import and preparation</h3></div></div><a href="Section_7_Study.html#f6a-practice-view">Open import practice <svg class="arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a><a href="Section_7_Study.html#f6a-files">Open CSV samples <svg class="arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a><a href="Section_7_Transform.html#f6b-practice-view">Open cleaning and transformation practice <svg class="arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a><a href="Section_7_Transform.html#f6b-files">Open transformation samples <svg class="arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a><a href="Section_7_Combine.html#f6c-practice-view">Open merge and append practice <svg class="arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a><a href="Section_7_Combine.html#f6c-files">Open merge and append samples <svg class="arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a><a href="Section_7_Refresh.html#f6d-practice-view">Open repeatable query practice <svg class="arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a><a href="Section_7_Refresh.html#f6d-files">Open query source samples <svg class="arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a><a href="Section_7_Refresh.html#f6e-export">Open query output export <svg class="arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a></article>
+    </div>
+  </section>
+
+  <section class="pane" id="workbooks">
+    <div class="sec-head"><h2>Excel workbooks</h2><span class="count">.xlsx</span></div>
+    <div class="shelf">
+      <article class="task"><div class="task-head"><div class="mini"><svg aria-hidden="true" focusable="false"><use href="#m-cells"/></svg></div><div><div class="index">SECTION 01</div><h3>Cells and worksheet tools</h3></div></div><p class="workbook-description">Cell entry, basic calculation and worksheet formatting.</p><a href="Section_1_Study.html#excel-tutorials">Open Section 1 tutorial files <svg class="arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a></article>
+      <article class="task"><div class="task-head"><div class="mini"><svg aria-hidden="true" focusable="false"><use href="#m-formula"/></svg></div><div><div class="index">SECTION 02</div><h3>Essential formula workbook</h3></div></div><p class="workbook-description">Five core functions: SUM, AVERAGE, COUNT, MIN and MAX.</p><a href="Section_2_Study.html#f1-tutorial">Open Section 2 tutorial files <svg class="arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a></article>
+      <article class="task"><div class="task-head"><div class="mini"><svg aria-hidden="true" focusable="false"><use href="#m-ref"/></svg></div><div><div class="index">SECTION 03</div><h3>Reference practice workbook</h3></div></div><p class="workbook-description">Relative, absolute and mixed cell references.</p><a href="Section_3_Study.html#f2-workbook-title">Open Section 3 tutorial files <svg class="arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a></article>
+      <article class="task"><div class="task-head"><div class="mini"><svg aria-hidden="true" focusable="false"><use href="#m-table"/></svg></div><div><div class="index">SECTION 04</div><h3>Business table workbook</h3></div></div><p class="workbook-description">Structured business tables, sorting and filtering.</p><a href="Section_4_Study.html#f3-workbook-title">Open Section 4 tutorial files <svg class="arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a></article>
+      <article class="task"><div class="task-head"><div class="mini"><svg aria-hidden="true" focusable="false"><use href="#m-logic"/></svg></div><div><div class="index">SECTION 05</div><h3>Decisions and lookup workbook</h3></div></div><p class="workbook-description">IF, conditional formatting, XLOOKUP and VLOOKUP.</p><a href="Section_5_Study.html#f4-workbook-title">Open Section 5 tutorial files <svg class="arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a></article>
+      <article class="task"><div class="task-head"><div class="mini"><svg aria-hidden="true" focusable="false"><use href="#m-formula"/></svg></div><div><div class="index">SECTION 06</div><h3>Conditional-summary workbook</h3></div></div><p class="workbook-description">Summarize business records with conditional formulas.</p><a href="Section_6_Study.html#f5d1-workbook-title">Open Section 6 summary files <svg class="arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a></article>
+      <article class="task"><div class="task-head"><div class="mini"><svg aria-hidden="true" focusable="false"><use href="#m-table"/></svg></div><div><div class="index">SECTION 06</div><h3>Native PivotTable workbook</h3></div></div><p class="workbook-description">Group and summarize records with PivotTables.</p><a href="Section_6_PivotTables.html#f5d2-workbook-title">Open Section 6 PivotTable files <svg class="arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a></article>
+      <article class="task"><div class="task-head"><div class="mini"><svg aria-hidden="true" focusable="false"><use href="#m-formula"/></svg></div><div><div class="index">SECTION 06</div><h3>Native chart and report workbook</h3></div></div><p class="workbook-description">Chart and business reporting files, including the corrected release.</p><a href="Section_6_Charts.html#f5d3-workbook-title">Open Section 6 chart files <svg class="arrow" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a></article>
+    </div>
+    <p class="note">Section 6 conditional-summary, native PivotTable and chart/report workbooks are available. Native Excel acceptance remains pending. Summary, PivotTable and chart practice is available in the browser. Each category has practice and solution files. Section 2 lets you select a download example without changing your lesson; other categories use the example selected in their lesson. Chart release choices remain available in the chart lesson. <a href="Section_7_Study.html#f6a-files">Section 7 CSV import samples</a>, <a href="Section_7_Transform.html#f6b-files">cleaning and transformation samples</a>, <a href="Section_7_Combine.html#f6c-files">merge and append samples</a>, and <a href="Section_7_Refresh.html#f6d-files">query source samples</a> are available separately. <a href="Section_7_Refresh.html#f6e-export">Export current query output (XLSX)</a> after a successful query run.</p>
+  </section>
+
+  <section class="pane" id="roadmap">
+    <div class="sec-head"><h2>Coming next</h2><span class="count">Next in Section 7</span></div>
+    <div class="planned-list">
+      <article class="planned-item"><div class="mini"><svg aria-hidden="true" focusable="false"><use href="#m-query"/></svg></div><div><div class="index">07 · NEXT STEPS</div><h3>Repeatable data preparation</h3><p>Repeat queries · refresh · export</p></div></article>
+    </div>
+    <p class="note">Section 6 offers conditional summary formulas and PivotTables, plus charts and business reporting. Section 6 conditional-summary, native PivotTable and chart/report workbooks are available. Native Excel acceptance remains pending. Section 7 covers data import, cleaning, explicit types, transformations, merge and append, repeatable queries, refresh and typed XLSX output. These are bounded browser exercises, not native Power Query/M. Use each lesson's practice and files, then <strong>Export current query output</strong> in the query workspace.</p>
+  </section>
+
+  <aside class="context" aria-labelledby="context-title"><h2 id="context-title">Professional examples</h2><div class="contexts"><span>Office supplies</span><span>Japan–Philippines trade</span><span>Customer quotations (PHP)</span><span>Engineering assemblies</span><span>Office expenses (JPY)</span></div></aside>
+  <footer class="foot"><span>Personal-study preview · private assigned learning is separate.</span><a href="../index.html">← Office Work</a></footer>
+</main>
+<script>
+(() => {
+  // Links remain ordinary in-page navigation if JavaScript is unavailable.
+  const nav = document.getElementById("excel-modes");
+  const tabs = [...nav.querySelectorAll("a")];
+  const panes = tabs.map(tab => document.getElementById(tab.getAttribute("href").slice(1)));
+  if (panes.some(pane => !pane)) return;
+  nav.setAttribute("role", "tablist");
+  tabs.forEach((tab, i) => {
+    tab.setAttribute("role", "tab");
+    tab.setAttribute("aria-controls", panes[i].id);
+    panes[i].setAttribute("role", "tabpanel");
+    panes[i].setAttribute("aria-labelledby", tab.id);
+    panes[i].tabIndex = 0;
+    tab.addEventListener("click", event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      selectMode(i);
+      // Native Enter on the focused link dispatches an unmodified click.
+      // Reveal it without moving focus on a pointer or programmatic click.
+      if (event.detail === 0 && document.activeElement === tab) revealTab(tab);
+    });
+    tab.addEventListener("keydown", event => {
+      let next;
+      if (event.key === "ArrowRight") next = (i + 1) % tabs.length;
+      else if (event.key === "ArrowLeft") next = (i + tabs.length - 1) % tabs.length;
+      else if (event.key === "Home") next = 0;
+      else if (event.key === "End") next = tabs.length - 1;
+      else if (event.key === " ") next = i;
+      else return;
+      event.preventDefault();
+      selectMode(next);
+      focusTab(next);
+    });
+  });
+  // UX-R3B: focus and visual focus must stay together in short windows.
+  // Do not scroll a visible sticky tab: its pane reveal has already run.
+  function revealTab(tab) {
+    const rect = tab.getBoundingClientRect();
+    const viewport = window.visualViewport;
+    const top = viewport?.offsetTop ?? 0, left = viewport?.offsetLeft ?? 0;
+    const bottom = top + (viewport?.height ?? window.innerHeight);
+    const right = left + (viewport?.width ?? window.innerWidth);
+    if (rect.top >= top + 6 && rect.bottom <= bottom - 6 &&
+        rect.left >= left + 6 && rect.right <= right - 6) return;
+    tab.scrollIntoView({block: "nearest", inline: "nearest", behavior: "instant"});
+  }
+  function focusTab(index, recoveringHistory = false) {
+    const tab = tabs[index];
+    tab.focus({preventScroll: true});
+    revealTab(tab);
+    if (recoveringHistory) {
+      // Native fragment/history restoration can both scroll and clear
+      // the focus recovered during popstate. Retain this explicit recovery
+      // only for the same selected destination, and never steal a new
+      // focus from another control. Ordinary history without recovery
+      // does not schedule this callback.
+      const destination = location.hash;
+      requestAnimationFrame(() => {
+        if (location.hash !== destination || tab.getAttribute("aria-selected") !== "true") return;
+        const active = document.activeElement;
+        // A fragment with a focusable destination can focus the panel
+        // itself, not body. Treat only that exact native destination as
+        // displaced recovery; leave any focused child/control alone.
+        if (active === document.body || active === document.documentElement ||
+            (active === panes[index] && destination === "#" + panes[index].id))
+          tab.focus({preventScroll: true});
+        if (document.activeElement === tab) revealTab(tab);
+      });
+    }
+  }
+  function activate(index) {
+    tabs.forEach((tab, i) => {
+      tab.setAttribute("aria-selected", String(i === index));
+      tab.tabIndex = i === index ? 0 : -1;
+      panes[i].hidden = i !== index;
+    });
+  }
+  function selectMode(index) {
+    // When switching from a scrolled, pinned tablist, reveal the new pane's
+    // beginning instead of leaving the learner midway down its contents.
+    // Reload and Back/Forward use fromHash; reveal only recovered focus.
+    const style = getComputedStyle(nav);
+    const pinned = style.position === "sticky" &&
+      nav.getBoundingClientRect().top <= parseFloat(style.top) + 1;
+    const changing = tabs[index].getAttribute("aria-selected") !== "true";
+    activate(index);
+    const hash = tabs[index].getAttribute("href");
+    if (location.hash === hash || (!location.hash && index === 0)) return;
+    // History entries restore the selected pane on reload and Back/Forward
+    // without the jump caused by assigning location.hash.
+    try {
+      history.pushState(null, "", hash);
+    } catch {
+      // Native same-page navigation remains available if History is restricted.
+      location.hash = hash;
+    }
+    if (changing && pinned) panes[index].scrollIntoView({block: "start", behavior: "auto"});
+  }
+  function fromHash() {
+    const index = Math.max(0, panes.findIndex(pane => "#" + pane.id === location.hash));
+    const focused = document.activeElement;
+    const needsFocus = tabs.some((tab, i) => i !== index && tab === focused) ||
+      panes.some((pane, i) => i !== index && pane.contains(focused));
+    activate(index);
+    if (needsFocus) focusTab(index, true);
+  }
+  window.addEventListener("popstate", fromHash);
+  window.addEventListener("hashchange", fromHash);
+  window.addEventListener("pageshow", fromHash);
+  fromHash();
+})();
+</script>
+<script src="offline-entry.js"></script>
+<script src="excel-offline.js"></script>
+</body>
+</html>

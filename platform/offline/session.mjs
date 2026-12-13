@@ -1,4 +1,5 @@
 import { createLearnerContext } from "../lib/learner-context.mjs";
+import { createSavedOwner } from "./saved-owner.mjs";
 export function createOfflineSession({
   store,
   storage,
@@ -8,7 +9,7 @@ export function createOfflineSession({
   online = () => navigator.onLine,
   notify = () => {},
 }) {
-  const markerKey = "cp:u8:" + namespace + ":saved-owner";
+  const savedOwner = createSavedOwner(storage, namespace);
   let client,
     clientPromise,
     identity,
@@ -17,21 +18,15 @@ export function createOfflineSession({
     generation = 0,
     disposed = false,
     offlineMode = false,
-    expiry;
-  const marker = () => {
-    try {
-      const m = JSON.parse(storage.getItem(markerKey));
-      return m?.unlocked === true && typeof m.owner === "string" ? m : null;
-    } catch {
-      return null;
-    }
-  };
-  let observedOwner = marker()?.owner;
+    expiry,
+    pendingVerification;
+  const marker = savedOwner.read;
+  let observedSelection = savedOwner.stamp();
   const lock = () => {
     try {
-      storage.setItem(markerKey, JSON.stringify({ unlocked: false }));
+      savedOwner.lock();
     } finally {
-      observedOwner = undefined;
+      observedSelection = savedOwner.stamp();
       offlineMode = false;
       invalidate();
       notify();
@@ -44,15 +39,21 @@ export function createOfflineSession({
     if (identity) identity.invalidate();
     else store.switchAccount(null);
   }
+  function observeSelection() {
+    const next = savedOwner.stamp();
+    if (next === observedSelection) return;
+    observedSelection = next;
+    offlineMode = false;
+    invalidate();
+    notify();
+  }
   function check(c) {
-    const ticket = store.ticket(),
-      m = marker();
-    if (
-      disposed ||
-      ticket.signal !== c.ticket.signal ||
-      ticket.signal.aborted ||
-      m?.owner !== c.userId
-    )
+    observeSelection();
+    if (disposed || !current || current.ticket.signal !== c.ticket.signal ||
+        c.ticket.signal.aborted || marker()?.owner !== c.userId)
+      throw Error("Account changed");
+    const ticket = store.ticket();
+    if (ticket.signal !== c.ticket.signal || ticket.owner !== c.userId)
       throw Error("Account changed");
   }
   async function getClient() {
@@ -65,13 +66,23 @@ export function createOfflineSession({
           const next = session?.user?.id;
           if (event === "SIGNED_OUT") lock();
           else if (next && marker()?.owner && marker().owner !== next) {
-            if (event === "INITIAL_SESSION" && !current) {
-              // Retire the previous saved selector, while U1 verifies this initial
-              // identity with getUser. No private view/ticket has been opened yet.
-              storage.setItem(markerKey, JSON.stringify({ unlocked: false }));
-              observedOwner = undefined;
-              offlineMode = false;
-              notify();
+            const verification = pendingVerification;
+            if (event === "INITIAL_SESSION" && !current &&
+                verification?.request === generation &&
+                verification.selection === savedOwner.stamp()) {
+              // Only the matching initial verification may retire its old
+              // selector and continue, with a fresh shared lock generation.
+              try {
+                savedOwner.lock();
+                verification.lockId = savedOwner.lockId();
+                verification.selection = savedOwner.stamp();
+                observedSelection = verification.selection;
+                offlineMode = false;
+                notify();
+              } catch {
+                invalidate();
+                notify();
+              }
             } else lock();
           }
         }).data.subscription;
@@ -83,15 +94,18 @@ export function createOfflineSession({
     return client;
   }
   async function refresh() {
+    observeSelection();
     invalidate();
     const request = generation;
     // A saved-study selection (or a missed online event after backgrounding)
     // must never suppress fresh authorization while the browser is online.
     if (offlineMode && !online()) {
-      const m = marker();
+      const m = marker(), selection = savedOwner.stamp();
       if (!m) throw Error("Sign in online before opening saved study.");
       const lease = await packs.resume(m.owner);
-      if (disposed || generation !== request || marker()?.owner !== m.owner)
+      observeSelection();
+      if (disposed || generation !== request || savedOwner.stamp() !== selection ||
+          marker()?.owner !== m.owner)
         throw Error("Account changed");
       store.switchAccount(m.owner);
       const c = {
@@ -126,40 +140,46 @@ export function createOfflineSession({
       throw Error(
         "Choose Resume saved study to open your downloaded materials.",
       );
+    const verification = {
+      request, lockId: savedOwner.lockId(), selection: savedOwner.stamp(),
+    };
+    pendingVerification = verification;
     try {
       const source = await getClient();
       if (disposed || request !== generation) throw Error("Account changed");
       const c = await identity.refresh();
       if (disposed || request !== generation || c.ticket.signal.aborted)
         throw Error("Account changed");
-      storage.setItem(
-        markerKey,
-        JSON.stringify({ owner: c.userId, unlocked: true }),
+      observedSelection = savedOwner.select(
+        c.userId, verification.lockId, verification.selection,
       );
-      observedOwner = c.userId;
       c.client = source;
       c.offline = false;
       current = c;
       return c;
     } catch (e) {
-      if (request === generation && online()) {
+      if (
+        request === generation &&
+        online() &&
+        verification.selection === savedOwner.stamp()
+      ) {
         const m = marker();
         try {
-          if (m) await packs.block(m.owner);
-        } finally {
           lock();
+        } finally {
+          if (m) await packs.block(m.owner);
         }
       }
+      observeSelection();
       throw e;
+    } finally {
+      if (pendingVerification === verification) pendingVerification = null;
     }
   }
   function changed(event) {
-    if (event.key === markerKey && marker()?.owner !== observedOwner) {
-      observedOwner = marker()?.owner;
-      offlineMode = false;
-      invalidate();
-      notify();
-    }
+    if (event.key === savedOwner.key || event.key === savedOwner.lockKey ||
+        event.key === null)
+      observeSelection();
   }
   window.addEventListener("storage", changed);
   return {
@@ -170,6 +190,7 @@ export function createOfflineSession({
     lock,
     canResumeOffline: () => offlineMode,
     resume() {
+      observeSelection();
       if (!marker()) throw Error("Sign in online to prepare offline study.");
       offlineMode = true;
     },
@@ -177,16 +198,15 @@ export function createOfflineSession({
       offlineMode = false;
     },
     transitionOffline() {
+      observeSelection();
       if (current && marker()?.owner === current.userId) offlineMode = true;
     },
     async deny() {
       const m = marker();
       try {
-        if (m) await packs.block(m.owner);
-      } catch {
-        /* Still lock the selector and active view. */
-      } finally {
         lock();
+      } finally {
+        if (m) await packs.block(m.owner).catch(() => {});
       }
     },
     dispose() {

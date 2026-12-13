@@ -136,28 +136,452 @@
   .check-item input{accent-color:var(--accent);width:18px;height:18px;flex:none}
   :focus-visible{outline:3px solid #b27a12;outline-offset:3px}
   @media(max-width:520px){.wrap{padding:18px 14px 50px}.hero{padding:22px 18px!important}.card .body-inner{padding:4px 16px 16px}.quiz{padding:16px}.progressbar{padding:10px 14px}.btn{padding:10px 14px}}
+
+/* Shared breadcrumb appearance; adjacent lessons remain a separate navigation. */
+nav.crumb{display:flex;align-items:center;flex-wrap:wrap;gap:4px 9px;margin:0 0 12px;color:#5c6557;font:12px/1.5 ui-monospace,"SFMono-Regular",Consolas,monospace;letter-spacing:.7px;text-transform:uppercase}
+nav.crumb a{display:inline-flex;align-items:center;min-height:44px;color:#1b6742;text-decoration:none}
+nav.crumb a:hover{text-decoration:underline}
+nav.crumb [aria-current="page"]{color:#252a22;font-weight:650}
+nav.lesson-neighbors{display:flex;gap:8px 16px;flex-wrap:wrap;margin:0 0 12px;font-size:14px}
+nav.lesson-neighbors a{display:inline-flex;align-items:center;min-height:44px}
+
+/* The sticky reading bar can wrap as the screen or its content changes. */
+html{scroll-padding-top:var(--excel-progress-offset,88px)}
+.progressbar .track{min-width:64px}
+.progressbar .sync-note{font-size:13px!important}
+.excel-guided-panel small{font-size:13px}
+.card .sub,.check-item .lbl small{font-size:13px}
+@media(max-width:520px){
+  .progressbar{gap:8px 12px}
+  .progressbar b{font-size:13px}
+  .progressbar .sync-note{flex-basis:100%}
+  .hero .meta{gap:8px 12px}
+  .quiz .opt{min-height:44px}
+}
+
+/* UXR-1A: Section 1 only. Align its reading and workspace chrome with
+   the approved visual language without changing its simulator styles,
+   commands, data, input values or assessment implementation. */
+body.excel-section1-ux {
+  --bg:#f4f6f3; --panel:#fff; --panel-2:#e5efe7;
+  --ink:#20362a; --muted:#53685b;
+  --accent:#185c37; --accent-2:#217346; --accent-soft:#e5efe7;
+  --line:#d5e0d6; --radius:10px;
+  background:var(--bg);
+  font-size:16px;
+}
+.excel-section1-ux header.hero {
+  background:#185c37;
+  gap:8px;
+  padding:clamp(16px,3vw,22px);
+}
+.excel-section1-ux header.hero::after { display:none; }
+.excel-section1-ux .hero h1 { font-size:clamp(24px,3.6vw,34px); line-height:1.25; }
+.excel-section1-ux .hero .badge {
+  white-space:normal;
+  letter-spacing:.5px;
+  border-radius:6px;
+  padding:4px 9px;
+}
+.excel-section1-ux .progressbar {
+  background:rgba(244,246,243,.96);
+  overflow-wrap:anywhere;
+}
+.excel-section1-ux .progressbar .track { background:#dce7df; }
+.excel-section1-ux .progressbar .fill { background:#217346; }
+.excel-section1-ux .s1-mode-nav {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:4px;
+  margin:12px 0;
+  padding:4px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:var(--accent-soft);
+  min-width:0;
+}
+.excel-section1-ux .s1-mode-nav a {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-width:0;
+  min-height:44px;
+  padding:6px 2px;
+  border:1px solid transparent;
+  border-radius:6px;
+  font-size:14px;
+  line-height:1.35;
+  font-weight:600;
+  color:var(--accent);
+  text-decoration:none;
+  text-align:center;
+  overflow-wrap:anywhere;
+  scroll-margin:6px;
+}
+.excel-section1-ux .s1-mode-nav a[aria-selected="true"] {
+  background:#fff;
+  border-color:var(--accent);
+  box-shadow:inset 0 -2px 0 var(--accent-2);
+}
+.excel-section1-ux .s1-mode-nav a:focus-visible,
+.excel-section1-ux .s1-view-link:focus-visible,
+.excel-section1-ux .card > .head:focus-visible {
+  outline:3px solid #217346;
+  outline-offset:2px;
+}
+.excel-section1-ux .s1-workspace { min-width:0; }
+.excel-section1-ux .s1-workspace[hidden] { display:none!important; }
+.excel-section1-ux .s1-workspace:focus-visible {
+  outline:3px solid #217346;
+  outline-offset:2px;
+}
+.excel-section1-ux h2.sec {
+  color:var(--accent);
+  margin:20px 0 10px;
+  font-size:clamp(19px,2.4vw,22px);
+  line-height:1.35;
+}
+.excel-section1-ux h2.sec .n { flex:none; }
+.excel-section1-ux .s1-example-picker { background:#fff; border-color:var(--line); }
+.excel-section1-ux .s1-example-picker,
+.excel-section1-ux .s1-workspace :is(.excel-guided-panel,.quiz,.check-list,.card,.pg-intro) {
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+.excel-section1-ux .s1-workspace .excel-guided-panel,
+.excel-section1-ux .s1-workspace .quiz { border-radius:10px; }
+.excel-section1-ux .s1-workspace .card { box-shadow:none; }
+.excel-section1-ux .s1-workspace .card > button.head {
+  box-sizing:border-box;
+  min-height:44px;
+  color:var(--ink);
+}
+.excel-section1-ux .s1-workspace .card .body-inner {
+  max-width:72ch;
+  font-size:16px;
+  line-height:1.65;
+}
+.excel-section1-ux .s1-workspace .card .tip { font-size:15px; }
+.excel-section1-ux .s1-workspace .check-item,
+.excel-section1-ux .s1-workspace .quiz .opt,
+.excel-section1-ux .s1-workspace .excel-guided-panel summary {
+  min-height:44px;
+}
+.excel-section1-ux .s1-workspace .quiz .opt:has(input:focus-visible) {
+  outline:3px solid #217346;
+  outline-offset:2px;
+}
+.excel-section1-ux .s1-workspace .quiz .opt input { flex:none; accent-color:var(--accent); }
+.excel-section1-ux .s1-workspace .btn,
+.excel-section1-ux .s1-example-picker .btn {
+  min-height:44px;
+  max-width:100%;
+  overflow-wrap:anywhere;
+}
+.excel-section1-ux .s1-example-picker select { min-height:44px; }
+.excel-section1-ux .s1-next { margin:12px 0; }
+.excel-section1-ux .s1-view-link {
+  display:inline-flex;
+  align-items:center;
+  min-height:44px;
+  padding:6px 14px;
+  border-radius:6px;
+  background:var(--accent);
+  color:#fff;
+  font-weight:600;
+  text-decoration:none;
+}
+.excel-section1-ux .s1-workspace a[href^="index.html#"],
+.excel-section1-ux footer a { display:inline-flex; align-items:center; min-height:44px; }
+@media(max-width:520px) {
+  .excel-section1-ux header.hero { padding:16px 14px!important; }
+  .excel-section1-ux .s1-example-picker select { font-size:16px; }
+  .excel-section1-ux .s1-workspace .card > button.head { gap:10px; padding:12px; }
+  .excel-section1-ux .s1-workspace .card .body-inner { padding:4px 14px 16px; }
+}
+@media(max-width:420px) {
+  .excel-section1-ux .s1-mode-nav {
+    grid-template-columns:repeat(4,minmax(44px,auto));
+    gap:3px;
+    padding-inline:3px;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .excel-section1-ux .progressbar .fill,
+  .excel-section1-ux .card .arrow { transition:none; }
+}
+
+/* UXR-1B — Section 1 practice workspace, not a new simulator.
+   All original worksheet cells, commands, guide and assessment state
+   remain in the existing controllers. Keep local ribbon scrolling. */
+.excel-section1-ux .s1-practice-workbench {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:14px;
+  align-items:start;
+}
+.excel-section1-ux .s1-practice-workbench > * { min-width:0; }
+.excel-section1-ux .s1-task-column > .excel-guided-panel {
+  margin:0 0 12px;
+}
+.excel-section1-ux .s1-task-column > .excel-guided-panel:last-child { margin-bottom:0; }
+.excel-section1-ux .s1-workspace-heading {
+  padding:12px 14px;
+  border:1px solid var(--line);
+  border-bottom:0;
+  background:#fff;
+  border-radius:10px 10px 0 0;
+  overflow-wrap:anywhere;
+}
+.excel-section1-ux .s1-workspace-heading h3 {
+  font-size:18px;
+  color:var(--accent);
+  margin:0 0 4px;
+}
+.excel-section1-ux .s1-mode-context { font-size:14px; font-weight:600; margin:0; }
+.excel-section1-ux .s1-mode-context a {
+  display:inline-flex;
+  align-items:center;
+  min-height:44px;
+  font-weight:600;
+}
+.excel-section1-ux .s1-mode-guided,
+.excel-section1-ux .s1-mode-assessment { display:none; }
+.excel-section1-ux .s1-simulator-column:has(.excel-guided-active) .s1-mode-guided,
+.excel-section1-ux .s1-simulator-column:has(.excel-assessment-active) .s1-mode-assessment { display:block; }
+.excel-section1-ux .s1-simulator-column:has(:is(.excel-guided-active,.excel-assessment-active)) .s1-mode-explore { display:none; }
+.excel-section1-ux .s1-ribbon-key {
+  margin:0;
+  padding:8px 14px;
+  font-size:13px;
+  background:#eef4ef;
+  border:1px solid var(--line);
+  border-bottom:0;
+  overflow-wrap:anywhere;
+}
+.excel-section1-ux .s1-task-jump { margin:8px 0 0; }
+.excel-section1-ux .s1-task-jump a { font-weight:600; }
+.excel-section1-ux #excel-preview {
+  border-radius:0;
+  min-width:0;
+}
+.excel-section1-ux #excel-preview :is(.excel-tabs,.excel-ribbon,.sheet-scroll) {
+  max-width:100%;
+  min-width:0;
+  scroll-padding-inline:8px;
+  scrollbar-width:thin;
+}
+.excel-section1-ux #excel-preview .excel-group { max-width:none; }
+.excel-section1-ux #excel-preview .excel-tool {
+  flex:0 0 84px;
+  width:84px;
+  min-height:76px;
+  border-color:#d5e0d6;
+}
+.excel-section1-ux #excel-preview .excel-tool.excel-working {
+  border-color:#a9cbb4;
+  background:#f1f7f2;
+}
+.excel-section1-ux #excel-preview .excel-tool.excel-working[aria-pressed="true"] {
+  background:#dcefe1;
+  border-color:#185c37;
+}
+.excel-section1-ux #excel-preview .excel-tool:not(.excel-working)::after {
+  content:"Location only";
+  font-size:10px;
+  color:#53685b;
+  line-height:1.2;
+}
+.excel-section1-ux #excel-preview .excel-tool.excel-working::after { font-size:11px; line-height:1.2; }
+.excel-section1-ux #excel-preview :is(.excel-tab,.excel-tool) {
+  min-width:44px;
+  scroll-margin:6px;
+}
+.excel-section1-ux #excel-preview :is(.excel-tab,.excel-tool):focus-visible {
+  outline:3px solid #217346;
+  outline-offset:-3px;
+}
+.excel-section1-ux #excel-preview .excel-guide {
+  overflow-wrap:anywhere;
+}
+.excel-section1-ux #excel-preview .formula-row {
+  border-bottom:1px solid var(--line);
+  padding:10px;
+  gap:8px;
+}
+.excel-section1-ux #excel-preview :is(#formula,.excel-value,.excel-set-cell) {
+  min-height:44px;
+  font-size:16px;
+}
+.excel-section1-ux #excel-preview .worksheet,
+.excel-section1-ux #excel-preview table { font-variant-numeric:tabular-nums; }
+.excel-section1-ux #excel-preview td[data-cell] { height:44px; }
+.excel-section1-ux #excel-preview input[type="number"] { min-height:44px; font-size:16px; }
+.excel-section1-ux #excel-preview #b5 { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.excel-section1-ux #excel-preview .practice-foot { padding:10px; }
+.excel-section1-ux #excel-preview .s1-calculation-feedback {
+  margin:0 10px 10px;
+  padding:10px 12px;
+  border:1px solid var(--line);
+  border-radius:6px;
+  background:#f1f6f2;
+  overflow-wrap:anywhere;
+}
+.excel-section1-ux .s1-feedback-label {
+  display:block;
+  color:var(--muted);
+  font-size:13px;
+  font-weight:600;
+}
+.excel-section1-ux #excel-preview #practice-feedback { margin:4px 0 0; font-size:15px; }
+.excel-section1-ux .s1-simulator-column > .excel-sheet-footer {
+  border:1px solid var(--line);
+  border-top:0;
+  border-radius:0 0 10px 10px;
+  flex-wrap:wrap;
+}
+.excel-section1-ux #excel-guided .excel-guided-instruction,
+.excel-section1-ux #excel-assessment [data-assessment-task] {
+  padding:10px;
+  background:#fff;
+  border-left:3px solid var(--accent);
+  border-radius:4px;
+  font-size:15px;
+}
+.excel-section1-ux #excel-assessment [data-assessment-task]:focus,
+.excel-section1-ux #excel-assessment [data-assessment-results] > strong:focus {
+  outline:3px solid #217346;
+  outline-offset:2px;
+}
+.excel-section1-ux #excel-assessment [data-assessment-results] {
+  background:#fff;
+  border:1px solid var(--line);
+  padding:10px;
+  border-radius:6px;
+}
+.excel-section1-ux #excel-assessment [data-assessment-results] > strong {
+  display:block;
+  color:var(--accent);
+  overflow-wrap:anywhere;
+}
+@media(min-width:980px) {
+  .excel-section1-ux .s1-practice-workbench {
+    grid-template-columns:minmax(285px,32%) minmax(0,1fr);
+    gap:16px;
+  }
+}
 </style>
-<link rel="stylesheet" href="excel-ribbon.css">
+<link rel="stylesheet" href="excel-practice-ribbon.css">
 </head>
-<body>
+<body class="excel-section1-ux">
 <div class="progressbar">
   <b id="ptext">Reading progress 0%</b>
   <div class="track" role="progressbar" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="fill" id="pfill"></div></div>
   <span class="sync-note" style="font-size:12px">Saved on this device</span>
 </div>
+<script>
+(() => {
+  const bar = document.querySelector(".progressbar");
+  if (!bar) return;
+  function measure() {
+    document.documentElement.style.setProperty("--excel-progress-offset",
+      (Math.ceil(bar.getBoundingClientRect().height) + 12) + "px");
+  }
+  // Measure before fragment navigation, and update when wrapping/zoom changes.
+  measure();
+  if (typeof ResizeObserver !== "undefined") {
+    const observer = new ResizeObserver(measure);
+    observer.observe(bar);
+  } else {
+    window.addEventListener("resize", measure);
+  }
+  window.addEventListener("pageshow", measure);
+})();
+</script>
 <main class="wrap">
-  <nav class="crumb" aria-label="Breadcrumb"><a href="../../index.html">Commonplace</a> / <a href="../index.html">Office Work</a> / Excel Study</nav>
+  <nav class="crumb" aria-label="Breadcrumb"><a href="../../index.html">Commonplace</a><span aria-hidden="true">/</span><a href="../index.html">Office Work</a><span aria-hidden="true">/</span><a href="index.html#learn">Excel Study</a><span aria-hidden="true">/</span><span aria-current="page">Section 1</span></nav>
   <header class="hero">
-    <span class="badge">Section 1 · Interface &amp; SUM</span>
+    <span class="badge">Section 1 · Basic operations &amp; SUM</span>
     <h1>Excel Study</h1>
-    <p>Learn to work with spreadsheets, formulas and data. This short sample is for reviewing the study layout before the full lessons are added.</p>
-    <div class="meta"><span>~8 min</span><span>Ribbon exploration · 2 concepts · worksheet · quiz</span></div>
+    <p>Learn cells, ranges and essential worksheet tools, then practise your first SUM formula with a fictional work example.</p>
+    <div class="meta"><span>~8 min</span><span>Guided &amp; independent practice · worksheet · quiz</span></div>
   </header>
-  <h2 class="sec"><span class="n">A</span> Explore Excel — Ribbon &amp; worksheet</h2>
-  <p class="pg-intro">Start with the Ribbon: tap a tab, then a tool to learn its location and purpose. Select cells to see their addresses in the name box and their contents in the formula bar. To practise SUM, select B5, edit the three quantities, and apply the formula. Only this existing SUM exercise calculates values; the other tools are for exploration.</p>
+  <nav id="s1-workspace-modes" class="s1-mode-nav" aria-label="Section 1 learning workspace">
+    <a id="s1-mode-study" href="#s1-study">Study</a>
+    <a id="s1-mode-practice" href="#s1-practice">Practice</a>
+    <a id="s1-mode-quiz" href="#s1-quiz">Quiz</a>
+    <a id="s1-mode-workbooks" href="#s1-workbooks">Workbooks</a>
+  </nav>
+  <section class="excel-guided-panel s1-example-picker" aria-labelledby="scenario-title">
+    <div class="excel-guided-heading"><h3 id="scenario-title">Professional example</h3><span>Fictional preview</span></div>
+    <label for="scenario-picker">Choose a work context</label>
+    <select id="scenario-picker"></select>
+    <p id="scenario-context"></p>
+    <button type="button" class="btn" id="scenario-apply">Apply example (reset worksheet)</button>
+    <p id="scenario-status" role="status"></p>
+    <small>Applies to all four views. Changes the sample data, guide, independent assignments and quiz; retains reading progress and submitted attempts for this session. This preview does not change a learner profile or assignment.</small>
+  </section>
+  <section id="s1-study" class="s1-workspace">
+  <h2 class="sec"><span class="n">A</span> Study the concepts</h2>
+  <p style="color:var(--muted);margin:0 4px 6px;font-size:14px">Open each card to read it and update your progress.</p>
+  <article class="card" data-track="cells">
+    <button type="button" class="head" aria-expanded="false" aria-controls="concept-cells"><span class="chk" aria-hidden="true">✓</span><span class="ti"><span class="title">1 · Cells and ranges</span><span class="sub">Understand B2 and B2:B4</span></span><span class="arrow" aria-hidden="true">▶</span></button>
+    <div class="body" id="concept-cells" hidden><div class="body-inner">
+      <p>A cell is identified by its column letter and row number. <code>B2</code> means column B, row 2. A colon joins the ends of a continuous range: <code>B2:B4</code> includes B2, B3 and B4.</p>
+      <div class="tip" id="scenario-cell-tip">Find cell B3 in the practice worksheet. Its starting value is 8.</div>
+    </div></div>
+  </article>
+  <article class="card" data-track="sum">
+    <button type="button" class="head" aria-expanded="false" aria-controls="concept-sum"><span class="chk" aria-hidden="true">✓</span><span class="ti"><span class="title">2 · Your first formula: SUM</span><span class="sub">Add values in a range</span></span><span class="arrow" aria-hidden="true">▶</span></button>
+    <div class="body" id="concept-sum" hidden><div class="body-inner">
+      <p>Excel formulas begin with <code>=</code>. Enter <code>=SUM(B2:B4)</code> in B5 to add the numeric values from the three cells.</p>
+      <div class="tip" id="scenario-sum-tip">Change B3 from 8 to 10 and apply the formula. The total becomes 27. Real Excel normally recalculates automatically; this preview uses an Apply button.</div>
+    </div></div>
+  </article>
+    <p class="s1-next"><a class="s1-view-link" data-s1-mode="1" href="#s1-practice">Open practice →</a></p>
+  </section>
+  <section id="s1-practice" class="s1-workspace">
+  <h2 class="sec"><span class="n">B</span> Explore Excel — Ribbon &amp; worksheet</h2>
+  <p class="pg-intro">Select a cell, then try the Home Ribbon tools marked Practice. Edit cell contents in the formula bar and press Set cell. Copy, Cut and Paste work within this worksheet only. Select B5 and use AutoSum to calculate the fixed sample range. Other tools remain location previews. Reset worksheet restores the original data and formatting.</p>
+  <div class="s1-practice-workbench">
+  <div class="s1-task-column">
+  <section class="excel-guided-panel" id="excel-guided" aria-labelledby="excel-guided-title">
+    <div class="excel-guided-heading"><h3 id="excel-guided-title">Guided practice</h3><span>Optional · beginner</span></div>
+    <label for="excel-guided-picker">Choose a short exercise</label>
+    <select id="excel-guided-picker" data-guided-picker></select>
+    <p data-guided-context></p>
+    <div class="excel-guided-progress"><progress data-guided-progress max="1" value="0" aria-label="Guided lesson progress"></progress><span data-guided-count></span></div>
+    <p class="excel-guided-instruction" data-guided-instruction aria-live="polite"></p>
+    <div class="excel-guided-buttons"><button type="button" class="btn" data-guided-start>Start guided lesson</button><button type="button" class="btn ghost" data-guided-hint hidden>Show target</button><button type="button" class="btn ghost" data-guided-exit hidden>Exit guide</button></div>
+    <p class="excel-guided-feedback" data-guided-feedback role="status"></p>
+    <small>Starting or restarting a guide resets this sample worksheet, not your reading progress. Guided progress lasts for this session.</small>
+    <p class="s1-task-jump"><a href="#excel-preview">Go to worksheet →</a></p>
+  </section>
+  <section class="excel-guided-panel excel-assessment-panel" id="excel-assessment" aria-labelledby="excel-assessment-title">
+    <div class="excel-guided-heading"><h3 id="excel-assessment-title">Independent practice</h3><span>Self-assessment · no hints</span></div>
+    <label for="excel-assessment-picker">Choose a business assignment</label>
+    <select id="excel-assessment-picker" data-assessment-picker></select>
+    <p data-assessment-scenario></p>
+    <p class="excel-guided-instruction" data-assessment-task tabindex="-1"></p>
+    <div class="excel-guided-buttons"><button type="button" class="btn" data-assessment-start>Start assessment</button><button type="button" class="btn" data-assessment-submit hidden>Submit worksheet</button><button type="button" class="btn ghost" data-assessment-cancel hidden>Cancel</button></div>
+    <p data-assessment-status role="status"></p>
+    <div data-assessment-results class="excel-assessment-results" aria-live="polite" hidden></div>
+    <div data-assessment-history class="excel-assessment-history" hidden></div>
+    <small>Starting resets only the sample worksheet and exits any active guide. Results are retained in this page session only. Resetting the worksheet or starting a guide cancels an unfinished assessment. This is open-book practice, not a certified exam.</small>
+    <p class="s1-task-jump"><a href="#excel-preview">Go to assignment worksheet →</a></p>
+  </section>
+  </div>
+  <div class="s1-simulator-column">
+    <div class="s1-workspace-heading">
+      <h3>Worksheet workspace</h3>
+      <p class="s1-mode-context s1-mode-explore">Free exploration</p>
+      <p class="s1-mode-context s1-mode-guided">Guided lesson active · <a href="#excel-guided">Return to guided steps</a></p>
+      <p class="s1-mode-context s1-mode-assessment">Independent assessment active · <a href="#excel-assessment">Return to assignment</a></p>
+    </div>
+    <p class="s1-ribbon-key" id="s1-ribbon-key"><strong>Practice</strong> tools perform worksheet operations. <strong>Location only</strong> tools explain Excel commands without changing the worksheet. Scroll the ribbon sideways to find more tools.</p>
   <section class="worksheet" id="excel-preview" data-excel-simulator aria-label="Excel interface simulator">
     <form id="practice">
-      <div class="formula-row"><span class="excel-name" data-excel-name aria-label="Selected cell" aria-live="polite">B5</span><span aria-hidden="true" style="font-weight:600;color:var(--accent)">fx</span><input id="formula" data-excel-formula type="text" value="=SUM(B2:B4)" spellcheck="false" autocomplete="off" aria-label="Formula for B5"><span class="excel-value" data-excel-value aria-label="Selected cell contents" hidden></span></div>
+      <div class="formula-row"><span class="excel-name" data-excel-name aria-label="Selected cell" aria-live="polite">B5</span><span aria-hidden="true" style="font-weight:600;color:var(--accent)">fx</span><input id="formula" data-excel-formula type="text" value="=SUM(B2:B4)" spellcheck="false" autocomplete="off" aria-label="Formula for B5"><input type="text" class="excel-value" data-excel-value aria-label="Edit selected cell contents" autocomplete="off" hidden><button type="button" class="excel-set-cell" data-excel-edit hidden>Set cell</button></div>
       <div class="sheet-scroll" data-excel-sheet><table aria-label="Office supplies quantities"><thead><tr><th scope="col">Row</th><th scope="col">A</th><th scope="col">B</th></tr></thead><tbody>
         <tr><th scope="row">1</th><td data-cell="A1">Item</td><td data-cell="B1">Quantity</td></tr>
         <tr><th scope="row">2</th><td data-cell="A2">Notebooks</td><td data-cell="B2"><input id="b2" type="number" step="any" value="12" aria-label="B2, Notebooks"></td></tr>
@@ -166,30 +590,22 @@
         <tr><th scope="row">5</th><td data-cell="A5">Total</td><td class="result-cell" data-cell="B5"><output id="b5" aria-label="B5 total">—</output></td></tr>
       </tbody></table></div>
       <div class="practice-foot"><button class="btn" type="submit">Apply formula</button><button class="btn ghost" type="button" id="reset-sheet">Reset worksheet</button></div>
-      <p id="practice-feedback" role="status">Try applying the formula. The starting total should be 25.</p>
+      <div class="s1-calculation-feedback"><span class="s1-feedback-label">Worksheet feedback · not an assessment score</span>
+      <p id="practice-feedback" role="status">Try applying the formula. The starting total should be 25.</p></div>
     </form>
   </section>
-  <h2 class="sec"><span class="n">B</span> Study the concepts</h2>
-  <p style="color:var(--muted);margin:0 4px 6px;font-size:14px">Open each card to read it and update your progress.</p>
-  <article class="card" data-track="cells">
-    <button type="button" class="head" aria-expanded="false" aria-controls="concept-cells"><span class="chk" aria-hidden="true">✓</span><span class="ti"><span class="title">1 · Cells and ranges</span><span class="sub">Understand B2 and B2:B4</span></span><span class="arrow" aria-hidden="true">▶</span></button>
-    <div class="body" id="concept-cells" hidden><div class="body-inner">
-      <p>A cell is identified by its column letter and row number. <code>B2</code> means column B, row 2. A colon joins the ends of a continuous range: <code>B2:B4</code> includes B2, B3 and B4.</p>
-      <div class="tip">Find cell B3 in the practice worksheet. Its starting value is 8.</div>
-    </div></div>
-  </article>
-  <article class="card" data-track="sum">
-    <button type="button" class="head" aria-expanded="false" aria-controls="concept-sum"><span class="chk" aria-hidden="true">✓</span><span class="ti"><span class="title">2 · Your first formula: SUM</span><span class="sub">Add values in a range</span></span><span class="arrow" aria-hidden="true">▶</span></button>
-    <div class="body" id="concept-sum" hidden><div class="body-inner">
-      <p>Excel formulas begin with <code>=</code>. Enter <code>=SUM(B2:B4)</code> in B5 to add the numeric values from the three cells.</p>
-      <div class="tip">Change B3 from 8 to 10 and apply the formula. The total becomes 27. Real Excel normally recalculates automatically; this preview uses an Apply button.</div>
-    </div></div>
-  </article>
+  </div>
+  </div>
+  <p><a href="index.html#practice">← Back to Excel practice</a></p>
   <h2 class="sec"><span class="n">C</span> Practice checklist</h2>
   <div class="check-list" id="checklist">
     <label class="check-item"><input type="checkbox" data-task="locate"><span class="lbl">Locate cell B3.</span></label>
-    <label class="check-item"><input type="checkbox" data-task="calculate"><span class="lbl">Apply the SUM formula and change one quantity.</span></label>
+    <label class="check-item"><input type="checkbox" data-task="calculate"><span class="lbl">Apply the SUM formula and change one numeric value.</span></label>
+    <label class="check-item"><input type="checkbox" data-task="format"><span class="lbl">Select A1 and use Home → Font → Bold and Fill Color.</span></label>
+    <label class="check-item"><input type="checkbox" data-task="clipboard"><span class="lbl">Copy B2 to B3, then reset the worksheet.</span></label>
   </div>
+  </section>
+  <section id="s1-quiz" class="s1-workspace">
   <h2 class="sec"><span class="n">D</span> Test your knowledge</h2>
   <form class="quiz" id="quiz">
     <fieldset class="q" data-answer="b"><legend class="qt">Q1. Which range includes B2, B3 and B4?</legend>
@@ -198,17 +614,46 @@
       <label class="opt"><input type="radio" name="q1" value="c"> B2:D2</label>
       <div class="explain">B2:B4 stays in column B and spans rows 2 to 4.</div>
     </fieldset>
-    <fieldset class="q" data-answer="a"><legend class="qt">Q2. What is the sum of 12, 8 and 5?</legend>
-      <label class="opt"><input type="radio" name="q2" value="a" required> 25</label>
-      <label class="opt"><input type="radio" name="q2" value="b"> 20</label>
-      <label class="opt"><input type="radio" name="q2" value="c"> 30</label>
+    <fieldset class="q" data-answer="a" id="scenario-quiz"><legend class="qt">Q2. What is the sum of 12, 8 and 5?</legend>
+      <label class="opt"><input type="radio" name="q2" value="a" required> <span data-scenario-option="a">25</span></label>
+      <label class="opt"><input type="radio" name="q2" value="b"> <span data-scenario-option="b">20</span></label>
+      <label class="opt"><input type="radio" name="q2" value="c"> <span data-scenario-option="c">30</span></label>
       <div class="explain">12 + 8 + 5 = 25.</div>
     </fieldset>
     <div class="quiz-foot"><button class="btn" type="submit">Check answers</button><button class="btn ghost" type="reset">Reset quiz</button><span id="score" role="status"></span></div>
   </form>
-  <footer>Excel Study · Sample lesson only<br><a href="../index.html">Back to Office Work</a></footer>
+    <p class="s1-next"><a class="s1-view-link" data-s1-mode="0" href="#s1-study">Review the concepts</a></p>
+  </section>
+  <section id="s1-workbooks" class="s1-workspace">
+  <section class="excel-guided-panel" id="excel-tutorials" aria-labelledby="tutorial-title">
+    <div class="excel-guided-heading"><h3 id="tutorial-title">Practise in Microsoft Excel</h3><span>Downloadable XLSX · beginner</span></div>
+    <p data-tutorial-context></p>
+    <p><a href="#scenario-picker">Change example</a> (apply the new example above before downloading; applying it resets the worksheet).</p>
+    <p>Four independent exercises: calculate a total, revise a value, copy a matching value, and format a heading. Start with the practice file, then compare your work with the separate completed workbook.</p>
+    <div class="excel-guided-buttons"><button type="button" class="btn" data-tutorial-practice>Download practice workbook (.xlsx)</button></div>
+    <details><summary>After practice: review the solution</summary>
+      <p>The completed workbook contains working SUM formulas, revised values and the finished formatting.</p>
+      <button type="button" class="btn ghost" data-tutorial-solution>Download solution workbook (.xlsx)</button>
+    </details>
+    <p data-tutorial-status role="status"></p>
+    <small>Downloads use the current applied example's original fictional dataset, not your edited worksheet or account information. Open the file in Excel and save your work there. Results are not automatically uploaded or graded. These public practice samples are not private assigned materials.</small>
+    <p><a href="index.html#workbooks">← Back to Excel workbooks</a></p>
+  </section>
+    <p class="s1-next"><a class="s1-view-link" data-s1-mode="1" href="#s1-practice">Return to practice →</a></p>
+  </section>
+  <section class="excel-guided-panel"><h3>Continue learning</h3><p>Next: practise AVERAGE, COUNT, MIN and MAX as well as SUM.</p><p><a class="btn" href="Section_2_Study.html">Section 2 · Essential formulas</a></p><a href="index.html">View the Excel learning path</a></section>
+  <footer>Excel Study · Section 1<br><a href="../index.html">Back to Office Work</a></footer>
 </main>
-<script src="excel-ribbon.js"></script>
+<script src="formula-syntax.js"></script>
+<script src="excel-curriculum.js"></script>
+<script src="excel-operations.js"></script>
+<script src="excel-practice-ribbon.js"></script>
+<script src="excel-guided-lessons.js"></script>
+<script src="excel-guided.js"></script>
+<script src="excel-assessment-lessons.js"></script>
+<script src="excel-assessment.js"></script>
+<script src="excel-scenarios.js"></script>
+<script src="excel-tutorial-workbooks.js"></script>
 <script>
 (() => {
   'use strict';
@@ -248,22 +693,59 @@
   const practice=document.getElementById('practice'),formula=document.getElementById('formula');
   const inputs=['b2','b3','b4'].map(id=>document.getElementById(id));
   const output=document.getElementById('b5'),feedback=document.getElementById('practice-feedback');
-  const simulator=window.CommonplaceExcelRibbon?.mount(document.getElementById('excel-preview'),{workbook:'Practice workbook — Excel',sheet:'Sheet1',formulaCell:'B5'});
+  const examples=window.CommonplaceExcelScenarios;
+  let scenario=examples.select('general-office');
+  const picker=document.getElementById('scenario-picker'),scenarioStatus=document.getElementById('scenario-status');
+  for(const s of examples.list()){const opt=document.createElement('option');opt.value=s.id;opt.textContent=s.title;picker.append(opt);}
+  picker.value=scenario.id;
+  const cell=id=>document.querySelector('[data-cell="'+id+'"]');
+  function applyWorksheet(){
+    const model=examples.worksheet(scenario);
+    for(const [id,value] of [['A1',model.heading],['B1',model.quantity],['A2',model.rows[0][0]],['A3',model.rows[1][0]],['A4',model.rows[2][0]]]){
+      const el=cell(id);el.textContent=value;el.setAttribute('aria-label',id+', '+value);
+    }
+    inputs.forEach((el,i)=>{el.defaultValue=String(model.rows[i][1]);el.value=el.defaultValue;el.setAttribute('aria-label','B'+(i+2)+', '+model.rows[i][0]);});
+    document.querySelector('[data-excel-sheet] table').setAttribute('aria-label',model.title);
+    formula.value='=SUM(B2:B4)';output.textContent='—';
+    feedback.textContent='Try applying the formula. The starting total should be '+model.total+' '+model.unit+'.';
+  }
+  function renderScenarioText(){
+    const b=scenario.values[1];
+    document.getElementById('scenario-context').textContent='Current example: '+scenario.title+' — '+scenario.context;
+    document.getElementById('scenario-cell-tip').textContent='Find B3 ('+scenario.labels[1]+'). Its starting value is '+b+'.';
+    document.getElementById('scenario-sum-tip').textContent='Change B3 from '+b+' to '+scenario.revised+' and apply the formula. The total becomes '+examples.revisedTotal(scenario)+' '+scenario.unit+'. Real Excel normally recalculates automatically; this preview uses an Apply button.';
+    const question=document.getElementById('scenario-quiz');
+    const q=examples.quiz(scenario);
+    question.dataset.answer=q.answer;
+    question.querySelector('legend').textContent=q.question;
+    ['a','b','c'].forEach((key,i)=>{question.querySelector('[data-scenario-option="'+key+'"]').textContent=String(q.choices[i]);});
+    question.querySelector('.explain').textContent=q.explanation;
+  }
+  applyWorksheet();renderScenarioText();
+  const simulator=window.CommonplaceExcelPracticeRibbon?.mount(document.getElementById('excel-preview'),{workbook:'Practice workbook — Excel',sheet:'Sheet1',formulaCell:'B5',onAutoSum:()=>{formula.value='=SUM(B2:B4)';practice.requestSubmit();}});
   function invalidate(){output.textContent='—';feedback.textContent='Apply the formula to calculate the current values.';}
   [formula,...inputs].forEach(el=>el.addEventListener('input',invalidate));
   practice.addEventListener('submit',e=>{
     e.preventDefault();
     simulator?.select('B5');
-    if(!/^=SUM\(B2:B4\)$/i.test(formula.value.replace(/\s/g,''))){
-      output.textContent='—';feedback.textContent='This preview supports =SUM(B2:B4) only. Please try that formula.';return;
+    if(window.CommonplaceExcelFormulaSyntax.parse(formula.value)?.fn!=='SUM'){
+      output.textContent='—';feedback.textContent='Use SUM on B2:B4. Keep the function name and each cell reference together.';return;
     }
     const values=inputs.map(el=>el.value===''?0:el.valueAsNumber);
     const total=values.reduce((a,b)=>a+b,0);
     if(!Number.isFinite(total)){output.textContent='—';feedback.textContent='Please enter valid numeric quantities.';return;}
     output.textContent=String(Number(total.toPrecision(15)));
-    feedback.textContent='Formula applied to B5: '+output.textContent;
+    feedback.textContent='Formula applied to B5: '+output.textContent+' '+scenario.unit+'.';
   });
-  document.getElementById('reset-sheet').addEventListener('click',()=>{practice.reset();simulator?.select('B5');output.textContent='—';feedback.textContent='Try applying the formula. The starting total should be 25.';});
+  function resetWorksheet(){practice.reset();simulator?.reset();applyWorksheet();simulator?.select('B5');}
+  document.getElementById('reset-sheet').addEventListener('click',resetWorksheet);
+  const guided=window.CommonplaceExcelGuided?.mount({root:document.getElementById('excel-preview'),panel:document.getElementById('excel-guided'),simulator,lessons:examples.guided(scenario,window.CommonplaceExcelGuidedLessons),resetWorksheet});
+  const assessment=window.CommonplaceExcelAssessment?.mount({
+    root:document.getElementById('excel-preview'),panel:document.getElementById('excel-assessment'),simulator,
+    lessons:examples.assessments(scenario,window.CommonplaceExcelAssessments),resetWorksheet,
+    prepare:lesson=>{if(lesson.blankFormula)formula.value='';output.textContent='—';feedback.textContent='Work on the assignment above, then submit the worksheet.';}
+  });
+  const tutorials=window.CommonplaceExcelTutorials?.mount({panel:document.getElementById('excel-tutorials'),getScenario:()=>scenario});
   const quiz=document.getElementById('quiz'),score=document.getElementById('score');
   const questions=[...quiz.querySelectorAll('.q')];
   function clearFeedback(){
@@ -281,6 +763,194 @@
     score.textContent='Score: '+points+' / '+questions.length;score.classList.add('show');
   });
   quiz.addEventListener('reset',clearFeedback);
+  document.getElementById('scenario-apply').addEventListener('click',()=>{
+    if(picker.value===scenario.id){scenarioStatus.textContent='This example is already active.';return;}
+    if(guided?.active||assessment?.active){picker.value=scenario.id;scenarioStatus.textContent='Finish or exit the active exercise before switching examples.';return;}
+    scenario=examples.select(picker.value);picker.value=scenario.id;
+    resetWorksheet();renderScenarioText();quiz.reset();clearFeedback();
+    guided?.setLessons(examples.guided(scenario,window.CommonplaceExcelGuidedLessons));
+    assessment?.setLessons(examples.assessments(scenario,window.CommonplaceExcelAssessments));
+    tutorials?.refresh();
+    scenarioStatus.textContent='Now using '+scenario.title+'. Earlier submitted attempts remain in the session history.';
+  });
+})();
+</script>
+
+<script>
+/* UXR-1A: presentation-only mode navigation. The existing initializer
+   owns reading, worksheet, guide, assessment, quiz and workbook state. */
+(() => {
+  "use strict";
+  const nav = document.getElementById("s1-workspace-modes");
+  if (!nav) return;
+  const tabs = [...nav.querySelectorAll("a")];
+  const panes = tabs.map(tab => document.getElementById(tab.getAttribute("href").slice(1)));
+  if (panes.length !== 4 || panes.some(pane => !pane)) return;
+  const bar = document.querySelector(".progressbar");
+  nav.setAttribute("role","tablist");
+  tabs.forEach((tab,index) => {
+    tab.setAttribute("role","tab");
+    tab.setAttribute("aria-controls",panes[index].id);
+    panes[index].setAttribute("role","tabpanel");
+    panes[index].setAttribute("aria-labelledby",tab.id);
+    panes[index].tabIndex = 0;
+  });
+
+  function hashTarget() {
+    let id;
+    try { id = decodeURIComponent(location.hash.slice(1)); }
+    catch { id = location.hash.slice(1); }
+    return document.getElementById(id);
+  }
+  function indexFor(target) {
+    // The existing workbook "Change example" link targets the common
+    // selector. Keep the workbook view available for that legacy URL.
+    if (target?.id === "scenario-picker") return 3;
+    const index = panes.findIndex(pane => target && pane.contains(target));
+    return index < 0 ? 0 : index;
+  }
+  function viewportTop() {
+    const top = window.visualViewport?.offsetTop ?? 0;
+    if (bar && getComputedStyle(bar).position === "sticky")
+      return Math.max(top,bar.getBoundingClientRect().bottom);
+    return top;
+  }
+  function revealTab(tab) {
+    const r = tab.getBoundingClientRect(),v = window.visualViewport;
+    const top = viewportTop(),left = v?.offsetLeft ?? 0;
+    const bottom = (v?.offsetTop ?? 0) + (v?.height ?? innerHeight);
+    const right = left + (v?.width ?? innerWidth);
+    if (r.top >= top+5 && r.bottom <= bottom-5 && r.left >= left+5 && r.right <= right-5) return;
+    tab.scrollIntoView({block:"nearest",inline:"nearest",behavior:"instant"});
+  }
+  function focusTab(index,recoveringHistory=false) {
+    const tab = tabs[index];
+    tab.focus({preventScroll:true});
+    revealTab(tab);
+    if (recoveringHistory) {
+      // Like the accepted launcher, guard against native fragment focus
+      // restoration after popstate; never steal focus from another control.
+      const destination = location.hash;
+      requestAnimationFrame(() => {
+        if (location.hash !== destination || tab.getAttribute("aria-selected") !== "true") return;
+        const active = document.activeElement;
+        if (active === document.body || active === document.documentElement ||
+            (active === panes[index] && destination === "#"+panes[index].id))
+          tab.focus({preventScroll:true});
+        if (document.activeElement === tab) revealTab(tab);
+      });
+    }
+  }
+  function activate(index,recoveringHistory=false) {
+    const focused = document.activeElement;
+    const recover = tabs.some((tab,i) => i !== index && tab === focused) ||
+      panes.some((pane,i) => i !== index && pane.contains(focused));
+    tabs.forEach((tab,i) => {
+      tab.setAttribute("aria-selected",String(i === index));
+      tab.tabIndex = i === index ? 0 : -1;
+      panes[i].hidden = i !== index;
+    });
+    if (recover) focusTab(index,recoveringHistory);
+    return recover;
+  }
+  function selectMode(index,keyboard=false) {
+    const hash = tabs[index].getAttribute("href");
+    if (location.hash !== hash && !(index === 0 && !location.hash)) {
+      try { history.pushState(null,"",hash); }
+      catch { location.hash = hash; }
+    }
+    activate(index);
+    if (keyboard) focusTab(index);
+  }
+  function fromHash(initial=false) {
+    const target = hashTarget(),index = indexFor(target);
+    const newlyRevealed = panes[index].hidden;
+    const recovered = activate(index,!initial);
+    // Old launcher links address specific controls, not the new panes.
+    // When such a target was hidden, restore its native anchor visibility
+    // if necessary, without changing the URL or ordinary pane history.
+    if (!recovered && target && target !== panes[index] &&
+        (initial || newlyRevealed) &&
+        (panes[index].contains(target) || target.id === "scenario-picker")) {
+      const destination = location.hash;
+      requestAnimationFrame(() => {
+        if (location.hash !== destination || !target.getClientRects().length) return;
+        const r = target.getBoundingClientRect();
+        if (r.top < viewportTop()+4 || r.top >= innerHeight-40)
+          target.scrollIntoView({block:"start",inline:"nearest",behavior:"instant"});
+      });
+    }
+  }
+  const modified = event => event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
+  tabs.forEach((tab,index) => {
+    tab.addEventListener("click",event => {
+      if (modified(event)) return;
+      event.preventDefault();
+      selectMode(index,event.detail === 0 && document.activeElement === tab);
+    });
+    tab.addEventListener("keydown",event => {
+      if (modified(event)) return;
+      let next;
+      if (event.key === "ArrowRight") next = (index+1)%tabs.length;
+      else if (event.key === "ArrowLeft") next = (index+tabs.length-1)%tabs.length;
+      else if (event.key === "Home") next = 0;
+      else if (event.key === "End") next = tabs.length-1;
+      else if (event.key === " " || event.key === "Enter") next = index;
+      else return;
+      event.preventDefault();
+      selectMode(next,true);
+    });
+  });
+  document.querySelectorAll("[data-s1-mode]").forEach(link => {
+    link.addEventListener("click",event => {
+      if (modified(event)) return;
+      event.preventDefault();
+      selectMode(Number(link.dataset.s1Mode),true);
+    });
+  });
+  window.addEventListener("popstate",() => fromHash());
+  window.addEventListener("hashchange",() => fromHash());
+  window.addEventListener("pageshow",() => fromHash());
+  fromHash(true);
+})();
+</script>
+
+<script>
+/* UXR-1B: recover focus after the existing assessment controller hides
+   an activated button. Never submit, reset, calculate or grade here. */
+(() => {
+  "use strict";
+  const root = document.getElementById("excel-preview");
+  const panel = document.getElementById("excel-assessment");
+  if (!root || !panel || !root.dataset.excelMounted || !panel.dataset.assessmentMounted) return;
+  const start = panel.querySelector("[data-assessment-start]");
+  const submit = panel.querySelector("[data-assessment-submit]");
+  const cancel = panel.querySelector("[data-assessment-cancel]");
+  const task = panel.querySelector("[data-assessment-task]");
+  const results = panel.querySelector("[data-assessment-results]");
+  function recover(trigger,target) {
+    if (!target || !target.getClientRects().length) return;
+    const active = document.activeElement;
+    if (active !== trigger && active !== document.body && active !== document.documentElement) return;
+    target.focus({preventScroll:true});
+    const rect = target.getBoundingClientRect();
+    const bar = document.querySelector(".progressbar");
+    const top = Math.max(window.visualViewport?.offsetTop ?? 0, bar?.getBoundingClientRect().bottom ?? 0);
+    const bottom = (window.visualViewport?.offsetTop ?? 0) + (window.visualViewport?.height ?? innerHeight);
+    if (rect.top < top+4 || rect.bottom > bottom-4)
+      target.scrollIntoView({block:rect.height > bottom-top-8 ? "start" : "nearest",inline:"nearest",behavior:"instant"});
+  }
+  start.addEventListener("click",() => {
+    if (start.hidden && root.classList.contains("excel-assessment-active")) recover(start,task);
+  });
+  submit.addEventListener("click",() => {
+    if (!submit.hidden || results.hidden || root.classList.contains("excel-assessment-active")) return;
+    const heading = results.querySelector("strong");
+    if (heading) { heading.tabIndex = -1; recover(submit,heading); }
+  });
+  cancel.addEventListener("click",() => {
+    if (cancel.hidden && !start.hidden) recover(cancel,start);
+  });
 })();
 </script>
 </body>

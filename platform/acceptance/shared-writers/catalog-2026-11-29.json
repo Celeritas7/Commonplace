@@ -1,0 +1,1140 @@
+{
+  "scope": "Catalog metadata only; no application rows, user identifiers, tokens or project locator. Source and deployment reconciliation remain required.",
+  "query": "../../operations/general-apps/24_shared_writer_catalog.sql",
+  "query_sha256": "6c5b398c19f2c5f61aea9d92a2c5734ef2a21648548fe79db5a030f7d305da8e",
+  "views": [
+    {
+      "relation": "public.akatsuki_docs",
+      "definition_md5": "c7682583530a50a25e5604a5803cb33e"
+    },
+    {
+      "relation": "public.akatsuki_purchases",
+      "definition_md5": "759acb0aa286c99e103963db020dd7c3"
+    },
+    {
+      "relation": "public.akatsuki_setu_forecast_targets",
+      "definition_md5": "f16dfa63c2e60ee383640726452ee5f5"
+    },
+    {
+      "relation": "public.akatsuki_task_tags",
+      "definition_md5": "e1001dd73d01da410295884e8515dd6c"
+    },
+    {
+      "relation": "public.akatsuki_visit_points",
+      "definition_md5": "37344807c3ca60f0b70b971ff559d2ca"
+    },
+    {
+      "relation": "public.akatsuki_visits_recent",
+      "definition_md5": "dc18d3168607da4532e781c082db9e17"
+    },
+    {
+      "relation": "public.akatsuki_where_now",
+      "definition_md5": "ffb30a3ce243fed3347afd9dbc875383"
+    }
+  ],
+  "format": 1,
+  "limits": [
+    "References include readers, comments and overloads; classify before revoking.",
+    "Dynamic SQL, foreign writers, job commands and deployed clients are not exhaustively discovered.",
+    "Effective grants include PUBLIC/inheritance; row authorization needs separate real JWT tests.",
+    "Missing objects, unreviewed routines or unmatched source keep activation on hold."
+  ],
+  "tables": [
+    {
+      "rls": true,
+      "owner": "postgres",
+      "relation": "public.akatsuki_places",
+      "force_rls": false,
+      "privileges": {
+        "anon": {
+          "delete": false,
+          "insert": false,
+          "select": false,
+          "update": false,
+          "trigger": false,
+          "maintain": false,
+          "truncate": false,
+          "superuser": false,
+          "bypass_rls": false,
+          "references": false,
+          "schema_usage": true,
+          "column_insert": false,
+          "column_update": false
+        },
+        "service_role": {
+          "delete": true,
+          "insert": true,
+          "select": true,
+          "update": true,
+          "trigger": true,
+          "maintain": true,
+          "truncate": true,
+          "superuser": false,
+          "bypass_rls": true,
+          "references": true,
+          "schema_usage": true,
+          "column_insert": true,
+          "column_update": true
+        },
+        "authenticated": {
+          "delete": true,
+          "insert": true,
+          "select": true,
+          "update": true,
+          "trigger": true,
+          "maintain": true,
+          "truncate": true,
+          "superuser": false,
+          "bypass_rls": false,
+          "references": true,
+          "schema_usage": true,
+          "column_insert": true,
+          "column_update": true
+        }
+      }
+    },
+    {
+      "rls": true,
+      "owner": "postgres",
+      "relation": "public.akatsuki_state",
+      "force_rls": false,
+      "privileges": {
+        "anon": {
+          "delete": false,
+          "insert": false,
+          "select": false,
+          "update": false,
+          "trigger": false,
+          "maintain": false,
+          "truncate": false,
+          "superuser": false,
+          "bypass_rls": false,
+          "references": false,
+          "schema_usage": true,
+          "column_insert": false,
+          "column_update": false
+        },
+        "service_role": {
+          "delete": true,
+          "insert": true,
+          "select": true,
+          "update": true,
+          "trigger": true,
+          "maintain": true,
+          "truncate": true,
+          "superuser": false,
+          "bypass_rls": true,
+          "references": true,
+          "schema_usage": true,
+          "column_insert": true,
+          "column_update": true
+        },
+        "authenticated": {
+          "delete": true,
+          "insert": true,
+          "select": true,
+          "update": true,
+          "trigger": true,
+          "maintain": true,
+          "truncate": true,
+          "superuser": false,
+          "bypass_rls": false,
+          "references": true,
+          "schema_usage": true,
+          "column_insert": true,
+          "column_update": true
+        }
+      }
+    },
+    {
+      "rls": true,
+      "owner": "postgres",
+      "relation": "public.calendar_app_sukkiri",
+      "force_rls": false,
+      "privileges": {
+        "anon": {
+          "delete": true,
+          "insert": true,
+          "select": true,
+          "update": true,
+          "trigger": true,
+          "maintain": true,
+          "truncate": true,
+          "superuser": false,
+          "bypass_rls": false,
+          "references": true,
+          "schema_usage": true,
+          "column_insert": true,
+          "column_update": true
+        },
+        "service_role": {
+          "delete": true,
+          "insert": true,
+          "select": true,
+          "update": true,
+          "trigger": true,
+          "maintain": true,
+          "truncate": true,
+          "superuser": false,
+          "bypass_rls": true,
+          "references": true,
+          "schema_usage": true,
+          "column_insert": true,
+          "column_update": true
+        },
+        "authenticated": {
+          "delete": true,
+          "insert": true,
+          "select": true,
+          "update": true,
+          "trigger": true,
+          "maintain": true,
+          "truncate": true,
+          "superuser": false,
+          "bypass_rls": false,
+          "references": true,
+          "schema_usage": true,
+          "column_insert": true,
+          "column_update": true
+        }
+      }
+    }
+  ],
+  "policies": [
+    {
+      "cmd": "SELECT",
+      "qual": "(user_id = auth.uid())",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "akatsuki_places",
+      "permissive": "PERMISSIVE",
+      "policyname": "akatsuki_places_read",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "ALL",
+      "qual": "(user_id = auth.uid())",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "akatsuki_state",
+      "permissive": "PERMISSIVE",
+      "policyname": "akatsuki_state_owner",
+      "schemaname": "public",
+      "with_check": "(user_id = auth.uid())"
+    },
+    {
+      "cmd": "ALL",
+      "qual": "((auth.uid())::text = (user_id)::text)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "calendar_app_sukkiri",
+      "permissive": "PERMISSIVE",
+      "policyname": "own_rows",
+      "schemaname": "public",
+      "with_check": "((auth.uid())::text = (user_id)::text)"
+    }
+  ],
+  "routines": [
+    {
+      "owner": "postgres",
+      "identity": "public.akatsuki_actor()",
+      "settings": null,
+      "privileges": {
+        "anon": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "service_role": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "authenticated": {
+          "execute": true,
+          "schema_usage": true
+        }
+      },
+      "definition_md5": "1c4c77693bb0a1714f0047df8109fb18",
+      "direct_reference": false,
+      "dynamic_sql_hint": false,
+      "security_definer": false,
+      "trigger_function": false
+    },
+    {
+      "owner": "postgres",
+      "identity": "public.akatsuki_app_identity_upsert(p jsonb)",
+      "settings": [
+        "search_path=public"
+      ],
+      "privileges": {
+        "anon": {
+          "execute": false,
+          "schema_usage": true
+        },
+        "service_role": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "authenticated": {
+          "execute": true,
+          "schema_usage": true
+        }
+      },
+      "definition_md5": "6b9a85ce37286480339ea7d25ee1e601",
+      "direct_reference": false,
+      "dynamic_sql_hint": false,
+      "security_definer": true,
+      "trigger_function": false
+    },
+    {
+      "owner": "postgres",
+      "identity": "public.akatsuki_app_task_save(p_source_app text, p_source_task_id text, p_task_type text, p_source_url text, p_title text, p_body text, p_due_at timestamp with time zone, p_category text, p_repeat_days integer, p_timezone text, p_request_id uuid, p_conditions jsonb, p_expected_id uuid)",
+      "settings": [
+        "search_path=public"
+      ],
+      "privileges": {
+        "anon": {
+          "execute": false,
+          "schema_usage": true
+        },
+        "service_role": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "authenticated": {
+          "execute": true,
+          "schema_usage": true
+        }
+      },
+      "definition_md5": "7f9117ef046154a0eb2c649f2861c5c9",
+      "direct_reference": false,
+      "dynamic_sql_hint": false,
+      "security_definer": true,
+      "trigger_function": false
+    },
+    {
+      "owner": "postgres",
+      "identity": "public.akatsuki_backup_run()",
+      "settings": [
+        "search_path=public"
+      ],
+      "privileges": {
+        "anon": {
+          "execute": false,
+          "schema_usage": true
+        },
+        "service_role": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "authenticated": {
+          "execute": false,
+          "schema_usage": true
+        }
+      },
+      "definition_md5": "4935d5acaab90f3abcca3c783de622fc",
+      "direct_reference": true,
+      "dynamic_sql_hint": true,
+      "security_definer": true,
+      "trigger_function": false
+    },
+    {
+      "owner": "postgres",
+      "identity": "public.akatsuki_broadcast_add(p_title text, p_body text, p_due_at timestamp with time zone, p_app text)",
+      "settings": [
+        "search_path=public"
+      ],
+      "privileges": {
+        "anon": {
+          "execute": false,
+          "schema_usage": true
+        },
+        "service_role": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "authenticated": {
+          "execute": true,
+          "schema_usage": true
+        }
+      },
+      "definition_md5": "c0f92a7a98b094adae64f9b065230c72",
+      "direct_reference": false,
+      "dynamic_sql_hint": false,
+      "security_definer": true,
+      "trigger_function": false
+    },
+    {
+      "owner": "postgres",
+      "identity": "public.akatsuki_broadcast_create(p_title text, p_body text, p_due_at timestamp with time zone, p_category text, p_repeat_days integer, p_timezone text, p_app text, p_request_id uuid)",
+      "settings": [
+        "search_path=public"
+      ],
+      "privileges": {
+        "anon": {
+          "execute": false,
+          "schema_usage": true
+        },
+        "service_role": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "authenticated": {
+          "execute": true,
+          "schema_usage": true
+        }
+      },
+      "definition_md5": "092bbff0e591b4c759bc602c171cac60",
+      "direct_reference": false,
+      "dynamic_sql_hint": false,
+      "security_definer": true,
+      "trigger_function": false
+    },
+    {
+      "owner": "postgres",
+      "identity": "public.akatsuki_broadcast_done(p_id uuid, p_app text)",
+      "settings": [
+        "search_path=public"
+      ],
+      "privileges": {
+        "anon": {
+          "execute": false,
+          "schema_usage": true
+        },
+        "service_role": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "authenticated": {
+          "execute": true,
+          "schema_usage": true
+        }
+      },
+      "definition_md5": "ee1c0b1a70349ec787cda6f7ff38cb3a",
+      "direct_reference": false,
+      "dynamic_sql_hint": false,
+      "security_definer": true,
+      "trigger_function": false
+    },
+    {
+      "owner": "postgres",
+      "identity": "public.akatsuki_broadcast_eligible(p_id uuid, p_at timestamp with time zone)",
+      "settings": [
+        "search_path=public"
+      ],
+      "privileges": {
+        "anon": {
+          "execute": false,
+          "schema_usage": true
+        },
+        "service_role": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "authenticated": {
+          "execute": true,
+          "schema_usage": true
+        }
+      },
+      "definition_md5": "dfa25b698cbcf48e4b6f6c45227b5b1b",
+      "direct_reference": false,
+      "dynamic_sql_hint": false,
+      "security_definer": false,
+      "trigger_function": false
+    },
+    {
+      "owner": "postgres",
+      "identity": "public.akatsuki_broadcast_feed()",
+      "settings": [
+        "search_path=public"
+      ],
+      "privileges": {
+        "anon": {
+          "execute": false,
+          "schema_usage": true
+        },
+        "service_role": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "authenticated": {
+          "execute": true,
+          "schema_usage": true
+        }
+      },
+      "definition_md5": "96d5df3702439bc269be3fabc4c2632b",
+      "direct_reference": false,
+      "dynamic_sql_hint": false,
+      "security_definer": true,
+      "trigger_function": false
+    },
+    {
+      "owner": "postgres",
+      "identity": "public.akatsuki_broadcast_push_claim()",
+      "settings": [
+        "search_path=public"
+      ],
+      "privileges": {
+        "anon": {
+          "execute": false,
+          "schema_usage": true
+        },
+        "service_role": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "authenticated": {
+          "execute": false,
+          "schema_usage": true
+        }
+      },
+      "definition_md5": "b5635982624422eaadf73fde24e69163",
+      "direct_reference": false,
+      "dynamic_sql_hint": false,
+      "security_definer": true,
+      "trigger_function": false
+    },
+    {
+      "owner": "postgres",
+      "identity": "public.akatsuki_broadcast_push_validity(p_id uuid)",
+      "settings": [
+        "search_path=public"
+      ],
+      "privileges": {
+        "anon": {
+          "execute": false,
+          "schema_usage": true
+        },
+        "service_role": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "authenticated": {
+          "execute": false,
+          "schema_usage": true
+        }
+      },
+      "definition_md5": "ca59eb5264564a6f9d79a4e38c02ce16",
+      "direct_reference": false,
+      "dynamic_sql_hint": false,
+      "security_definer": true,
+      "trigger_function": false
+    },
+    {
+      "owner": "postgres",
+      "identity": "public.akatsuki_broadcast_rule_add(p_place_id text, p_title text, p_body text, p_mode text, p_app text, p_area_id text)",
+      "settings": [
+        "search_path=public"
+      ],
+      "privileges": {
+        "anon": {
+          "execute": false,
+          "schema_usage": true
+        },
+        "service_role": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "authenticated": {
+          "execute": true,
+          "schema_usage": true
+        }
+      },
+      "definition_md5": "5d34a4c30d8dccc856c2521e31c846b9",
+      "direct_reference": true,
+      "dynamic_sql_hint": false,
+      "security_definer": true,
+      "trigger_function": false
+    },
+    {
+      "owner": "postgres",
+      "identity": "public.akatsuki_broadcast_rule_edit(p_id uuid, p_place_id text, p_title text, p_body text, p_mode text, p_area_id text)",
+      "settings": [
+        "search_path=public"
+      ],
+      "privileges": {
+        "anon": {
+          "execute": false,
+          "schema_usage": true
+        },
+        "service_role": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "authenticated": {
+          "execute": true,
+          "schema_usage": true
+        }
+      },
+      "definition_md5": "c743d6ae8e4603aa58e23cb5e13800be",
+      "direct_reference": true,
+      "dynamic_sql_hint": false,
+      "security_definer": true,
+      "trigger_function": false
+    },
+    {
+      "owner": "postgres",
+      "identity": "public.akatsuki_broadcast_rule_to_time(p_id uuid, p_title text, p_body text, p_due_at timestamp with time zone, p_repeat_days integer, p_timezone text, p_app text)",
+      "settings": [
+        "search_path=public"
+      ],
+      "privileges": {
+        "anon": {
+          "execute": false,
+          "schema_usage": true
+        },
+        "service_role": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "authenticated": {
+          "execute": true,
+          "schema_usage": true
+        }
+      },
+      "definition_md5": "336fc069d3c1867228769886d9eb4b54",
+      "direct_reference": false,
+      "dynamic_sql_hint": false,
+      "security_definer": true,
+      "trigger_function": false
+    },
+    {
+      "owner": "postgres",
+      "identity": "public.akatsuki_broadcast_shown(p_id uuid, p_show_at timestamp with time zone, p_app text)",
+      "settings": [
+        "search_path=public"
+      ],
+      "privileges": {
+        "anon": {
+          "execute": false,
+          "schema_usage": true
+        },
+        "service_role": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "authenticated": {
+          "execute": true,
+          "schema_usage": true
+        }
+      },
+      "definition_md5": "1b9547d9d56425403c2240e7f6102fd7",
+      "direct_reference": false,
+      "dynamic_sql_hint": false,
+      "security_definer": true,
+      "trigger_function": false
+    },
+    {
+      "owner": "postgres",
+      "identity": "public.akatsuki_broadcast_skip(p_id uuid, p_app text)",
+      "settings": [
+        "search_path=public"
+      ],
+      "privileges": {
+        "anon": {
+          "execute": false,
+          "schema_usage": true
+        },
+        "service_role": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "authenticated": {
+          "execute": true,
+          "schema_usage": true
+        }
+      },
+      "definition_md5": "0204c1c5f3992c2fbf741f4290e87b52",
+      "direct_reference": false,
+      "dynamic_sql_hint": false,
+      "security_definer": true,
+      "trigger_function": false
+    },
+    {
+      "owner": "postgres",
+      "identity": "public.akatsuki_condition_visit(c akatsuki_task_conditions, p_at timestamp with time zone)",
+      "settings": [
+        "search_path=public"
+      ],
+      "privileges": {
+        "anon": {
+          "execute": false,
+          "schema_usage": true
+        },
+        "service_role": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "authenticated": {
+          "execute": true,
+          "schema_usage": true
+        }
+      },
+      "definition_md5": "dc3aaf3678d2ce5387ee44e45a7a76b9",
+      "direct_reference": true,
+      "dynamic_sql_hint": false,
+      "security_definer": false,
+      "trigger_function": false
+    },
+    {
+      "owner": "postgres",
+      "identity": "public.akatsuki_conditioned_save(p_id uuid, p_arrival_id uuid, p_title text, p_body text, p_due_at timestamp with time zone, p_category text, p_repeat_days integer, p_timezone text, p_app text, p_request_id uuid, p_conditions jsonb)",
+      "settings": [
+        "search_path=public"
+      ],
+      "privileges": {
+        "anon": {
+          "execute": false,
+          "schema_usage": true
+        },
+        "service_role": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "authenticated": {
+          "execute": true,
+          "schema_usage": true
+        }
+      },
+      "definition_md5": "e414911b53e51298793735566e2b111d",
+      "direct_reference": true,
+      "dynamic_sql_hint": false,
+      "security_definer": true,
+      "trigger_function": false
+    },
+    {
+      "owner": "postgres",
+      "identity": "public.akatsuki_conditions_sweep(p_user uuid, p_at timestamp with time zone)",
+      "settings": [
+        "search_path=public"
+      ],
+      "privileges": {
+        "anon": {
+          "execute": false,
+          "schema_usage": true
+        },
+        "service_role": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "authenticated": {
+          "execute": false,
+          "schema_usage": true
+        }
+      },
+      "definition_md5": "9c3f2ff5c1eb46faa8f458445f5d06ff",
+      "direct_reference": false,
+      "dynamic_sql_hint": false,
+      "security_definer": true,
+      "trigger_function": false
+    },
+    {
+      "owner": "postgres",
+      "identity": "public.akatsuki_health_check()",
+      "settings": [
+        "search_path=public"
+      ],
+      "privileges": {
+        "anon": {
+          "execute": false,
+          "schema_usage": true
+        },
+        "service_role": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "authenticated": {
+          "execute": false,
+          "schema_usage": true
+        }
+      },
+      "definition_md5": "fe52541bd76a0bcc19daea77dee3a0d9",
+      "direct_reference": true,
+      "dynamic_sql_hint": true,
+      "security_definer": true,
+      "trigger_function": false
+    },
+    {
+      "owner": "postgres",
+      "identity": "public.akatsuki_mode(p_user uuid)",
+      "settings": null,
+      "privileges": {
+        "anon": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "service_role": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "authenticated": {
+          "execute": true,
+          "schema_usage": true
+        }
+      },
+      "definition_md5": "3a5b730e46887661258fe3113828db34",
+      "direct_reference": false,
+      "dynamic_sql_hint": false,
+      "security_definer": false,
+      "trigger_function": false
+    },
+    {
+      "owner": "postgres",
+      "identity": "public.akatsuki_ping(p_token text, p_lat double precision, p_lng double precision, p_acc_m integer, p_t timestamp with time zone)",
+      "settings": [
+        "search_path=public"
+      ],
+      "privileges": {
+        "anon": {
+          "execute": false,
+          "schema_usage": true
+        },
+        "service_role": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "authenticated": {
+          "execute": false,
+          "schema_usage": true
+        }
+      },
+      "definition_md5": "a5737179d57276d1552392b1d4be1a40",
+      "direct_reference": true,
+      "dynamic_sql_hint": false,
+      "security_definer": true,
+      "trigger_function": false
+    },
+    {
+      "owner": "postgres",
+      "identity": "public.akatsuki_place_add(p_label text, p_class text, p_app text)",
+      "settings": [
+        "search_path=public"
+      ],
+      "privileges": {
+        "anon": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "service_role": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "authenticated": {
+          "execute": true,
+          "schema_usage": true
+        }
+      },
+      "definition_md5": "89d169512eb70d6a76bdd7745f095398",
+      "direct_reference": true,
+      "dynamic_sql_hint": false,
+      "security_definer": true,
+      "trigger_function": false
+    },
+    {
+      "owner": "postgres",
+      "identity": "public.akatsuki_place_edit(p_id text, p jsonb, p_app text)",
+      "settings": [
+        "search_path=public"
+      ],
+      "privileges": {
+        "anon": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "service_role": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "authenticated": {
+          "execute": true,
+          "schema_usage": true
+        }
+      },
+      "definition_md5": "65aef365faad32f4f87d7d27389f4981",
+      "direct_reference": true,
+      "dynamic_sql_hint": false,
+      "security_definer": true,
+      "trigger_function": false
+    },
+    {
+      "owner": "postgres",
+      "identity": "public.akatsuki_place_here(p_device text, p_since timestamp with time zone, p_place_id text, p_label text, p_class text, p_move boolean, p_app text)",
+      "settings": [
+        "search_path=public"
+      ],
+      "privileges": {
+        "anon": {
+          "execute": false,
+          "schema_usage": true
+        },
+        "service_role": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "authenticated": {
+          "execute": true,
+          "schema_usage": true
+        }
+      },
+      "definition_md5": "c77784294e544fb158c3d3deb6ce65a9",
+      "direct_reference": true,
+      "dynamic_sql_hint": false,
+      "security_definer": true,
+      "trigger_function": false
+    },
+    {
+      "owner": "postgres",
+      "identity": "public.akatsuki_place_restore(p_id text, p_app text)",
+      "settings": [
+        "search_path=public"
+      ],
+      "privileges": {
+        "anon": {
+          "execute": false,
+          "schema_usage": true
+        },
+        "service_role": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "authenticated": {
+          "execute": true,
+          "schema_usage": true
+        }
+      },
+      "definition_md5": "34280887ac86f06933dd8b7e98c679ab",
+      "direct_reference": true,
+      "dynamic_sql_hint": false,
+      "security_definer": true,
+      "trigger_function": false
+    },
+    {
+      "owner": "postgres",
+      "identity": "public.akatsuki_place_retire(p_id text, p_app text)",
+      "settings": [
+        "search_path=public"
+      ],
+      "privileges": {
+        "anon": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "service_role": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "authenticated": {
+          "execute": true,
+          "schema_usage": true
+        }
+      },
+      "definition_md5": "f53401d6640acc6ca3fa0366b6327eb9",
+      "direct_reference": true,
+      "dynamic_sql_hint": false,
+      "security_definer": true,
+      "trigger_function": false
+    },
+    {
+      "owner": "postgres",
+      "identity": "public.akatsuki_publish_ingest(p_token text, p jsonb)",
+      "settings": [
+        "search_path=public"
+      ],
+      "privileges": {
+        "anon": {
+          "execute": false,
+          "schema_usage": true
+        },
+        "service_role": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "authenticated": {
+          "execute": false,
+          "schema_usage": true
+        }
+      },
+      "definition_md5": "017d59f844716fc3b53de97c852c4096",
+      "direct_reference": false,
+      "dynamic_sql_hint": false,
+      "security_definer": true,
+      "trigger_function": false
+    },
+    {
+      "owner": "postgres",
+      "identity": "public.akatsuki_restore_state(p_user uuid, p_day date, p_doc text, p_path text)",
+      "settings": [
+        "search_path=public"
+      ],
+      "privileges": {
+        "anon": {
+          "execute": false,
+          "schema_usage": true
+        },
+        "service_role": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "authenticated": {
+          "execute": false,
+          "schema_usage": true
+        }
+      },
+      "definition_md5": "0bddb2489aab0b737c4bf2b290a71915",
+      "direct_reference": true,
+      "dynamic_sql_hint": false,
+      "security_definer": true,
+      "trigger_function": false
+    },
+    {
+      "owner": "postgres",
+      "identity": "public.akatsuki_state_guard()",
+      "settings": null,
+      "privileges": {
+        "anon": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "service_role": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "authenticated": {
+          "execute": true,
+          "schema_usage": true
+        }
+      },
+      "definition_md5": "9a67264748173924944419b161f45e2a",
+      "direct_reference": false,
+      "dynamic_sql_hint": false,
+      "security_definer": false,
+      "trigger_function": true
+    },
+    {
+      "owner": "postgres",
+      "identity": "public.akatsuki_sukkiri_owner_of(p_path text, p_val jsonb)",
+      "settings": null,
+      "privileges": {
+        "anon": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "service_role": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "authenticated": {
+          "execute": true,
+          "schema_usage": true
+        }
+      },
+      "definition_md5": "d16dba20b8e7efaa1c062595ae7c99c4",
+      "direct_reference": false,
+      "dynamic_sql_hint": false,
+      "security_definer": false,
+      "trigger_function": false
+    },
+    {
+      "owner": "postgres",
+      "identity": "public.akatsuki_sukkiri_shred()",
+      "settings": null,
+      "privileges": {
+        "anon": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "service_role": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "authenticated": {
+          "execute": true,
+          "schema_usage": true
+        }
+      },
+      "definition_md5": "156c06e3bceb1995c1301020ca939206",
+      "direct_reference": true,
+      "dynamic_sql_hint": false,
+      "security_definer": false,
+      "trigger_function": true
+    },
+    {
+      "owner": "postgres",
+      "identity": "public.akatsuki_visit_open(p_device text, p_since timestamp with time zone, p_last_seen timestamp with time zone, p_lat double precision, p_lng double precision, p_radius_m integer, p_acc_m integer, p_app text)",
+      "settings": [
+        "search_path=public"
+      ],
+      "privileges": {
+        "anon": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "service_role": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "authenticated": {
+          "execute": true,
+          "schema_usage": true
+        }
+      },
+      "definition_md5": "adb6369547db8136e62008d69dde6984",
+      "direct_reference": true,
+      "dynamic_sql_hint": false,
+      "security_definer": true,
+      "trigger_function": false
+    },
+    {
+      "owner": "postgres",
+      "identity": "public.akatsuki_wf_owner_guard()",
+      "settings": null,
+      "privileges": {
+        "anon": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "service_role": {
+          "execute": true,
+          "schema_usage": true
+        },
+        "authenticated": {
+          "execute": true,
+          "schema_usage": true
+        }
+      },
+      "definition_md5": "bbae52e594dbc9bd62170796359b9a86",
+      "direct_reference": false,
+      "dynamic_sql_hint": false,
+      "security_definer": false,
+      "trigger_function": true
+    }
+  ],
+  "triggers": [
+    {
+      "name": "akatsuki_state_guard",
+      "enabled": "O",
+      "relation": "akatsuki_state",
+      "definition": "CREATE TRIGGER akatsuki_state_guard BEFORE INSERT OR UPDATE ON public.akatsuki_state FOR EACH ROW EXECUTE FUNCTION akatsuki_state_guard()"
+    },
+    {
+      "name": "akatsuki_sukkiri_shred",
+      "enabled": "O",
+      "relation": "calendar_app_sukkiri",
+      "definition": "CREATE TRIGGER akatsuki_sukkiri_shred BEFORE INSERT OR UPDATE ON public.calendar_app_sukkiri FOR EACH ROW EXECUTE FUNCTION akatsuki_sukkiri_shred()"
+    },
+    {
+      "name": "akatsuki_wf_owner_guard",
+      "enabled": "O",
+      "relation": "weekly_focus_entries",
+      "definition": "CREATE TRIGGER akatsuki_wf_owner_guard BEFORE UPDATE ON public.weekly_focus_entries FOR EACH ROW EXECUTE FUNCTION akatsuki_wf_owner_guard()"
+    }
+  ],
+  "activation": "hold",
+  "collected_at": "2026-11-29T02:52:53.088364+00:00",
+  "missing_roles": [],
+  "missing_relations": [],
+  "application_rows_read": false
+}

@@ -3,7 +3,8 @@ on:
   pull_request:
     paths: ['platform/**', '.github/workflows/admin-platform-integration.yml']
   push:
-    branches: [main]
+    # Exact review-branch fallbacks also provide final-commit CI evidence.
+    branches: [main, rm-a4d2c3b3-shared-writer-closure, rm-a4d2c3c-integrated-qualification, rm-a4d2c3c-confirmed-reminder-guard, rm-a4d2d-staging-client-qualification, rm-a4d2e-exact-id-pilot-readiness]
     paths: ['platform/**', '.github/workflows/admin-platform-integration.yml']
   workflow_dispatch:
 permissions:
@@ -24,7 +25,236 @@ jobs:
           version: 3.3.0
       - run: npm ci --ignore-scripts
         working-directory: platform
+      # Test-only DC runtime dependencies; exact versions (including transitive
+      # dependencies), no package-lock or application dependency change.
+      - run: npm install --no-save --package-lock=false --ignore-scripts react@18.3.1 react-dom@18.3.1 scheduler@0.23.2 loose-envify@1.4.0 js-tokens@4.0.0
+        working-directory: platform
+      - run: npx playwright install --with-deps chromium
+        working-directory: platform
       # All credentials and synthetic fixtures belong to a fresh runner-local stack.
       # No GitHub secrets, Supabase access token, remote ref or deployment is used.
       - run: npm run test:stack
+        working-directory: platform
+  rm-a3b-disposable-compatibility:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: platform/package-lock.json
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
+        with:
+          version: 3.3.0
+      - run: npm ci --ignore-scripts
+        working-directory: platform
+      # Fresh guarded local stack, only 01/03/09/15/18/19 + alternative 21B.
+      # No hosted configuration, secrets, or production SQL.
+      - run: node acceptance/full-stack.mjs --rm-a3b-fixture
+        working-directory: platform
+  rm-a3c-disposable-pair-evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: platform/package-lock.json
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
+        with:
+          version: 3.3.0
+      - run: npm ci --ignore-scripts
+        working-directory: platform
+      # Fresh synthetic legacy fixture; never run the report against General_apps.
+      - run: node acceptance/full-stack.mjs --rm-a3c-fixture
+        working-directory: platform
+  rm-a3d-disposable-owner-inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: platform/package-lock.json
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
+        with:
+          version: 3.3.0
+      - run: npm ci --ignore-scripts
+        working-directory: platform
+      # Run the same fresh fixture with the former Mailpit port occupied.
+      # This covers the recurring startup collision without skipping assertions.
+      - run: node acceptance/rm-a3d-mailpit-conflict-local.mjs
+        working-directory: platform
+  ea-2-disposable-isolated-admission:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: platform/package-lock.json
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
+        with:
+          version: 3.3.0
+      - run: npm ci --ignore-scripts
+        working-directory: platform
+      # Fresh empty target, local signing fixtures only. No Google/hosted traffic.
+      - run: node acceptance/full-stack.mjs --ea-2-fixture
+        working-directory: platform
+  ea-4-disposable-combined-excel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: platform/package-lock.json
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
+        with:
+          version: 3.3.0
+      - run: npm ci --ignore-scripts
+        working-directory: platform
+      - run: npx playwright install --with-deps chromium
+        working-directory: platform
+      # Clean isolated backend, real loopback TLS, synthetic provider identities.
+      # No production target, hosted credentials, Google requests or deployment.
+      - run: node acceptance/full-stack.mjs --ea-4-fixture
+        working-directory: platform
+  rm-a4d2c3a-disposable-concurrency:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: platform/package-lock.json
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
+        with:
+          version: 3.3.0
+      - run: npm ci --ignore-scripts
+        working-directory: platform
+      # All SQL is routed through the newly generated local-only stack ID.
+      # No remote connection, stored credentials or production deployment.
+      - run: node acceptance/full-stack.mjs --rm-a4d2c3a-fixture
+        working-directory: platform
+  rm-a4d2c3b1-disposable-stream-compatibility:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: platform/package-lock.json
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
+        with:
+          version: 3.3.0
+      - run: npm ci --ignore-scripts
+        working-directory: platform
+      # Disposable PostgreSQL 17 only; never use transformed SQL in production.
+      - run: node acceptance/full-stack.mjs --rm-a4d2c3b1-fixture
+        working-directory: platform
+  rm-a4d2c3b2-disposable-native-writers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: platform/package-lock.json
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
+        with:
+          version: 3.3.0
+      - run: npm ci --ignore-scripts
+        working-directory: platform
+      # Fresh guarded local PostgreSQL only. No production candidate execution.
+      - run: node acceptance/full-stack.mjs --rm-a4d2c3b2-fixture
+        working-directory: platform
+  rm-a4d2c3b3-disposable-writer-closure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: platform/package-lock.json
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
+        with:
+          version: 3.3.0
+      - run: npm ci --ignore-scripts
+        working-directory: platform
+      # Actual candidate 36 and source-pinned reminder/replay rehearsal, local only.
+      - run: node acceptance/full-stack.mjs --rm-a4d2c3b3-fixture
+        working-directory: platform
+  rm-a4d2c3c-disposable-integrated-qualification:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: platform/package-lock.json
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
+        with:
+          version: 3.3.0
+      - run: npm ci --ignore-scripts
+        working-directory: platform
+      # Complete pinned graph, actual signed users and observed concurrent sessions.
+      - run: node acceptance/full-stack.mjs --rm-a4d2c3c-fixture
+        working-directory: platform
+  rm-a4d2d-disposable-staging-client:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: platform/package-lock.json
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
+        with:
+          version: 3.3.0
+      - run: npm ci --ignore-scripts
+        working-directory: platform
+      # Exact Roadmap staging controller, full C3C graph, real signed local actors.
+      - run: node acceptance/full-stack.mjs --rm-a4d2d-fixture
+        working-directory: platform
+  rm-a4d2e-disposable-exact-id-pilot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: platform/package-lock.json
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
+        with:
+          version: 3.3.0
+      - run: npm ci --ignore-scripts
+        working-directory: platform
+      # Exact synthetic manifest, actual private operators and the complete D/C3C
+      # graph; fresh local stack only. No real identities or hosted credentials.
+      - run: node acceptance/full-stack.mjs --rm-a4d2e-fixture
         working-directory: platform

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head>
+<script src="../../_lib/gate.js"></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Your Excel study record · Commonplace</title>
+<meta name="theme-color" content="#1b6742">
+<link rel="manifest" href="pwa/manifest.json">
+<style>
+:root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#252a22;background:#f3eee2;line-height:1.55;color-scheme:light}
+*{box-sizing:border-box}body{max-width:1050px;margin:auto;padding:1rem 1rem 3rem}h1{font:600 clamp(1.8rem,5vw,2.5rem)/1.2 Georgia,serif;margin:.6rem 0}h2{font-size:1.3rem;margin-top:0}h3{font-size:1rem}
+section{background:#fcfaf4;border:1px solid #dad4c5;padding:1rem;margin:1rem 0;border-radius:12px}p{margin:.6rem 0}a{color:#1b6742;overflow-wrap:anywhere}nav a{display:inline-block;min-height:44px;padding:.6rem 0}label{display:block;margin:.7rem 0}
+input,select,button{font:inherit;min-height:44px;max-width:100%;border:1px solid #929d8e;border-radius:6px;padding:.4rem .6rem}input[type=checkbox]{min-height:0;width:1.2rem;height:1.2rem;vertical-align:middle;margin-right:.4rem}button{background:#1b6742;color:white;border-color:#1b6742;cursor:pointer;margin:.25rem .25rem .25rem 0}button.secondary{background:#fffdf8;color:#1b6742}button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid #259962;outline-offset:3px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:.8rem}.grid input,.grid select{width:100%}.scroll{overflow:auto}table{width:100%;min-width:680px;border-collapse:collapse}th,td{padding:.55rem;border-bottom:1px solid #dad4c5;text-align:left;vertical-align:top}th{font-weight:600}th:first-child{min-width:12rem}.scroll a{overflow-wrap:normal}td:not(:first-child),th:not(:first-child){text-align:right}ul,ol{padding-left:1.4rem}li{margin:.4rem 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.85rem}.status{padding:.6rem;border-left:3px solid #1b6742;background:#e5eee5}.muted{color:#626b60}details{margin:.8rem 0}summary{cursor:pointer;min-height:44px;padding:.5rem 0}#scope,#restore-source{overflow-wrap:anywhere}[hidden]{display:none!important}@media(min-width:760px){.table-hint{display:none}}
+</style></head><body>
+<header><nav aria-label="Study navigation"><a href="index.html">← Excel Study</a></nav>
+<h1>Your Excel study record</h1>
+<p>Save your progress and unfinished worksheets in this browser. Keep backup files so you can recover your work if browser data is cleared or you move to another device.</p>
+<p id="scope" class="muted" role="status">Opening your study record…</p><p id="fatal" role="alert" hidden></p></header>
+<main id="workspace" hidden>
+<section aria-labelledby="progress-title"><h2 id="progress-title">Progress and recent results</h2>
+<label>Professional context <select id="scenario"></select></label>
+<p id="curriculum-progress" class="status" role="status"></p><p id="counts"></p>
+<p class="table-hint muted">Swipe or scroll the table to see all results.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Study results; scroll horizontally for all columns"><table><caption class="muted">Submitted work in the selected context</caption><thead><tr><th scope="col">Study area</th><th scope="col">Independent skills passed</th><th scope="col">Guided attempts</th><th scope="col">Independent attempts</th><th scope="col">Quiz attempts</th></tr></thead><tbody id="curriculum-rows"></tbody></table></div>
+<p id="coverage" class="muted"></p><button id="refresh" class="secondary" type="button">Refresh saved history</button>
+<h3>Continue your saved worksheet</h3><p id="resume-status">No saved resume place.</p><a id="resume-link" href="index.html" hidden>Open saved lesson</a>
+<p class="muted">On the lesson page, confirm replacement of any unsaved inputs and select Resume saved place. Loading a worksheet does not submit an assessment.</p>
+<h3>Recent tasks and quizzes</h3><ol id="history"></ol>
+</section>
+<section aria-labelledby="backup-title"><h2 id="backup-title">Back up your work</h2>
+<p>A backup captures the records and saved worksheets currently retained on this device. Save the manifest and every part from each set.</p>
+<button id="backup" type="button">Prepare backup files</button>
+<label>Backup set <select id="export-set" disabled></select></label><button id="prepare-set" class="secondary" type="button" disabled>Prepare selected set</button>
+<p id="export-coverage" class="muted"></p><p id="backup-status" role="status" aria-live="polite"></p><ul id="downloads"></ul>
+<details><summary>Resume a previously captured backup</summary>
+<div class="grid"><label>Capture ID <input id="capture-id" autocomplete="off" spellcheck="false"></label>
+<label>Records per set <select id="export-size"><option value="2000">Standard (up to 2,000)</option><option value="100">Smaller sets (up to 100)</option></select></label></div>
+<p class="muted">Use the same capture ID and set size to continue preparing an earlier backup.</p><button id="resume-export" class="secondary" type="button">Resume captured backup</button>
+</details></section>
+<section aria-labelledby="recovery-title"><h2 id="recovery-title">Recover a backup</h2>
+<p>Recovered history opens separately for review. Your current results and saved worksheets stay in place. After comparison, you can copy a recovered worksheet into an empty saved slot.</p>
+<label>Choose all manifests from one backup capture and their part files <input id="backup-files" type="file" accept=".json,application/json" multiple></label>
+<p id="restore-source" class="muted"></p><button id="restore" type="button" disabled>Recover selected backup</button><p id="restore-status" role="status" aria-live="polite"></p>
+<details><summary>Reopen a saved recovery workspace</summary>
+<div class="grid"><label>Source installation ID <input id="recovery-source-id" autocomplete="off" spellcheck="false"></label><label>Capture ID <input id="recovery-capture-id" autocomplete="off" spellcheck="false"></label></div>
+<button id="reopen-recovery" class="secondary" type="button">Reopen recovered backup</button></details>
+<button id="recover-progress" class="secondary" type="button" disabled>Review recovered progress</button><p id="recovery-progress" role="status"></p><ol id="recovered-recent"></ol>
+<ol id="recovered"></ol><button id="more-recovered" class="secondary" type="button" hidden>Read next recovered page</button>
+<section id="recovery-compare" hidden aria-labelledby="compare-heading"><h3 id="compare-heading">Compare saved worksheets</h3>
+<div class="grid"><div><h3>Recovered original</h3><pre id="compare-source"></pre></div><div><h3>Saved on this device</h3><pre id="compare-active"></pre></div></div>
+<label><input type="checkbox" id="copy-recovered-confirm">Copy into an empty local slot without replacing saved work.</label><button id="copy-recovered" type="button" disabled>Copy recovered saved work</button><p id="compare-status" role="status"></p>
+</section></section>
+</main>
+<script src="offline-entry.js"></script>
+<script type="module" src="../../platform/learning-records/personal-study-home.mjs"></script>
+</body></html>

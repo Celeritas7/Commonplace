@@ -1,0 +1,31 @@
+name: Excel learner connection qualification
+on:
+  pull_request:
+    paths: ['platform/acceptance/ea-5r2*', 'platform/acceptance/EA-5R2*', 'platform/tests/ea-5r2*', 'platform/package.json', 'platform/package-lock.json', '.github/workflows/excel-learner-connection.yml']
+  push:
+    branches: [main, ea-5r2-connection-qualification]
+    paths: ['platform/acceptance/ea-5r2*', 'platform/acceptance/EA-5R2*', 'platform/tests/ea-5r2*', 'platform/package.json', 'platform/package-lock.json', '.github/workflows/excel-learner-connection.yml']
+permissions:
+  contents: read
+concurrency:
+  group: excel-learner-connection-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  restricted-login:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: platform/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: platform
+      - name: Existing privilege proof and bounded catalog/connection contracts
+        run: node --test tests/ea-5r2*.test.mjs
+        working-directory: platform
+      - name: Independent PostgreSQL logins over verified TLS in a disposable local container
+        run: node acceptance/ea-5r2-connection-local.mjs --local-fixture
+        working-directory: platform

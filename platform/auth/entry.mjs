@@ -1,10 +1,10 @@
 import { authConfiguration } from "./config.mjs";
-import { validateStagingConfiguration } from "./configuration.mjs";
+import { validateAuthConfiguration } from "./configuration.mjs";
 import { mountLogin } from "./login.mjs";
 const root = document.querySelector("#app");
 if (authConfiguration) {
   try {
-    const config = validateStagingConfiguration(authConfiguration);
+    const config = validateAuthConfiguration(authConfiguration);
     if (location.origin !== config.origin) throw Error("Wrong origin");
     const { client } = await import("./client.mjs");
     await mountLogin(root, {

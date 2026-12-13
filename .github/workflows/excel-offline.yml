@@ -1,0 +1,76 @@
+name: Excel standalone offline
+on:
+  pull_request:
+    paths:
+      - 'Office_work/Excel_study/**'
+      - '_lib/gate.js'
+      - '_lib/supabase.js'
+      - 'platform/package.json'
+      - 'platform/package-lock.json'
+      - 'platform/tests/fixtures/excel-workbook-release-v1.json'
+      - 'platform/tests/fixtures/excel-chart-workbook-release-v2.json'
+      - 'platform/tests/fixtures/excel-query-output-release-v1.json'
+      - 'platform/tests/excel-power-query-integration.test.mjs'
+      - '.github/workflows/excel-offline.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'Office_work/Excel_study/**'
+      - '_lib/gate.js'
+      - '_lib/supabase.js'
+      - 'platform/package.json'
+      - 'platform/package-lock.json'
+      - 'platform/tests/fixtures/excel-workbook-release-v1.json'
+      - 'platform/tests/fixtures/excel-chart-workbook-release-v2.json'
+      - 'platform/tests/fixtures/excel-query-output-release-v1.json'
+      - 'platform/tests/excel-power-query-integration.test.mjs'
+      - '.github/workflows/excel-offline.yml'
+permissions:
+  contents: read
+jobs:
+  excel-offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 Office_work/Excel_study/tools/build-offline.py --check
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: platform/package-lock.json
+      - run: |
+          node --check Office_work/Excel_study/sw.js
+          node --check Office_work/Excel_study/offline-entry.js
+          node --check Office_work/Excel_study/excel-offline.js
+          node --check Office_work/Excel_study/excel-import-foundations.js
+          node --check Office_work/Excel_study/excel-import-page.js
+          node --check Office_work/Excel_study/excel-transform-foundations.js
+          node --check Office_work/Excel_study/excel-transform-page.js
+          node --check Office_work/Excel_study/excel-combine-foundations.js
+          node --check Office_work/Excel_study/excel-combine-page.js
+          node --check Office_work/Excel_study/excel-query-foundations.js
+          node --check Office_work/Excel_study/excel-query-page.js
+          node --check Office_work/Excel_study/excel-query-export.js
+          node --check Office_work/Excel_study/tests/offline-browser.cjs
+          node --check Office_work/Excel_study/tests/offline-ui.cjs
+          node --check Office_work/Excel_study/tests/offline-learning.cjs
+          node --check Office_work/Excel_study/tests/offline-import.cjs
+          node --check Office_work/Excel_study/tests/offline-transform.cjs
+          node --check Office_work/Excel_study/tests/offline-combine.cjs
+          node --check Office_work/Excel_study/tests/offline-query.cjs
+          node --check Office_work/Excel_study/tests/offline-core.cjs
+          node --check Office_work/Excel_study/tests/offline-advanced.cjs
+          node --check Office_work/Excel_study/tests/offline-workbooks.cjs
+          node --check Office_work/Excel_study/tests/offline-updates.cjs
+          node --check Office_work/Excel_study/tests/offline-signin.cjs
+      - run: npm ci --ignore-scripts
+        working-directory: platform
+      - run: npx playwright install --with-deps chromium
+        working-directory: platform
+      - run: node --test platform/tests/excel-query-engine.test.mjs platform/tests/excel-query-export.test.mjs platform/tests/excel-power-query-integration.test.mjs
+      - run: node Office_work/Excel_study/tests/offline-browser.cjs
+      - run: node Office_work/Excel_study/tests/offline-ui.cjs
+      - run: node Office_work/Excel_study/tests/offline-learning.cjs
+      - run: node Office_work/Excel_study/tests/offline-updates.cjs
+      - run: node Office_work/Excel_study/tests/offline-signin.cjs

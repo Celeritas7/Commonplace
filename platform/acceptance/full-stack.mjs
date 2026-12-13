@@ -7,6 +7,21 @@ import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { verifyLease } from "../offline/lease.mjs";
+import { sharedAccessAcceptance } from "./shared-access-local.mjs";
+import { rmA3bCompatibilityAcceptance } from "./rm-a3b-compatibility-local.mjs";
+import { rmA3cPairEvidenceAcceptance } from "./rm-a3c-pair-evidence-local.mjs";
+import { rmA3dOwnerInventoryAcceptance } from "./rm-a3d-owner-inventory-local.mjs";
+import { rmA4d2c3aAcceptance } from "./rm-a4d2c3a-concurrency-local.mjs";
+import { rmA4d2c3b1Acceptance } from "./rm-a4d2c3b1-stream-local.mjs";
+import { rmA4d2c3b2Acceptance } from "./rm-a4d2c3b2-native-local.mjs";
+import { rmA4d2c3b3Acceptance } from "./rm-a4d2c3b3-closure-local.mjs";
+import { rmA4d2c3cAcceptance } from "./rm-a4d2c3c-integrated-local.mjs";
+import { rmA4d2dAcceptance } from "./rm-a4d2d-staging-ui-local.mjs";
+import { rmA4d2eAcceptance } from "./rm-a4d2e-pilot-local.mjs";
+import { ea2IsolatedAdmissionAcceptance } from "./ea-2-isolated-admission-local.mjs";
+import { ea4CombinedAcceptance } from "./ea-4-combined-local.mjs";
+import { captureUtf8 } from "./acceptance-evidence.mjs";
+import { prepareLocalServerShutdown } from "./local-stack-cleanup.mjs";
 import {
   assertLocalStatus,
   safeDiagnostic,
@@ -28,6 +43,7 @@ const authOptions = {
 let work,
   id,
   server,
+  shutdownServer,
   serverLog = "",
   phase = "prerequisites",
   passed = 0;
@@ -69,15 +85,12 @@ async function sql(query) {
       ],
       { stdio: ["pipe", "pipe", "pipe"] },
     );
-    let out = "",
-      err = "";
-    p.stdout.on("data", (b) => (out += b));
-    p.stderr.on("data", (b) => (err += b));
+    const stdout = captureUtf8(p.stdout), stderr = captureUtf8(p.stderr);
     p.on("error", reject);
     p.on("close", (code) =>
       code === 0
-        ? resolve(out.trim())
-        : reject(Error(safeDiagnostic(err, secrets))),
+        ? resolve(stdout().trim())
+        : reject(Error(safeDiagnostic(stderr(), secrets))),
     );
     p.stdin.end(query);
   });
@@ -106,8 +119,8 @@ const denied = (r, label, code = "42501") =>
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function main() {
   requireThat(
-    process.argv[2] === "--local-fixture" && process.argv.length === 3,
-    "Use --local-fixture; this command creates disposable synthetic data only.",
+    ["--local-fixture","--rm-a3b-fixture","--rm-a3c-fixture","--rm-a3d-fixture","--rm-a4d2c3a-fixture","--rm-a4d2c3b1-fixture","--rm-a4d2c3b2-fixture","--rm-a4d2c3b3-fixture","--rm-a4d2c3c-fixture","--rm-a4d2d-fixture","--rm-a4d2e-fixture","--ea-2-fixture","--ea-4-fixture"].includes(process.argv[2]) && process.argv.length === 3,
+    "Use --local-fixture, --rm-a3b-fixture, --rm-a3c-fixture, --rm-a3d-fixture, --rm-a4d2c3a-fixture, --rm-a4d2c3b1-fixture, --rm-a4d2c3b2-fixture, --rm-a4d2c3b3-fixture, --rm-a4d2c3c-fixture, --rm-a4d2d-fixture, --rm-a4d2e-fixture, --ea-2-fixture or --ea-4-fixture; disposable synthetic data only.",
   );
   requireThat(
     !process.env.SUPABASE_ACCESS_TOKEN &&
@@ -124,14 +137,14 @@ async function main() {
   await run("docker", ["info", "--format", "{{.ServerVersion}}"]);
   id = "commonplace-u9-" + randomBytes(8).toString("hex");
   work = await mkdtemp(join(tmpdir(), "commonplace-stack-"));
-  await prepareLocalStack(work, id);
+  await prepareLocalStack(work, id,{excelOnline:['--ea-2-fixture','--ea-4-fixture'].includes(process.argv[2])});
   console.log("Starting disposable local Supabase (no remote connection)…");
   await run(cli, [
     "start",
     "--workdir",
     work,
     "--exclude",
-    "realtime,imgproxy,mailpit,postgres-meta,studio,logflare,vector,supavisor",
+    "realtime,imgproxy,postgres-meta,studio,logflare,vector,supavisor",
   ]);
   const status = JSON.parse(
     await run(cli, ["status", "--workdir", work, "--output", "json"]),
@@ -147,11 +160,11 @@ async function main() {
       signal: AbortSignal.timeout(20000),
     });
   };
-  const client = (token = anon) =>
+  const client = (token = anon, app) =>
     createClient(url, anon, {
       auth: authOptions,
       global: {
-        headers: { Authorization: "Bearer " + token },
+        headers: { Authorization: "Bearer " + token, ...(app ? {"x-akatsuki-app":app} : {}) },
         fetch: fetchLocal,
       },
     });
@@ -169,8 +182,15 @@ async function main() {
     (await sql("select count(*) from public.cp_memberships;")) === "0",
     "Local platform is not empty; refusing to seed",
   );
+  if(["--ea-2-fixture","--ea-4-fixture"].includes(process.argv[2])){
+    const combined=process.argv[2]==="--ea-4-fixture";
+    await ea2IsolatedAdmissionAcceptance({sql,check,client,operator,data,jwtSecret:status.JWT_SECRET,rememberSecret:value=>secrets.push(value),anonymous,
+      ...(combined?{onRegistered:actors=>ea4CombinedAcceptance({actors,sql,check,anon,fetchLocal,work,rememberSecret:value=>secrets.push(value)})}:{})});
+    console.log(`PASS ${passed} ${combined?"EA-4":"EA-2"} disposable integration groups; synthetic Google identity only, no hosted approval.`);
+    return;
+  }
   await check("real Auth users and signed sessions", async () => {
-    for (const name of ["owner", "a", "b", "unregistered"]) {
+    for (const name of ["owner", "a", "b", "unregistered", "reviewA", "reviewB", "reviewCurrentA", "reviewCurrentB", "review2A", "review2B", "reviewCapacityA", "reviewCapacityB", "reviewClosureA", "reviewClosureB", "reviewExactA", "reviewExactB"]) {
       const password = randomBytes(24).toString("base64url"),
         email = `${name}-${randomBytes(6).toString("hex")}@example.invalid`;
       secrets.push(password, email);
@@ -191,6 +211,7 @@ async function main() {
         id: user.id,
         email,
         token: session.access_token,
+        ...(name.startsWith('review')?{refresh:session.refresh_token}:{}),
         client: client(session.access_token),
       };
       requireThat(
@@ -201,6 +222,62 @@ async function main() {
       accounts[name] = actor;
     }
   });
+  if(process.argv[2]==="--rm-a4d2e-fixture"){
+    const result=await rmA4d2eAcceptance({mode:'signed-local',actors:[accounts.reviewClosureA,accounts.reviewClosureB],revocationActor:accounts.unregistered,sql,check,client,data,pause});
+    requireThat(result.disposableAccepted===true&&result.productionQualified===false&&result.projectionQualified===false,"E must retain the unqualified production boundary");
+    console.log('E RESULT '+JSON.stringify(result));
+    console.log(`PASS ${passed} RM-A4D2E exact-ID preservation qualification groups; production remains NO-GO.`);
+    return;
+  }
+  if(process.argv[2]==="--rm-a4d2d-fixture"){
+    const result=await rmA4d2dAcceptance({mode:'signed-local',actors:[accounts.reviewClosureA,accounts.reviewClosureB],revocationActor:accounts.unregistered,sql,check,client,data,pause});
+    requireThat(result.disposableAccepted===true&&result.productionQualified===false&&result.projectionQualified===false,"D must retain the unqualified production boundary");
+    console.log('D RESULT '+JSON.stringify(result));
+    console.log(`PASS ${passed} RM-A4D2D staging client/server qualification groups; production remains NO-GO.`);
+    return;
+  }
+  if(process.argv[2]==="--rm-a4d2c3c-fixture"){
+    const result=await rmA4d2c3cAcceptance({mode:'signed-local',actors:[accounts.reviewClosureA,accounts.reviewClosureB],revocationActor:accounts.unregistered,sql,check,client,data,pause});
+    requireThat(result.disposableAccepted===true&&result.productionQualified===false,"C3C must distinguish disposable acceptance from production authorization");
+    console.log('C3C RESULT '+JSON.stringify(result));
+    console.log(`PASS ${passed} RM-A4D2C3C integrated qualification groups; production remains NO-GO.`);
+    return;
+  }
+  if(process.argv[2]==="--rm-a4d2c3b3-fixture"){
+    await rmA4d2c3b3Acceptance({actors:[accounts.reviewClosureA,accounts.reviewClosureB],sql,check,client,data,pause});
+    console.log(`PASS ${passed} RM-A4D2C3B3 disposable closure groups; production remains NO-GO.`);
+    return;
+  }
+  if(process.argv[2]==="--rm-a4d2c3b2-fixture"){
+    await rmA4d2c3b2Acceptance({actors:[accounts.reviewClosureA,accounts.reviewClosureB],sql,check,client,data,pause});
+    console.log(`PASS ${passed} RM-A4D2C3B2 disposable native writer groups; no hosted approval.`);
+    return;
+  }
+  if(process.argv[2]==="--rm-a4d2c3b1-fixture"){
+    await rmA4d2c3b1Acceptance({actors:[accounts.reviewClosureA,accounts.reviewClosureB],sql,check,client,data,pause});
+    console.log(`PASS ${passed} RM-A4D2C3B1 disposable stream compatibility groups; no hosted approval.`);
+    return;
+  }
+  if(process.argv[2]==="--rm-a4d2c3a-fixture"){
+    await rmA4d2c3aAcceptance({actors:[accounts.reviewClosureA,accounts.reviewClosureB],sql,check,client,data,pause});
+    console.log(`PASS ${passed} RM-A4D2C3A disposable PostgreSQL concurrency groups; no hosted approval.`);
+    return;
+  }
+  if(process.argv[2]==="--rm-a3d-fixture"){
+    await rmA3dOwnerInventoryAcceptance({actors:[accounts.reviewClosureA,accounts.reviewClosureB],sql,check});
+    console.log(`PASS ${passed} RM-A3D disposable integration groups; no hosted approval.`);
+    return;
+  }
+  if(process.argv[2]==="--rm-a3c-fixture"){
+    await rmA3cPairEvidenceAcceptance({actors:[accounts.reviewClosureA,accounts.reviewClosureB],sql,check});
+    console.log(`PASS ${passed} RM-A3C disposable integration groups; no hosted approval.`);
+    return;
+  }
+  if(process.argv[2]==="--rm-a3b-fixture"){
+    await rmA3bCompatibilityAcceptance({actors:[accounts.reviewClosureA,accounts.reviewClosureB],sql,check,client,data,pause});
+    console.log(`PASS ${passed} RM-A3B disposable integration groups; no hosted or device approval.`);
+    return;
+  }
   const { owner, a, b, unregistered } = accounts;
   requireThat(/^[a-f0-9-]{36}$/.test(owner.id), "Invalid synthetic owner ID");
   await sql(`select cp_private.bootstrap_owner('${owner.id}');`);
@@ -475,7 +552,7 @@ async function main() {
   const envFile = join(work, "edge.env");
   await writeFile(
     envFile,
-    `COMMONPLACE_APP_ORIGIN=${origin}\nCOMMONPLACE_PROJECT_NAMESPACE=${namespace}\nCOMMONPLACE_OFFLINE_HOURS=1\nCOMMONPLACE_OFFLINE_PRIVATE_JWK=${privateJwk}\n`,
+    `ANTHROPIC_API_KEY=synthetic-local-only\nJUDGE0_RAPIDAPI_KEY=synthetic-local-only\nCOMMONPLACE_APP_ORIGIN=${origin}\nCOMMONPLACE_PROJECT_NAMESPACE=${namespace}\nCOMMONPLACE_OFFLINE_HOURS=1\nCOMMONPLACE_OFFLINE_PRIVATE_JWK=${privateJwk}\n`,
     { mode: 0o600 },
   );
   server = spawn(
@@ -483,6 +560,7 @@ async function main() {
     ["functions", "serve", "--workdir", work, "--env-file", envFile],
     { stdio: ["ignore", "pipe", "pipe"] },
   );
+  shutdownServer = prepareLocalServerShutdown(server);
   for (const stream of [server.stdout, server.stderr])
     stream.on("data", (b) => {
       serverLog = (serverLog + b).slice(-30000);
@@ -721,6 +799,21 @@ async function main() {
       );
     },
   );
+  await sharedAccessAcceptance({
+    edge,
+    a, b, unregistered,
+    reviewActors:[accounts.reviewA,accounts.reviewB],reviewCurrentActors:[accounts.reviewCurrentA,accounts.reviewCurrentB],review2Actors:[accounts.review2A,accounts.review2B],reviewCapacityActors:[accounts.reviewCapacityA,accounts.reviewCapacityB],reviewClosureActors:[accounts.reviewClosureA,accounts.reviewClosureB],exactCallerActors:[accounts.reviewExactA,accounts.reviewExactB],reviewLocal:{url,anon},
+    sql,
+    check,
+    client,
+    owner,
+    rpc,
+    data,
+    denied,
+    requireThat,
+    pause,
+    secrets,
+  });
   console.log(
     `PASS ${passed} local Supabase integration groups; hosted/device approval remains pending.`,
   );
@@ -733,10 +826,11 @@ try {
   );
   process.exitCode = 1;
 } finally {
-  server?.kill("SIGTERM");
   if (work && id) {
     // ID and workdir are freshly generated by this process. Never --all or remote.
     try {
+      // Let functions serve finish removing its own container before stop lists it.
+      await shutdownServer?.();
       await run(cli, [
         "stop",
         "--workdir",
@@ -745,8 +839,9 @@ try {
         id,
         "--no-backup",
       ]);
-    } catch {
-      console.error("Disposable stack cleanup needs attention.");
+      console.log("PASS disposable local stack cleanup");
+    } catch (error) {
+      console.error("Disposable stack cleanup needs attention: " + safeDiagnostic(error.message, secrets));
       process.exitCode = 1;
     }
     await rm(work, { recursive: true, force: true });

@@ -24,7 +24,7 @@ test('long imported cell text wraps without hiding or overflowing worksheet cont
 test('existing Excel SUM exercise and saved study progress survive the new preview',async({page})=>{
  await page.route('**/*',route=>route.request().url().startsWith('http://127.0.0.1:4173/')?route.continue():route.abort());
  await page.goto('/platform/content/preview.html');const saved=JSON.stringify({read:['cells'],open:[],tasks:['calculate']});await page.evaluate(s=>localStorage.setItem('commonplace_excel_preview_v1',s),saved);
- await page.goto('/Office_work/Excel_study/Section_1_Study.html');await page.getByRole('button',{name:'Apply formula',exact:true}).click();await expect(page.locator('#b5')).toHaveText('25');await expect(page.locator('[data-task=calculate]')).toBeChecked();
+ await page.goto('/Office_work/Excel_study/Section_1_Study.html');await page.getByRole('tab',{name:'Practice',exact:true}).click();await page.getByRole('button',{name:'Apply formula',exact:true}).click();await expect(page.locator('#b5')).toHaveText('25');await expect(page.locator('[data-task=calculate]')).toBeChecked();
  await page.locator('#b2').fill('20');await page.getByRole('button',{name:'Apply formula',exact:true}).click();await expect(page.locator('#b5')).toHaveText('33');
  await page.goto('/platform/content/preview.html');await page.getByLabel('Example background').selectOption('mechanical');await page.getByRole('button',{name:'Calculate total'}).click();expect(await page.evaluate(()=>localStorage.getItem('commonplace_excel_preview_v1'))).toBe(saved);
 });

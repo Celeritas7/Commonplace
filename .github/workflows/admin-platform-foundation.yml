@@ -3,15 +3,42 @@ on:
   pull_request:
     paths: ['platform/**', 'docs/admin-platform/**', 'Office_work/Excel_study/**', '.github/workflows/admin-platform-foundation.yml']
   push:
-    branches: [main]
+    # Exact review-branch fallbacks also provide final-commit CI evidence.
+    branches: [main, rm-a4d2c3b3-shared-writer-closure, rm-a4d2c3c-integrated-qualification, rm-a4d2c3c-confirmed-reminder-guard]
     paths: ['platform/**', 'docs/admin-platform/**', 'Office_work/Excel_study/**', '.github/workflows/admin-platform-foundation.yml']
 permissions:
   contents: read
 jobs:
+  staging-package:
+    name: Staging package (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      # Keep source bytes identical to the committed shell manifest on Windows.
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: platform/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: platform
+      # Synthetic configuration only. No hosted keys, deployment or enrollment.
+      - run: npm run test:staging
+        working-directory: platform
+      - run: node tools/build-offline-shell.mjs --check
+        working-directory: platform
   isolated-security-tests:
     # Match the OS supported by the pinned Playwright browser/dependency bundle.
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    # EA-3: native, Deno and 369 browser cases exceeded the old overall limit.
+    # Preserve every regression and individual test timeout; bound the full job.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,6 +50,12 @@ jobs:
         working-directory: platform
       - run: npm test
         working-directory: platform
+      - name: Standalone Excel regression suites
+        run: |
+          node Office_work/Excel_study/tests/guided.test.cjs
+          node Office_work/Excel_study/tests/assessment.test.cjs
+          node Office_work/Excel_study/tests/scenarios.test.cjs
+          node Office_work/Excel_study/tests/workbooks.test.cjs
       - run: node tools/build-offline-shell.mjs --check
         working-directory: platform
       - uses: denoland/setup-deno@v2
@@ -32,6 +65,8 @@ jobs:
       - run: deno check --node-modules-dir=manual --config supabase/functions/material-files/deno.json supabase/functions/material-files/index.ts
         working-directory: platform
       - run: deno check --node-modules-dir=manual --config supabase/functions/material-files/deno.json supabase/functions/offline-lease/index.ts
+        working-directory: platform
+      - run: deno check --node-modules-dir=manual --config supabase/functions/material-files/deno.json operations/general-apps/edge/claude-proxy/index.ts operations/general-apps/edge/code-exec/index.ts
         working-directory: platform
       - run: deno test --no-check --allow-read --node-modules-dir=manual --config supabase/functions/material-files/deno.json tests/material-files.test.mjs
         working-directory: platform

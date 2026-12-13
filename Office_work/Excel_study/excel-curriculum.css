@@ -1,0 +1,958 @@
+:root{font-family:"Segoe UI",system-ui,sans-serif;color:#20362a;background:#f4f6f1;line-height:1.55}*{box-sizing:border-box}body{margin:0}.wrap{max-width:1000px;margin:auto;padding:20px 18px 72px}a{color:#165d36}a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #abc973;outline-offset:2px}nav{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px;font-size:14px}.hero{background:#185c37;color:white;border-radius:14px;padding:24px}.hero h1{margin:6px 0 10px;font-size:clamp(26px,4vw,38px)}.hero p{margin:0;max-width:700px}.kicker{font-size:12px;letter-spacing:1.4px;text-transform:uppercase;font-weight:700}.panel{background:#fff;border:1px solid #d5e0d6;border-radius:12px;padding:18px;margin-top:16px;min-width:0}.panel h2{font-size:21px;margin:0 0 8px}.panel h3{font-size:17px;margin:16px 0 6px}.muted,small{color:#586c60}.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.controls label{display:grid;gap:6px;font-weight:600;font-size:14px}select,input[type=text],input[type=number]{font:inherit;padding:10px;border:1px solid #8da794;border-radius:6px;min-width:0;width:100%;background:white;color:#20362a}button{font:600 14px system-ui;min-height:44px;padding:10px 15px;border:1px solid #185c37;border-radius:8px;background:#185c37;color:white;cursor:pointer}button.secondary{color:#185c37;background:#fff}button:disabled{opacity:.5;cursor:not-allowed}.actions{display:flex;flex-wrap:wrap;gap:9px;margin:12px 0}.sheet{overflow-x:auto}.sheet table{border-collapse:collapse;width:100%;min-width:290px}.sheet th,.sheet td{border:1px solid #d2dbd3;padding:9px;text-align:left}.sheet th{background:#e8f1e9}.sheet td:first-child,.sheet th:first-child{width:45px;text-align:center;background:#f1f4f1}.sheet td:last-child{width:36%}.sheet td input{padding:6px;min-width:80px}.sheet .answer{background:#e7f5e8;border:2px solid #185c37;font-weight:700;overflow-wrap:anywhere}.fx{display:flex;align-items:center;gap:8px;margin:10px 0}.fx span{background:#edf3ee;padding:9px;border-radius:5px;font-weight:600}.fx input{flex:1}.feedback{min-height:24px;overflow-wrap:anywhere}.result-list{margin:8px 0;padding-left:22px}.correct{color:#185c37}.review{color:#8f4521}.options{display:grid;gap:8px}.options label{display:flex;align-items:center;gap:8px;background:#f3f6f3;border-radius:6px;padding:10px;min-height:44px}.options input{accent-color:#185c37}fieldset{border:0;padding:0;margin:0;min-width:0}legend{font-weight:600;margin:8px 0}.roadmap{display:grid;gap:10px}.roadmap a,.roadmap div{display:block;padding:12px;border:1px solid #d5e0d6;border-radius:8px}.roadmap a{text-decoration:none}.roadmap strong{display:block}.roadmap a:hover{background:#edf6ed}.roadmap .planned{color:#586c60;background:#f8faf8}footer{margin-top:24px;color:#586c60;font-size:13px}code{overflow-wrap:anywhere}summary{cursor:pointer;font-weight:600}[hidden]{display:none!important}@media(max-width:580px){.controls{grid-template-columns:1fr}.wrap{padding:14px 12px 48px}.panel{padding:14px}.hero{padding:18px}}
+
+/* Shared breadcrumb appearance; adjacent lessons remain a separate navigation. */
+nav.crumb{display:flex;align-items:center;flex-wrap:wrap;gap:4px 9px;margin:0 0 12px;color:#5c6557;font:12px/1.5 ui-monospace,"SFMono-Regular",Consolas,monospace;letter-spacing:.7px;text-transform:uppercase}
+nav.crumb a{display:inline-flex;align-items:center;min-height:44px;color:#1b6742;text-decoration:none}
+nav.crumb a:hover{text-decoration:underline}
+nav.crumb [aria-current="page"]{color:#252a22;font-weight:650}
+nav.lesson-neighbors{display:flex;gap:8px 16px;flex-wrap:wrap;margin:0 0 12px;font-size:14px}
+nav.lesson-neighbors a{display:inline-flex;align-items:center;min-height:44px}
+
+/* UI-3: touch and anchor comfort for the personal formula lesson. */
+html{scroll-padding-top:12px}
+small{font-size:13px}
+.panel .actions button{max-width:100%;overflow-wrap:anywhere}
+.controls select{min-height:44px}
+.panel a[href^="#"],.panel a[href^="index.html#"]{display:inline-flex;align-items:center;min-height:44px}
+@media(max-width:580px){
+  .hero h1{line-height:1.2}
+  .panel{overflow-wrap:anywhere}
+  .controls select,.sheet input,.fx input{font-size:16px}
+  .actions{gap:8px}
+}
+
+/* UX-1A: opt-in lesson visual foundation (Section 2 pilot only).
+   No layout, visibility, worksheet, assessment or storage changes. */
+body.excel-ux-pilot {
+  --excel-ui-ink: #20362a;
+  --excel-ui-muted: #53685b;
+  --excel-ui-primary: #185c37;
+  --excel-ui-accent: #217346;
+  --excel-ui-selection: #e5efe7;
+  --excel-ui-canvas: #f4f6f3;
+  --excel-ui-surface: #fff;
+  --excel-ui-border: #d5e0d6;
+  --excel-ui-radius: 10px;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--excel-ui-ink);
+  background: var(--excel-ui-canvas);
+}
+.excel-ux-pilot .hero {
+  background: var(--excel-ui-primary);
+  color: #fff;
+  padding: clamp(16px, 3vw, 22px);
+  border-radius: var(--excel-ui-radius);
+}
+.excel-ux-pilot .hero h1 {
+  font-size: clamp(24px, 3.6vw, 34px);
+  line-height: 1.25;
+  margin: 5px 0 8px;
+}
+.excel-ux-pilot .hero p { color: #e5efe7; }
+.excel-ux-pilot .panel {
+  background: var(--excel-ui-surface);
+  border-color: var(--excel-ui-border);
+  border-radius: var(--excel-ui-radius);
+  padding: clamp(14px, 2vw, 18px);
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+.excel-ux-pilot .panel h2 {
+  font-size: clamp(19px, 2.4vw, 22px);
+  font-weight: 650;
+  line-height: 1.35;
+}
+.excel-ux-pilot .panel h3 { line-height: 1.4; }
+.excel-ux-pilot .panel .kicker,
+.excel-ux-pilot .muted,
+.excel-ux-pilot small { color: var(--excel-ui-muted); }
+.excel-ux-pilot small { font-size: 13px; line-height: 1.55; }
+.excel-ux-pilot .panel a { color: var(--excel-ui-primary); }
+.excel-ux-pilot .actions { gap: 8px; margin: 10px 0; }
+.excel-ux-pilot button {
+  font-family: inherit;
+  font-weight: 600;
+  border-color: var(--excel-ui-primary);
+  background: var(--excel-ui-primary);
+  color: #fff;
+  border-radius: 6px;
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.excel-ux-pilot button.secondary {
+  background: var(--excel-ui-surface);
+  color: var(--excel-ui-primary);
+}
+.excel-ux-pilot .controls select {
+  border-radius: 6px;
+  min-height: 44px;
+}
+.excel-ux-pilot .options label { border-radius: 6px; }
+.excel-ux-pilot :is(a, button, select, input, summary):focus-visible {
+  outline: 3px solid var(--excel-ui-accent);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .excel-ux-pilot button:not(:disabled):hover { background: #144c2e; }
+  .excel-ux-pilot button.secondary:not(:disabled):hover {
+    background: var(--excel-ui-selection);
+  }
+}
+
+/* UX-2A: Section 2 workspace tabs. No layout changes outside the pilot. */
+.excel-ux-pilot .excel-workspace-modes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin: 12px 0 0;
+  padding: 4px;
+  border: 1px solid var(--excel-ui-border);
+  border-radius: var(--excel-ui-radius);
+  background: var(--excel-ui-selection);
+}
+.excel-ux-pilot .excel-workspace-modes a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 2px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--excel-ui-primary);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.excel-ux-pilot .excel-workspace-modes a[aria-selected="true"] {
+  background: var(--excel-ui-surface);
+  border-color: var(--excel-ui-primary);
+  box-shadow: inset 0 -2px 0 var(--excel-ui-accent);
+}
+.excel-ux-pilot .excel-workspace-view { min-width: 0; }
+.excel-ux-pilot .excel-workspace-view:focus-visible {
+  outline: 3px solid var(--excel-ui-accent);
+  outline-offset: 2px;
+}
+
+/* UX-2B: readable, read-only concept presentation inside the Study view. */
+.excel-ux-pilot .excel-concept-panel { padding: clamp(16px, 3vw, 24px); }
+.excel-ux-pilot .excel-concept-panel > .kicker { margin-bottom: 4px; }
+.excel-ux-pilot .excel-concept summary {
+  display: list-item;
+  min-height: 44px;
+  padding: 10px 4px;
+  color: var(--excel-ui-primary);
+  font-size: 15px;
+  border-bottom: 1px solid var(--excel-ui-border);
+}
+.excel-ux-pilot .excel-concept-reading { max-width: 66ch; }
+.excel-ux-pilot .excel-concept-reading h3 { font-size: 17px; margin: 20px 0 5px; }
+.excel-ux-pilot .excel-concept-reading p { margin: 5px 0 12px; }
+.excel-ux-pilot .excel-concept-formula {
+  background: var(--excel-ui-selection);
+  border-left: 3px solid var(--excel-ui-accent);
+  border-radius: 6px;
+  padding: 12px 14px;
+  margin: 16px 0;
+}
+.excel-ux-pilot .excel-concept-formula h3 { margin-top: 0; }
+.excel-ux-pilot .excel-concept-formula p:last-child { margin-bottom: 0; }
+.excel-ux-pilot #f1-example-formula {
+  color: var(--excel-ui-primary);
+  font: 650 clamp(16px, 2.2vw, 20px)/1.5 ui-monospace, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+.excel-ux-pilot .excel-example-note { font-size: 13px; color: var(--excel-ui-muted); }
+.excel-ux-pilot .excel-concept-example { display: grid; gap: 10px; align-items: start; }
+.excel-ux-pilot .excel-concept-example table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.excel-ux-pilot .excel-concept-example th,
+.excel-ux-pilot .excel-concept-example td {
+  padding: 8px 7px;
+  border: 1px solid var(--excel-ui-border);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.excel-ux-pilot .excel-concept-example thead,
+.excel-ux-pilot .excel-concept-example tbody th { background: var(--excel-ui-selection); }
+.excel-ux-pilot .excel-concept-example th:first-child { width: 19%; }
+.excel-ux-pilot .excel-concept-example th:last-child { width: 32%; }
+.excel-ux-pilot .excel-concept-example td:last-child { text-align: right; }
+.excel-ux-pilot .excel-concept-result {
+  display: grid;
+  gap: 2px;
+  padding: 12px;
+  border: 1px solid var(--excel-ui-accent);
+  border-radius: 6px;
+  background: var(--excel-ui-selection);
+  color: var(--excel-ui-primary);
+  font-size: 13px;
+}
+.excel-ux-pilot .excel-concept-result strong {
+  font-size: 23px;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+.excel-ux-pilot .excel-concept-steps { padding-left: 24px; margin: 6px 0 12px; }
+.excel-ux-pilot .excel-concept-steps li { padding: 2px 0; }
+.excel-ux-pilot .excel-concept-path { font-size: 14px; color: var(--excel-ui-muted); }
+.excel-ux-pilot .excel-concept-next { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 12px; }
+.excel-ux-pilot .excel-concept-next a {
+  padding: 6px 14px;
+  border-radius: 6px;
+  background: var(--excel-ui-primary);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+@media (min-width: 721px) {
+  .excel-ux-pilot .excel-concept-example { grid-template-columns: minmax(0, 1fr) minmax(110px, 28%); }
+}
+
+/* UX-3A: Section 2 practice ribbon and fixed B5 formula entry.
+   The native disclosure only hides the non-interactive Excel location guide. */
+.excel-ux-pilot #f1-form .f1-ribbon {
+  min-width: 0;
+  border: 1px solid var(--excel-ui-border);
+  border-radius: 8px;
+  background: var(--excel-ui-surface);
+  margin: 12px 0 10px;
+}
+.excel-ux-pilot #f1-form .f1-ribbon-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 8px 10px;
+  color: #fff;
+  background: var(--excel-ui-primary);
+  border-radius: 7px 7px 0 0;
+  font-size: 14px;
+}
+.excel-ux-pilot #f1-form .f1-ribbon-brand {
+  border: 1px solid #c3e2cc;
+  border-radius: 3px;
+  padding: 0 6px;
+  font-weight: 700;
+}
+.excel-ux-pilot #f1-form .f1-ribbon-title span:last-child {
+  margin-left: auto;
+  color: #e5efe7;
+  font-size: 12px;
+}
+.excel-ux-pilot #f1-form .f1-ribbon-commands {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  padding: 8px 4px;
+  background: var(--excel-ui-canvas);
+}
+.excel-ux-pilot #f1-form .f1-ribbon-group {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 4px;
+  min-width: 0;
+  padding: 0 7px;
+  border-right: 1px solid var(--excel-ui-border);
+  text-align: center;
+}
+.excel-ux-pilot #f1-form .f1-ribbon-group:last-child { border-right: 0; }
+.excel-ux-pilot #f1-form .f1-ribbon-tab {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--excel-ui-primary);
+  border-bottom: 2px solid var(--excel-ui-accent);
+}
+.excel-ux-pilot #f1-form .f1-ribbon-group button {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.excel-ux-pilot #f1-form .f1-ribbon-group small { font-size: 12px; }
+.excel-ux-pilot #f1-form .f1-ribbon-guide {
+  border-top: 1px solid var(--excel-ui-border);
+  padding: 0 10px;
+}
+.excel-ux-pilot #f1-form .f1-ribbon-guide summary {
+  min-height: 44px;
+  padding: 10px 0;
+  color: var(--excel-ui-primary);
+  font-size: 14px;
+}
+.excel-ux-pilot #f1-form .f1-ribbon-hint {
+  font-size: 12px;
+  font-weight: 400;
+  margin-left: 6px;
+  color: var(--excel-ui-muted);
+}
+.excel-ux-pilot #f1-form .f1-ribbon-preview-label {
+  font-size: 13px;
+  color: var(--excel-ui-muted);
+  margin: 0 0 6px;
+}
+.excel-ux-pilot #f1-form .f1-ribbon-previews {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.excel-ux-pilot #f1-form .f1-ribbon-previews > div {
+  display: grid;
+  gap: 3px;
+  padding: 7px 8px;
+  border: 1px dashed var(--excel-ui-border);
+  border-radius: 4px;
+  font-size: 12px;
+  color: var(--excel-ui-muted);
+}
+.excel-ux-pilot #f1-form .f1-formula-bar label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+}
+.excel-ux-pilot #f1-form .f1-formula-bar .fx {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  gap: 4px;
+  margin: 3px 0 10px;
+  align-items: stretch;
+}
+.excel-ux-pilot #f1-form .f1-formula-bar .fx span {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--excel-ui-border);
+  border-radius: 4px;
+  padding: 6px 10px;
+}
+.excel-ux-pilot #f1-form .f1-name-box { min-width: 46px; }
+.excel-ux-pilot #f1-form .f1-fx-symbol { font-style: italic; color: var(--excel-ui-primary); }
+.excel-ux-pilot #f1-form .f1-formula-bar input {
+  min-width: 0;
+  min-height: 44px;
+  font: 16px/1.4 ui-monospace, Consolas, monospace;
+}
+@media (max-width: 520px) {
+  .excel-ux-pilot #f1-form .f1-ribbon-group { padding: 0 4px; }
+  .excel-ux-pilot #f1-form .f1-ribbon-group button { padding: 6px 3px; font-size: 13px; }
+  .excel-ux-pilot #f1-form .f1-ribbon-previews { grid-template-columns: 1fr; }
+  .excel-ux-pilot #f1-form .f1-formula-bar .fx span { padding: 6px; }
+}
+
+/* UX-3B: the Section 2 worksheet remains a native table and native inputs.
+   Focus indicators reflect the focused editor, not a new cell selection API. */
+.excel-ux-pilot #practice .f1-practice-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.excel-ux-pilot #practice .f1-practice-heading h2 { margin-bottom: 0; }
+.excel-ux-pilot #f1-focus-toggle[aria-pressed="true"] {
+  color: #fff;
+  background: var(--excel-ui-primary);
+}
+.excel-ux-pilot #f1-focus-help,
+.excel-ux-pilot #f1-focus-context {
+  font-size: 13px;
+  color: var(--excel-ui-muted);
+  margin: 6px 0;
+}
+.excel-ux-pilot #f1-form .f1-worksheet {
+  border: 1px solid #b8c8bd;
+  border-bottom: 0;
+  max-width: 100%;
+  scrollbar-width: thin;
+}
+.excel-ux-pilot #f1-form .f1-worksheet table {
+  table-layout: fixed;
+  min-width: 290px;
+  width: 100%;
+  color: var(--excel-ui-ink);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.excel-ux-pilot #f1-form .f1-row-column { width: 44px; }
+.excel-ux-pilot #f1-form .f1-value-column { width: 40%; }
+.excel-ux-pilot #f1-form .f1-worksheet :is(th,td) {
+  border: 1px solid #cbd6ce;
+  padding: 8px 10px;
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+}
+.excel-ux-pilot #f1-form .f1-worksheet thead th,
+.excel-ux-pilot #f1-form .f1-worksheet tbody th {
+  background: #eef2ef;
+  color: #465a4d;
+  text-align: center;
+  font-weight: 600;
+  font-size: 13px;
+  padding: 6px 3px;
+}
+.excel-ux-pilot #f1-form .f1-worksheet tbody tr:first-child td {
+  font-weight: 650;
+  background: #f1f6f2;
+}
+.excel-ux-pilot #f1-form .f1-worksheet td:last-child { width: auto; text-align: right; }
+.excel-ux-pilot #f1-form .f1-worksheet td:has(input) { padding: 0; background: #fff; }
+.excel-ux-pilot #f1-form .f1-worksheet input {
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 0;
+  padding: 7px 8px;
+  font: 16px/1.4 "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.excel-ux-pilot #f1-form .f1-worksheet input:focus {
+  outline: 2px solid var(--excel-ui-accent);
+  outline-offset: -3px;
+  background: #f5faf6;
+}
+.excel-ux-pilot #f1-form .f1-worksheet tr:focus-within th {
+  background: #dcebe0;
+  color: var(--excel-ui-primary);
+}
+.excel-ux-pilot #f1-form .f1-worksheet .answer {
+  border: 2px solid var(--excel-ui-primary);
+  background: #e7f3e9;
+  font-size: 18px;
+  font-weight: 700;
+}
+.excel-ux-pilot #f1-form:has(#f1-formula:focus) .f1-worksheet .answer {
+  box-shadow: inset 0 0 0 2px var(--excel-ui-accent);
+  background: #d9ebdd;
+}
+.excel-ux-pilot #f1-form .f1-sheet-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 4px 8px 0;
+  background: #eef2ef;
+  border: 1px solid #b8c8bd;
+  border-top: 0;
+  color: var(--excel-ui-muted);
+  font-size: 12px;
+}
+.excel-ux-pilot #f1-form .f1-sheet-tab {
+  background: #fff;
+  color: var(--excel-ui-primary);
+  border-bottom: 2px solid var(--excel-ui-accent);
+  padding: 5px 14px;
+  font-weight: 650;
+}
+/* In-place focus mode: keep navigation, active task, feedback, and all
+   worksheet actions. The reference disclosure's own open state is untouched. */
+.excel-ux-pilot.f1-focus-mode .wrap {
+  max-width: 1440px;
+  padding-top: 8px;
+  padding-bottom: 24px;
+}
+.excel-ux-pilot.f1-focus-mode .wrap > :is(.crumb,.lesson-neighbors,.hero,.f1-lesson-picker,footer),
+.excel-ux-pilot.f1-focus-mode #practice :is(.f1-task-setup,.f1-session-progress,.f1-ribbon-guide) {
+  display: none;
+}
+.excel-ux-pilot.f1-focus-mode .excel-workspace-modes { margin-top: 0; }
+.excel-ux-pilot.f1-focus-mode #practice .f1-practice-panel { margin-top: 8px; }
+.excel-ux-pilot.f1-focus-mode #practice #f1-task { margin: 8px 0; }
+@media (max-width: 520px) {
+  .excel-ux-pilot #f1-form .f1-worksheet :is(th,td) { padding: 6px; }
+  .excel-ux-pilot #f1-form .f1-worksheet td:has(input) { padding: 0; }
+  .excel-ux-pilot #f1-form .f1-worksheet thead th,
+  .excel-ux-pilot #f1-form .f1-worksheet tbody th { padding: 4px 2px; }
+}
+
+/* UX-4A: keep guided instructions close to the existing worksheet.
+   No additional guidance is shown in independent mode. */
+.excel-ux-pilot #f1-form .f1-practice-workbench {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  align-items: start;
+}
+.excel-ux-pilot #f1-form .f1-worksheet-area { min-width: 0; }
+.excel-ux-pilot #f1-form .f1-guided-coach {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--excel-ui-border);
+  border-radius: 8px;
+  background: #f5f8f5;
+  color: var(--excel-ui-ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.excel-ux-pilot #f1-form .f1-guided-coach h3 {
+  color: var(--excel-ui-primary);
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+.excel-ux-pilot #f1-form .f1-coach-steps {
+  margin: 0 0 8px;
+  padding-left: 24px;
+}
+.excel-ux-pilot #f1-form .f1-coach-steps li {
+  padding: 4px 6px;
+  border-left: 3px solid transparent;
+  margin: 2px 0;
+}
+.excel-ux-pilot #f1-form .f1-coach-steps li[aria-current="step"] {
+  border-left-color: var(--excel-ui-accent);
+  background: var(--excel-ui-selection);
+  font-weight: 650;
+}
+.excel-ux-pilot #f1-form #f1-coach-hint {
+  border-top: 1px solid var(--excel-ui-border);
+  border-bottom: 1px solid var(--excel-ui-border);
+}
+.excel-ux-pilot #f1-form #f1-coach-hint summary {
+  min-height: 44px;
+  padding: 10px 0;
+  color: var(--excel-ui-primary);
+  font-size: 14px;
+}
+.excel-ux-pilot #f1-form #f1-coach-hint p { margin: 0 0 10px; }
+.excel-ux-pilot #f1-form #f1-coach-example {
+  font-weight: 650;
+  color: var(--excel-ui-primary);
+  overflow-wrap: anywhere;
+}
+.excel-ux-pilot #f1-form .f1-coach-status {
+  padding: 8px 10px;
+  margin: 8px 0;
+  background: #fff;
+  border-left: 3px solid var(--excel-ui-border);
+  border-radius: 4px;
+}
+.excel-ux-pilot #f1-form .f1-coach-status[data-state="matched"] {
+  border-left-color: var(--excel-ui-accent);
+  background: var(--excel-ui-selection);
+}
+.excel-ux-pilot #f1-form .f1-coach-status:is([data-state="invalid"],[data-state="different"]) {
+  border-left-color: #a16a21;
+  background: #fff8ed;
+}
+@media (min-width: 900px) {
+  .excel-ux-pilot #f1-form .f1-practice-workbench:has(#f1-guided-coach:not([hidden])) {
+    grid-template-columns: minmax(190px, 27%) minmax(0, 1fr);
+  }
+}
+
+/* UX-4B: independent task and assessment are distinct from calculation.
+   Keep the original worksheet, focus layout and guided presentation intact. */
+.excel-ux-pilot #practice .f1-independent-brief,
+.excel-ux-pilot #practice .f1-independent-assessment {
+  background: #f7faf7;
+  border: 1px solid var(--excel-ui-border);
+  border-radius: 8px;
+  padding: 12px;
+  margin: 12px 0;
+  min-width: 0;
+}
+.excel-ux-pilot #practice .f1-independent-brief h3,
+.excel-ux-pilot #practice .f1-independent-assessment h3 {
+  font-size: 15px;
+  margin: 0 0 4px;
+  color: var(--excel-ui-primary);
+}
+.excel-ux-pilot #practice .f1-independent-brief p {
+  margin: 0 0 8px;
+}
+.excel-ux-pilot #practice .f1-independent-brief small {
+  display: block;
+}
+.excel-ux-pilot #practice .f1-preview-label {
+  color: var(--excel-ui-muted);
+  font-size: 13px;
+  font-weight: 650;
+  margin: 12px 0 0;
+}
+.excel-ux-pilot #practice .f1-preview-label + .feedback {
+  margin-top: 4px;
+}
+.excel-ux-pilot #practice #f1-assessment-state {
+  font-size: 14px;
+  color: var(--excel-ui-muted);
+  margin: 0;
+}
+.excel-ux-pilot #practice #f1-assessment-state[data-state="submitted"] {
+  color: var(--excel-ui-ink);
+  font-weight: 600;
+}
+.excel-ux-pilot #practice .f1-independent-assessment #f1-result:not(:empty) {
+  margin-top: 8px;
+}
+
+/* UX-R2B: a compact visual acknowledgement directly after the commands.
+   The existing detailed result and calculation feedback remain live. */
+.excel-ux-pilot #f1-form .f1-submission-ack {
+  margin: 0;
+  padding: 7px 10px;
+  min-width: 0;
+  border-top: 1px solid var(--excel-ui-border);
+  background: #eaf4eb;
+  color: #185c37;
+  font-size: 13px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.excel-ux-pilot #f1-form .f1-submission-ack:is([data-state="review"],[data-state="refused"]) {
+  background: #fbf4e8;
+  color: #75431c;
+}
+
+/* UX-5A: workbook selection and files are scoped to the Section 2 pilot. */
+.excel-ux-pilot #workbooks .f1-workbook-library { min-width: 0; }
+.excel-ux-pilot #workbooks .f1-workbook-selection {
+  padding: 12px;
+  border: 1px solid var(--excel-ui-border);
+  background: #f7faf7;
+  border-radius: 8px;
+  margin: 12px 0;
+}
+.excel-ux-pilot #workbooks .f1-workbook-selection label { display: block; font-weight: 650; margin: 8px 0 4px; }
+.excel-ux-pilot #workbooks .f1-workbook-selection select { min-height: 44px; }
+.excel-ux-pilot #workbooks .f1-workbook-selection small { display: block; margin: 4px 0; }
+.excel-ux-pilot #workbooks .f1-workbook-context p { margin: 6px 0 0; overflow-wrap: anywhere; }
+.excel-ux-pilot #workbooks .f1-workbook-files {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 10px;
+  align-items: start;
+}
+.excel-ux-pilot #workbooks .f1-workbook-card {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--excel-ui-border);
+  border-radius: 8px;
+  background: #fff;
+}
+.excel-ux-pilot #workbooks .f1-workbook-card h3 { margin: 4px 0 6px; }
+.excel-ux-pilot #workbooks .f1-workbook-card p { margin: 6px 0 10px; }
+.excel-ux-pilot #workbooks .f1-workbook-filename { font-size: 12px; color: var(--excel-ui-muted); overflow-wrap: anywhere; }
+.excel-ux-pilot #workbooks .f1-workbook-card button { width: 100%; min-height: 44px; overflow-wrap: anywhere; }
+.excel-ux-pilot #workbooks .f1-workbook-card summary { min-height: 44px; padding: 9px 0; }
+.excel-ux-pilot #workbooks #f1-download-status { overflow-wrap: anywhere; }
+.excel-ux-pilot #workbooks .f1-workbook-nav { display: flex; gap: 8px 16px; flex-wrap: wrap; margin: 8px 0 0; }
+.excel-ux-pilot #workbooks .f1-workbook-nav a { display: inline-flex; align-items: center; min-height: 44px; }
+@media (min-width: 721px) {
+  .excel-ux-pilot #workbooks .f1-workbook-files { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+
+/* UX-5B: session-only progress, based on existing assessment records. */
+.excel-ux-pilot #practice .f1-session-progress h3 { font-size: 15px; margin: 0 0 8px; color: var(--excel-ui-primary); }
+.excel-ux-pilot #practice .f1-progress-completion,
+.excel-ux-pilot #practice .f1-progress-attempts,
+.excel-ux-pilot #practice .f1-progress-concept,
+.excel-ux-pilot #practice .f1-progress-history {
+  margin: 12px 0;
+  padding: 12px;
+  min-width: 0;
+  border: 1px solid var(--excel-ui-border);
+  border-radius: 8px;
+  background: #f7faf7;
+}
+.excel-ux-pilot #practice #f1-skill-progress {
+  display: block;
+  width: 100%;
+  height: 12px;
+  accent-color: var(--excel-ui-primary);
+}
+.excel-ux-pilot #practice .f1-progress-skills {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(92px,1fr));
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 10px 0;
+}
+.excel-ux-pilot #practice .f1-progress-skills li {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  padding: 7px 8px;
+  background: #fff;
+  border: 1px solid var(--excel-ui-border);
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.excel-ux-pilot #practice .f1-progress-skills li[data-state="passed"] { background: #e7f3e9; color: #185c37; border-color: #8db999; }
+.excel-ux-pilot #practice .f1-progress-counts {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 6px;
+  margin: 0 0 8px;
+}
+.excel-ux-pilot #practice .f1-progress-counts div { padding: 8px; background: #fff; border-radius: 6px; min-width: 0; overflow-wrap: anywhere; }
+.excel-ux-pilot #practice .f1-progress-counts dt { color: var(--excel-ui-muted); font-size: 12px; }
+.excel-ux-pilot #practice .f1-progress-counts dd { margin: 2px 0 0; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.excel-ux-pilot #practice #f1-concept-progress { margin: 0 0 6px; font-weight: 650; }
+.excel-ux-pilot #practice #f1-concept-progress[data-state="correct"] { color: #185c37; }
+.excel-ux-pilot #practice #f1-concept-progress[data-state="review"] { color: #75431c; }
+.excel-ux-pilot #practice #f1-history { padding-left: 25px; }
+.excel-ux-pilot #practice #f1-history li {
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--excel-ui-border);
+  overflow-wrap: anywhere;
+}
+.excel-ux-pilot #practice #f1-history li:last-child { border-bottom: 0; }
+.excel-ux-pilot #practice .f1-history-context { font-weight: 600; }
+.excel-ux-pilot #practice .f1-history-mode { font-size: 13px; color: var(--excel-ui-muted); }
+.excel-ux-pilot #practice .f1-history-score { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* UX-6A: responsive Section 2 desktop/tablet layouts. Keep the source
+   order and one live worksheet, with ordinary document scrolling. */
+@media (min-width: 721px) and (max-width: 1199px) {
+  .excel-ux-pilot:not(.f1-focus-mode) #practice .f1-session-progress {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 10px 12px;
+    align-items: start;
+  }
+  .excel-ux-pilot #practice .f1-session-progress > :is(.kicker,h2,#f1-progress,.f1-progress-completion,.f1-progress-history,small) {
+    grid-column: 1 / -1;
+  }
+  .excel-ux-pilot:not(.f1-focus-mode) #practice .f1-session-progress > * {
+    min-width: 0;
+    margin-block: 0;
+  }
+}
+/* Wide normal practice keeps progress next to the work, rather than
+   requiring a trip to the bottom of the page. Other views stay readable. */
+@media (min-width: 1200px) and (min-height: 680px) {
+  .excel-ux-pilot:not(.f1-focus-mode) .wrap:has(> #practice:not([hidden])) {
+    max-width: 1440px;
+  }
+  .excel-ux-pilot:not(.f1-focus-mode) #practice {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) minmax(280px,30%);
+    gap: 12px;
+    align-items: start;
+  }
+}
+/* Prioritize the worksheet in landscape focus mode. The independent brief
+   sits beside the existing form, not above it. Guided mode retains its
+   existing coach/worksheet workbench. Portrait and narrow/short windows
+   retain the stacked layout. */
+@media (min-width: 900px) and (min-height: 600px) {
+  .excel-ux-pilot.f1-focus-mode #practice .f1-practice-panel {
+    padding: 12px;
+  }
+  .excel-ux-pilot.f1-focus-mode #practice :is(#f1-focus-help,#f1-focus-context) {
+    margin: 3px 0;
+  }
+  .excel-ux-pilot.f1-focus-mode #practice .f1-practice-panel:has(> .f1-independent-brief) {
+    display: grid;
+    grid-template-columns: minmax(200px,25%) minmax(0,1fr);
+    gap: 8px 12px;
+    align-items: start;
+  }
+  .excel-ux-pilot.f1-focus-mode #practice .f1-practice-panel:has(> .f1-independent-brief) > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  .excel-ux-pilot.f1-focus-mode #practice .f1-practice-panel:has(> .f1-independent-brief) > .f1-independent-brief {
+    grid-column: 1;
+    margin: 0;
+  }
+  .excel-ux-pilot.f1-focus-mode #practice .f1-practice-panel:has(> .f1-independent-brief) > :is(#f1-form,#f1-assessment-panel) {
+    grid-column: 2;
+    margin: 0;
+  }
+  .excel-ux-pilot.f1-focus-mode #f1-form .f1-ribbon {
+    margin: 0 0 8px;
+  }
+  .excel-ux-pilot.f1-focus-mode #f1-form .f1-ribbon-title {
+    padding: 5px 8px;
+  }
+  .excel-ux-pilot.f1-focus-mode #f1-form .f1-ribbon-commands {
+    padding: 5px 4px;
+  }
+  .excel-ux-pilot.f1-focus-mode #f1-form .f1-ribbon-group {
+    gap: 2px;
+  }
+  .excel-ux-pilot.f1-focus-mode #f1-form .f1-formula-bar .fx {
+    margin-bottom: 6px;
+  }
+  .excel-ux-pilot.f1-focus-mode #f1-form .f1-worksheet :is(th,td) {
+    padding-block: 5px;
+  }
+  .excel-ux-pilot.f1-focus-mode #f1-form .f1-worksheet td:has(input) {
+    padding: 0;
+  }
+}
+
+/* UX-6B: mobile reflow and accessible controls in the Section 2 pilot.
+   No new viewport-dependent state, duplicated controls or vertical scroller. */
+.excel-ux-pilot .wrap > footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+}
+.excel-ux-pilot #quiz .options label:has(input:focus-visible) {
+  outline: 3px solid var(--excel-ui-accent);
+  outline-offset: 2px;
+}
+.excel-ux-pilot #quiz .options input[type="radio"] {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+.excel-ux-pilot #quiz .options label > span { min-width: 0; }
+@media (max-width: 720px) {
+  .excel-ux-pilot .excel-workspace-modes a {
+    font-size: 14px;
+    padding-inline: 2px;
+  }
+  .excel-ux-pilot .f1-task-setup .actions button { flex: 1 1 200px; }
+  .excel-ux-pilot :is(.controls select,#f1-workbook-scenario) {
+    font-size: 16px;
+    min-height: 44px;
+  }
+  .excel-ux-pilot small,
+  .excel-ux-pilot #practice :is(#f1-focus-help,#f1-focus-context) {
+    font-size: 14px;
+  }
+  .excel-ux-pilot #f1-form .f1-formula-bar label,
+  .excel-ux-pilot #f1-form .f1-submission-ack,
+  .excel-ux-pilot #practice .f1-preview-label {
+    font-size: 14px;
+  }
+  .excel-ux-pilot #f1-form .f1-ribbon-group button { font-size: 14px; }
+  .excel-ux-pilot #f1-form .f1-ribbon-group small,
+  .excel-ux-pilot #f1-form .f1-sheet-footer,
+  .excel-ux-pilot #workbooks .f1-workbook-filename,
+  .excel-ux-pilot #practice .f1-progress-counts dt {
+    font-size: 13px;
+  }
+  .excel-ux-pilot #quiz .options label { padding: 12px; gap: 12px; }
+}
+@media (max-width: 420px) {
+  /* Allocate by actual label width, including fallback font metrics, rather
+     than a fixed ratio. Each tab retains its 44px minimum target. */
+  .excel-ux-pilot .excel-workspace-modes {
+    grid-template-columns: repeat(4,minmax(44px,auto));
+    gap: 3px;
+    padding-inline: 3px;
+  }
+  .excel-ux-pilot #f1-form .f1-worksheet table { min-width: 240px; }
+  .excel-ux-pilot #f1-form .f1-row-column { width: 32px; }
+  .excel-ux-pilot #f1-form .f1-value-column { width: 46%; }
+  .excel-ux-pilot #f1-form .f1-worksheet input { padding-inline: 5px; }
+  .excel-ux-pilot #practice .f1-progress-counts {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+  .excel-ux-pilot #practice .f1-progress-counts > div:last-child {
+    grid-column: 1 / -1;
+  }
+}
+/* A short phone landscape or split-screen still uses ordinary page scrolling.
+   Trim surrounding whitespace, not controls or instructional content. */
+@media (max-height: 500px) and (max-width: 1199px) {
+  .excel-ux-pilot .wrap { padding-block: 8px 24px; }
+  .excel-ux-pilot .hero { padding: 14px 16px; }
+  .excel-ux-pilot .panel { margin-top: 8px; }
+  .excel-ux-pilot .excel-workspace-modes { margin-top: 8px; }
+  .excel-ux-pilot.f1-focus-mode .excel-workspace-modes { margin-top: 0; }
+}
+
+/* UX-R3A: one visual-only calculation preview beside the initiating
+   command/editor. The original result and live feedback remain unchanged. */
+.excel-ux-pilot #f1-form .f1-preview-ack {
+  min-width: 0;
+  margin: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--excel-ui-border);
+  border-radius: 6px;
+  background: #f1f6f3;
+  color: #185c37;
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 600;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.excel-ux-pilot #f1-form .f1-preview-ack:is([data-state="invalid"],[data-state="refused"]) {
+  background: #fbf4e8;
+  color: #75431c;
+}
+.excel-ux-pilot #f1-form .f1-ribbon > .f1-preview-ack {
+  border-width: 1px 0 0;
+  border-radius: 0;
+}
+.excel-ux-pilot #f1-form .f1-formula-bar > .f1-preview-ack {
+  margin: 0 0 8px;
+}
+.excel-ux-pilot #f1-form .f1-worksheet td > .f1-preview-ack {
+  padding: 6px;
+  border-radius: 0;
+  border-width: 1px 0 0;
+  font-size: 13px;
+}
+
+/* UX-R3C: keep the evaluator's entire numeric token on one readable line.
+   Longer B5 results use the width of A:B for display only; the original
+   B5 output element, worksheet inputs and Excel coordinate remain intact. */
+.excel-ux-pilot #f1-example-result,
+.excel-ux-pilot #f1-form #f1-output {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+  font-variant-numeric: tabular-nums;
+}
+.excel-ux-pilot .excel-concept-result {
+  min-width: 0;
+}
+.excel-ux-pilot #f1-example-result[data-wide] {
+  font: 700 clamp(16px,2vw,20px)/1.35 ui-monospace,Consolas,monospace;
+}
+@media (min-width: 721px) {
+  .excel-ux-pilot .excel-concept-example:has(#f1-example-result[data-wide]) {
+    grid-template-columns: minmax(0,1fr) minmax(230px,42%);
+  }
+}
+.excel-ux-pilot #f1-form .f1-worksheet .f1-expanded-result-label {
+  display: block;
+  text-align: left;
+  font: 600 13px/1.4 "Segoe UI",system-ui,sans-serif;
+  color: var(--excel-ui-primary);
+  margin-bottom: 2px;
+}
+.excel-ux-pilot #f1-form .f1-worksheet #f1-result-cell[data-wide] #f1-output {
+  display: block;
+  font: 700 clamp(14px,2.8vw,18px)/1.5 ui-monospace,Consolas,monospace;
+}
+/* Supported phone widths fit the full number. On an even smaller
+   effective viewport, permit local overflow instead of clipping a digit
+   or forcing the entire document to scroll horizontally. */
+.excel-ux-pilot #f1-example-result,
+.excel-ux-pilot #f1-form #f1-output {
+  max-width: 100%;
+}
+.excel-ux-pilot #f1-example-result {
+  overflow-x: auto;
+}
+.excel-ux-pilot #f1-form .f1-worksheet #f1-result-cell[data-wide] #f1-output {
+  overflow-x: auto;
+}

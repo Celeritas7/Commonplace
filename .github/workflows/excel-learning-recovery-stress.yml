@@ -1,0 +1,29 @@
+name: Excel learning-record recovery stress
+on:
+  pull_request:
+    paths:
+      - 'platform/learning-records/**'
+      - 'platform/tests/browser/excel-learning-recovery-promotion.spec.mjs'
+      - '.github/workflows/excel-learning-recovery-stress.yml'
+permissions:
+  contents: read
+jobs:
+  recovery-10001:
+    name: Recovery of 10,001 synthetic journal variants
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: platform/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: platform
+      - run: npx playwright install --with-deps chromium
+        working-directory: platform
+      - run: npx playwright test tests/browser/excel-learning-recovery-promotion.spec.mjs --grep large-history
+        working-directory: platform
+        env:
+          CP_LR_LARGE_RECOVERY: '1'

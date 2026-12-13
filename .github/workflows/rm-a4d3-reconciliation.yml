@@ -1,0 +1,25 @@
+name: RM-A4D3 reconciliation report
+on:
+  pull_request:
+    paths: ['platform/acceptance/*a4d3*', 'platform/tests/rm-a4d3*', '.github/workflows/rm-a4d3-reconciliation.yml']
+  push:
+    branches: [main, rm-a4d3-authoritative-link-review]
+    paths: ['platform/acceptance/*a4d3*', 'platform/tests/rm-a4d3*', '.github/workflows/rm-a4d3-reconciliation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exact-scope-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: platform/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: platform
+      - run: node --test tests/rm-a4d3-reconciliation.test.mjs
+        working-directory: platform

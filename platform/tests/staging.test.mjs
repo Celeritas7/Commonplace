@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, rm, symlink } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { createHash } from "node:crypto";
@@ -9,6 +9,8 @@ import {
   projectNamespace,
   stagingClientOptions,
 } from "../auth/configuration.mjs";
+import { createSavedOwner } from "../offline/saved-owner.mjs";
+import { memoryStorage } from "../learn/progress.mjs";
 import { finishLogin, lockAndSignOut } from "../auth/login.mjs";
 import {
   buildStagingPackage,
@@ -207,6 +209,72 @@ test("inactive, unregistered and unverifiable identities do not get a workspace 
     { state: "signed-out" },
   );
 });
+test("login retains only the same active learner and never selects a new offline owner", async () => {
+  const configKey = projectNamespace(config);
+  for (const [owner, options, retained] of [
+    ["verified-uuid", {}, true],
+    ["other-uuid", {}, false],
+    ["other-uuid", { member: null }, false],
+    [
+      "other-uuid",
+      { member: { role: "administrator", status: "active" } },
+      false,
+    ],
+    [
+      "verified-uuid",
+      { member: { role: "learner", status: "suspended" } },
+      false,
+    ],
+    ["verified-uuid", { session: false }, false],
+  ]) {
+    const storage = memoryStorage();
+    const savedOwner = createSavedOwner(storage, configKey);
+    // Existing installations have no lock ID on their selector.
+    storage.setItem(savedOwner.key, JSON.stringify({ owner, unlocked: true }));
+    storage.setItem("personal-note", "keep");
+    await finishLogin(fixture(options).client, {
+      href: config.origin,
+      savedOwner,
+    });
+    assert.equal(savedOwner.read()?.owner ?? null, retained ? owner : null);
+    assert.equal(storage.getItem("personal-note"), "keep");
+  }
+});
+
+test("verification started before an account lock cannot reselect its offline owner", () => {
+  const storage = memoryStorage();
+  const learner = createSavedOwner(storage, projectNamespace(config));
+  const account = createSavedOwner(storage, projectNamespace(config));
+  const before = learner.lockId();
+  learner.select("original-owner", before);
+  account.lock();
+  assert.throws(
+    () => learner.select("original-owner", before),
+    /Account changed/,
+  );
+  // A cross-tab write may interleave between checking the ID and writing.
+  storage.setItem(
+    learner.key,
+    JSON.stringify({ owner: "original-owner", unlocked: true, lockId: before }),
+  );
+  assert.equal(learner.read(), null);
+  learner.select("original-owner", learner.lockId());
+  assert.equal(learner.read().owner, "original-owner");
+});
+test("a single failed storage write during locking still disables the previous selection", () => {
+  for (const failed of ["key", "lockKey"]) {
+    const storage = memoryStorage();
+    const selector = createSavedOwner(storage, projectNamespace(config));
+    selector.select("original-owner", selector.lockId());
+    const setItem = storage.setItem;
+    storage.setItem = (key, value) => {
+      if (key === selector[failed]) throw Error("Storage unavailable");
+      setItem(key, value);
+    };
+    assert.throws(() => selector.lock(), /Storage unavailable/);
+    assert.equal(selector.read(), null);
+  }
+});
 test("signout locks only this staging owner before a failed request and preserves progress", async () => {
   const { client } = fixture();
   const saved = new Map([
@@ -242,6 +310,7 @@ test("staging package contains complete hashed public dependencies, separate Edg
       configuration: config,
       sourceCommit: "1".repeat(40),
     });
+    assert.ok(Object.keys(review.files).every((path) => !path.includes("\\")));
     assert.equal(review.deployed, false);
     assert.equal(review.migrations_applied, false);
     assert.equal(review.backend_scope, "unverified");
@@ -291,8 +360,10 @@ test("staging package contains complete hashed public dependencies, separate Edg
     )
       .split("self.CP_SHELL=")[1]
       .slice(0, -2);
-    for (const asset of JSON.parse(manifest).assets)
+    for (const asset of JSON.parse(manifest).assets) {
+      assert.ok(!asset.path.includes("\\"));
       assert.equal(review.files["public/" + asset.path].sha256, asset.sha256);
+    }
     assert.ok(
       !JSON.parse(manifest).assets.some(
         (a) => a.path === "platform/admin/index.html",
@@ -316,7 +387,7 @@ test("staging package contains complete hashed public dependencies, separate Edg
         join(output, "server/supabase/functions/offline-lease/index.ts"),
         "utf8",
       ),
-      /\.\.\/_shared\/offline/,
+      /\.\.\/_shared\/platform\/offline\/lease-handler\.mjs/,
     );
     await assert.rejects(
       () =>
@@ -329,6 +400,34 @@ test("staging package contains complete hashed public dependencies, separate Edg
     );
   } finally {
     await rm(output, { recursive: true, force: true });
+  }
+});
+
+test("staging refuses empty output inside the repository, including a symlink or Windows junction", async () => {
+  const inside = await mkdtemp(join(repositoryRoot, "cp-staging-inside-"));
+  const external = await mkdtemp(join(tmpdir(), "cp-staging-link-"));
+  try {
+    const link = join(external, "linked output");
+    await symlink(
+      inside,
+      link,
+      process.platform === "win32" ? "junction" : "dir",
+    );
+    for (const output of [repositoryRoot, inside, link]) {
+      await assert.rejects(
+        () =>
+          buildStagingPackage({
+            output,
+            configuration: config,
+            sourceCommit: "1".repeat(40),
+          }),
+        /empty output directory outside the repository/,
+      );
+      assert.deepEqual(await readdir(inside), []);
+    }
+  } finally {
+    await rm(external, { recursive: true, force: true });
+    await rm(inside, { recursive: true, force: true });
   }
 });
 test("General_apps review package preserves separate auth storage and marks the backend shared without certifying readiness", async () => {
@@ -349,18 +448,47 @@ test("General_apps review package preserves separate auth storage and marks the 
       stagingClientOptions(generalApps).auth.storageKey,
       "cp:commonplace-staging-wylxvmkcrexwfpjpbhyy:auth",
     );
-    for (const name of ["shared-project-catalog.sql", "GENERAL-APPS-TARGET.md", "GENERAL-APPS-REVIEW.md"])
+    for (const name of [
+      "shared-project-catalog.sql",
+      "GENERAL-APPS-TARGET.md",
+      "GENERAL-APPS-REVIEW.md",
+    ])
       assert.ok(review.files["server/preflight/" + name]);
     assert.ok(
+      !Object.keys(review.files).some((path) =>
+        /general-apps\/|shared-access-fixture|capture-recovery/.test(path),
+      ),
+    );
+    assert.ok(
       !Object.keys(review.files).some(
-        (path) => path.startsWith("public/") && /preflight|GENERAL-APPS-(TARGET|REVIEW)/.test(path),
+        (path) =>
+          path.startsWith("public/") &&
+          /preflight|GENERAL-APPS-(TARGET|REVIEW)/.test(path),
       ),
     );
     const source = await readFile(
-      join(repositoryRoot, "platform/auth/config.mjs"), "utf8",
+      join(repositoryRoot, "platform/auth/config.mjs"),
+      "utf8",
     );
     assert.match(source, /export const authConfiguration = null;/);
   } finally {
     await rm(output, { recursive: true, force: true });
   }
+});
+
+test("Review 3 selector distinguishes A-B-A and lock/reopen, but stable same-owner refresh keeps its generation", () => {
+  const storage=memoryStorage(), saved=createSavedOwner(storage,projectNamespace(config));
+  const a="original-owner",b="other-owner";
+  storage.setItem(saved.key,JSON.stringify({owner:a,unlocked:true}));
+  const legacy=saved.stamp(), lock=saved.lockId();
+  assert.equal(saved.select(a,lock,legacy),legacy);
+  const second=saved.select(b,lock,legacy);
+  const third=saved.select(a,lock,second);
+  assert.notEqual(third,legacy);
+  assert.throws(()=>saved.select(a,lock,legacy),/Account changed/);
+  assert.equal(saved.select(a,lock,third),third);
+  saved.lock();
+  assert.equal(saved.read(),null);
+  assert.notEqual(saved.select(a,saved.lockId(),saved.stamp()),third);
+  assert.throws(()=>saved.select(a,lock,third),/Account changed/);
 });

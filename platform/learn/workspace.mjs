@@ -7,7 +7,7 @@ import {
   lessonFromMaterial,
   downloadAssignedMaterial,
 } from "../materials/learner.mjs";
-import { EXCEL_PHASE_A_CAPABILITIES } from "../content/excel-contract.mjs";
+import { EXCEL_ASSIGNED_CAPABILITIES } from "../content/excel-contract.mjs";
 import {
   studyIdentity,
   openStudyRecords,
@@ -86,13 +86,15 @@ export function mountLearningWorkspace(
     say(message, true);
   }
   function active(c, request, view) {
-    return (
-      !disposed &&
-      context === c &&
-      !c.ticket.signal.aborted &&
-      epoch === request &&
-      (view === undefined || viewEpoch === view)
-    );
+    if (disposed || context !== c || c.ticket.signal.aborted ||
+        epoch !== request || (view !== undefined && viewEpoch !== view))
+      return false;
+    try {
+      support?.identity.check?.(c);
+      return true;
+    } catch {
+      return false;
+    }
   }
   async function refresh() {
     if (disposed) return;
@@ -112,6 +114,7 @@ export function mountLearningWorkspace(
     try {
       const c = await identity.refresh();
       if (disposed || request !== epoch) return;
+      support?.identity.check?.(c);
       if (!online() && !c.offline) {
         cancel(
           "Connect to the internet to open assigned materials. Your saved work has been kept.",
@@ -299,7 +302,7 @@ export function mountLearningWorkspace(
                 c,
                 material,
                 sectionId,
-                EXCEL_PHASE_A_CAPABILITIES,
+                EXCEL_ASSIGNED_CAPABILITIES,
               )
             : null;
         if (!active(c, request, view)) return;
