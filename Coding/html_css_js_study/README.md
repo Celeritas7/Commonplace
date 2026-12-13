@@ -1,6 +1,8 @@
-# Web Studio · Commonplace (v1.8.0)
+# Web Studio · Commonplace (v1.9.0)
 
 Web Studio adds an integrated learning book and real HTML/CSS/JavaScript practice to the existing course tracker. Open the [hosted app](https://celeritas7.github.io/Commonplace/Coding/html_css_js_study/index.html) through HTTPS; localhost is for development.
+
+**1.9.0** is a visual redesign: a branded header, one segmented Learn / Practice / Projects / My learning bar with a quiet save pill, language cards for HTML/CSS/JavaScript, larger type (no labels under 12px), dark code blocks and editor, and a browser-window preview. Behaviour and saved data are unchanged.
 
 The three-lesson sample app includes checked exercises, projects and backups, account sync, and verified offline downloads. **UX-1** introduces one primary Learn / Practice / Projects / My learning navigation bar, a Continue learning card reflecting the saved chapter/part, and the contextual HTML/CSS/JavaScript selector inside Learn. **More** separates the original 453-entry linked course index from the three integrated offline lessons. **Phase 5 physical iPad acceptance is pending**: follow the [current v1.7.4 acceptance checklist and deployment gate](docs/PHASE5_IPAD_ACCEPTANCE.md). The older [Phase 7 validation report](docs/PHASE7_VALIDATION.md) preserves the historical v1.7.1 checkpoint. The full learning book remains deferred.
 
@@ -11,7 +13,7 @@ The three-lesson sample app includes checked exercises, projects and backups, ac
 3. Use **Check exercise** for expected/observed feedback, or **Run preview** to inspect the page yourself. Hints and a possible solution are available. Select **Return to lesson** to continue reading.
 4. Finish the single five-question check (4/5 to pass), test your practice change and mark the lesson read. The reading mark is independent of quiz/practice results.
 
-Select **3 sample lessons** in the book header to see the review sequence, saved place and separate reading/quiz/visual-review/exercise status. Source notes are collapsed inside each chapter.
+Select **See all lessons** in the book header to see the review sequence, saved place and separate reading/quiz/visual-review/exercise status. Source notes are collapsed inside each chapter.
 
 The integrated curriculum currently has **three source-aligned sample chapters with original explanations and exercises**: HTML elements, CSS spacing and JavaScript events. Selected HTML/CSS material has been reviewed against the Drive study books; the JavaScript bridge follows the course outline with browser APIs checked against MDN. See [sample sources and scope](docs/SAMPLE_LESSONS.md). The full learning book is deferred. It does not reproduce the full paid course. **Course index** retains all 35 sections and 453 original entries, their existing Drive/Udemy links, notes and stars. IDs are frozen in `tests/legacy-id-map.json`.
 
