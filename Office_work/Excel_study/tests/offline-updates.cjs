@@ -511,7 +511,9 @@ async function reviewTransition(root,port,watch){
     assert.equal(legacy.version,next.version);
     assert.equal(releases.F6E.worker,releases.Review.worker,'review does not change the worker');
     assert.deepEqual(next.files.filter(f=>!legacy.files.some(p=>p.url===f.url&&p.sha256===f.sha256)).map(f=>f.url),
-      ['Section_7_Study.html','Section_7_Transform.html','index.html']);
+      // The Power Query review changed three guidance pages; the later UI pass (Continue card,
+      // compact offline panel, compact Section 2 choices) is the same kind of content-only update.
+      ['Section_2_Study.html','Section_7_Study.html','Section_7_Transform.html','excel-offline.css','index.html']);
     controls.release=controls.worker='F6E';
     context=await launch(profilePath);
     let page=context.pages()[0]||await context.newPage();watch(page);
