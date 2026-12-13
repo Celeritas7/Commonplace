@@ -1,0 +1,139 @@
+/* Web Studio redesign prototype (direction review only).
+   Loaded after studio.css; overrides look and feel without changing behaviour. */
+:root{color-scheme:light}
+body{background:#f4f2ec}
+#web-book{--wb-bg:#f4f2ec;--wb-paper:#fffdf8;--wb-ink:#16222b;--wb-muted:#5b6870;--wb-line:#e3e0d6;--wb-soft:#eeebe3;--wb-brand:#1f5b4a;--wb-on:#fff;
+  --wb-html:#c2410c;--wb-html-soft:#fff1e8;--wb-css:#1d5fbf;--wb-css-soft:#eaf2ff;--wb-js:#9a6b00;--wb-js-soft:#fff6d9;
+  --wb-code:#18202b;--rd-code-ink:#e6edf3;--rd-shadow:0 1px 2px rgba(22,34,43,.05),0 8px 24px -12px rgba(22,34,43,.18);
+  font-size:15px}
+#web-book .wb-shell{background:transparent;border:0;border-radius:0;overflow:visible}
+
+/* 1. One compact branded header instead of four stacked bands */
+#web-book .wb-top{position:relative;overflow:hidden;padding:22px 28px!important;border-radius:18px;color:#fff;
+  background:radial-gradient(120% 140% at 100% 0,color-mix(in srgb,var(--wb-accent) 55%,transparent),transparent 55%),linear-gradient(135deg,#10251f,#1f5b4a 70%);box-shadow:var(--rd-shadow)}
+#web-book .wb-top::after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:24px 24px;mask-image:linear-gradient(90deg,transparent 40%,#000);pointer-events:none}
+#web-book .wb-logo{width:48px;height:48px;border-radius:12px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);color:#fff;font-size:18px}
+#web-book .wb-brand strong{display:block;font:600 28px/1.1 Georgia,serif;letter-spacing:-.5px;color:#fff}
+#web-book .wb-brand::after{content:"Learn HTML, CSS and JavaScript by building one real page";display:block;margin-top:4px;font-size:14px;color:rgba(255,255,255,.78)}
+#web-book .wb-top #wb-offline-toggle{position:relative;z-index:1;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.35);color:#fff;border-radius:999px;font-weight:600}
+
+/* 2. Navigation as a clear segmented control; save state becomes a quiet pill */
+#web-book .wb-save-row{display:flex!important;align-items:center;flex-wrap:wrap;gap:10px 14px;padding:14px 0 6px!important;background:transparent!important;border:0!important}
+#web-book .wb-app-tabs{order:0;flex:1 1 auto;display:flex;gap:4px;padding:4px;border-radius:14px;background:#e9e6dd;border:0!important;margin:0!important}
+#web-book .wb-app-tabs>button,#web-book .wb-more-menu>summary{flex:1;min-height:44px;border-radius:10px!important;font:600 14px/1 system-ui,sans-serif!important;color:#4b575e!important;background:transparent!important;border:0!important}
+#web-book .wb-app-tabs>button[aria-pressed=true]{background:#fff!important;color:var(--wb-ink)!important;box-shadow:0 1px 3px rgba(22,34,43,.12)}
+#wb-save-status{order:1;padding:6px 12px!important;border:0!important;border-radius:999px;background:#e7f1ea!important;color:#1f5b4a!important;font:600 12px/1.4 system-ui,sans-serif!important}
+#wb-save-status::before{content:"● ";color:#2f9a6a}
+#wb-save-status[data-error=true]{background:#fde8e6!important;color:#9d342a!important}
+#web-book .wb-sync-details{order:2;font-size:13px}
+
+/* 3. Larger, readable type; no 10-11px labels */
+#web-site-nav{font-size:12px!important}
+#web-book .wb-eyebrow,#web-book .wb-chapter-label,#web-book .wb-part-label,#web-book .wb-page-count{font-size:12px!important;letter-spacing:.8px}
+#web-book .wb-small,#web-book .wb-reading-state,#web-book .wb-font-label{font-size:13px!important}
+
+/* 4. Lesson page: card with depth, strong title, language identity */
+#web-book .wb-body{gap:22px;grid-template-columns:240px minmax(0,1fr);margin-top:12px}
+#web-book main{padding:0!important}
+#web-book .wb-book,#web-book .wb-workspace,#web-book .wb-notes{border:1px solid var(--wb-line);border-radius:18px;box-shadow:var(--rd-shadow);overflow:clip}
+#web-book .wb-book-head{padding:28px 32px 22px;background:linear-gradient(180deg,var(--wb-tint),var(--wb-paper) 70%)}
+#web-book .wb-resume{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:16px 18px;border-radius:14px;background:#fff;border:1px solid color-mix(in srgb,var(--wb-accent) 30%,var(--wb-line));box-shadow:var(--rd-shadow);margin-bottom:22px}
+#web-book .wb-resume strong{display:block;font:600 18px/1.3 system-ui,sans-serif;margin:4px 0 2px}
+#web-book .wb-resume #wb-resume-action{border-radius:999px;padding:12px 22px;font-weight:600;background:var(--wb-accent);border-color:var(--wb-accent)}
+#web-book .wb-chapter-picker{display:block}
+#web-book .wb-chapter-picker .wb-eyebrow{display:block;margin-bottom:10px}
+#web-book .wb-language-tabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#web-book .wb-language-tabs button{flex-direction:column;align-items:flex-start;gap:4px;min-height:76px;padding:12px 14px!important;border:1.5px solid var(--wb-line)!important;border-radius:14px!important;background:#fff!important;color:var(--wb-ink)!important;font:600 15px/1.2 system-ui,sans-serif!important;text-align:left}
+#web-book .wb-language-tabs button::before{font:700 16px/1 ui-monospace,Consolas,monospace}
+#web-book .wb-language-tabs button[data-language=html]::before{content:"</>";color:var(--wb-html)}
+#web-book .wb-language-tabs button[data-language=css]::before{content:"{ }";color:var(--wb-css)}
+#web-book .wb-language-tabs button[data-language=js]::before{content:"( )";color:var(--wb-js)}
+#web-book .wb-language-tabs button[data-language=html][aria-pressed=true]{border-color:var(--wb-html)!important;background:var(--wb-html-soft)!important}
+#web-book .wb-language-tabs button[data-language=css][aria-pressed=true]{border-color:var(--wb-css)!important;background:var(--wb-css-soft)!important}
+#web-book .wb-language-tabs button[data-language=js][aria-pressed=true]{border-color:var(--wb-js)!important;background:var(--wb-js-soft)!important}
+#web-book .wb-samples-link{margin:6px 0 14px;padding:6px 0!important;color:var(--wb-brand)!important;font-weight:600;font-size:14px}
+#web-book .wb-chapter-label{margin-top:8px}
+#web-book h1{font:600 42px/1.08 Georgia,serif!important;letter-spacing:-1px;margin:10px 0 12px}
+#web-book .wb-objective{font-size:17px!important;line-height:1.5;color:#3d4a52}
+#web-book .wb-reading-tools{margin-top:18px;padding-top:12px;border-top:1px dashed var(--wb-line)}
+
+/* Sidebar outline with a progress rail */
+#web-book .wb-sidebar{background:var(--wb-paper)!important;border:1px solid var(--wb-line)!important;border-radius:18px;padding:18px 12px!important;box-shadow:var(--rd-shadow);align-self:start;position:sticky;top:56px}
+#web-book .wb-sidebar summary{font-size:12px!important}
+#web-book .wb-toc button{position:relative;font-size:14px!important;line-height:1.4!important;padding:10px 10px 10px 14px!important;border-radius:10px!important}
+#web-book .wb-toc .wb-num{font-size:12px!important}
+#web-book .wb-toc button[aria-current=step]{background:var(--wb-tint)!important;border-color:transparent!important;color:var(--wb-ink)!important;font-weight:600}
+#web-book .wb-toc button[aria-current=step]::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:3px;background:var(--wb-accent)}
+#web-book .wb-sidebar-foot{font-size:13px!important}
+
+/* Reading parts */
+#web-book .wb-part{padding:30px 32px 32px}
+#web-book .wb-part h2{font:600 30px/1.2 Georgia,serif!important}
+#web-book .wb-prose{line-height:1.75}
+#web-book .wb-principle{background:var(--wb-tint);border-left-width:4px;border-radius:0 12px 12px 0;padding:14px 18px}
+
+/* 5. Code looks like code: dark editor theme with syntax colour */
+#web-book .wb-codeblock{border:0;border-radius:14px;background:var(--wb-code);box-shadow:var(--rd-shadow)}
+#web-book .wb-code-head{background:#111821;border-bottom:1px solid #263142;color:#9fb0c3;font-size:12px!important}
+#web-book .wb-code-head::before{content:"";width:42px;height:10px;background:radial-gradient(circle,#ff5f57 4px,transparent 4.5px) 0 0/14px 10px,radial-gradient(circle,#febc2e 4px,transparent 4.5px) 14px 0/14px 10px,radial-gradient(circle,#28c840 4px,transparent 4.5px) 28px 0/14px 10px;background-repeat:no-repeat}
+#web-book .wb-code-head button{background:#1f2a37!important;border-color:#334155!important;color:#e6edf3!important;border-radius:999px!important}
+#web-book .wb-codeblock pre{color:var(--rd-code-ink)!important;font-size:14px!important;padding:18px 20px!important}
+#web-book .wb-syntax-tag{color:#ff9e7a}#web-book .wb-syntax-property{color:#8cc4ff}#web-book .wb-syntax-keyword{color:#f5d76e}
+#web-book .wb-prose code{color:var(--wb-accent);background:var(--wb-tint);font-size:.82em!important}
+
+/* Bottom navigation */
+#web-book .wb-book-bottom{padding:16px 24px;background:#faf8f3}
+#web-book .wb-book-bottom button{font-size:14px!important;border-radius:999px!important}
+#web-book .wb-book-bottom .wb-primary{padding:11px 22px;background:var(--wb-accent);border-color:var(--wb-accent)}
+
+/* 6. Practice: a real editor and a browser-window preview */
+#web-book .wb-workspace-head{padding:24px 26px;background:linear-gradient(180deg,var(--wb-tint),var(--wb-paper))}
+#web-book .wb-workspace-head h2{font:600 30px/1.2 Georgia,serif!important}
+#web-book .wb-work-task{margin:16px 20px 4px;border:1px solid color-mix(in srgb,var(--wb-accent) 35%,var(--wb-line));border-left:4px solid var(--wb-accent);border-radius:12px;background:#fff!important;font-size:15px!important}
+#web-book .wb-work-actions{border-bottom:0;padding:14px 20px}
+#web-book .wb-work-actions button{font-size:14px!important;border-radius:999px!important}
+#web-book .wb-work-actions .wb-primary{padding:11px 22px;background:#1f8a5b;border-color:#1f8a5b}
+#web-book .wb-work-actions .wb-primary::before{content:"▶";font-size:11px}
+#web-book .wb-run-status{font-size:13px!important;border-bottom:0}
+#web-book .wb-work-grid{margin:0 20px 20px;border:1px solid #263142;border-radius:14px;overflow:clip;gap:0}
+#web-book .wb-code-editor{background:var(--wb-code)!important;border-right:1px solid #263142!important}
+#web-book .wb-file-tabs{background:#111821;border-bottom:1px solid #263142!important}
+#web-book .wb-file-tabs button{color:#9fb0c3!important;font-size:13px!important}
+#web-book .wb-file-tabs button[aria-pressed=true]{background:var(--wb-code)!important;color:#fff!important;box-shadow:inset 0 -2px 0 var(--wb-accent)}
+#web-book .wb-editor-label{color:#7d8da0!important;font-size:12px!important}
+#web-book textarea.wb-editor{background:var(--wb-code)!important;color:var(--rd-code-ink)!important;caret-color:#fff;font-size:15px!important}
+#web-book .wb-preview-pane{background:#fff}
+#web-book .wb-preview-head{display:flex;align-items:center;gap:10px;padding:10px 14px!important;background:#eef0f3;font-size:12px!important;color:#5b6870}
+#web-book .wb-preview-head::before{content:"";flex:none;width:42px;height:10px;background:radial-gradient(circle,#ff5f57 4px,transparent 4.5px) 0 0/14px 10px,radial-gradient(circle,#febc2e 4px,transparent 4.5px) 14px 0/14px 10px,radial-gradient(circle,#28c840 4px,transparent 4.5px) 28px 0/14px 10px;background-repeat:no-repeat}
+#web-book .wb-work-foot{background:#faf8f3}
+
+/* Phones */
+@container(max-width:830px){#web-book .wb-body{grid-template-columns:1fr}#web-book .wb-sidebar{position:static}}
+@container(max-width:580px){
+ #web-book .wb-top{padding:16px 18px!important;border-radius:14px}
+ #web-book .wb-brand strong{font-size:24px}
+ #web-book .wb-brand::after{font-size:13px}
+ #web-book .wb-app-tabs{flex-basis:100%}
+ #web-book .wb-app-tabs>button,#web-book .wb-more-menu>summary{font-size:13px!important;padding:0 4px!important}
+ #web-book .wb-book-head{padding:20px 18px 18px}
+ #web-book h1{font-size:32px!important}
+ #web-book .wb-language-tabs{gap:8px}
+ #web-book .wb-language-tabs button{min-height:64px;padding:10px!important;font-size:14px!important}
+ #web-book .wb-part{padding:22px 18px}
+ #web-book .wb-part h2{font-size:26px!important}
+ #web-book .wb-work-task,#web-book .wb-work-grid{margin-left:12px;margin-right:12px}
+}
+/* layout fixes for the save row: small status + sync line, tabs full width below */
+#web-book .wb-save-row #wb-save-status{flex:0 0 auto!important;margin-left:auto!important;order:1}
+#web-book .wb-save-row .wb-sync-details{order:2}
+#web-book .wb-save-row .wb-app-tabs{order:3;flex:1 1 100%!important;background:#e9e6dd!important;box-shadow:none!important}
+#web-book .wb-part h2:focus{outline:none}
+@container(max-width:580px){
+ #web-book .wb-save-row{flex-wrap:nowrap!important;flex-direction:row;flex-wrap:wrap!important}
+ #web-book .wb-save-row #wb-save-status{margin-left:0!important;font-size:12px!important;padding:5px 10px!important}
+ #web-book .wb-save-row .wb-sync-details{margin-left:auto}
+ #web-book .wb-app-tabs>button,#web-book .wb-more-menu>summary{white-space:nowrap;font-size:12.5px!important}
+ #web-book .wb-brand::after{content:"HTML · CSS · JavaScript"}
+ #web-book .wb-top #wb-offline-toggle{padding:8px 14px;font-size:13px}
+}
+#web-book .wb-save-row .wb-sync-details{flex:0 0 auto!important;width:auto!important;align-self:center}#web-book .wb-save-row #wb-save-status{flex-basis:auto!important}
