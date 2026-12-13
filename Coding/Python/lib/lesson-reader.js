@@ -62,6 +62,25 @@
     /* wide screens: the toolbar is a pill in the bottom-right corner, so only right-hand floaters
        (the study layer's 🔖 ★ ☰ buttons) need to sit above it */
     '@media (min-width:820px){.lr-safe.lr-right:not(.toast){margin-bottom:76px!important}}',   /* the toast already clears the bar and hides by sliding down */
+    /* phones: one tidy bar instead of a ring of floating buttons over the text.
+       The bar shows Reader, Saved, Quiz, Scroll, Account and More; More opens a second
+       row (text size, theme, pace) and brings back the backup ⇅ and 🔖 ★ ☰ buttons. */
+    '.lr-ui .lr-phone,.lr-ui .lr-break{display:none}',
+    '@media (max-width:819px){',
+    ' .lr-ui{flex-wrap:wrap;row-gap:2px}',
+    ' .lr-ui button{flex:1 1 14%}',
+    ' .lr-ui .lr-sec,.lr-ui .cpa-hbtn{flex:1 1 22%}',
+    ' .lr-ui .lr-phone{display:flex}',
+    ' .lr-ui .lr-more{order:30}',
+    ' .lr-ui .lr-break{order:40;flex-basis:100%;height:0}',
+    ' .lr-ui .lr-sec,.lr-ui .cpa-hbtn{order:50}',
+    ' html:not(.lr-more-open) .lr-ui .lr-sec,html:not(.lr-more-open) .lr-ui .cpa-hbtn{display:none!important}',
+    ' html.lr-more-open .lr-ui .lr-break{display:block}',
+    ' #cpq-pill{display:none!important}',
+    ' html:not(.lr-more-open) .cpb-pill,html:not(.lr-more-open) #cpx-fab{display:none!important}',
+    ' html.lr-more-open .lr-safe:not(.toast){margin-bottom:calc(124px + env(safe-area-inset-bottom,0px))!important}',
+    ' html.lr-more-open .lr-sheet{bottom:calc(124px + env(safe-area-inset-bottom,0px))}',
+    '}',
     /* reader mode */
     'html.lr-reader,html.lr-reader body{background:var(--paper)!important;color:var(--ink)!important}',
     'html.lr-reader .lr-flat{background:var(--card)!important;background-image:none!important;color:var(--ink)!important;box-shadow:var(--shadow-sm)!important;border:1px solid var(--line)!important;border-radius:6px!important;backdrop-filter:none!important}',
@@ -240,6 +259,26 @@
         sheet.classList.toggle('open');
       });
   ui.appendChild(readBtn); ui.appendChild(minus); ui.appendChild(plus); ui.appendChild(themeBtn); ui.appendChild(flagBtn); document.body.appendChild(ui);
+  /* phones only (see CSS): text size and theme move behind More */
+  minus.classList.add('lr-sec'); plus.classList.add('lr-sec'); themeBtn.classList.add('lr-sec');
+  var moreBtn = btn('⋯', 'More', function () {
+    var on = !document.documentElement.classList.contains('lr-more-open');
+    document.documentElement.classList.toggle('lr-more-open', on);
+    moreBtn.classList.toggle('on', on); moreBtn.setAttribute('aria-expanded', String(on));
+    setLabel(moreBtn, on ? 'Less' : 'More');
+  });
+  moreBtn.classList.add('lr-phone', 'lr-more'); moreBtn.setAttribute('aria-expanded', 'false');
+  var brk = document.createElement('span'); brk.className = 'lr-break'; brk.setAttribute('aria-hidden', 'true');
+  ui.appendChild(moreBtn); ui.appendChild(brk);
+  /* the quiz's floating pill becomes a toolbar button on phones */
+  var quizBtn = null;
+  function dockQuiz() {
+    var pill = document.getElementById('cpq-pill');
+    if (!pill || quizBtn) return;
+    quizBtn = btn('🧠', 'Quiz', function () { pill.click(); });
+    quizBtn.classList.add('lr-phone');
+    ui.insertBefore(quizBtn, flagBtn.nextSibling);
+  }
   var sheet = document.createElement('div'); sheet.className = 'lr-sheet'; document.body.appendChild(sheet);
   /* every button is glyph + 12px label; setLabel() changes the label, setGlyph() the glyph */
   function btn(g, l, fn) {
@@ -361,7 +400,7 @@
   var pending = 0;
   function sweep() {
     if (pending) return;
-    pending = setTimeout(function () { pending = 0; try { dockAuth(); liftFloaters(); } catch (e) { console.warn('lesson-reader sweep', e); } }, 0);
+    pending = setTimeout(function () { pending = 0; try { dockAuth(); dockQuiz(); liftFloaters(); } catch (e) { console.warn('lesson-reader sweep', e); } }, 0);
   }
   try {
     var mo = new MutationObserver(sweep);

@@ -603,8 +603,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "lib/lesson-reader.js",
-      "bytes": 25662,
-      "revision": "2105c7107f687aab01cdfa62f7434a1a8e3c1ae1381b4b164bec305998de3c66"
+      "bytes": 27986,
+      "revision": "b93a16bf6c3f9a4cc07c827025510dfbd0b123451fccca8772ffe4b0ef7adf7c"
     },
     {
       "url": "lib/my-scripts-data.js",
