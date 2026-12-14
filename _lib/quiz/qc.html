@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../../_lib/gate.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#234f3b">
+<title>Quiz question review · Commonplace</title>
+<script>window.CP_QUIZ_OFF = true; window.CP_AUTOSCROLL_OFF = true; window.CP_STUDY_OFF = true;</script>
+<script src="../../Coding/Python/lib/theme.js"></script>
+<link rel="stylesheet" href="../../Coding/Python/lib/tokens.css">
+<link href="../fonts/gf-135340b0.css" rel="stylesheet">
+<script src="qc-core.js"></script>
+<script src="../progress-backup.js"></script>
+<!-- Quiz QC: review every authored quiz question, mark it Fine / Unclear / Wrong answer / Ambiguous,
+     and copy the flagged ones as text. Verdicts live in localStorage['cpq:qc'] (⇅ exports and merges them).
+     The bank list comes from banks.json (node scripts/quiz-banks-index.cjs); warnings from qc-core.js. -->
+<style>
+  :root{
+    --serif:'EB Garamond',Georgia,serif;
+    --display:'Cormorant Garamond','EB Garamond',Georgia,serif;
+    --mono:'JetBrains Mono',Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:var(--serif);font-size:18px;line-height:1.6;color:var(--ink);
+    background:radial-gradient(at 8% 0%,var(--paper-2) 0%,transparent 55%),radial-gradient(at 92% 100%,var(--line-soft) 0%,transparent 55%),var(--paper);
+    background-attachment:fixed;min-height:100vh;
+  }
+  button,textarea{font:inherit}
+  code{font-family:var(--mono);font-size:.86em;background:var(--line-soft);padding:0 4px;border-radius:4px}
+
+  .topbar{position:sticky;top:0;z-index:60;backdrop-filter:blur(9px);background:rgba(var(--paper-rgb),.9);border-bottom:1px solid var(--line)}
+  .topbar-in{max-width:900px;margin:0 auto;padding:10px 22px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .crumb{font-family:var(--mono);font-size:13px;letter-spacing:.10em;text-transform:uppercase;color:var(--ink-mute);margin-right:auto}
+  .crumb a{color:var(--green);text-decoration:none}.crumb .sep{opacity:.45;margin:0 6px}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{border:1.5px solid var(--line);background:var(--card);color:var(--ink-soft);border-radius:999px;padding:4px 12px;font-family:var(--mono);font-size:12.5px;cursor:pointer;min-height:34px;touch-action:manipulation}
+  .chip b{font-weight:600;color:var(--ink)}
+  .chip[aria-pressed="true"]{border-color:var(--green);background:var(--mint-soft);color:var(--green-dk)}
+  .chip[aria-pressed="true"] b{color:var(--green-dk)}
+
+  .page{max-width:900px;margin:0 auto;padding:0 22px 140px}
+  .hero{padding:40px 0 22px;border-bottom:1px solid var(--line);margin-bottom:10px}
+  .hero-tag{font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--brass-ink);margin-bottom:10px}
+  .hero h1{font-family:var(--display);font-weight:600;font-size:clamp(32px,5vw,46px);line-height:1.1;margin:0 0 10px}
+  .hero p{color:var(--ink-soft);margin:0;max-width:62ch}
+  .tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px}
+  .btn{border:1.5px solid var(--green);background:var(--green);color:var(--on-fill);border-radius:10px;padding:8px 16px;font-family:var(--sans);font-size:14px;font-weight:600;cursor:pointer;min-height:40px;touch-action:manipulation}
+  .btn.ghost{background:transparent;color:var(--green)}
+  .btn:hover{filter:brightness(1.06)}
+  .stat{font-family:var(--mono);font-size:12.5px;color:var(--ink-mute)}
+
+  h2.subject{font-family:var(--display);font-size:30px;font-weight:600;margin:34px 0 10px}
+  details.bank{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:12px 0;box-shadow:var(--shadow-sm);scroll-margin-top:110px}
+  details.bank > summary{list-style:none;cursor:pointer;padding:14px 18px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+  details.bank > summary::-webkit-details-marker{display:none}
+  details.bank > summary::before{content:"▸";color:var(--ink-mute);font-size:14px;transition:transform .15s}
+  details.bank[open] > summary::before{transform:rotate(90deg)}
+  .bank-title{font-weight:600;font-size:19px;flex:1 1 220px;min-width:0}
+  .bank-counts{display:flex;gap:6px;flex-wrap:wrap;font-family:var(--mono);font-size:11.5px}
+  .tag{border-radius:999px;padding:1px 8px;border:1px solid var(--line);color:var(--ink-mute);white-space:nowrap}
+  .tag.flag{border-color:var(--warn-line);background:var(--warn-bg);color:var(--warn)}
+  .tag.warn{border-color:var(--brass-line);background:var(--brass-soft);color:var(--brass-ink)}
+  .tag.todo{border-color:var(--line);color:var(--ink-soft)}
+  .tag.err{border-color:var(--bad-line);background:var(--bad-soft);color:var(--bad)}
+  .tag.ok{border-color:var(--ok-line);background:var(--ok-soft);color:var(--ok)}
+  .bank-body{padding:0 18px 12px}
+  .bank-links{font-family:var(--mono);font-size:12px;color:var(--ink-mute);margin:-4px 0 6px;word-break:break-all}
+  .bank-links a{color:var(--green)}
+
+  .q{border-top:1px solid var(--line-soft);padding:16px 0 14px}
+  .q[hidden]{display:none}
+  .qhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+  .kind{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--green-dk);background:var(--mint-soft);border-radius:999px;padding:3px 10px}
+  .qmeta{font-family:var(--mono);font-size:11px;color:var(--ink-mute)}
+  .qid{font-family:var(--mono);font-size:11px;color:var(--ink-mute);margin-left:auto;word-break:break-all}
+  .ask{font-family:var(--sans);font-size:16.5px;font-weight:600;margin:0 0 10px}
+  .code{background:var(--code-bg);color:var(--code-ink);font-family:var(--mono);font-size:13.5px;line-height:1.65;padding:12px 14px;border-radius:12px;white-space:pre-wrap;word-break:break-word;margin:0 0 10px;overflow-x:auto}
+  .code .gap,.prose .gap{border-bottom:2px solid var(--mint);color:var(--mint);font-weight:700;padding:0 3px}
+  .prose{font-family:var(--sans);font-size:15.5px;line-height:1.9;margin:0 0 10px}
+  .prose .gap{color:var(--green);border-color:var(--green)}
+  .gap small{font-weight:400;opacity:.75}
+  .opts{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px;font-family:var(--sans);font-size:14.5px}
+  .opts li{border:1.5px solid var(--line);border-radius:10px;padding:7px 12px;display:flex;gap:10px;align-items:flex-start;background:var(--card)}
+  .opts li .k{flex:none;width:20px;height:20px;border-radius:6px;border:1px solid var(--line);font-family:var(--mono);font-size:11px;display:flex;align-items:center;justify-content:center;color:var(--ink-mute);margin-top:2px}
+  .opts li.right{border-color:var(--ok);background:var(--ok-soft)}
+  .opts li.right .k{background:var(--ok);color:var(--on-fill);border-color:var(--ok)}
+  .opts li.mono span:last-child{font-family:var(--mono);font-size:13px}
+  table.pairs{border-collapse:collapse;width:100%;margin:0 0 10px;font-family:var(--sans);font-size:14.5px}
+  table.pairs th{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-mute);text-align:left;font-weight:500;padding:0 8px 4px}
+  table.pairs td{border:1px solid var(--line);padding:6px 10px;vertical-align:top;background:var(--card)}
+  table.pairs td:first-child{font-family:var(--mono);font-size:13px;width:40%;word-break:break-word}
+  .why{border-left:3px solid var(--sage);background:var(--sage-soft);border-radius:0 10px 10px 0;padding:7px 12px;margin:0 0 10px;font-family:var(--sans);font-size:14px;color:var(--ink-soft)}
+  .why b{color:var(--ink)}
+  .lint{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:4px;font-family:var(--sans);font-size:13.5px}
+  .lint li{border-radius:8px;padding:5px 10px;border:1px solid var(--brass-line);background:var(--brass-soft);color:var(--brass-ink)}
+  .lint li.error{border-color:var(--bad-line);background:var(--bad-soft);color:var(--bad)}
+  .lint li code{background:transparent;padding:0;font-size:.85em;opacity:.8}
+
+  .verdict{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0 8px}
+  .vb{border:1.5px solid var(--line);background:var(--card);color:var(--ink-soft);border-radius:999px;padding:5px 13px;font-family:var(--sans);font-size:13.5px;cursor:pointer;min-height:38px;touch-action:manipulation}
+  .vb:hover{border-color:var(--ink-mute)}
+  .vb[aria-pressed="true"][data-v="fine"]{border-color:var(--ok);background:var(--ok-soft);color:var(--ok);font-weight:600}
+  .vb[aria-pressed="true"]:not([data-v="fine"]){border-color:var(--warn);background:var(--warn-bg);color:var(--warn);font-weight:600}
+  .pend{font-family:var(--mono);font-size:11.5px;color:var(--warn)}
+  textarea.note{display:block;width:100%;min-height:44px;resize:vertical;font-family:var(--sans);font-size:14.5px;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:7px 10px;outline:none}
+  textarea.note:focus{border-color:var(--green)}
+
+  .empty,.loading{font-family:var(--sans);color:var(--ink-mute);padding:16px 0}
+  .bad{color:var(--bad)}
+
+  #out{position:fixed;inset:0;z-index:100;background:rgba(var(--shade-rgb),.5);display:flex;align-items:flex-start;justify-content:center;padding:max(16px,5vh) 12px 20px}
+  #out[hidden]{display:none}
+  #out .panel{width:100%;max-width:760px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-lg);padding:16px;display:flex;flex-direction:column;gap:10px;max-height:88vh}
+  #out textarea{flex:1;min-height:40vh;width:100%;font-family:var(--mono);font-size:12.5px;color:var(--ink);background:var(--paper-2);border:1px solid var(--line);border-radius:10px;padding:10px}
+  #out .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  #out .msg{font-family:var(--sans);font-size:14px;color:var(--ink-soft);margin-right:auto}
+
+  @media(max-width:640px){
+    body{font-size:17px}
+    .topbar-in{padding:8px 12px}
+    .page{padding:0 12px 120px}
+    .hero{padding:24px 0 16px}
+    .bank-body{padding:0 12px 10px}
+    details.bank > summary{padding:12px}
+    .qid{margin-left:0;width:100%}
+    table.pairs td:first-child{width:38%}
+    .crumb{width:100%}
+  }
+</style>
+</head>
+<body>
+<div class="topbar"><div class="topbar-in">
+  <div class="crumb"><a href="../../index.html">Commonplace</a><span class="sep">/</span>Quiz QC</div>
+  <div class="chips" id="filters" role="group" aria-label="Show">
+    <button class="chip" data-f="all" aria-pressed="true">All <b id="n-all">·</b></button>
+    <button class="chip" data-f="flagged" aria-pressed="false">Flagged <b id="n-flagged">·</b></button>
+    <button class="chip" data-f="todo" aria-pressed="false">Not reviewed <b id="n-todo">·</b></button>
+    <button class="chip" data-f="warn" aria-pressed="false">Has warnings <b id="n-warn">·</b></button>
+  </div>
+</div></div>
+
+<main class="page">
+  <header class="hero">
+    <div class="hero-tag">Quiz quality check</div>
+    <h1>Review the quiz questions</h1>
+    <p>Every hand-written question, shown with its answer. Mark each one Fine, Unclear, Wrong answer or Ambiguous, and add a note. ⚑ Report in the quiz lands here as a pending “Unclear”. Automatic-check warnings sit under each question.</p>
+    <div class="tools">
+      <button class="btn" id="export">Export flagged as text</button>
+      <span class="stat" id="summary"></span>
+    </div>
+  </header>
+  <div id="banks"><p class="loading">Loading the question banks…</p></div>
+</main>
+
+<div id="out" hidden><div class="panel" role="dialog" aria-modal="true" aria-label="Flagged questions as text">
+  <textarea id="out-text" readonly></textarea>
+  <div class="row"><span class="msg" id="out-msg"></span><button class="btn ghost" id="out-close">Close</button><button class="btn" id="out-copy">Copy</button></div>
+</div></div>
+
+<script>
+(function () {
+  'use strict';
+  var QC = window.CPQC, KEY = 'cpq:qc', ROOT = '../../';
+  var VERDICTS = [['fine', 'Fine'], ['unclear', 'Unclear'], ['wrong', 'Wrong answer'], ['ambiguous', 'Ambiguous']];
+  var VLABEL = {}; VERDICTS.forEach(function (v) { VLABEL[v[0]] = v[1]; });
+  var KIND = { mcq: 'Multiple choice', fill: 'Fill in the blanks', match: 'Match the pairs' };
+  var banks = [], filter = 'all', $ = function (id) { return document.getElementById(id); };
+
+  function load() { try { var v = JSON.parse(localStorage.getItem(KEY)); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
+  function store(all) { try { localStorage.setItem(KEY, JSON.stringify(all)); } catch (e) { alert('Could not save: ' + e.message); } }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function flagged(r) { return !!(r && /^(unclear|wrong|ambiguous)$/.test(r.v)); }
+  function reviewed(r) { return !!(r && r.v && !r.pending); }
+  function matches(q, r, f) {
+    return f === 'all' || (f === 'flagged' && flagged(r)) || (f === 'todo' && !reviewed(r)) || (f === 'warn' && q.lint.length > 0);
+  }
+
+  /* ---------- load banks: banks.json, then each bank file in turn (each sets window.CP_QUIZ_BANK) ---------- */
+  function loadBank(b) {
+    return new Promise(function (res) {
+      try { delete window.CP_QUIZ_BANK; } catch (e) { window.CP_QUIZ_BANK = undefined; }
+      var s = document.createElement('script');
+      s.src = ROOT + b.path.split('/').map(encodeURIComponent).join('/');
+      s.onload = function () { b.list = window.CP_QUIZ_BANK; s.remove(); res(); };
+      s.onerror = function () { b.list = null; b.error = 'could not load ' + b.path; s.remove(); res(); };
+      document.head.appendChild(s);
+    });
+  }
+  function prepare(b) {
+    var issues = b.list ? QC.lintBank(b.list) : [{ i: -1, level: 'error', code: 'bank-load', msg: b.error || 'bank did not load' }];
+    b.bankIssues = issues.filter(function (x) { return x.i < 0; });
+    b.qs = (Array.isArray(b.list) ? b.list : []).map(function (q, i) {
+      return { n: i, q: q, id: QC.qid(b.path, q), lint: issues.filter(function (x) { return x.i === i; }) };
+    });
+  }
+
+  /* ---------- render a question the way the quiz shows it, with the answer in place ---------- */
+  function gapsHtml(src, blanks, prose) {
+    return esc(src).replace(/\{\{\s*(\d+)\s*\}\}/g, function (_, n) {
+      var b = (blanks || [])[+n - 1], a = typeof b === 'string' ? b : b && b.a, alt = b && b.alt && b.alt.length ? ' <small>/ ' + esc(b.alt.join(' / ')) + '</small>' : '';
+      return '<span class="gap" title="blank ' + n + '">' + (a == null ? '?' : esc(a)) + alt + '</span>';
+    });
+  }
+  function questionHtml(b, item, rec) {
+    var q = item.q || {}, h = '', html = q.html !== false;
+    h += '<div class="qhead"><span class="kind">' + esc(KIND[q.type] || q.type) + '</span><span class="qmeta">#' + (item.n + 1) + (q.sec != null ? ' · sec ' + esc(q.sec) : '') + '</span>' +
+      (rec && rec.pending ? '<span class="pend">⚑ reported in the quiz</span>' : '') + '<span class="qid">' + esc(item.id.split('#')[1]) + '</span></div>';
+    h += '<div class="ask">' + (q.ask || q.q || '<span class="bad">(no ask)</span>') + '</div>';
+    if (q.type === 'mcq') {
+      if (q.code) h += '<div class="code">' + (html && /<(b|i|code|span)(\s[^>]*)?>/.test(q.code) ? q.code : esc(q.code)) + '</div>';
+      h += '<ol class="opts">' + (q.options || []).map(function (o, n) {
+        return '<li class="' + (n === q.answer ? 'right' : '') + (html ? '' : ' mono') + '"><span class="k">' + (n === q.answer ? '✓' : n + 1) + '</span><span>' + (html ? o : esc(o)) + '</span></li>';
+      }).join('') + '</ol>';
+    } else if (q.type === 'fill') {
+      if (typeof q.code === 'string') h += '<div class="code">' + gapsHtml(q.code, q.blanks) + '</div>';
+      else if (typeof q.text === 'string') h += '<div class="prose">' + gapsHtml(q.text, q.blanks, true) + '</div>';
+    } else if (q.type === 'match') {
+      var ps = QC.pairsOf(q) || [];
+      h += '<table class="pairs"><thead><tr><th>Term</th><th>Meaning</th></tr></thead><tbody>' + ps.map(function (p) {
+        return '<tr><td>' + esc(p[0]) + '</td><td>' + esc(p[1]) + '</td></tr>';
+      }).join('') + '</tbody></table>';
+    }
+    if (q.why) h += '<div class="why"><b>Why:</b> ' + q.why + '</div>';
+    if (item.lint.length) h += '<ul class="lint">' + item.lint.map(function (x) {
+      return '<li class="' + x.level + '">' + (x.level === 'error' ? '✗ ' : '△ ') + esc(x.msg) + ' <code>' + esc(x.code) + '</code></li>';
+    }).join('') + '</ul>';
+    h += '<div class="verdict" role="group" aria-label="Verdict">' + VERDICTS.map(function (v) {
+      return '<button type="button" class="vb" data-v="' + v[0] + '" aria-pressed="' + (!!(rec && rec.v === v[0])) + '">' + v[1] + '</button>';
+    }).join('') + '</div>';
+    h += '<textarea class="note" rows="1" placeholder="Note (what is wrong, what it should say)…" aria-label="Note">' + esc(rec && rec.note || '') + '</textarea>';
+    return h;
+  }
+
+  function counts(b, all) {
+    var c = { all: 0, flagged: 0, todo: 0, warn: 0 };
+    b.qs.forEach(function (it) { var r = all[it.id]; c.all++; if (flagged(r)) c.flagged++; if (!reviewed(r)) c.todo++; if (it.lint.length) c.warn++; });
+    return c;
+  }
+  function countTags(c) {
+    return '<span class="tag">' + c.all + ' question' + (c.all === 1 ? '' : 's') + '</span>' +
+      (c.flagged ? '<span class="tag flag">' + c.flagged + ' flagged</span>' : '') +
+      (c.todo ? '<span class="tag todo">' + c.todo + ' not reviewed</span>' : '<span class="tag ok">all reviewed</span>') +
+      (c.warn ? '<span class="tag warn">' + c.warn + ' with warnings</span>' : '');
+  }
+
+  function render() {
+    var all = load(), html = '', subject = null, tot = { all: 0, flagged: 0, todo: 0, warn: 0 }, open = {};
+    document.querySelectorAll('details.bank[open]').forEach(function (d) { open[d.dataset.path] = 1; });
+    banks.forEach(function (b) {
+      var c = counts(b, all); Object.keys(tot).forEach(function (k) { tot[k] += c[k]; });
+      var shown = filter === 'all' ? c.all : c[filter];
+      if (b.subject !== subject) { subject = b.subject; html += '<h2 class="subject" data-subject="' + esc(subject) + '">' + esc(subject) + '</h2>'; }
+      html += '<details class="bank" id="' + esc(encodeURIComponent(b.path)) + '" data-path="' + esc(b.path) + '"' + (open[b.path] ? ' open' : '') + (shown ? '' : ' hidden') + '>' +
+        '<summary><span class="bank-title">' + esc(b.title) + '</span><span class="bank-counts">' + countTags(c) + '</span></summary><div class="bank-body"></div></details>';
+    });
+    $('banks').innerHTML = html || '<p class="empty">No banks listed in banks.json.</p>';
+    // hide subject headings with nothing under them for this filter
+    document.querySelectorAll('h2.subject').forEach(function (h) {
+      var n = h.nextElementSibling, any = false;
+      while (n && n.tagName !== 'H2') { if (!n.hidden) any = true; n = n.nextElementSibling; }
+      h.hidden = !any;
+    });
+    ['all', 'flagged', 'todo', 'warn'].forEach(function (k) { $('n-' + k).textContent = tot[k]; });
+    var ids = {}; banks.forEach(function (b) { b.qs.forEach(function (it) { ids[it.id] = 1; }); });
+    var stale = Object.keys(all).filter(function (id) { return !ids[id]; }).length;
+    $('summary').textContent = banks.length + ' banks · ' + tot.all + ' questions · ' + (tot.all - tot.todo) + ' reviewed' + (stale ? ' · ' + stale + ' old verdict' + (stale === 1 ? '' : 's') + ' for changed questions' : '');
+    if (!document.querySelector('details.bank:not([hidden])') && banks.length) $('banks').insertAdjacentHTML('beforeend', '<p class="empty">Nothing matches this filter.</p>');
+    document.querySelectorAll('details.bank[open]').forEach(fillBank);
+  }
+  function bankOf(details) { var p = details.dataset.path; for (var i = 0; i < banks.length; i++) if (banks[i].path === p) return banks[i]; }
+  function fillBank(d) {
+    var b = bankOf(d), all = load(), body = d.querySelector('.bank-body');
+    if (!b) return;
+    var h = '<div class="bank-links">' + esc(b.path) + (b.page ? ' · <a href="' + esc(ROOT + b.page.split('/').map(encodeURIComponent).join('/')) + '">open the page</a>' : '') + '</div>';
+    b.bankIssues.forEach(function (x) { h += '<ul class="lint"><li class="error">✗ ' + esc(x.msg) + '</li></ul>'; });
+    var shown = 0;
+    b.qs.forEach(function (it) {
+      var r = all[it.id], ok = matches(it, r, filter); if (ok) shown++;
+      h += '<section class="q" data-id="' + esc(it.id) + '"' + (ok ? '' : ' hidden') + '>' + questionHtml(b, it, r) + '</section>';
+    });
+    if (!shown) h += '<p class="empty">No questions here match this filter.</p>';
+    body.innerHTML = h;
+  }
+  function refreshBankSummary(b) {
+    var d = document.querySelector('details.bank[data-path="' + CSS.escape(b.path) + '"]'), all = load();
+    if (d) d.querySelector('.bank-counts').innerHTML = countTags(counts(b, all));
+    var tot = { all: 0, flagged: 0, todo: 0, warn: 0 };
+    banks.forEach(function (x) { var c = counts(x, all); Object.keys(tot).forEach(function (k) { tot[k] += c[k]; }); });
+    ['all', 'flagged', 'todo', 'warn'].forEach(function (k) { $('n-' + k).textContent = tot[k]; });
+  }
+  function findItem(id) {
+    for (var i = 0; i < banks.length; i++) for (var j = 0; j < banks[i].qs.length; j++) if (banks[i].qs[j].id === id) return { b: banks[i], it: banks[i].qs[j] };
+  }
+
+  /* ---------- verdicts and notes ---------- */
+  document.addEventListener('click', function (e) {
+    var vb = e.target.closest('.vb'); if (!vb) return;
+    var sec = vb.closest('.q'), id = sec.dataset.id, all = load(), r = all[id] || {}, f = findItem(id);
+    var v = vb.dataset.v;
+    r.v = r.v === v && !r.pending ? null : v;   // tap the chosen verdict again to clear it
+    r.pending = false; r.from = 'qc'; r.at = new Date().toISOString();
+    if (f) r.ask = QC.strip(f.it.q.ask || '').slice(0, 200);
+    if (!r.v && !r.note) delete all[id]; else all[id] = r;
+    store(all);
+    sec.innerHTML = questionHtml(f.b, f.it, all[id]);
+    if (f) refreshBankSummary(f.b);
+  });
+  document.addEventListener('input', function (e) {
+    if (!e.target.classList.contains('note')) return;
+    var sec = e.target.closest('.q'), id = sec.dataset.id, all = load(), r = all[id] || { v: null }, f = findItem(id);
+    r.note = e.target.value.slice(0, 2000); r.at = new Date().toISOString();
+    if (f) r.ask = QC.strip(f.it.q.ask || '').slice(0, 200);
+    if (!r.v && !r.note) delete all[id]; else all[id] = r;
+    store(all);
+    e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight + 4, 320) + 'px';
+  });
+  document.addEventListener('toggle', function (e) { if (e.target.matches && e.target.matches('details.bank') && e.target.open) fillBank(e.target); }, true);
+  $('filters').addEventListener('click', function (e) {
+    var c = e.target.closest('.chip'); if (!c) return;
+    filter = c.dataset.f;
+    document.querySelectorAll('#filters .chip').forEach(function (x) { x.setAttribute('aria-pressed', String(x === c)); });
+    render();
+  });
+  // a ⚑ Report from a lesson open in another tab shows up here
+  window.addEventListener('storage', function (e) { if (e.key === KEY || e.key === null) render(); });
+
+  /* ---------- export flagged as text ---------- */
+  function describe(q) {
+    var s = '';
+    if (q.type === 'mcq') {
+      if (q.code) s += 'Code:\n' + q.code + '\n';
+      (q.options || []).forEach(function (o, n) { s += (n === q.answer ? '  * ' : '  - ') + (q.html === false ? o : QC.strip(o)) + (n === q.answer ? '   (answer)' : '') + '\n'; });
+    } else if (q.type === 'fill') {
+      s += (typeof q.code === 'string' ? 'Code:\n' + q.code : 'Text: ' + q.text) + '\n';
+      s += 'Blanks: ' + (q.blanks || []).map(function (b, n) { return '{{' + (n + 1) + '}} = ' + (typeof b === 'string' ? b : b.a + (b.alt ? ' (also ' + b.alt.join(', ') + ')' : '')); }).join('; ') + '\n';
+    } else if (q.type === 'match') {
+      (QC.pairsOf(q) || []).forEach(function (p) { s += '  ' + p[0] + '  ->  ' + p[1] + '\n'; });
+    }
+    if (q.why) s += 'Why: ' + QC.strip(q.why) + '\n';
+    return s;
+  }
+  function exportText() {
+    var all = load(), out = [], n = 0, ids = {};
+    banks.forEach(function (b) {
+      var part = [];
+      b.qs.forEach(function (it) {
+        ids[it.id] = 1;
+        var r = all[it.id]; if (!flagged(r)) return; n++;
+        var q = it.q;
+        part.push('#' + (it.n + 1) + ' [' + VLABEL[r.v] + (r.pending ? ', reported in the quiz' : '') + '] ' + q.type + (q.sec != null ? ' · sec ' + q.sec : '') + ' · id ' + it.id.split('#')[1] +
+          '\nAsk: ' + QC.strip(q.ask || '') + '\n' + describe(q) +
+          (it.lint.length ? 'Checks: ' + it.lint.map(function (x) { return x.msg; }).join(' | ') + '\n' : '') +
+          'Note: ' + (r.note ? r.note : '(none)') + '\n');
+      });
+      if (part.length) out.push('== ' + b.title + '  (' + b.path + ')\n\n' + part.join('\n'));
+    });
+    var gone = Object.keys(all).filter(function (id) { return !ids[id] && flagged(all[id]); });
+    if (gone.length) out.push('== Flagged questions that have changed since (no longer in their bank as they were)\n\n' + gone.map(function (id) {
+      var r = all[id]; n++;
+      return id + ' [' + VLABEL[r.v] + ']\nAsk: ' + (r.ask || '(not saved)') + '\nNote: ' + (r.note || '(none)') + '\n';
+    }).join('\n'));
+    return n ? 'Commonplace quiz review: ' + n + ' flagged question' + (n === 1 ? '' : 's') + ' (' + new Date().toISOString().slice(0, 10) + ')\n\n' + out.join('\n') : '';
+  }
+  $('export').addEventListener('click', function () {
+    var t = exportText();
+    $('out-text').value = t || 'Nothing is flagged yet. Mark a question Unclear, Wrong answer or Ambiguous first.';
+    $('out').hidden = false;
+    $('out-msg').textContent = '';
+    if (!t) return;
+    copy(t);
+  });
+  function copy(t) {
+    function fallback() {
+      var ta = $('out-text'); ta.focus(); ta.select();
+      var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+      $('out-msg').textContent = ok ? 'Copied. Paste it to Claude.' : 'Select the text and copy it.';
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { $('out-msg').textContent = 'Copied. Paste it to Claude.'; }, fallback);
+    else fallback();
+  }
+  $('out-copy').addEventListener('click', function () { copy($('out-text').value); });
+  $('out-close').addEventListener('click', function () { $('out').hidden = true; });
+  $('out').addEventListener('click', function (e) { if (e.target === $('out')) $('out').hidden = true; });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') $('out').hidden = true; });
+
+  /* ---------- start ---------- */
+  fetch('banks.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('banks.json: HTTP ' + r.status); return r.json(); }).then(function (j) {
+    banks = j.banks || [];
+    return banks.reduce(function (p, b) { return p.then(function () { return loadBank(b); }); }, Promise.resolve());
+  }).then(function () {
+    try { delete window.CP_QUIZ_BANK; } catch (e) {}
+    banks.forEach(prepare);
+    var want = decodeURIComponent(location.hash.slice(1));
+    render();
+    if (want) {
+      var d = document.querySelector('details.bank[data-path="' + CSS.escape(want) + '"]');
+      if (d) { d.open = true; fillBank(d); setTimeout(function () { d.scrollIntoView({ block: 'start' }); }, 0); }
+    }
+    document.documentElement.setAttribute('data-qc-ready', '1');
+  }).catch(function (e) {
+    $('banks').innerHTML = '<p class="empty bad">Could not load the bank list (' + esc(e.message) + '). Open this page through the site or a local server, not as a file.</p>';
+  });
+})();
+</script>
+</body>
+</html>

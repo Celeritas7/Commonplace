@@ -7,6 +7,15 @@ on:
       - 'Coding/Python/lib/lesson-reader.js'
       - 'tests/quiz-routing.cjs'
       - '.github/workflows/quiz-qc.yml'
+      - '_lib/quiz/**'
+      - '_lib/progress-backup.js'
+      - 'make_offline.py'
+      - 'Coding/Python/lessons/quiz/**'
+      - 'Coding/sql/The Modules/quiz/**'
+      - 'scripts/quiz-banks-index.cjs'
+      - 'tests/quiz-bank-lint.cjs'
+      - 'tests/quiz-qc-backup.cjs'
+      - 'tests/quiz-qc-browser.cjs'
   pull_request:
     paths:
       - '_lib/quiz/quiz.js'
@@ -14,6 +23,15 @@ on:
       - 'Coding/Python/lib/lesson-reader.js'
       - 'tests/quiz-routing.cjs'
       - '.github/workflows/quiz-qc.yml'
+      - '_lib/quiz/**'
+      - '_lib/progress-backup.js'
+      - 'make_offline.py'
+      - 'Coding/Python/lessons/quiz/**'
+      - 'Coding/sql/The Modules/quiz/**'
+      - 'scripts/quiz-banks-index.cjs'
+      - 'tests/quiz-bank-lint.cjs'
+      - 'tests/quiz-qc-backup.cjs'
+      - 'tests/quiz-qc-browser.cjs'
 jobs:
   quiz:
     runs-on: ubuntu-latest
@@ -24,3 +42,32 @@ jobs:
           node-version: '22'
       - run: node tests/quiz-routing.cjs
       - run: node --check _lib/quiz/quiz.js && node --check _lib/autoscroll.js && node --check Coding/Python/lib/lesson-reader.js
+      # every hand-written quiz bank: fails on clear errors, prints softer warnings
+      - run: node tests/quiz-bank-lint.cjs
+      # _lib/quiz/banks.json (the review page's list of banks) must match the bank files
+      - run: node scripts/quiz-banks-index.cjs --check
+      # progress-backup.js must match make_offline.py, and ⇅ import must merge cpq:qc
+      - run: node tests/quiz-qc-backup.cjs
+      - run: node --check _lib/quiz/qc-core.js && node --check _lib/progress-backup.js
+  browser:
+    # the QC review page, ⚑ Report and ⇅ export/import in headless Chromium, as a Pixel 7 phone and on desktop
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm install --prefix /tmp/login-tests playwright@1.56.1
+          /tmp/login-tests/node_modules/.bin/playwright install --with-deps chromium
+      - run: node tests/quiz-qc-browser.cjs
+        env:
+          NODE_PATH: /tmp/login-tests/node_modules
+          QC_SHOTS: /tmp/qc-shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: quiz-qc-screenshots
+          path: /tmp/qc-shots
+          retention-days: 7
