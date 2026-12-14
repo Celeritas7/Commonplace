@@ -125,6 +125,7 @@ const server = http.createServer((req, res) => {
 
       /* ---- 2. ⚑ Report in a module quiz, with the stress clock running ---- */
       await page.evaluate(() => localStorage.setItem('cpq:prefs', JSON.stringify({ types: ['mcq'], count: 5, stress: true })));
+      await page.clock.install();   // the test drives the 15 s clock itself, so a slow runner can't time the question out
       await page.goto(BASE + enc('Coding/sql/The Modules/module-01.html'));
       await press(page.locator('#cpq-pill'));
       const link = page.locator('#cpq-card .cpq-qclink');
@@ -137,6 +138,7 @@ const server = http.createServer((req, res) => {
       if (opts.hasTouch) assert.ok(box.height >= 34, 'report button is finger-sized: ' + box.height);
       const askBefore = await page.locator('#cpq-card .cpq-ask').innerText();
       const w0 = await page.evaluate(() => parseFloat(document.getElementById('cpq-tm').style.width));
+      await page.clock.pauseAt(await page.evaluate(() => Date.now() + 50));
       await press(rep);
       await page.locator('#cpq-card .cpq-repbox').waitFor();
       assert.match(await rep.innerText(), /Reported/);
@@ -150,7 +152,7 @@ const server = http.createServer((req, res) => {
       const note = page.locator('#cpq-card .cpq-repnote');
       await note.focus();
       await page.keyboard.type('2 is not clear');   // real keys: "2" must not pick option 2
-      await page.waitForTimeout(700);
+      await page.clock.runFor(2000);
       const trace = await page.evaluate(() => window.__trace);
       if (await page.locator('#cpq-card .cpq-ask').innerText() !== askBefore) {
         await page.screenshot({ path: path.join(SHOTS, tag + '-quiz-report-fail.png') });
@@ -167,6 +169,7 @@ const server = http.createServer((req, res) => {
       await page.screenshot({ path: path.join(SHOTS, tag + '-quiz-report.png') });
       await press(page.locator('#cpq-card [data-a="repdone"]'));
       assert.equal(await page.locator('#cpq-card .cpq-repbox').count(), 0);
+      await page.clock.resume();
       await press(page.locator('#cpq-card .cpq-opt').first());   // the question still answers normally
       await page.locator('#cpq-card [data-a="next"]').waitFor();
       console.log('PASS ' + name + ': ⚑ Report saves a pending Unclear with a note, timer and question carry on');

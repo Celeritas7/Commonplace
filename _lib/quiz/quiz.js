@@ -735,7 +735,7 @@
     var hudEl = card.querySelector('.cpq-hud'); if (hudEl) hudEl.outerHTML = hud();
     var foot = card.querySelector('.cpq-foot'), last = S.i >= S.deck.length - 1 || (S.stress && S.lives <= 0);
     foot.innerHTML = '<span class="cpq-hint">' + (S.stress && S.lives <= 0 ? 'Out of lives' : 'Enter for next') + '</span><button class="cpq-btn" data-a="next">' + (last ? 'See results' : 'Next →') + '</button>';
-    if (!(document.activeElement && document.activeElement.classList.contains('cpq-repnote'))) foot.querySelector('button').focus();
+    if (!card.querySelector('.cpq-repnote')) foot.querySelector('button').focus();   // the report note box is open: leave focus where it is
   }
   function recordMiss(q, answer) {
     var bank = load(LS_BANK, []);
