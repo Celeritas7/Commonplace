@@ -53,7 +53,7 @@ const server = http.createServer((req, res) => {
       context.on('page', p => watch(p));
       function watch(p) {
         p.on('pageerror', e => errors.push(tag + ' page error on ' + p.url() + ': ' + e.message));
-        p.on('response', r => { if (r.url().startsWith(BASE) && r.status() >= 400) errors.push(tag + ' HTTP ' + r.status() + ' for ' + r.url()); });
+        p.on('response', r => { if (r.url().startsWith(BASE) && r.status() >= 400 && !r.url().endsWith('/favicon.ico')) errors.push(tag + ' HTTP ' + r.status() + ' for ' + r.url()); });
         p.on('dialog', d => d.accept());
       }
       const page = await context.newPage();
@@ -73,6 +73,7 @@ const server = http.createServer((req, res) => {
       console.log('PASS ' + name + ': review page lists ' + INDEX.length + ' banks, ' + totalQ + ' questions, ' + withWarn + ' with warnings');
 
       // open Lesson 1.1 from a link the way the quiz links to it, mark question 1 as a wrong answer with a note
+      await page.goto('about:blank');
       await page.goto(QC_URL + '#' + encodeURIComponent(PY11));
       await page.waitForSelector('html[data-qc-ready]');
       const bank = page.locator('details.bank[data-path="' + PY11 + '"]');

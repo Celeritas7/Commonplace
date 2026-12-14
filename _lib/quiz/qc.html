@@ -387,6 +387,17 @@
   $('out').addEventListener('click', function (e) { if (e.target === $('out')) $('out').hidden = true; });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') $('out').hidden = true; });
 
+  // qc.html#<bank path> (the quiz links here that way) opens that bank
+  function openHash() {
+    var want = ''; try { want = decodeURIComponent(location.hash.slice(1)); } catch (e) {}
+    if (!want) return;
+    var d = document.querySelector('details.bank[data-path="' + CSS.escape(want) + '"]');
+    if (!d) return;
+    if (d.hidden) { filter = 'all'; document.querySelectorAll('#filters .chip').forEach(function (x) { x.setAttribute('aria-pressed', String(x.dataset.f === 'all')); }); render(); d = document.querySelector('details.bank[data-path="' + CSS.escape(want) + '"]'); }
+    if (!d.open) { d.open = true; fillBank(d); }
+    setTimeout(function () { d.scrollIntoView({ block: 'start' }); }, 0);
+  }
+
   /* ---------- start ---------- */
   fetch('banks.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('banks.json: HTTP ' + r.status); return r.json(); }).then(function (j) {
     banks = j.banks || [];
@@ -394,12 +405,9 @@
   }).then(function () {
     try { delete window.CP_QUIZ_BANK; } catch (e) {}
     banks.forEach(prepare);
-    var want = decodeURIComponent(location.hash.slice(1));
     render();
-    if (want) {
-      var d = document.querySelector('details.bank[data-path="' + CSS.escape(want) + '"]');
-      if (d) { d.open = true; fillBank(d); setTimeout(function () { d.scrollIntoView({ block: 'start' }); }, 0); }
-    }
+    openHash();
+    window.addEventListener('hashchange', openHash);
     document.documentElement.setAttribute('data-qc-ready', '1');
   }).catch(function (e) {
     $('banks').innerHTML = '<p class="empty bad">Could not load the bank list (' + esc(e.message) + '). Open this page through the site or a local server, not as a file.</p>';
