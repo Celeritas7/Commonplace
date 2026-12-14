@@ -512,13 +512,13 @@ self.SQL_OFFLINE_ASSETS = [
   },
   {
     "url": "../../_lib/progress-backup.js",
-    "bytes": 4191,
-    "revision": "2e0dca5142c80516fb9648c31acd8b5c73d2a92c2828417644470c68ef5f78e1"
+    "bytes": 4591,
+    "revision": "dc79a47040b65cb084803dfdd4746a05a9aeeb90b22792b7186ef21a14a214df"
   },
   {
     "url": "../../_lib/quiz/quiz.js",
-    "bytes": 62514,
-    "revision": "11442ddeb6637ec7d514f6feac9efc42bc7a342e4814a5b2c81a45486806149c"
+    "bytes": 68555,
+    "revision": "0be8d34b46ac7c66b3162e4da59438a84b9e42a6c3423a34911bde5fd7692764"
   },
   {
     "url": "../../_lib/sqljs/sql-wasm.js",

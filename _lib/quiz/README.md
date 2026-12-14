@@ -63,4 +63,29 @@ window.CP_QUIZ_BANK = [
 `html: false` on an mcq shows the options as plain text (use it when options contain `<` or code).
 Without it, options and `ask` are HTML.
 
-Banks shipped so far: SQL modules 1 and 2, Python lesson 1.1.
+Banks shipped so far: all 32 Python lessons and all 10 SQL modules (see `_lib/quiz/banks.json`).
+
+Write each match pair so it makes sense on its own: the terms are shuffled, so a meaning that needs
+another term ("then", "still", a variable made in a different pair) can't be matched fairly. Put
+order-dependent code in an mcq with a `code` block instead.
+
+## Checking the questions
+
+- **Bank checks:** `node tests/quiz-bank-lint.cjs` loads every bank without a browser. It fails on clear
+  errors (answer index out of range, blank or duplicate options, `{{n}}` gaps that don't match `blanks`,
+  duplicate questions, duplicate match terms or meanings) and prints warnings for softer ones (a match
+  meaning that names something from another term or needs an order, two very similar meanings, an mcq
+  without `why`, an option differing only by case). `--markdown` prints the list as a table.
+  CI runs it in `quiz-qc.yml`; the shared rules live in `_lib/quiz/qc-core.js`.
+- **Bank list:** static hosting can't list folders, so the review page reads `_lib/quiz/banks.json`.
+  After adding, renaming or moving a bank, run `node scripts/quiz-banks-index.cjs` and commit the
+  result. CI runs it with `--check` and fails if the file is out of date.
+- **Review page:** `_lib/quiz/qc.html` shows every authored question with its answer and its warnings.
+  Mark each Fine / Unclear / Wrong answer / Ambiguous and add a note; filter by All / Flagged /
+  Not reviewed / Has warnings. **Export flagged as text** copies the flagged questions with their notes.
+  Verdicts are saved in `localStorage['cpq:qc']`, keyed by a stable ID: the bank path, `#`, and an
+  FNV-1a hash of the question's content (`sec` left out), so editing one question doesn't reset the
+  others' verdicts. ⇅ export includes the key, and ⇅ import merges it per question (the newer verdict wins).
+- **⚑ Report in the quiz:** every authored question has a small ⚑ Report button next to its kind label.
+  It saves a pending "Unclear" verdict for that question (with an optional note) without stopping the
+  question or its timer. The quiz start screen and lesson checks link to the review page.

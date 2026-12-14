@@ -18,6 +18,10 @@ function imp(){var inp=document.createElement("input");inp.type="file";inp.accep
  inp.onchange=function(){var f=inp.files[0];if(!f)return;var r=new FileReader();
   r.onload=function(){try{var j=JSON.parse(r.result),d=j.data||j,n=0;
    Object.keys(d).forEach(function(k){var v=d[k];
+    if(k==="cpq:qc"){try{var cq=JSON.parse(localStorage.getItem(k)||"{}")||{},iq=JSON.parse(v)||{};
+     /* quiz QC verdicts: merge per question, the newer verdict wins, nothing already here is dropped */
+     Object.keys(iq).forEach(function(id){var a=cq[id],b=iq[id];if(b&&(!a||String(b.at||"")>String(a.at||"")))cq[id]=b;});
+     localStorage.setItem(k,JSON.stringify(cq));n++;return;}catch(e){}}
     if(k.indexOf("crs::")===0){try{var cur=JSON.parse(localStorage.getItem(k)||"{}"),inc=JSON.parse(v);
      Object.keys(inc).forEach(function(ik){if(inc[ik]==="done")cur[ik]="done";else if(!(ik in cur))cur[ik]=inc[ik];});
      localStorage.setItem(k,JSON.stringify(cur));n++;return;}catch(e){}}

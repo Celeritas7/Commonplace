@@ -20,10 +20,17 @@
   'use strict';
   if (window.__cpQuiz) return; window.__cpQuiz = 1;
 
+  var ME = document.currentScript && document.currentScript.src;   // …/_lib/quiz/quiz.js, read before anything async
   var PAGE; try { PAGE = decodeURIComponent(location.pathname); } catch (e) { PAGE = location.pathname; }
   if (/(^|\/)(index\.html?)?$/i.test(PAGE) || /shelf\.html$/i.test(PAGE) || window.CP_QUIZ_OFF) return;
   var NAME = (PAGE.split('/').pop() || '').replace(/\.html?$/i, '');
-  var LS_BEST = 'cpq:best:' + PAGE, LS_BANK = 'cpq:bank', LS_PREF = 'cpq:prefs';
+  var LS_BEST = 'cpq:best:' + PAGE, LS_BANK = 'cpq:bank', LS_PREF = 'cpq:prefs', LS_QC = 'cpq:qc';
+  /* where this page's authored bank lives, relative to the site root (the folder that holds _lib):
+     the QC page (_lib/quiz/qc.html) keys verdicts by this path, so ⚑ Report must use the same one */
+  var ROOT_PATH = '/'; try { if (ME) ROOT_PATH = decodeURIComponent(new URL('../../', ME).pathname); } catch (e) {}
+  var REL_PAGE = PAGE.indexOf(ROOT_PATH) === 0 ? PAGE.slice(ROOT_PATH.length) : PAGE.replace(/^\/(Commonplace\/)?/i, '');
+  var BANK_PATH = (REL_PAGE.indexOf('/') >= 0 ? REL_PAGE.replace(/\/[^\/]*$/, '/') : '') + 'quiz/' + NAME + '.js';
+  var QC_URL = (function () { try { return new URL('qc.html', ME || location.href).href.split('#')[0] + '#' + encodeURIComponent(BANK_PATH); } catch (e) { return ''; } })();
 
   /* ---------------- small helpers ---------------- */
   function load(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
@@ -42,6 +49,22 @@
   function reEsc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
   function mine(el) { return !!(el.closest && el.closest('#cpq-root,#cpq-pill,#cpx-panel,#cpx-fab,#cpx-tools,.cpb-pill,script,style,noscript,[hidden],[aria-hidden="true"]')); }
   function visible(el) { return !!(el.offsetParent || el.getClientRects().length) || /^(PRE|CODE)$/.test(el.tagName); }
+
+  /* ---------------- QC IDs (same as CPQC.qid in qc-core.js; tests/quiz-bank-lint.cjs checks they agree) ---------------- */
+  function qcCanon(v, top) {
+    if (Array.isArray(v)) return '[' + v.map(function (x) { return qcCanon(x, false); }).join(',') + ']';
+    if (v && typeof v === 'object') {
+      return '{' + Object.keys(v).filter(function (k) { return !(top && k === 'sec') && v[k] !== undefined; }).sort()
+        .map(function (k) { return JSON.stringify(k) + ':' + qcCanon(v[k], false); }).join(',') + '}';
+    }
+    return JSON.stringify(v === undefined ? null : v);
+  }
+  function qcId(path, q) {
+    var s = qcCanon(q, true), h = 0x811c9dc5;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return path + '#' + ('0000000' + h.toString(16)).slice(-8);
+  }
+  /* ---------------- end QC IDs ---------------- */
 
   /* ---------------- language model ---------------- */
   var KW = {
@@ -340,7 +363,8 @@
   /* authored bank: normalise the friendly format into the internal one */
   function fromBank(bank) {
     return (bank || []).map(function (q) {
-      q = Object.assign({}, q);
+      var id = q && typeof q === 'object' ? qcId(BANK_PATH, q) : null;
+      q = Object.assign({}, q); q._qcid = id;
       if (q.type === 'fill' && typeof q.code === 'string' && !q.parts) {
         var parts = [], re = /\{\{(\d+)\}\}/g, m, last = 0;
         while ((m = re.exec(q.code))) { parts.push(q.code.slice(last, m.index), { blank: +m[1] - 1 }); last = m.index + m[0].length; }
@@ -409,6 +433,14 @@
     '.cpq-timer i.cpq-low{background:#dc2626}' +
     '.cpq-body{padding:22px 22px 8px}' +
     '.cpq-kind{display:inline-block;' + MONO + 'font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);background:var(--acc-bg);border-radius:999px;padding:3px 10px;margin-bottom:10px}' +
+    '.cpq-kindrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.cpq-kindrow .cpq-kind{margin-bottom:0}' +
+    '.cpq-rep{flex:none;border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:999px;padding:3px 11px;' + MONO + 'font-size:11.5px;cursor:pointer;touch-action:manipulation}' +
+    '.cpq-rep:hover{color:var(--ink);border-color:var(--mute)}.cpq-rep.cpq-on{color:var(--warn);border-color:var(--warn)}' +
+    '@media (pointer:coarse){.cpq-rep{min-height:36px;padding:0 13px;font-size:12.5px}}' +
+    '.cpq-repbox{border:1px dashed var(--line);border-radius:12px;padding:10px 12px;margin:0 0 14px;font-size:13.5px;color:var(--soft)}' +
+    '.cpq-repbox b{color:var(--warn)}.cpq-repbox textarea{display:block;width:100%;margin:8px 0;min-height:52px;resize:vertical;font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:9px;padding:7px 9px;outline:none}' +
+    '.cpq-repbox textarea:focus{border-color:var(--acc)}.cpq-repbox .cpq-reprow{display:flex;gap:12px;align-items:center;flex-wrap:wrap}' +
+    '.cpq-repbox a,.cpq-qclink{color:var(--acc)}.cpq-qclink{text-decoration:none}.cpq-qclink:hover{text-decoration:underline}' +
     '.cpq-ask{font-size:17px;font-weight:600;margin:0 0 14px}.cpq-ctx{font-weight:400;color:var(--mute);font-size:14px}' +
     '.cpq-quote{border-left:3px solid var(--acc);background:var(--acc-bg);padding:10px 14px;border-radius:0 10px 10px 0;margin:0 0 14px;color:var(--ink)}' +
     '.cpq-code{background:var(--code-bg);color:var(--code-ink);' + MONO + 'font-size:13.5px;line-height:1.65;padding:14px 16px;border-radius:12px;white-space:pre-wrap;word-break:break-word;margin:0 0 16px;overflow-x:auto}' +
@@ -509,7 +541,8 @@
       [5, 10, 20].map(function (n) { return '<button class="cpq-chip' + (prefs.count === n ? ' cpq-on' : '') + '" data-n="' + n + '">' + n + '</button>'; }).join('') + '</div></div>' +
       '<div class="cpq-row"><label class="cpq-stress' + (prefs.stress ? ' cpq-on' : '') + '"><input type="checkbox" id="cpq-st"' + (prefs.stress ? ' checked' : '') + '><span><b>🔥 Stress mode</b>' +
       '<small>A clock on every question (' + TIME.mcq + 's / ' + TIME.fill + 's / ' + TIME.match + 's), three lives, and a streak multiplier. Run out of time and it counts as wrong.</small></span></label></div>' +
-      '<div class="cpq-meta" id="cpq-meta">' + (best ? 'Best on this page: ' + best.pct + '% · ' + best.score + ' pts' + (best.stress ? ' (stress)' : '') : 'No attempts on this page yet.') + '</div>' +
+      '<div class="cpq-meta" id="cpq-meta">' + (best ? 'Best on this page: ' + best.pct + '% · ' + best.score + ' pts' + (best.stress ? ' (stress)' : '') : 'No attempts on this page yet.') +
+      (QC_URL ? ' · <a class="cpq-qclink" href="' + esc(QC_URL) + '" target="_blank" rel="noopener">Check the questions</a>' : '') + '</div>' +
       '</div><div class="cpq-foot"><span class="cpq-hint">Esc closes · 1–4 picks · Enter submits</span><button class="cpq-btn" data-a="start">Start quiz →</button></div>';
     card.onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return;
@@ -553,17 +586,20 @@
     var html = topBar('🧠 ' + esc(pageTitle()), hud()) +
       '<div class="cpq-bar"><i style="width:' + (S.i / S.deck.length * 100) + '%"></i></div>' +
       (S.stress ? '<div class="cpq-timer"><i id="cpq-tm" style="width:100%"></i></div>' : '') +
-      '<div class="cpq-body"><span class="cpq-kind">' + KIND[q.type] + '</span><div class="cpq-ask">' + (q.ask || '') + '</div>';
+      '<div class="cpq-body"><div class="cpq-kindrow"><span class="cpq-kind">' + KIND[q.type] + '</span>' +
+      (q._qcid ? '<button type="button" class="cpq-rep' + (reported(q) ? ' cpq-on' : '') + '" data-a="report" title="Flag this question as unclear or wrong, for review on the QC page">⚑ ' + (reported(q) ? 'Reported' : 'Report') + '</button>' : '') +
+      '</div><div class="cpq-ask">' + (q.ask || '') + '</div>';
     if (q.quote) html += '<div class="cpq-quote">' + esc(q.quote) + '</div>';
     if (q.codeText) html += '<div class="cpq-code">' + (q.html && /<(b|i|code|span)(\s[^>]*)?>/.test(q.codeText) ? q.codeText : esc(q.codeText)) + '</div>';
     if (q.type === 'mcq') html += renderMcq(q);
     else if (q.type === 'fill') html += renderFill(q);
     else html += renderMatch(q);
-    html += '<div id="cpq-fb"></div></div><div class="cpq-foot"><span class="cpq-hint">' + hintFor(q) + '</span>' +
+    html += '<div id="cpq-fb"></div><div id="cpq-rb"></div></div><div class="cpq-foot"><span class="cpq-hint">' + hintFor(q) + '</span>' +
       (q.type === 'fill' ? '<button class="cpq-btn cpq-ghost" data-a="skip">I don\'t know</button><button class="cpq-btn" data-a="check">Check</button>' : '') +
       (q.type === 'match' ? '<button class="cpq-btn cpq-ghost" data-a="skip">Give up</button>' : '') + '</div>';
     card.innerHTML = html;
     card.onclick = onClick;
+    card.oninput = function (e) { if (e.target.classList.contains('cpq-repnote')) reportNote(e.target.value); };
     if (q.type === 'fill') { var f = card.querySelector('.cpq-in'); if (f) f.focus(); }
     if (S.stress) startTimer(TIME[q.type] + (q.type === 'fill' ? 8 * Math.max(0, q.blanks.length - 1) : 0));
   }
@@ -699,7 +735,7 @@
     var hudEl = card.querySelector('.cpq-hud'); if (hudEl) hudEl.outerHTML = hud();
     var foot = card.querySelector('.cpq-foot'), last = S.i >= S.deck.length - 1 || (S.stress && S.lives <= 0);
     foot.innerHTML = '<span class="cpq-hint">' + (S.stress && S.lives <= 0 ? 'Out of lives' : 'Enter for next') + '</span><button class="cpq-btn" data-a="next">' + (last ? 'See results' : 'Next →') + '</button>';
-    foot.querySelector('button').focus();
+    if (!card.querySelector('.cpq-repnote')) foot.querySelector('button').focus();   // the report note box is open: leave focus where it is
   }
   function recordMiss(q, answer) {
     var bank = load(LS_BANK, []);
@@ -767,6 +803,8 @@
         return '<div class="cpq-miss"><div>' + ask + '</div><div class="cpq-a" style="white-space:pre-line">' + esc(m.answer) + '</div>' + where + '</div>';
       }).join('') + '</div>';
     }
+    // lesson checks open straight on the questions (no start screen), so the review link sits here
+    if (QC_URL && fromBank(window.CP_QUIZ_BANK).length) h += '<div class="cpq-meta"><a class="cpq-qclink" href="' + esc(QC_URL) + '" target="_blank" rel="noopener">Check the questions</a></div>';
     h += '</div><div class="cpq-foot cpq-foot-check">';
     if (pass) h += '<button class="cpq-btn" data-a="go">' + esc(c.continueLabel || 'Continue') + ' →</button><button class="cpq-btn cpq-ghost" data-a="again">Try again</button>';
     else h += '<button class="cpq-btn" data-a="review">' + (secs.length && c.secName ? 'Review ' + (secs.length === 1 ? 'that section' : 'those sections') : 'Review the lesson') + '</button>' +
@@ -796,11 +834,35 @@
     bankReady.then(function () { if (CHECK && root) start(); });
   }
 
+  /* --- ⚑ Report: a pending "Unclear" verdict in localStorage['cpq:qc'], reviewed on _lib/quiz/qc.html.
+     Nothing pauses: the question, its timer and its keys carry on while the note box is open. --- */
+  function reported(q) { var r = load(LS_QC, {})[q._qcid]; return !!(r && r.pending); }
+  function report() {
+    var q = S && S.q; if (!q || !q._qcid) return;
+    var all = load(LS_QC, {}), prev = all[q._qcid] || {};
+    all[q._qcid] = { v: 'unclear', pending: true, from: 'quiz', note: prev.note || '', at: new Date().toISOString(),
+      ask: String(q.ask || '').replace(/<[^>]+>/g, '').slice(0, 200), page: PAGE };
+    save(LS_QC, all);
+    var b = card.querySelector('.cpq-rep'); if (b) { b.classList.add('cpq-on'); b.innerHTML = '⚑ Reported'; }
+    var box = card.querySelector('#cpq-rb');
+    if (box) box.innerHTML = '<div class="cpq-repbox" role="status"><b>⚑ Saved as unclear.</b> It will show as flagged on the review page. Add a note if you like (optional):' +
+      '<textarea class="cpq-repnote" rows="2" placeholder="What is wrong or unclear?" aria-label="Note for this report">' + esc(all[q._qcid].note) + '</textarea>' +
+      '<div class="cpq-reprow"><button type="button" class="cpq-btn cpq-ghost" data-a="repdone" style="padding:5px 14px;font-size:13px">Done</button>' +
+      (QC_URL ? '<a href="' + esc(QC_URL) + '" target="_blank" rel="noopener">Open the review page ↗</a>' : '') + '</div></div>';
+  }
+  function reportNote(text) {
+    var q = S && S.q; if (!q || !q._qcid) return;
+    var all = load(LS_QC, {}), r = all[q._qcid]; if (!r) return;
+    r.note = String(text).slice(0, 2000); r.at = new Date().toISOString(); save(LS_QC, all);
+  }
+
   function onClick(e) {
     var b = e.target.closest('button'); if (!b) return;
     var a = b.dataset.a;
     if (a === 'close') return close();
     if (a === 'next') return next();
+    if (a === 'report') return report();
+    if (a === 'repdone') { var rb = card.querySelector('#cpq-rb'); if (rb) rb.innerHTML = ''; return; }
     if (a === 'check') return checkFill(false);
     if (a === 'skip') { if (S.q.type === 'fill') { card.querySelectorAll('.cpq-in').forEach(function (i) { i.value = ''; }); checkFill(false); } else finishMatch(false); return; }
     if (b.dataset.o != null && !S.answered) return revealMcq(+b.dataset.o);
@@ -810,7 +872,8 @@
     if (!root) return;
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); return close(); }
     e.stopPropagation(); // keep page shortcuts (⌘↵ run, etc.) out of the quiz
-    if (!S || S.over) { if (e.key === 'Enter' && !S && e.target.tagName !== 'BUTTON') { e.preventDefault(); start(); } return; }
+    if (e.target && e.target.classList && e.target.classList.contains('cpq-repnote')) return;   // typing a report note: not an answer
+    if (!S || S.over) { if (e.key === 'Enter' && !S && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'A') { e.preventDefault(); start(); } return; }
     if (e.key === 'Enter') {
       if (S.answered) { e.preventDefault(); return next(); }
       if (S.q.type === 'fill') {
