@@ -149,13 +149,19 @@ const server = http.createServer((req, res) => {
         document.addEventListener('keydown', e => __trace.push('key ' + e.key + ' on ' + t(e) + ' active ' + (document.activeElement && document.activeElement.className)), true);
         document.addEventListener('click', e => __trace.push('click on ' + t(e)), true);
         document.addEventListener('focusin', e => __trace.push('focus ' + t(e)), true);
+        document.addEventListener('focusout', e => __trace.push('blur ' + t(e) + ' to ' + (e.relatedTarget && e.relatedTarget.className)), true);
+        ['pointerdown', 'mousedown', 'touchstart'].forEach(k => document.addEventListener(k, e => __trace.push(k + ' on ' + t(e)), true));
+        new MutationObserver(m => __trace.push('card changed: ' + m.length)).observe(document.getElementById('cpq-card'), { childList: true });
       });
       const note = page.locator('#cpq-card .cpq-repnote');
-      await note.focus();
+      await press(note);   // tap into the note box the way a person would
+      await page.waitForTimeout(300);
+      if (await page.evaluate(() => document.activeElement && document.activeElement.className) !== 'cpq-repnote')
+        console.log('note lost focus before typing; trace:\n' + (await page.evaluate(() => window.__trace)).join('\n'));
       await page.keyboard.type('2 is not clear');   // real keys: "2" must not pick option 2
       await page.waitForTimeout(300);
       const trace = await page.evaluate(() => window.__trace);
-      if (await page.locator('#cpq-card .cpq-ask').innerText() !== askBefore) {
+      if (await page.locator('#cpq-card .cpq-ask').innerText() !== askBefore || await page.locator('#cpq-card .cpq-opt.cpq-ok').count()) {
         await page.screenshot({ path: path.join(SHOTS, tag + '-quiz-report-fail.png') });
         console.log('trace:\n' + trace.join('\n'));
       }
