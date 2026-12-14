@@ -104,6 +104,7 @@ const server = http.createServer((req, res) => {
       await press(page.locator('#filters .chip[data-f="warn"]'));
       const warnBank = page.locator('details.bank[data-path="Coding/sql/The Modules/quiz/module-04.js"]');
       await press(warnBank.locator('summary'));
+      await warnBank.locator('section.q:not([hidden]) .lint li').first().waitFor();   // the bank fills in when it opens
       assert.ok(await warnBank.locator('section.q:not([hidden]) .lint li').count() > 0, 'warnings show next to the question');
       assert.equal(await warnBank.locator('section.q:not([hidden])').count(), await warnBank.locator('section.q:not([hidden]):has(.lint)').count());
       await page.screenshot({ path: path.join(SHOTS, tag + '-qc-warnings.png') });
