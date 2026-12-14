@@ -140,8 +140,22 @@ const server = http.createServer((req, res) => {
       await press(rep);
       await page.locator('#cpq-card .cpq-repbox').waitFor();
       assert.match(await rep.innerText(), /Reported/);
-      await page.locator('#cpq-card .cpq-repnote').pressSequentially('2 is not clear');   // real keys: "2" must not pick option 2
+      await page.evaluate(() => {   // a trace of keys and clicks, printed if this step fails
+        window.__trace = [];
+        const t = e => (e.target && (e.target.className || e.target.tagName)) + '';
+        document.addEventListener('keydown', e => __trace.push('key ' + e.key + ' on ' + t(e) + ' active ' + (document.activeElement && document.activeElement.className)), true);
+        document.addEventListener('click', e => __trace.push('click on ' + t(e)), true);
+        document.addEventListener('focusin', e => __trace.push('focus ' + t(e)), true);
+      });
+      const note = page.locator('#cpq-card .cpq-repnote');
+      await note.focus();
+      await page.keyboard.type('2 is not clear');   // real keys: "2" must not pick option 2
       await page.waitForTimeout(700);
+      const trace = await page.evaluate(() => window.__trace);
+      if (await page.locator('#cpq-card .cpq-ask').innerText() !== askBefore) {
+        await page.screenshot({ path: path.join(SHOTS, tag + '-quiz-report-fail.png') });
+        console.log('trace:\n' + trace.join('\n'));
+      }
       const w1 = await page.evaluate(() => parseFloat(document.getElementById('cpq-tm').style.width));
       assert.ok(w1 < w0, 'the timer keeps running (' + w0 + ' → ' + w1 + ')');
       assert.equal(await page.locator('#cpq-card .cpq-ask').innerText(), askBefore, 'same question still showing');
