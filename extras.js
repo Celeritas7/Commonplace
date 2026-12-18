@@ -38,6 +38,7 @@
     '#cpx-tools{position:absolute;z-index:10000;background:#111827;color:#fff;border-radius:8px;padding:4px;display:flex;align-items:center;gap:2px;box-shadow:0 6px 20px rgba(0,0,0,.3);' + FONT + '}' +
     '#cpx-tools button{background:none;border:0;color:#fff;font-size:12.5px;padding:6px 10px;border-radius:5px;cursor:pointer;white-space:nowrap}' +
     '#cpx-tools button:hover{background:#374151}' +
+    '#cpx-tools{max-width:calc(100vw - 16px);box-sizing:border-box;flex-wrap:wrap;justify-content:center}' +
     '.cpx-dot{width:20px;height:20px;border-radius:50%;border:2px solid #fff;padding:0!important;margin:0 3px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.3)}' +
     '.cpx-dot:hover{transform:scale(1.2)}' +
     '.cpx-dot.cpx-sel{outline:2px solid #111827;outline-offset:1px}' +
@@ -67,6 +68,9 @@
     '#cpx-panel .cpx-note{color:#7c3aed;font-size:12.5px;margin-top:4px;white-space:pre-wrap}' +
     '#cpx-panel .cpx-x,#cpx-rsmenu .cpx-x{float:right;color:#9ca3af;border:0;background:none;cursor:pointer;font-size:14px;padding:0 2px}' +
     '#cpx-panel .cpx-x:hover,#cpx-rsmenu .cpx-x:hover{color:#dc2626}' +
+    '#cpx-panel .cpx-ed,#cpx-rsmenu .cpx-ed{font-size:14px;padding:0 6px}' +
+    '#cpx-panel .cpx-ed:hover,#cpx-rsmenu .cpx-ed:hover{color:#4f46e5}' +
+    '.cpx-tag.cpx-nf{background:#fef3c7;color:#92400e}' +
     '#cpx-panel .cpx-btnrow{display:flex;gap:8px;margin-top:14px}' +
     '#cpx-panel .cpx-btnrow button{flex:1;padding:7px 0;border:1px solid #e5e7eb;background:#fff;border-radius:7px;cursor:pointer;font-size:12.5px;color:#4b5563}' +
     '#cpx-panel .cpx-btnrow button:hover{border-color:#4f46e5;color:#4f46e5}' +
@@ -107,21 +111,68 @@
     });
     var out = []; while (w.nextNode()) out.push(w.currentNode); return out;
   }
+  /* The page's text as stored and searched: every accepted text node's raw nodeValue, joined with nothing in
+     between. Anchors are always cut from this string (never from Selection.toString(), which applies CSS
+     text-transform and puts tabs/newlines between table cells), so a saved anchor is found again exactly. */
+  function rawDoc() {
+    var nodes = textNodes(), full = '', map = [];
+    for (var i = 0; i < nodes.length; i++) { map.push({ node: nodes[i], off: full.length }); full += nodes[i].nodeValue; }
+    return { full: full, map: map };
+  }
+  function segsFor(d, idx, end) {
+    var segs = [];
+    for (var j = 0; j < d.map.length; j++) {
+      var s = d.map[j].off, e = s + d.map[j].node.nodeValue.length;
+      if (e <= idx || s >= end) continue;
+      segs.push({ node: d.map[j].node, start: Math.max(0, idx - s), end: Math.min(d.map[j].node.nodeValue.length, end - s) });
+    }
+    return segs.length ? segs : null;
+  }
+  /* loose form for anchors saved before the raw-text fix: case folded, whitespace dropped (a selection across
+     table cells saved "TYPE\tWHAT IT IS" where the page's text is "TypeWhat it is") */
+  function foldCh(c) { var l = c.toLowerCase(); return l.length === 1 ? l : c; }
+  function fold(t) { var s = ''; for (var i = 0; i < t.length; i++) { var c = t.charAt(i); if (!/\s/.test(c)) s += foldCh(c); } return s; }
+  var foldCache = { full: null };
+  function folded(full) {
+    if (foldCache.full === full) return foldCache;
+    var s = '', map = [];
+    for (var i = 0; i < full.length; i++) { var c = full.charAt(i); if (/\s/.test(c)) continue; s += foldCh(c); map.push(i); }
+    foldCache = { full: full, s: s, map: map }; return foldCache;
+  }
+  function nth(hay, needle, occ) { var idx = -1, from = 0; for (var c = 0; c <= occ; c++) { idx = hay.indexOf(needle, from); if (idx < 0) return -1; from = idx + 1; } return idx; }
   function findOccurrence(text, occ) { // -> [{node, start, end}] or null
     if (!text) return null;
     occ = (typeof occ === 'number' && occ >= 0) ? occ : 0; // missing/NaN occ used to leave idx at -1
-    var nodes = textNodes(), full = '', map = [];
-    for (var i = 0; i < nodes.length; i++) { map.push({ node: nodes[i], off: full.length }); full += nodes[i].nodeValue; }
-    var idx = -1, from = 0, count = -1;
-    while (count < occ) { idx = full.indexOf(text, from); if (idx < 0) return null; from = idx + 1; count++; }
-    if (idx < 0) return null; // never anchor to the document start
-    var end = idx + text.length, segs = [];
-    for (var j = 0; j < map.length; j++) {
-      var s = map[j].off, e = s + map[j].node.nodeValue.length;
-      if (e <= idx || s >= end) continue;
-      segs.push({ node: map[j].node, start: Math.max(0, idx - s), end: Math.min(map[j].node.nodeValue.length, end - s) });
+    var d = rawDoc();
+    if (d.full.indexOf(text) >= 0) { // exact text is on the page: only an exact match counts
+      var idx = nth(d.full, text, occ);
+      return idx < 0 ? null : segsFor(d, idx, idx + text.length);
     }
-    return segs.length ? segs : null;
+    var needle = fold(text); if (!needle) return null;
+    var f = folded(d.full), k = nth(f.s, needle, occ);
+    if (k < 0) return null;
+    return segsFor(d, f.map[k], f.map[k + needle.length - 1] + 1);
+  }
+  /* the anchor for a selection: its raw text (as above) and which occurrence of that text it is.
+     -> { text, occ, short:{text, occ} } — short is the 90-character form bookmarks store — or null */
+  function occBefore(full, text, start) { var c = 0, from = 0, j; while ((j = full.indexOf(text, from)) >= 0 && j < start) { c++; from = j + 1; } return c; }
+  function anchorOfRange(range) {
+    var d = rawDoc(), a = -1, b = -1;
+    for (var i = 0; i < d.map.length; i++) {
+      var n = d.map[i].node, hit = false;
+      try { hit = range.intersectsNode(n); } catch (e) {}
+      if (!hit) continue;
+      var s = n === range.startContainer ? range.startOffset : 0, e = n === range.endContainer ? range.endOffset : n.nodeValue.length;
+      if (e <= s) continue;
+      if (a < 0) a = d.map[i].off + s;
+      b = d.map[i].off + e;
+    }
+    if (a < 0) return null;
+    var raw = d.full.slice(a, b), text = raw.trim();
+    if (!text || text.length > 1200) return null;
+    var start = a + (raw.length - raw.replace(/^\s+/, '').length);
+    var short = text.slice(0, 90).replace(/\s+$/, '');
+    return { text: text, occ: occBefore(d.full, text, start), short: { text: short, occ: occBefore(d.full, short, start) } };
   }
   /* ---------- paint layer ---------- */
   var layer = document.createElement('div'); layer.id = 'cpx-layer';
@@ -186,22 +237,22 @@
     drawRects(m.id, geo, (m.kind === 'unclear' ? 'cpx-unclear' : 'cpx-hl') + (m.note ? ' cpx-noted' : ''), '', m.note ? m.note : (m.kind === 'unclear' ? 'Marked: concept unclear' : 'Highlight'));
     return true;
   }
-  function occurrenceOfRange(range, text) { // which occurrence of `text` is this selection?
-    var pre = document.createRange();
-    pre.setStart(document.body, 0); pre.setEnd(range.startContainer, range.startOffset);
-    var before = pre.toString(), count = 0, from = 0, i;
-    while ((i = before.indexOf(text, from)) >= 0) { count++; from = i + 1; }
-    return count;
+  function canPaint(text, occ) { // would this anchor draw anything right now?
+    var segs = findOccurrence(text, occ) || findOccurrence(text, 0);
+    return !!(segs && rectsOf(segs).rects.length);
   }
+  var NOT_FOUND = 'Could not find that selection on the page, so nothing was saved. Try selecting inside one paragraph or table.';
 
   /* ---------- marks store ---------- */
   var allMarks = load(LSM, {});
   function pageMarks() { return allMarks[PAGE] || []; }
   function setPageMarks(arr) { if (arr.length) allMarks[PAGE] = arr; else delete allMarks[PAGE]; save(LSM, allMarks); }
-  function addMark(kind, text, occ) {
+  function addMark(kind, text, occ) { // -> the mark, or null when it could not be anchored (nothing saved)
+    var dup = pageMarks().find(function (x) { return x.kind === kind && x.text === text && (x.occ || 0) === (occ || 0); });
+    if (dup) { if (!painted[dup.id]) paintMark(dup); flash(dup.id); cpxNote(kind === 'unclear' ? 'Already marked unclear.' : 'Already highlighted.'); return dup; }
     var m = { id: 'm' + Date.now() + Math.floor(Math.random() * 1e4), kind: kind, text: text, occ: occ, note: '', ts: Date.now(), title: pageTitle() };
+    if (!paintMark(m)) { cpxNote(NOT_FOUND); return null; }
     var arr = pageMarks(); arr.push(m); setPageMarks(arr);
-    paintMark(m);
     return m;
   }
   function updateMark(id, patch) {
@@ -256,11 +307,11 @@
   var pendingSel = null; // selection captured when the 🔖 button is pressed
   function captureSelection() {
     var sel = window.getSelection(); pendingSel = null;
-    if (!sel || sel.isCollapsed) return;
-    var text = sel.toString(); if (!text.trim() || text.length > 1200) return;
+    if (!sel || sel.isCollapsed || !sel.rangeCount) return;
     var range = sel.getRangeAt(0);
     if (range.startContainer.parentElement && range.startContainer.parentElement.closest('#cpx-panel,#cpx-rsmenu,#cpx-pop,.katex')) return;
-    pendingSel = { text: text.trim().slice(0, 90), occ: occurrenceOfRange(range, text) };
+    var an = anchorOfRange(range); if (!an) return;
+    pendingSel = an.short;
     /* the sentence is remembered now, so drop the live selection: on phones it keeps the OS copy/search
        menu, the drag handles and Android's search sheet on screen, right over the colour panel */
     try { sel.removeAllRanges(); } catch (e) {}
@@ -308,11 +359,24 @@
   function addResume(text, occ, color) {
     var a = (text != null) ? { text: text, occ: occ } : anchorFromScroll();
     if (!a) { alert('Nothing to bookmark on this page yet.'); return; }
+    var dup = pageResume().find(function (x) { return x.text === a.text && (x.occ || 0) === (a.occ || 0); });
+    if (dup) { // same page + text + occurrence: point at the one already saved instead of adding another
+      if (!painted[dup.id]) paintResume();
+      flash(dup.id);
+      cpxNote('Already bookmarked' + (painted[dup.id] ? '' : ' (not found on this page)') + ' — ✎ in 🔖 or ☰ adds a label.');
+      return dup;
+    }
+    if (text != null && !canPaint(a.text, a.occ)) { cpxNote(NOT_FOUND); return null; }
     var r = { id: 'r' + Date.now() + Math.floor(Math.random() * 1e4), text: a.text, occ: a.occ, color: color || 'green', label: '', title: pageTitle(), ts: Date.now() };
     var arr = pageResume(); arr.push(r); setPageResume(arr);
     afterResumeChange(); return r;
   }
-  function updateResume(id, patch) { var arr = pageResume(); arr.forEach(function (r) { if (r.id === id) Object.assign(r, patch); }); setPageResume(arr); afterResumeChange(); }
+  function resumeList(path) { return (path && path !== PAGE) ? (allResume[path] || []) : pageResume(); }
+  function updateResume(id, patch, path) {
+    var arr = resumeList(path); arr.forEach(function (r) { if (r.id === id) Object.assign(r, patch); });
+    if (path && path !== PAGE) save(LSR, allResume); else setPageResume(arr);
+    afterResumeChange();
+  }
   function removeResume(id, path) {
     if (path && path !== PAGE) { allResume[path] = (allResume[path] || []).filter(function (r) { return r.id !== id; }); if (!allResume[path].length) delete allResume[path]; save(LSR, allResume); }
     else setPageResume(pageResume().filter(function (r) { return r.id !== id; }));
@@ -352,9 +416,10 @@
     if (IS_HOME) { // home: no content to bookmark — show everything to continue
       var all = allResumeFlat();
       rsmenu.innerHTML = '<h4>Continue reading (' + all.length + ')</h4>' + (all.length ? all.map(function (r) {
-        return '<a class="cpx-item" style="display:block;color:inherit;text-decoration:none" href="' + esc(r.path) + '#cpx-resume=' + r.id + '"><button class="cpx-x" data-rm="' + r.id + '" data-p="' + esc(r.path) + '" title="Remove">✕</button><span class="cpx-pip" style="background:' + (RS_COLORS[r.color] || RS_COLORS.green) + '"></span><b>' + esc(r.label || r.title) + '</b><br><span style="color:#6b7280">“' + esc(r.text.slice(0, 56)) + '…”</span></a>';
+        return '<a class="cpx-item" style="display:block;color:inherit;text-decoration:none" href="' + esc(r.path) + '#cpx-resume=' + r.id + '"><button class="cpx-x" data-rm="' + r.id + '" data-p="' + esc(r.path) + '" title="Remove">✕</button>' + edBtn(r.id, r.path) + '<span class="cpx-pip" style="background:' + (RS_COLORS[r.color] || RS_COLORS.green) + '"></span><b>' + esc(r.label || r.title) + '</b><br><span style="color:#6b7280">“' + esc(r.text.slice(0, 56)) + '…”</span></a>';
       }).join('') : '<div style="font-size:12px;color:#9ca3af">No bookmarks yet. Open any note and press 🔖 where you stop.</div>');
       rsmenu.querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function (e) { e.preventDefault(); e.stopPropagation(); removeResume(b.dataset.rm, b.dataset.p); }; });
+      wireEd(rsmenu);
       return;
     }
     var list = pageResume().slice().sort(function (a, b) { return b.ts - a.ts; });
@@ -364,8 +429,8 @@
       '<div class="cpx-dots">' + dotsHtml('data-add') + '</div>' +
       (pendingSel ? '' : '<div style="font-size:11.5px;color:#9ca3af">Marks the first line on screen. For an exact spot, select a sentence first, then press 🔖.</div>') +
       (list.length ? '<h4 style="margin-top:14px">On this page (' + list.length + ')</h4>' + list.map(function (r) {
-        return '<div class="cpx-item" data-go="' + r.id + '"><button class="cpx-x" data-rm="' + r.id + '" title="Remove">✕</button><span class="cpx-pip" style="background:' + rsColor(r) + '"></span>' +
-          (r.label ? '<b>' + esc(r.label) + '</b><br>' : '') + '<span style="color:#6b7280">“' + esc(r.text.slice(0, 56)) + '…”</span></div>';
+        return '<div class="cpx-item" data-go="' + r.id + '"><button class="cpx-x" data-rm="' + r.id + '" title="Remove">✕</button>' + edBtn(r.id, PAGE) + '<span class="cpx-pip" style="background:' + rsColor(r) + '"></span>' +
+          (r.label ? '<b>' + esc(r.label) + '</b><br>' : '') + '<span style="color:#6b7280">“' + esc(r.text.slice(0, 56)) + '…”</span>' + nfTag(r.id) + '</div>';
       }).join('') : '');
     rsmenu.querySelectorAll('[data-add]').forEach(function (d) {
       d.onclick = function () {
@@ -375,15 +440,27 @@
     });
     rsmenu.querySelectorAll('[data-go]').forEach(function (el) { el.addEventListener('click', function (e) { if (e.target.closest('.cpx-x')) return; closeRsMenu(); jumpResume(el.dataset.go); }); });
     rsmenu.querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { removeResume(b.dataset.rm); }; });
+    wireEd(rsmenu);
+  }
+  /* ✎ beside every bookmark: opens the label/colour editor even when the line is not painted on the page */
+  function edBtn(id, path) { return '<button class="cpx-x cpx-ed" data-rsed="' + id + '" data-rsedp="' + esc(path) + '" title="Edit label / colour">✎</button>'; }
+  function nfTag(id) { return painted[id] ? '' : '<span class="cpx-tag cpx-nf">not found on this page</span>'; }
+  function wireEd(root) {
+    root.querySelectorAll('[data-rsed]').forEach(function (b) {
+      b.onclick = function (e) { e.preventDefault(); e.stopPropagation(); closeRsMenu(); openRsPop(b.dataset.rsed, b.dataset.rsedp); };
+    });
   }
   /* popover on a ribbon / bookmarked line: recolour, label, delete */
-  function openRsPop(id) {
+  function openRsPop(id, path) {
     closePop();
-    var r = rsById(id); if (!r) return;
-    var pr = painted[id] && painted[id].rects[0];
+    if (path === PAGE) path = null;
+    var r = resumeList(path).find(function (x) { return x.id === id; }); if (!r) return;
+    var pr = !path && painted[id] && painted[id].rects[0];
     pop = document.createElement('div'); pop.id = 'cpx-pop';
     pop.innerHTML = '<div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:' + rsColor(r) + ';margin-bottom:6px">🔖 Reading bookmark</div>' +
       '<div style="color:#6b7280;font-size:12px;margin-bottom:8px;max-height:60px;overflow:hidden">“' + esc(r.text.slice(0, 120)) + '…”</div>' +
+      (path ? '<div style="font-size:11.5px;color:#9ca3af;margin-bottom:8px">On ' + esc(r.title || path) + '</div>'
+            : (pr ? '' : '<div style="font-size:11.5px;color:#b45309;margin-bottom:8px">Not found on this page — the label and colour still save.</div>')) +
       '<div class="cpx-row" style="margin:0 0 8px">' + dotsHtml('data-c') + '</div>' +
       '<input placeholder="Label (optional) — e.g. Ch.3 stopped, revise">' +
       '<div class="cpx-row"><button class="cpx-save">Save</button><button class="cpx-del">Delete</button></div>';
@@ -394,8 +471,8 @@
     var px = pr ? pr.l : window.innerWidth / 2 - 140 + window.scrollX, py = pr ? pr.t + pr.h : window.innerHeight / 2 + window.scrollY;
     pop.style.left = Math.max(8, Math.min(window.innerWidth - 296, px)) + 'px';
     pop.style.top = (py + 8) + 'px';
-    pop.querySelector('.cpx-save').onclick = function () { updateResume(id, { color: color, label: inp.value.trim() }); closePop(); };
-    pop.querySelector('.cpx-del').onclick = function () { removeResume(id); closePop(); };
+    pop.querySelector('.cpx-save').onclick = function () { updateResume(id, { color: color, label: inp.value.trim() }, path); closePop(); };
+    pop.querySelector('.cpx-del').onclick = function () { removeResume(id, path); closePop(); };
     inp.focus();
   }
 
@@ -410,42 +487,63 @@
   }
 
   /* ---------- selection toolbar ---------- */
-  var tools = null;
-  function hideTools() { if (tools) { tools.remove(); tools = null; } }
-  document.addEventListener('mouseup', function (e) {
-    var t = e.target instanceof Element ? e.target : (e.target && e.target.parentElement);
-    if (t && t.closest('#cpx-tools,#cpx-panel,#cpx-pop,#cpx-fab,#cpx-rsmenu')) return;
-    setTimeout(function () {
-      hideTools();
-      var sel = window.getSelection();
-      if (!sel || sel.isCollapsed) return;
-      var text = sel.toString();
-      if (!text.trim() || text.length > 1200) return;
-      var range = sel.getRangeAt(0);
-      if (range.startContainer.parentElement && range.startContainer.parentElement.closest('#cpx-panel,.katex')) return;
-      var r = range.getBoundingClientRect();
-      tools = document.createElement('div'); tools.id = 'cpx-tools';
-      tools.innerHTML = '<button data-k="hl">🖊 Highlight</button><button data-k="unclear">? Unclear</button><button data-k="note">✎ Note</button><span style="width:1px;height:18px;background:#4b5563;margin:0 4px"></span><span style="font-size:12px;padding-right:2px">🔖</span>' + dotsHtml('data-c');
-      document.body.appendChild(tools);
-      function place() {
-        tools.style.left = Math.max(8, Math.min(window.innerWidth - tools.offsetWidth - 8, r.left + window.scrollX + r.width / 2 - tools.offsetWidth / 2)) + 'px';
-        tools.style.top = (r.top + window.scrollY - tools.offsetHeight - 8) + 'px';
-      }
-      place();
-      tools.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
-      tools.addEventListener('click', function (ev) {
-        var b = ev.target.closest('button'); if (!b) return;
-        var occ = occurrenceOfRange(range, text);
-        if (b.dataset.c) { sel.removeAllRanges(); hideTools(); addResume(text.trim().slice(0, 90), occ, b.dataset.c); return; }
-        var k = b.dataset.k; if (!k) return;
-        sel.removeAllRanges(); hideTools();
-        var m = addMark(k === 'unclear' ? 'unclear' : 'hl', text, occ);
-        if (k === 'note') openPop(m.id);
-        refreshPanel();
-      });
-    }, 0);
-  });
-  document.addEventListener('scroll', hideTools, true);
+  /* Opens after a mouse selection (mouseup) and after a touch selection: an Android long-press fires no
+     mouseup, so selectionchange/touchend are watched too, debounced like onSelect in lesson-reader.js.
+     On touch screens it sits below the selection, clear of the OS copy menu above it and of the drag handles. */
+  var tools = null, toolsKey = '', toolsT = null, toolsBusy = false, mouseDown = false;
+  function hideTools() { if (tools) { tools.remove(); tools = null; } toolsKey = ''; }
+  function inOurUi(t) { return !!(t && t.closest && t.closest('#cpx-tools,#cpx-panel,#cpx-pop,#cpx-fab,#cpx-rsmenu')); }
+  function evEl(e) { return e.target instanceof Element ? e.target : (e.target && e.target.parentElement); }
+  function scheduleTools(ms) { clearTimeout(toolsT); toolsT = setTimeout(showTools, ms); }
+  function placeTools(r) {
+    if (!tools) return;
+    var w = tools.offsetWidth, h = tools.offsetHeight, coarse = window.matchMedia && matchMedia('(pointer:coarse)').matches;
+    var x = r.left + r.width / 2 - w / 2; x = Math.max(8, Math.min(window.innerWidth - w - 8, x));
+    var y;
+    if (coarse) {
+      y = r.bottom + 34; // below the selection end handles
+      if (y + h > window.innerHeight - 8 && r.top - h - 64 > 8) y = r.top - h - 64; // above the OS menu instead
+    } else y = r.top - h - 8;
+    tools.style.left = (x + window.scrollX) + 'px';
+    tools.style.top = (y + window.scrollY) + 'px';
+  }
+  function showTools() {
+    if (toolsBusy || mouseDown) return;
+    var sel = window.getSelection();
+    if (!sel || sel.isCollapsed || !sel.rangeCount) { hideTools(); return; }
+    var range = sel.getRangeAt(0);
+    var host = range.commonAncestorContainer; if (host && host.nodeType !== 1) host = host.parentElement;
+    if (!host || inOurUi(host) || (range.startContainer.parentElement && range.startContainer.parentElement.closest('#cpx-panel,.katex'))) { hideTools(); return; }
+    var an = anchorOfRange(range); if (!an) { hideTools(); return; }
+    var r = range.getBoundingClientRect(); if (!r.width && !r.height) { hideTools(); return; }
+    var key = an.text + '\u0000' + an.occ;
+    if (tools && key === toolsKey) { placeTools(r); return; }
+    hideTools();
+    tools = document.createElement('div'); tools.id = 'cpx-tools'; toolsKey = key;
+    tools.innerHTML = '<button data-k="hl">🖊 Highlight</button><button data-k="unclear">? Unclear</button><button data-k="note">✎ Note</button><span style="width:1px;height:18px;background:#4b5563;margin:0 4px"></span><span style="font-size:12px;padding-right:2px">🔖</span>' + dotsHtml('data-c');
+    document.body.appendChild(tools);
+    placeTools(r);
+    tools.addEventListener('mousedown', function (ev) { ev.preventDefault(); }); // keep the selection alive
+    tools.addEventListener('pointerdown', function () { toolsBusy = true; setTimeout(function () { toolsBusy = false; }, 700); });
+    tools.addEventListener('click', function (ev) {
+      var b = ev.target.closest('button'); if (!b) return;
+      toolsBusy = false;
+      var s = window.getSelection();
+      if (b.dataset.c) { if (s) s.removeAllRanges(); hideTools(); addResume(an.short.text, an.short.occ, b.dataset.c); return; }
+      var k = b.dataset.k; if (!k) return;
+      if (s) s.removeAllRanges(); hideTools();
+      var m = addMark(k === 'unclear' ? 'unclear' : 'hl', an.text, an.occ);
+      if (m && k === 'note') openPop(m.id);
+      refreshPanel();
+    });
+  }
+  document.addEventListener('pointerdown', function (e) { if (e.pointerType === 'mouse' && e.button === 0 && !inOurUi(evEl(e))) mouseDown = true; }, true);
+  document.addEventListener('pointerup', function (e) { if (e.pointerType === 'mouse') mouseDown = false; }, true);
+  document.addEventListener('mouseup', function (e) { mouseDown = false; if (inOurUi(evEl(e))) return; scheduleTools(0); });
+  document.addEventListener('touchend', function (e) { if (inOurUi(evEl(e))) return; scheduleTools(260); });
+  document.addEventListener('selectionchange', function () { if (!toolsBusy) scheduleTools(260); });
+  // an inner pane scrolling moves the text away from the toolbar: hide it, then put it back if the selection is still there
+  document.addEventListener('scroll', function () { if (!tools) return; hideTools(); scheduleTools(300); }, true);
 
   /* ---------- note popover ---------- */
   var pop = null;
@@ -558,7 +656,7 @@
         '<button class="cpx-x" data-rm="' + m.id + '" title="Remove">✕</button>' +
         '<span class="cpx-ico">' + (un ? '?' : '▬') + '</span>' +
         '<span class="cpx-q">' + esc(m.text.slice(0, 90)) + (m.text.length > 90 ? '…' : '') + '</span>' +
-        (m.note ? '<span class="cpx-tag">note</span><div class="cpx-note">✎ ' + esc(m.note) + '</div>' : '') + '</div>';
+        nfTag(m.id) + (m.note ? '<span class="cpx-tag">note</span><div class="cpx-note">✎ ' + esc(m.note) + '</div>' : '') + '</div>';
     }
     function head(color, label, n) {
       return '<h3><span class="cpx-sw" style="background:' + color + '"></span><span class="cpx-lb">' + label + '</span>' +
@@ -571,11 +669,11 @@
       (rs.length ? rs.map(function (r) {
         var here = r.path === PAGE, c = RS_COLORS[r.color] || RS_COLORS.green;
         return '<div class="cpx-item cpx-k-rs" data-rsgo="' + r.id + '" data-rspath="' + esc(r.path) + '" style="border-left-color:' + c + '">' +
-          '<button class="cpx-x" data-rsrm="' + r.id + '" data-rspath="' + esc(r.path) + '" title="Clear">✕</button>' +
+          '<button class="cpx-x" data-rsrm="' + r.id + '" data-rspath="' + esc(r.path) + '" title="Clear">✕</button>' + edBtn(r.id, r.path) +
           '<span class="cpx-ico" style="color:' + c + '">🔖</span>' +
           (here ? '<span style="color:#111827">' + esc(r.label || r.title) + ' <em style="font-style:normal;color:#9ca3af">(this page)</em></span>'
                 : '<a href="' + esc(r.path) + '#cpx-resume=' + r.id + '" style="color:#111827;text-decoration:none">' + esc(r.label || r.title) + '</a>') +
-          '<small>“' + esc(r.text.slice(0, 60)) + '…”' + (r.label && !here ? ' · ' + esc(r.title) : '') + '</small></div>';
+          '<small>“' + esc(r.text.slice(0, 60)) + '…”' + (r.label && !here ? ' · ' + esc(r.title) : '') + '</small>' + (here ? nfTag(r.id) : '') + '</div>';
       }).join('') : empty('None — press 🔖 where you stop reading.')) +
       head('#4f46e5', 'Saved pages', bms.length) +
       (bms.length ? bms.map(function (b) {
@@ -598,6 +696,7 @@
       el.addEventListener('click', function (e) { if (e.target.closest('.cpx-x,a')) return; if (el.dataset.rspath === PAGE) jumpResume(el.dataset.rsgo); else location.href = el.dataset.rspath + '#cpx-resume=' + el.dataset.rsgo; });
     });
     panel.querySelectorAll('[data-rsrm]').forEach(function (b) { b.onclick = function () { removeResume(b.dataset.rsrm, b.dataset.rspath); }; });
+    wireEd(panel);
     panel.querySelectorAll('[data-unbm]').forEach(function (b) {
       b.onclick = function () { save(LSB, bookmarks().filter(function (x) { return x.path !== b.dataset.unbm; })); syncFab(); refreshPanel(); if (IS_HOME) renderHomeSection(); };
     });

@@ -16,6 +16,8 @@ on:
       - 'tests/quiz-bank-lint.cjs'
       - 'tests/quiz-qc-backup.cjs'
       - 'tests/quiz-qc-browser.cjs'
+      - 'extras.js'
+      - 'tests/study-layer-browser.cjs'
   pull_request:
     paths:
       - '_lib/quiz/quiz.js'
@@ -32,6 +34,8 @@ on:
       - 'tests/quiz-bank-lint.cjs'
       - 'tests/quiz-qc-backup.cjs'
       - 'tests/quiz-qc-browser.cjs'
+      - 'extras.js'
+      - 'tests/study-layer-browser.cjs'
 jobs:
   quiz:
     runs-on: ubuntu-latest
@@ -41,7 +45,7 @@ jobs:
         with:
           node-version: '22'
       - run: node tests/quiz-routing.cjs
-      - run: node --check _lib/quiz/quiz.js && node --check _lib/autoscroll.js && node --check Coding/Python/lib/lesson-reader.js
+      - run: node --check _lib/quiz/quiz.js && node --check _lib/autoscroll.js && node --check Coding/Python/lib/lesson-reader.js && node --check extras.js
       # every hand-written quiz bank: fails on clear errors, prints softer warnings
       - run: node tests/quiz-bank-lint.cjs
       # _lib/quiz/banks.json (the review page's list of banks) must match the bank files
@@ -62,6 +66,11 @@ jobs:
           npm install --prefix /tmp/login-tests playwright@1.56.1
           /tmp/login-tests/node_modules/.bin/playwright install --with-deps chromium
       - run: node tests/quiz-qc-browser.cjs
+        env:
+          NODE_PATH: /tmp/login-tests/node_modules
+          QC_SHOTS: /tmp/qc-shots
+      # extras.js study layer: bookmarks/marks from selections across elements, ✎ labels, phone toolbar
+      - run: node tests/study-layer-browser.cjs
         env:
           NODE_PATH: /tmp/login-tests/node_modules
           QC_SHOTS: /tmp/qc-shots
