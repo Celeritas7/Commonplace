@@ -200,4 +200,14 @@ test('saved sentences union across devices, an observed removal wins, and parts 
   assert.equal(first[0].at, '2026-11-18T09:00:00.000Z', 'the earlier save is kept');
 });
 
+test('drill results only improve when two devices merge', () => {
+  const base = snapshot(); lesson(base).drills = { 'element-anatomy': { d1: 0.5, misses: 1 } };
+  const local = clone(base), remote = clone(base);
+  lesson(local).drills = { 'element-anatomy': { d1: 1, misses: 1 }, 'roles-not-looks': { d1: 0.5, d2: 1, misses: 1 } };
+  lesson(remote).drills = { 'element-anatomy': { d1: 0.5, d2: 1, misses: 2 } };
+  assert.deepEqual(lesson(checked(base, local, remote).snapshot).drills, { 'element-anatomy': { d1: 1, d2: 1, misses: 2 }, 'roles-not-looks': { d1: 0.5, d2: 1, misses: 1 } });
+  const a = snapshot(), b = snapshot(); lesson(b).drills = { 'main-and-button': { d1: 1, misses: 0 } };
+  assert.deepEqual(lesson(checked(null, a, b).snapshot).drills, { 'main-and-button': { d1: 1, misses: 0 } });
+});
+
 console.log('\n' + passed + ' Web Studio cloud merge checks passed.');

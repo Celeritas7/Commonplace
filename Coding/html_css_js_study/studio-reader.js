@@ -26,7 +26,7 @@
   // they are, so the page's own buttons and the shared highlight layer (which anchors by text) still work.
   function wrapSentences() {
     var blocks = Array.prototype.filter.call(prose.querySelectorAll('p, li'), function (b) {
-      return !b.closest('pre, .wb-codeblock, .wb-predict-options, .wb-feedback, button') && !b.querySelector('p, li') && norm(b.textContent).length > 20;
+      return !b.closest('pre, .wb-codeblock, .wb-predict-options, .wb-feedback, .wb-drills, .wb-match, button') && !b.querySelector('p, li') && norm(b.textContent).length > 20;
     });
     blocks.forEach(function (b, bi) {
       var walker = document.createTreeWalker(b, NodeFilter.SHOW_TEXT, null), nodes = [];

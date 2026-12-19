@@ -182,4 +182,16 @@ test('saved sentences and parts read validate and merge without loss', () => {
   for (const seen of [[8], [-1], ['1'], [0, 1, 2, 3, 4, 5, 6, 7, 0]]) { const value = study(); value.lessons['html-elements'].seen = seen; assert.match(validate(value), /reading progress/); }
 });
 
+test('drill results validate, and a backup merge keeps the better result of each drill', () => {
+  const local = study(), incoming = study();
+  local.lessons['html-elements'].drills = { 'element-anatomy': { d1: 1, d2: 0.5, misses: 1 }, 'roles-not-looks': { d1: 0.5, misses: 2 } };
+  incoming.lessons['html-elements'].drills = { 'element-anatomy': { d1: 0.5, d2: 1, misses: 3 }, 'main-and-button': { d1: 1, d2: 1, misses: 0 } };
+  assert.equal(validate(local), null); assert.equal(validate(incoming), null);
+  const { store } = open(original(local)); const p = plan(store, incoming, legacy(), 'merge', local); assert(p.ok, p.error);
+  assert.deepEqual(p.study.lessons['html-elements'].drills, { 'element-anatomy': { d1: 1, d2: 1, misses: 3 }, 'roles-not-looks': { d1: 0.5, misses: 2 }, 'main-and-button': { d1: 1, d2: 1, misses: 0 } });
+  for (const drills of [[], { 'Bad Name': { d1: 1 } }, { ok: { d1: 2 } }, { ok: { d2: 0 } }, { ok: { misses: -1 } }, { ok: { misses: 1.5 } }, Object.fromEntries(Array.from({ length: 61 }, (_, i) => ['d' + i, { d1: 1 }]))]) {
+    const value = study(); value.lessons['html-elements'].drills = drills; assert.match(validate(value), /drill/);
+  }
+});
+
 console.log('\n' + count + ' project and backup checks passed.');

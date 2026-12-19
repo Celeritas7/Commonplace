@@ -126,6 +126,18 @@
     });
     return Array.from(byKey.values()).sort(function (x, y) { return String(x.at).localeCompare(String(y.at)) || x.part - y.part; }).slice(-200);
   }
+  // Drill results only improve: each drill keeps its better result and the larger miss count.
+  function drillResults(base, local, remote, report, path) {
+    var decided = simple(base, local, remote); if (decided) return decided.value;
+    if (!object(local) || !object(remote)) return generic(base, local, remote, report, path);
+    var result = {};
+    for (var name of new Set(Object.keys(local).concat(Object.keys(remote)))) {
+      var x = object(local[name]) ? local[name] : {}, y = object(remote[name]) ? remote[name] : {}, r = copy(object(local[name]) ? local[name] : y);
+      for (var slot of ['d1', 'd2', 'misses']) if (own(x, slot) || own(y, slot)) r[slot] = Math.max(Number(x[slot]) || 0, Number(y[slot]) || 0);
+      put(result, name, r);
+    }
+    return result;
+  }
   function mapMerge(base, local, remote, report, path, handler) {
     var decided = simple(base, local, remote); if (decided) return decided.value;
     if (!object(local) || !object(remote)) return generic(base, local, remote, report, path);
@@ -147,7 +159,7 @@
   function lesson(base, local, remote, report, path) {
     var decided = simple(base, local, remote); if (decided) return decided.value;
     if (!object(local) || !object(remote)) return generic(base, local, remote, report, path);
-    var result = objectFields(base, local, remote, report, path, { note: note, bookmarks: setValues, seen: setValues, flags: flagValues, read: initialCompletion, practised: initialCompletion, answers: function () { return MISSING; }, question: function () { return MISSING; }, submitted: function () { return MISSING; } });
+    var result = objectFields(base, local, remote, report, path, { note: note, bookmarks: setValues, seen: setValues, flags: flagValues, drills: drillResults, read: initialCompletion, practised: initialCompletion, answers: function () { return MISSING; }, question: function () { return MISSING; }, submitted: function () { return MISSING; } });
     function quiz(source) { var result = {}; for (var key of ['answers', 'question', 'submitted']) if (object(source) && own(source, key)) put(result, key, copy(source[key])); return result; }
     var b = quiz(base), a = quiz(local), c = quiz(remote), choice = simple(b, a, c);
     if (!choice) {

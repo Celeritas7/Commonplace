@@ -1,8 +1,10 @@
-# Web Studio · Commonplace (v1.11.0)
+# Web Studio · Commonplace (v1.12.0)
 
 Web Studio adds an integrated learning book and real HTML/CSS/JavaScript practice to the existing course tracker. Open the [hosted app](https://celeritas7.github.io/Commonplace/Coding/html_css_js_study/index.html) through HTTPS; localhost is for development.
 
-**1.11.0** adds the Python lessons' reading tools: **⚑ saved sentences** with a Saved list, **parts read** in the sidebar, a **Theme** switch (Auto, Light, Dark) with a full dark palette, and **Reader** mode. Lesson text now keeps a comfortable line length. See [Reading tools](#reading-tools).
+**1.12.0** adds practice inside lessons: a **Match it** exercise in part 2, **Drills** in Quick recap (fill the blank, then spot the bug, for three ideas per lesson), and a gentle reminder to take the check before moving to the next lesson. See [Practice inside lessons](#practice-inside-lessons).
+
+**1.11.0** added the Python lessons' reading tools: **⚑ saved sentences** with a Saved list, **parts read** in the sidebar, a **Theme** switch (Auto, Light, Dark) with a full dark palette, and **Reader** mode. Lesson text now keeps a comfortable line length. See [Reading tools](#reading-tools).
 
 **1.10.0** turned on the shared Commonplace reading layers inside lessons, as on the Python lessons: **🧠 Quiz**, **▶ Scroll** and the study layer's **highlights, bookmarks and reading position**. See [Quiz, auto-scroll and highlights](#quiz-auto-scroll-and-highlights).
 
@@ -32,6 +34,14 @@ The toolbar under each lesson title holds the reading tools. All of them save wi
 - **A−/A+** change the reading text size, as before.
 
 `studio-reader.js` holds these tools; `tests/reader-browser.cjs` checks them in a real browser.
+
+## Practice inside lessons
+
+- **Match it** (part 2, The mental model): pair each piece of code with what it is. Wrong picks are crossed out; it is practice only and saves nothing.
+- **Drills** (part 8, Quick recap): three ideas per lesson, two drills each. **Fill the blank** — tap a blank, then tap a chip to fill it, and **Check**. **Spot the bug** — pick the one right explanation. Drill 2 opens once drill 1 is answered, and the next idea once both are. **Skip ahead** opens them all. Each drill saves 1 if you got it right first time, ½ if it took another try, and a count of wrong answers. Drill results are part of your study: saved on this device, in account sync (each drill keeps its better result) and in the scoped study backup.
+- **Before the next lesson:** **Next lesson** first offers the 5-question check if you have not passed it (4/5). **Go on anyway** always works.
+
+The predict-the-output part, the 5-question check and the lesson quiz banks (1.10.0) already cover recall questions, so there are no separate recall cards. `studio-drills-data.js` holds the drills; `studio-drills.js` runs them; `tests/drills-browser.cjs` checks them in a real browser.
 
 ## Quiz, auto-scroll and highlights
 

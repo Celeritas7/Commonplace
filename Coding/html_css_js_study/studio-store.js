@@ -81,6 +81,7 @@
         if (own(lesson, 'bookmarks') && (!Array.isArray(lesson.bookmarks) || !lesson.bookmarks.every(function (part) { return integer(part, 0, 8); }))) return 'The saved bookmarks are invalid.';
         if (own(lesson, 'flags') && (!Array.isArray(lesson.flags) || lesson.flags.length > 200 || !lesson.flags.every(validFlag))) return 'The saved sentence bookmarks are invalid.';
         if (own(lesson, 'seen') && (!Array.isArray(lesson.seen) || lesson.seen.length > 8 || !lesson.seen.every(function (part) { return integer(part, 0, 7); }))) return 'The saved reading progress is invalid.';
+        if (own(lesson, 'drills') && !validDrills(lesson.drills)) return 'The saved drill results are invalid.';
         if (own(lesson, 'answers') && (!Array.isArray(lesson.answers) || lesson.answers.length !== 5 || !lesson.answers.every(function (answer) { return answer === null || integer(answer, 0, 2); }))) return 'The saved quiz answers are invalid.';
         if (own(lesson, 'question') && !integer(lesson.question, 0, 4)) return 'The saved quiz position is invalid.';
         if (own(lesson, 'prediction') && lesson.prediction !== null && !integer(lesson.prediction, 0, 2)) return 'The saved prediction is invalid.';
@@ -227,6 +228,28 @@
     (a || []).concat(b || []).forEach(function (flag) { var key = flag.part + '\n' + flag.text, old = byKey.get(key); if (!old || flag.at < old.at) byKey.set(key, copy(flag)); });
     return Array.from(byKey.values()).sort(function (x, y) { return x.at.localeCompare(y.at) || x.part - y.part; }).slice(-200);
   }
+  // Drill results: { <idea name>: { d1, d2, misses } }; 1 = answered right, 0.5 = answered wrong so far.
+  function validDrills(drills) {
+    if (!record(drills)) return false;
+    var names = Object.keys(drills);
+    return names.length <= 60 && names.every(function (name) {
+      var r = drills[name];
+      return /^[a-z0-9][a-z0-9-]{0,39}$/.test(name) && record(r) &&
+        ['d1', 'd2'].every(function (slot) { return !own(r, slot) || r[slot] === 0.5 || r[slot] === 1; }) &&
+        (!own(r, 'misses') || integer(r.misses, 0, 100000));
+    });
+  }
+  // The better result of each drill and the larger miss count, from both copies.
+  function unionDrills(a, b) {
+    var out = copy(a || {});
+    Object.keys(b || {}).forEach(function (name) {
+      var x = out[name] || {}, y = b[name], r = copy(x);
+      ['d1', 'd2'].forEach(function (slot) { if (own(x, slot) || own(y, slot)) r[slot] = Math.max(x[slot] || 0, y[slot] || 0); });
+      if (own(x, 'misses') || own(y, 'misses')) r.misses = Math.max(x.misses || 0, y.misses || 0);
+      out[name] = r;
+    });
+    return out;
+  }
   function mergeStudy(local, incoming, report, importedAt) {
     if (!local) return copy(incoming);
     if (!incoming) return copy(local);
@@ -237,6 +260,7 @@
         var a = local.lessons[id], b = incoming.lessons[id], lesson = result.lessons[id];
         if (own(a, 'note') || own(b, 'note')) lesson.note = joinNote(a.note, b.note, report);
         if (a.flags || b.flags) lesson.flags = unionFlags(a.flags, b.flags);
+        if (a.drills || b.drills) lesson.drills = unionDrills(a.drills, b.drills);
         if (a.seen || b.seen) lesson.seen = Array.from(new Set((a.seen || []).concat(b.seen || []))).sort(function (x, y) { return x - y; });
         if (a.bookmarks || b.bookmarks) lesson.bookmarks = Array.from(new Set((a.bookmarks || []).concat(b.bookmarks || []))).sort(function (x, y) { return x - y; });
         for (var flag of ['read', 'practised']) if (own(a, flag) || own(b, flag)) lesson[flag] = !!a[flag] || !!b[flag];
