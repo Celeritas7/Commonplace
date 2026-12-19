@@ -1,8 +1,10 @@
-# Web Studio · Commonplace (v1.10.0)
+# Web Studio · Commonplace (v1.11.0)
 
 Web Studio adds an integrated learning book and real HTML/CSS/JavaScript practice to the existing course tracker. Open the [hosted app](https://celeritas7.github.io/Commonplace/Coding/html_css_js_study/index.html) through HTTPS; localhost is for development.
 
-**1.10.0** turns on the shared Commonplace reading layers inside lessons, as on the Python lessons: **🧠 Quiz**, **▶ Scroll** and the study layer's **highlights, bookmarks and reading position**. See [Quiz, auto-scroll and highlights](#quiz-auto-scroll-and-highlights).
+**1.11.0** adds the Python lessons' reading tools: **⚑ saved sentences** with a Saved list, **parts read** in the sidebar, a **Theme** switch (Auto, Light, Dark) with a full dark palette, and **Reader** mode. Lesson text now keeps a comfortable line length. See [Reading tools](#reading-tools).
+
+**1.10.0** turned on the shared Commonplace reading layers inside lessons, as on the Python lessons: **🧠 Quiz**, **▶ Scroll** and the study layer's **highlights, bookmarks and reading position**. See [Quiz, auto-scroll and highlights](#quiz-auto-scroll-and-highlights).
 
 **1.9.0** is a visual redesign: a branded header, one segmented Learn / Practice / Projects / My learning bar with a quiet save pill, language cards for HTML/CSS/JavaScript, larger type (no labels under 12px), dark code blocks and editor, and a browser-window preview. Behaviour and saved data are unchanged.
 
@@ -18,6 +20,18 @@ The three-lesson sample app includes checked exercises, projects and backups, ac
 Select **See all lessons** in the book header to see the review sequence, saved place and separate reading/quiz/visual-review/exercise status. Source notes are collapsed inside each chapter.
 
 The integrated curriculum currently has **three source-aligned sample chapters with original explanations and exercises**: HTML elements, CSS spacing and JavaScript events. Selected HTML/CSS material has been reviewed against the Drive study books; the JavaScript bridge follows the course outline with browser APIs checked against MDN. See [sample sources and scope](docs/SAMPLE_LESSONS.md). The full learning book is deferred. It does not reproduce the full paid course. **Course index** retains all 35 sections and 453 original entries, their existing Drive/Udemy links, notes and stars. IDs are frozen in `tests/legacy-id-map.json`.
+
+## Reading tools
+
+The toolbar under each lesson title holds the reading tools. All of them save with your study: on this device, in account sync and in the scoped study backup.
+
+- **⚑ Saved sentences:** tap any sentence in a lesson part and choose **⚑ Bookmark sentence**. Tap it again to remove it. **⚑ Saved** lists saved sentences from every lesson: select one to return to its part, ✕ to remove it, or **Copy all**. While ▶ Scroll is running, a tap pauses it instead. Selecting text still belongs to the shared highlight layer. **Bookmark** next to it still bookmarks the whole part.
+- **Parts read:** a part counts as read once about 55% of it has been on screen. The sidebar shows how many of the 8 parts you have read and ticks them in the contents. This is separate from **Mark lesson read**.
+- **Theme:** Auto follows the device; Light and Dark override it. The shared Quiz, Scroll and highlight controls keep their own light style, and the browser result in Practice stays a white page, as a browser would show it.
+- **Reader:** hides the sidebar, Continue learning card, lesson picker and sources, and centres one narrower column.
+- **A−/A+** change the reading text size, as before.
+
+`studio-reader.js` holds these tools; `tests/reader-browser.cjs` checks them in a real browser.
 
 ## Quiz, auto-scroll and highlights
 
@@ -95,6 +109,7 @@ See [Phase 7 validation](docs/PHASE7_VALIDATION.md) for the exact evidence, addi
 - `index.html`, `studio.css`, `studio.js`: interface and study interactions.
 - `studio-lessons.js`: original foundation lessons.
 - `studio-exercises.js`, `studio-practice.js`: exercise definitions, feedback, hints and local attempt/Mistake Bank UI.
+- `studio-reader.js`: saved sentences, parts read, theme and reader mode.
 - `studio-layers.js`, `quiz/`: shared quiz, auto-scroll and highlight layers, and the per-lesson question banks.
 - `studio-store.js`: scoped local records, reviewed import and recovery journal.
 - `studio-projects.js`, `studio-project-ui.js`: named projects, embedded images, website export and backup controls.

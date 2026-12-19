@@ -160,4 +160,26 @@ test('repeated conflict imports do not duplicate retained projects or renamed at
   assert.equal(second.study.projects.items.length, 2); assert.equal(second.study.exercises['html-reading-card'].attempts.length, 2); assert.equal(second.study.projects.futureCollection, 'keep');
 });
 
+test('saved sentences and parts read validate and merge without loss', () => {
+  const flag = (part, text, at = date) => ({ part, text, at });
+  const local = study(), incoming = study('<h1>Imported</h1>');
+  local.theme = 'dark'; local.readerMode = true;
+  local.lessons['html-elements'].flags = [flag(0, 'Kept from this device.'), flag(1, 'Saved on both.', '2026-11-19T13:00:00.000Z')];
+  local.lessons['html-elements'].seen = [0, 1];
+  incoming.lessons['html-elements'].flags = [flag(1, 'Saved on both.'), flag(3, 'From the backup.')];
+  incoming.lessons['html-elements'].seen = [1, 4];
+  assert.equal(validate(local), null); assert.equal(validate(incoming), null);
+  const { store } = open(original(local)); const p = plan(store, incoming, legacy(), 'merge', local); assert(p.ok, p.error);
+  const merged = p.study.lessons['html-elements'];
+  assert.deepEqual(merged.flags.map(f => f.part + ':' + f.text), ['0:Kept from this device.', '1:Saved on both.', '3:From the backup.']);
+  assert.equal(merged.flags.find(f => f.part === 1).at, date, 'the earlier save of the same sentence is kept');
+  assert.deepEqual(merged.seen, [0, 1, 4]);
+  assert.equal(p.study.theme, 'dark'); assert.equal(p.study.readerMode, true);
+  for (const bad of [{ theme: 'blue' }, { readerMode: 'yes' }]) assert.match(validate({ ...study(), ...bad }), /theme|reader mode/);
+  for (const flags of [[flag(8, 'x')], [flag(0, '')], [{ part: 0, text: 'x' }], [flag(0, 'x'.repeat(601))], Array.from({ length: 201 }, (_, i) => flag(0, 'n' + i))]) {
+    const value = study(); value.lessons['html-elements'].flags = flags; assert.match(validate(value), /sentence bookmarks/);
+  }
+  for (const seen of [[8], [-1], ['1'], [0, 1, 2, 3, 4, 5, 6, 7, 0]]) { const value = study(); value.lessons['html-elements'].seen = seen; assert.match(validate(value), /reading progress/); }
+});
+
 console.log('\n' + count + ' project and backup checks passed.');

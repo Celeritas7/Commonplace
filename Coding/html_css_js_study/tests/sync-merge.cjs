@@ -185,4 +185,19 @@ test('browser UMD validation works with the browser store surface', () => {
   vm.runInContext(fs.readFileSync(require.resolve('../studio-sync-merge.js'), 'utf8'), context);
   assert.equal(context.WebStudioSyncMerge.validate(empty), null); assert.equal(context.WebStudioSyncMerge.validate(snapshot()), null); assert(context.WebStudioSyncMerge.validate({ ...empty, legacy: { notes: { l1: 1 } } }));
 });
+test('saved sentences union across devices, an observed removal wins, and parts read only grow', () => {
+  const flag = (part, text, at = date) => ({ part, text, at });
+  const base = snapshot(); lesson(base).flags = [flag(0, 'Shared.'), flag(2, 'Removed here.')]; lesson(base).seen = [0];
+  const local = clone(base), remote = clone(base);
+  lesson(local).flags = [flag(0, 'Shared.'), flag(1, 'New here.')]; lesson(local).seen = [0, 1];
+  lesson(remote).flags = [flag(0, 'Shared.'), flag(2, 'Removed here.'), flag(5, 'New there.', '2026-11-19T14:00:00.000Z')]; lesson(remote).seen = [0, 5];
+  const merged = lesson(checked(base, local, remote).snapshot);
+  assert.deepEqual(merged.flags.map(f => f.part + ':' + f.text), ['0:Shared.', '1:New here.', '5:New there.']);
+  assert.deepEqual(merged.seen, [0, 1, 5]);
+  const a = snapshot(), b = snapshot(); lesson(a).flags = [flag(0, 'One.')]; lesson(b).flags = [flag(0, 'One.', '2026-11-18T09:00:00.000Z'), flag(4, 'Two.')];
+  const first = lesson(checked(null, a, b).snapshot).flags;
+  assert.deepEqual(first.map(f => f.part + ':' + f.text), ['0:One.', '4:Two.'], 'first sync keeps sentences from both devices');
+  assert.equal(first[0].at, '2026-11-18T09:00:00.000Z', 'the earlier save is kept');
+});
+
 console.log('\n' + passed + ' Web Studio cloud merge checks passed.');
