@@ -22,15 +22,20 @@
 
   var ME = document.currentScript && document.currentScript.src;   // …/_lib/quiz/quiz.js, read before anything async
   var PAGE; try { PAGE = decodeURIComponent(location.pathname); } catch (e) { PAGE = location.pathname; }
-  if (/(^|\/)(index\.html?)?$/i.test(PAGE) || /shelf\.html$/i.test(PAGE) || window.CP_QUIZ_OFF) return;
+  /* hub pages are skipped; an app page served as index.html can opt in with window.CP_QUIZ_ON = true */
+  if ((!window.CP_QUIZ_ON && (/(^|\/)(index\.html?)?$/i.test(PAGE) || /shelf\.html$/i.test(PAGE))) || window.CP_QUIZ_OFF) return;
   var NAME = (PAGE.split('/').pop() || '').replace(/\.html?$/i, '');
-  var LS_BEST = 'cpq:best:' + PAGE, LS_BANK = 'cpq:bank', LS_PREF = 'cpq:prefs', LS_QC = 'cpq:qc';
+  /* one page can hold several lessons (Web Studio): window.CP_QUIZ_SCOPE names the open one, so each keeps its own best */
+  function bestKey() { return 'cpq:best:' + PAGE + (window.CP_QUIZ_SCOPE ? '#' + window.CP_QUIZ_SCOPE : ''); }
+  var LS_BANK = 'cpq:bank', LS_PREF = 'cpq:prefs', LS_QC = 'cpq:qc';
   /* where this page's authored bank lives, relative to the site root (the folder that holds _lib):
      the QC page (_lib/quiz/qc.html) keys verdicts by this path, so ⚑ Report must use the same one */
   var ROOT_PATH = '/'; try { if (ME) ROOT_PATH = decodeURIComponent(new URL('../../', ME).pathname); } catch (e) {}
   var REL_PAGE = PAGE.indexOf(ROOT_PATH) === 0 ? PAGE.slice(ROOT_PATH.length) : PAGE.replace(/^\/(Commonplace\/)?/i, '');
   var BANK_PATH = (REL_PAGE.indexOf('/') >= 0 ? REL_PAGE.replace(/\/[^\/]*$/, '/') : '') + 'quiz/' + NAME + '.js';
-  var QC_URL = (function () { try { return new URL('qc.html', ME || location.href).href.split('#')[0] + '#' + encodeURIComponent(BANK_PATH); } catch (e) { return ''; } })();
+  /* a page that swaps banks itself (Web Studio) names the open one with window.CP_QUIZ_BANK_PATH */
+  function bankPath() { return window.CP_QUIZ_BANK_PATH || BANK_PATH; }
+  function qcUrl() { try { return new URL('qc.html', ME || location.href).href.split('#')[0] + '#' + encodeURIComponent(bankPath()); } catch (e) { return ''; } }
 
   /* ---------------- small helpers ---------------- */
   function load(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
@@ -363,7 +368,7 @@
   /* authored bank: normalise the friendly format into the internal one */
   function fromBank(bank) {
     return (bank || []).map(function (q) {
-      var id = q && typeof q === 'object' ? qcId(BANK_PATH, q) : null;
+      var id = q && typeof q === 'object' ? qcId(bankPath(), q) : null;
       q = Object.assign({}, q); q._qcid = id;
       if (q.type === 'fill' && typeof q.code === 'string' && !q.parts) {
         var parts = [], re = /\{\{(\d+)\}\}/g, m, last = 0;
@@ -528,11 +533,11 @@
   function topBar(title, hud) {
     return '<div class="cpq-top"><div class="cpq-title">' + title + '</div>' + (hud || '') + '<button class="cpq-x" data-a="close" title="Close (Esc)">×</button></div>';
   }
-  function pageTitle() { return (document.title || NAME).replace(/\s*[·|—-]\s*(Commonplace|The Python Book).*$/i, ''); }
+  function pageTitle() { return (window.CP_QUIZ_TITLE || document.title || NAME).replace(/\s*[·|—-]\s*(Commonplace|The Python Book).*$/i, ''); }
 
   function setup() {
     clearInterval(tick); S = null;
-    var best = load(LS_BEST, null);
+    var best = load(bestKey(), null);
     card.innerHTML = topBar('🧠 Quiz · ' + esc(pageTitle())) +
       '<div class="cpq-body cpq-setup"><h2>Test what you just read</h2><p class="cpq-sub">Questions come from this page — authored ones first, the rest generated from its code and definitions.</p>' +
       '<div class="cpq-row"><b>Question types</b><div class="cpq-chips">' +
@@ -542,7 +547,7 @@
       '<div class="cpq-row"><label class="cpq-stress' + (prefs.stress ? ' cpq-on' : '') + '"><input type="checkbox" id="cpq-st"' + (prefs.stress ? ' checked' : '') + '><span><b>🔥 Stress mode</b>' +
       '<small>A clock on every question (' + TIME.mcq + 's / ' + TIME.fill + 's / ' + TIME.match + 's), three lives, and a streak multiplier. Run out of time and it counts as wrong.</small></span></label></div>' +
       '<div class="cpq-meta" id="cpq-meta">' + (best ? 'Best on this page: ' + best.pct + '% · ' + best.score + ' pts' + (best.stress ? ' (stress)' : '') : 'No attempts on this page yet.') +
-      (QC_URL ? ' · <a class="cpq-qclink" href="' + esc(QC_URL) + '" target="_blank" rel="noopener">Check the questions</a>' : '') + '</div>' +
+      (qcUrl() ? ' · <a class="cpq-qclink" href="' + esc(qcUrl()) + '" target="_blank" rel="noopener">Check the questions</a>' : '') + '</div>' +
       '</div><div class="cpq-foot"><span class="cpq-hint">Esc closes · 1–4 picks · Enter submits</span><button class="cpq-btn" data-a="start">Start quiz →</button></div>';
     card.onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return;
@@ -759,8 +764,8 @@
     clearInterval(tick);
     if (CHECK) return checkResults();
     var asked = S.i + 1, pct = Math.round(S.right / asked * 100), secs = Math.round((Date.now() - S.t0) / 1000);
-    var best = load(LS_BEST, null), isBest = !best || S.score > best.score;
-    if (isBest) save(LS_BEST, { score: S.score, pct: pct, stress: S.stress, at: new Date().toISOString() });
+    var best = load(bestKey(), null), isBest = !best || S.score > best.score;
+    if (isBest) save(bestKey(), { score: S.score, pct: pct, stress: S.stress, at: new Date().toISOString() });
     announce(S.right, asked);
     var grade = pct >= 90 ? 'You own this page.' : pct >= 70 ? 'Solid — skim the misses below.' : pct >= 50 ? 'Halfway there. Re-read, then run it again.' : 'Worth another read before moving on.';
     if (S.stress && S.lives <= 0) grade = 'Out of lives after ' + asked + ' of ' + S.deck.length + '. ' + grade;
@@ -804,7 +809,7 @@
       }).join('') + '</div>';
     }
     // lesson checks open straight on the questions (no start screen), so the review link sits here
-    if (QC_URL && fromBank(window.CP_QUIZ_BANK).length) h += '<div class="cpq-meta"><a class="cpq-qclink" href="' + esc(QC_URL) + '" target="_blank" rel="noopener">Check the questions</a></div>';
+    if (qcUrl() && fromBank(window.CP_QUIZ_BANK).length) h += '<div class="cpq-meta"><a class="cpq-qclink" href="' + esc(qcUrl()) + '" target="_blank" rel="noopener">Check the questions</a></div>';
     h += '</div><div class="cpq-foot cpq-foot-check">';
     if (pass) h += '<button class="cpq-btn" data-a="go">' + esc(c.continueLabel || 'Continue') + ' →</button><button class="cpq-btn cpq-ghost" data-a="again">Try again</button>';
     else h += '<button class="cpq-btn" data-a="review">' + (secs.length && c.secName ? 'Review ' + (secs.length === 1 ? 'that section' : 'those sections') : 'Review the lesson') + '</button>' +
@@ -848,7 +853,7 @@
     if (box) box.innerHTML = '<div class="cpq-repbox" role="status"><b>⚑ Saved as unclear.</b> It will show as flagged on the review page. Add a note if you like (optional):' +
       '<textarea class="cpq-repnote" rows="2" placeholder="What is wrong or unclear?" aria-label="Note for this report">' + esc(all[q._qcid].note) + '</textarea>' +
       '<div class="cpq-reprow"><button type="button" class="cpq-btn cpq-ghost" data-a="repdone" style="padding:5px 14px;font-size:13px">Done</button>' +
-      (QC_URL ? '<a href="' + esc(QC_URL) + '" target="_blank" rel="noopener">Open the review page ↗</a>' : '') + '</div></div>';
+      (qcUrl() ? '<a href="' + esc(qcUrl()) + '" target="_blank" rel="noopener">Open the review page ↗</a>' : '') + '</div></div>';
   }
   function reportNote(text) {
     var q = S && S.q; if (!q || !q._qcid) return;

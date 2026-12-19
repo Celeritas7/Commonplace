@@ -111,6 +111,21 @@
     // base, existing bookmarks on either device are retained.
     return Array.from(new Set(local.concat(remote))).filter(function (value) { return previous.has(value) ? a.has(value) && b.has(value) : a.has(value) || b.has(value); }).sort(function (x, y) { return x - y; });
   }
+  // Saved sentences are matched by part and text. As with bookmarks, a removal seen on one device since the
+  // last sync wins; without a common base, sentences saved on either device are kept.
+  function flagValues(base, local, remote, report, path) {
+    var decided = simple(base, local, remote); if (decided) return decided.value;
+    if (!Array.isArray(local) || !Array.isArray(remote)) return generic(base, local, remote, report, path);
+    var key = function (flag) { return object(flag) ? flag.part + '\n' + flag.text : canonical(flag); };
+    var previous = new Set(Array.isArray(base) ? base.map(key) : []), a = new Set(local.map(key)), b = new Set(remote.map(key));
+    var byKey = new Map();
+    local.concat(remote).forEach(function (flag) {
+      var k = key(flag), old = byKey.get(k);
+      if (previous.has(k) ? !(a.has(k) && b.has(k)) : false) return;
+      if (!old || (object(flag) && object(old) && String(flag.at) < String(old.at))) byKey.set(k, copy(flag));
+    });
+    return Array.from(byKey.values()).sort(function (x, y) { return String(x.at).localeCompare(String(y.at)) || x.part - y.part; }).slice(-200);
+  }
   function mapMerge(base, local, remote, report, path, handler) {
     var decided = simple(base, local, remote); if (decided) return decided.value;
     if (!object(local) || !object(remote)) return generic(base, local, remote, report, path);
@@ -132,7 +147,7 @@
   function lesson(base, local, remote, report, path) {
     var decided = simple(base, local, remote); if (decided) return decided.value;
     if (!object(local) || !object(remote)) return generic(base, local, remote, report, path);
-    var result = objectFields(base, local, remote, report, path, { note: note, bookmarks: setValues, read: initialCompletion, practised: initialCompletion, answers: function () { return MISSING; }, question: function () { return MISSING; }, submitted: function () { return MISSING; } });
+    var result = objectFields(base, local, remote, report, path, { note: note, bookmarks: setValues, seen: setValues, flags: flagValues, read: initialCompletion, practised: initialCompletion, answers: function () { return MISSING; }, question: function () { return MISSING; }, submitted: function () { return MISSING; } });
     function quiz(source) { var result = {}; for (var key of ['answers', 'question', 'submitted']) if (object(source) && own(source, key)) put(result, key, copy(source[key])); return result; }
     var b = quiz(base), a = quiz(local), c = quiz(remote), choice = simple(b, a, c);
     if (!choice) {

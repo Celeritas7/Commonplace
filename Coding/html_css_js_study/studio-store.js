@@ -51,6 +51,8 @@
     if (own(value, 'language') && !['html', 'css', 'js'].includes(value.language)) return 'The saved language is invalid.';
     if (own(value, 'view') && typeof value.view !== 'string') return 'The saved view is invalid.';
     if (own(value, 'textSize') && (typeof value.textSize !== 'number' || !Number.isFinite(value.textSize))) return 'The saved reading size is invalid.';
+    if (own(value, 'theme') && !['auto', 'light', 'dark'].includes(value.theme)) return 'The saved theme is invalid.';
+    if (own(value, 'readerMode') && typeof value.readerMode !== 'boolean') return 'The saved reader mode is invalid.';
     if (own(value, 'project')) {
       if (!record(value.project)) return 'The saved project is invalid.';
       for (var file of ['html', 'css', 'js']) {
@@ -77,6 +79,8 @@
         if (own(lesson, 'part') && !integer(lesson.part, 0, 8)) return 'The saved reading position is invalid.';
         if (own(lesson, 'note') && typeof lesson.note !== 'string') return 'A saved lesson note is invalid.';
         if (own(lesson, 'bookmarks') && (!Array.isArray(lesson.bookmarks) || !lesson.bookmarks.every(function (part) { return integer(part, 0, 8); }))) return 'The saved bookmarks are invalid.';
+        if (own(lesson, 'flags') && (!Array.isArray(lesson.flags) || lesson.flags.length > 200 || !lesson.flags.every(validFlag))) return 'The saved sentence bookmarks are invalid.';
+        if (own(lesson, 'seen') && (!Array.isArray(lesson.seen) || lesson.seen.length > 8 || !lesson.seen.every(function (part) { return integer(part, 0, 7); }))) return 'The saved reading progress is invalid.';
         if (own(lesson, 'answers') && (!Array.isArray(lesson.answers) || lesson.answers.length !== 5 || !lesson.answers.every(function (answer) { return answer === null || integer(answer, 0, 2); }))) return 'The saved quiz answers are invalid.';
         if (own(lesson, 'question') && !integer(lesson.question, 0, 4)) return 'The saved quiz position is invalid.';
         if (own(lesson, 'prediction') && lesson.prediction !== null && !integer(lesson.prediction, 0, 2)) return 'The saved prediction is invalid.';
@@ -215,6 +219,14 @@
     }
     return projects;
   }
+  // A saved sentence: which reading part (0-7), its text, and when it was saved.
+  function validFlag(flag) { return record(flag) && integer(flag.part, 0, 7) && text(flag.text, 600, true) && !!flag.text.trim() && timestamp(flag.at); }
+  // Saved sentences from both copies, one per part and text (the earlier save is kept), oldest first, at most 200.
+  function unionFlags(a, b) {
+    var byKey = new Map();
+    (a || []).concat(b || []).forEach(function (flag) { var key = flag.part + '\n' + flag.text, old = byKey.get(key); if (!old || flag.at < old.at) byKey.set(key, copy(flag)); });
+    return Array.from(byKey.values()).sort(function (x, y) { return x.at.localeCompare(y.at) || x.part - y.part; }).slice(-200);
+  }
   function mergeStudy(local, incoming, report, importedAt) {
     if (!local) return copy(incoming);
     if (!incoming) return copy(local);
@@ -224,6 +236,8 @@
         if (!own(incoming.lessons, id) || !own(local.lessons || {}, id)) continue;
         var a = local.lessons[id], b = incoming.lessons[id], lesson = result.lessons[id];
         if (own(a, 'note') || own(b, 'note')) lesson.note = joinNote(a.note, b.note, report);
+        if (a.flags || b.flags) lesson.flags = unionFlags(a.flags, b.flags);
+        if (a.seen || b.seen) lesson.seen = Array.from(new Set((a.seen || []).concat(b.seen || []))).sort(function (x, y) { return x - y; });
         if (a.bookmarks || b.bookmarks) lesson.bookmarks = Array.from(new Set((a.bookmarks || []).concat(b.bookmarks || []))).sort(function (x, y) { return x - y; });
         for (var flag of ['read', 'practised']) if (own(a, flag) || own(b, flag)) lesson[flag] = !!a[flag] || !!b[flag];
         if ((!a.answers || a.answers.every(function (answer) { return answer === null; })) && !a.submitted) {

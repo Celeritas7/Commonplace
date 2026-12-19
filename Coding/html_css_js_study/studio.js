@@ -10,12 +10,12 @@
  const project={...initialProject,...saved.project};
  const state=Object.fromEntries(Object.entries(chapters).map(([key])=>{
   const old=(saved.lessons||{})[lessonIds[key]]||{};
-  return [key,{part:0,file:key,note:'',answers:Array(5).fill(null),question:0,submitted:false,practised:false,read:false,prediction:null,...old,file:key,source:project,bookmarks:new Set(old.bookmarks||[]),visited:new Set([old.part||0])}];
+  return [key,{part:0,file:key,note:'',answers:Array(5).fill(null),question:0,submitted:false,practised:false,read:false,prediction:null,...old,file:key,source:project,bookmarks:new Set(old.bookmarks||[]),visited:new Set([old.part||0]),flags:Array.isArray(old.flags)?old.flags.map(f=>({part:f.part,text:f.text,at:f.at})):[],seen:new Set(old.seen||[])}];
  }));
  let practice=null,projectUI=null,importLocked=false,cloud=null,saveError=loaded.error;
  const projectManager=window.WebStudioProjects?.create(saved,initialProject);
  if(projectManager)Object.assign(project,projectManager.active().files);
- let language=saved.language||'html',view='book',textSize=saved.textSize||18,practiceOrigin=0,returnScroll=0,hasPreview=false,returnButton=null;
+ let language=saved.language||'html',view='book',textSize=saved.textSize||18,readerPrefs={theme:saved.theme||'auto',readerMode:!!saved.readerMode},practiceOrigin=0,returnScroll=0,hasPreview=false,returnButton=null;
  const legacy=document.getElementById('legacy-course');
  const backToStudio=document.getElementById('return-studio');
  const topBack=document.getElementById('web-return-book');
@@ -33,8 +33,8 @@
  function returnFromOffline(){offline(false);if(view==='book')focusPart();else focusView();}
  function snapshot(){
   const lessons={...(saved.lessons||{})};
-  for(const [key,s]of Object.entries(state))lessons[lessonIds[key]]={...(lessons[lessonIds[key]]||{}),part:s.part,note:s.note,bookmarks:[...s.bookmarks],answers:s.answers.slice(),question:s.question,submitted:s.submitted,practised:s.practised,read:s.read,prediction:s.prediction};
-  return {...saved,version:1,language,view,textSize,project:{...project},lessons,...(practice?{exercises:practice.snapshot()}:{} ),...(projectManager?{projects:projectManager.snapshot(project)}:{})};
+  for(const [key,s]of Object.entries(state))lessons[lessonIds[key]]={...(lessons[lessonIds[key]]||{}),part:s.part,note:s.note,bookmarks:[...s.bookmarks],answers:s.answers.slice(),question:s.question,submitted:s.submitted,practised:s.practised,read:s.read,prediction:s.prediction,flags:s.flags.map(f=>({...f})),seen:[...s.seen].sort((a,b)=>a-b)};
+  return {...saved,version:1,language,view,textSize,theme:readerPrefs.theme,readerMode:readerPrefs.readerMode,project:{...project},lessons,...(practice?{exercises:practice.snapshot()}:{} ),...(projectManager?{projects:projectManager.snapshot(project)}:{})};
  }
  function saveStatus(error){saveError=error;const el=$('#wb-save-status');el.textContent=error||'Saved on this device';el.dataset.error=String(!!error);el.setAttribute('role',error?'alert':'status');}
  function persist(){if(importLocked)return false;try{const result=window.WebStudioStore.save(snapshot());saveStatus(result.ok?null:result.error);if(result.ok)window.dispatchEvent(new Event('web-studio-saved'));return result.ok;}catch(error){saveStatus(error.message||'Saving failed. Export your study backup before closing.');return false;}}
@@ -50,7 +50,7 @@
   const detail=$('#wb-source-detail');if(!detail)return;
   detail.innerHTML='<p>'+escape(c.sourceNote||'Original Commonplace sample lesson; full course content is not loaded.')+'</p>'+(c.sources||[]).map(source=>'<p><a href="'+escape(source.url)+'" target="_blank" rel="noopener noreferrer">'+escape(source.label)+'</a></p>').join('')+'<p>Reference links open online. The explanations and practice on this page are included in the app.</p>';
  }
- function renderReading(){const s=current(),c=chapters[language];renderSources(c);root.dataset.language=language;setText('#wb-contents-current',s.part===8?'Final check':(s.part+1)+' / 8 · '+names[s.part]);setText('#wb-resume-chapter',c.name+' · '+c.title);setText('#wb-resume-part',s.part===8?'Final check · Before you go':'Part '+(s.part+1)+' of 8 · '+names[s.part]);setText('#wb-resume-action',s.part===8?'Open final check':'Continue reading');setText('#wb-chapter-label',c.label);setText('#wb-title',c.title);setText('#wb-objective',c.objective);all('[data-language]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.language===language)));all('[data-part]').forEach(b=>{const p=Number(b.dataset.part);if(p===s.part)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');b.classList.toggle('wb-visited',s.visited.has(p));});$('#wb-reading-part').hidden=s.part===8;$('#wb-finish').hidden=s.part!==8;if(s.part<8){setText('#wb-part-label',String(s.part+1).padStart(2,'0')+' / 08');setText('#wb-part-title',names[s.part]);$('#wb-prose').innerHTML=c.parts[s.part]+(s.part===4?'<div class="wb-predict-options" aria-label="Your prediction">'+c.prediction.options.map((o,i)=>'<button class="cursor-interaction" data-prediction="'+i+'" aria-pressed="'+(s.prediction===i)+'">'+escape(o)+'</button>').join('')+'</div><p class="wb-feedback" id="wb-prediction-feedback" aria-live="polite"></p>':'');if(s.part===4&&s.prediction!==null)renderPrediction();}else renderQuiz();$('#wb-prev').disabled=s.part===0;$('#wb-next').hidden=s.part===8;setText('#wb-next',s.part===7?'Before you go →':names[s.part+1]+' →');setText('#wb-page-count',s.part===8?'Before you go':'Part '+(s.part+1)+' of 8');setText('#wb-next-chapter',language==='html'?'Next: CSS →':language==='css'?'Next: JavaScript →':'Chapter library →');updateReadingState();}
+ function renderReading(){const s=current(),c=chapters[language];renderSources(c);root.dataset.language=language;setText('#wb-contents-current',s.part===8?'Final check':(s.part+1)+' / 8 · '+names[s.part]);setText('#wb-resume-chapter',c.name+' · '+c.title);setText('#wb-resume-part',s.part===8?'Final check · Before you go':'Part '+(s.part+1)+' of 8 · '+names[s.part]);setText('#wb-resume-action',s.part===8?'Open final check':'Continue reading');setText('#wb-chapter-label',c.label);setText('#wb-title',c.title);setText('#wb-objective',c.objective);all('[data-language]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.language===language)));all('[data-part]').forEach(b=>{const p=Number(b.dataset.part);if(p===s.part)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');b.classList.toggle('wb-visited',s.visited.has(p));});$('#wb-reading-part').hidden=s.part===8;$('#wb-finish').hidden=s.part!==8;if(s.part<8){setText('#wb-part-label',String(s.part+1).padStart(2,'0')+' / 08');setText('#wb-part-title',names[s.part]);$('#wb-prose').innerHTML=c.parts[s.part]+(s.part===4?'<div class="wb-predict-options" aria-label="Your prediction">'+c.prediction.options.map((o,i)=>'<button class="cursor-interaction" data-prediction="'+i+'" aria-pressed="'+(s.prediction===i)+'">'+escape(o)+'</button>').join('')+'</div><p class="wb-feedback" id="wb-prediction-feedback" aria-live="polite"></p>':'');if(s.part===4&&s.prediction!==null)renderPrediction();}else renderQuiz();$('#wb-prev').disabled=s.part===0;$('#wb-next').hidden=s.part===8;setText('#wb-next',s.part===7?'Before you go →':names[s.part+1]+' →');setText('#wb-page-count',s.part===8?'Before you go':'Part '+(s.part+1)+' of 8');setText('#wb-next-chapter',language==='html'?'Next: CSS →':language==='css'?'Next: JavaScript →':'Chapter library →');updateReadingState();window.WebStudioReader?.render();}
  function setView(next){
   offline(false);
   if(projectUI?.recoveryPending())next='projects';
@@ -184,6 +184,7 @@
   // check; never show the control automatically during ordinary studying.
   if(!$('#wb-reload').hidden)updateReloadAvailability(event.detail);
  });
+ window.WebStudioReader?.mount({root,names,state:key=>state[key],lessons:()=>Object.keys(state),language:()=>language,chapterName:key=>chapters[key].name,go:(key,part)=>{if(key!==language)selectLanguage(key);setPart(part);},save:persist,pref:key=>readerPrefs[key],setPref:(key,value)=>{readerPrefs[key]=value;persist();}});
  renderReading();renderEditor();resizeText(0);
  if(saved.view==='practice')openPractice('try',true);else if(['notes','library',...(practice?['mistakes']:[]),...(projectUI?['projects']:[])].includes(saved.view))setView(saved.view);else setView('book');
  const requestedOfflineSetup=location.hash==='#study-offline';
