@@ -26,6 +26,9 @@ CSS_URL = re.compile(r"url\(\s*['\"]?([^\s'\"()]+)['\"]?\s*\)|@import\s+['\"]([^
 # Static imports and runtime URLs are dependencies; arbitrary study examples and
 # exported backup filenames are not. Computed shared URLs are listed below.
 JS_URL = re.compile(r"(?:\b(?:importScripts|fetch|import|Worker|SharedWorker|URL)\s*\(\s*|\bfrom\s*|\.(?:src|href)\s*=\s*)['\"]([^'\"\n]+)['\"]")
+# References a shared loader builds at run time that are not files for the study pack: the quiz's
+# review page opens online in a new tab, and the other two are folder prefixes it completes itself.
+IGNORED_REFS = {("_lib/quiz/quiz.js", "qc.html"), ("_lib/quiz/quiz.js", "../../"), ("_lib/quiz/quiz.js", "quiz/")}
 JS_RELATIVE = re.compile(r"['\"]((?:\.\.?/)[^\s'\"<>]+\.(?:js|css|json|woff2?|png|svg)(?:[?#][^\s'\"<>]*)?)['\"]")
 
 
@@ -131,6 +134,8 @@ def build(root: Path = ROOT) -> dict:
     while pending:
         source = pending.pop()
         for ref in dependencies(source):
+            if source.is_relative_to(repo) and (source.relative_to(repo).as_posix(), ref) in IGNORED_REFS:
+                continue
             path = target_for(ref, source, root, repo)
             if path is not None and path not in files:
                 files.add(path)

@@ -64,7 +64,7 @@ const server = http.createServer((req, res) => {
       await page.goto(QC_URL);
       await page.waitForSelector('html[data-qc-ready]', { timeout: 30000 });
       assert.equal(await page.locator('details.bank').count(), INDEX.length, 'every bank in banks.json is listed');
-      assert.deepEqual(await page.locator('h2.subject').allInnerTexts(), ['Python', 'SQL']);
+      assert.deepEqual(await page.locator('h2.subject').allInnerTexts(), ['Python', 'SQL', 'Web Studio']);
       assert.equal(await page.locator('#n-all').innerText(), String(totalQ));
       assert.equal(await page.locator('#n-warn').innerText(), String(withWarn));
       assert.equal(await page.locator('#n-flagged').innerText(), '0');
