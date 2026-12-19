@@ -53,6 +53,7 @@
     if (own(value, 'textSize') && (typeof value.textSize !== 'number' || !Number.isFinite(value.textSize))) return 'The saved reading size is invalid.';
     if (own(value, 'theme') && !['auto', 'light', 'dark'].includes(value.theme)) return 'The saved theme is invalid.';
     if (own(value, 'readerMode') && typeof value.readerMode !== 'boolean') return 'The saved reader mode is invalid.';
+    if (own(value, 'review') && !validReview(value.review)) return 'The saved review schedule is invalid.';
     if (own(value, 'project')) {
       if (!record(value.project)) return 'The saved project is invalid.';
       for (var file of ['html', 'css', 'js']) {
@@ -228,7 +229,28 @@
     (a || []).concat(b || []).forEach(function (flag) { var key = flag.part + '\n' + flag.text, old = byKey.get(key); if (!old || flag.at < old.at) byKey.set(key, copy(flag)); });
     return Array.from(byKey.values()).sort(function (x, y) { return x.at.localeCompare(y.at) || x.part - y.part; }).slice(-200);
   }
-  // Drill results: { <idea name>: { d1, d2, misses } }; 1 = answered right, 0.5 = answered wrong so far.
+  // Spaced review: { <item id>: { box 0-5, due YYYY-MM-DD, at ISO time, n reviews } }, ids from studio-review.js.
+  var REVIEW_ID = /^(?:check:(?:html|css|js):\d{1,2}|drill:(?:html|css|js):[a-z0-9][a-z0-9-]{0,39}:d[12])$/;
+  function validReview(review) {
+    if (!record(review)) return false;
+    var ids = Object.keys(review);
+    return ids.length <= 400 && ids.every(function (id) {
+      var r = review[id];
+      return REVIEW_ID.test(id) && record(r) && integer(r.box, 0, 5) && typeof r.due === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.due) &&
+        typeof r.at === 'string' && r.at.length <= 40 && !isNaN(Date.parse(r.at)) && (!own(r, 'n') || integer(r.n, 0, 100000));
+    });
+  }
+  // The most recent review of each item wins; the review count is the larger one.
+  function unionReview(a, b) {
+    var out = copy(a || {});
+    Object.keys(b || {}).forEach(function (id) {
+      var x = out[id], y = b[id];
+      if (!x) { out[id] = copy(y); return; }
+      var r = copy(y.at > x.at ? y : x); r.n = Math.max(x.n || 0, y.n || 0); out[id] = r;
+    });
+    return out;
+  }
+  // Drill results: { <idea name>: { d1, d2, misses } }; 1 = right first time, 0.5 = needed another try.
   function validDrills(drills) {
     if (!record(drills)) return false;
     var names = Object.keys(drills);
@@ -270,6 +292,7 @@
         if ((a.prediction === null || !own(a, 'prediction')) && own(b, 'prediction')) lesson.prediction = b.prediction;
       }
     }
+    if (local.review || incoming.review) result.review = unionReview(local.review, incoming.review);
     if (incoming.exercises) {
       for (var exerciseId of EXERCISES) {
         if (!own(incoming.exercises, exerciseId) || !own(local.exercises || {}, exerciseId)) continue;

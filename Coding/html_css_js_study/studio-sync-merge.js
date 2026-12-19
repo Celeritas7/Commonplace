@@ -138,6 +138,18 @@
     }
     return result;
   }
+  // Review schedule: per item the most recent review wins (by its time), with the larger review count.
+  function reviewEntries(base, local, remote, report, path) {
+    var decided = simple(base, local, remote); if (decided) return decided.value;
+    if (!object(local) || !object(remote)) return generic(base, local, remote, report, path);
+    var result = {};
+    for (var id of new Set(Object.keys(local).concat(Object.keys(remote)))) {
+      var x = local[id], y = remote[id];
+      if (!object(x) || !object(y)) { put(result, id, copy(object(x) ? x : y)); continue; }
+      var r = copy(String(y.at) > String(x.at) ? y : x); r.n = Math.max(Number(x.n) || 0, Number(y.n) || 0); put(result, id, r);
+    }
+    return result;
+  }
   function mapMerge(base, local, remote, report, path, handler) {
     var decided = simple(base, local, remote); if (decided) return decided.value;
     if (!object(local) || !object(remote)) return generic(base, local, remote, report, path);
@@ -304,6 +316,7 @@
     var result = objectFields(base, local, remote, report, path, {
       lessons: function (b, a, c, messages, name) { return mapMerge(b, a, c, messages, name, function (before, left, right, notes, field) { return (LESSON_IDS.includes(field.split('.').pop()) ? lesson : generic)(before, left, right, notes, field); }); },
       exercises: function (b, a, c, messages, name) { return mapMerge(b, a, c, messages, name, function (before, left, right, notes, field) { return (EXERCISE_IDS.includes(field.split('.').pop()) ? exercise : generic)(before, left, right, notes, field); }); },
+      review: reviewEntries,
       project: skip, projects: skip
     });
     projects(object(base) ? base : null, local, remote, result, report);

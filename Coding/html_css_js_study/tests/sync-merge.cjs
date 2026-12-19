@@ -210,4 +210,17 @@ test('drill results only improve when two devices merge', () => {
   assert.deepEqual(lesson(checked(null, a, b).snapshot).drills, { 'main-and-button': { d1: 1, misses: 0 } });
 });
 
+test('the review schedule keeps the most recent review of each item across devices', () => {
+  const r = (box, due, at, n) => ({ box, due, at, n });
+  const base = snapshot(); base.study.review = { 'check:html:0': r(1, '2026-12-20', '2026-12-19T08:00:00.000Z', 1) };
+  const local = clone(base), remote = clone(base);
+  local.study.review = { 'check:html:0': r(2, '2026-12-23', '2026-12-20T08:00:00.000Z', 2), 'check:css:1': r(0, '2026-12-21', '2026-12-20T09:00:00.000Z', 1) };
+  remote.study.review = { 'check:html:0': r(0, '2026-12-22', '2026-12-21T08:00:00.000Z', 2), 'drill:js:listen:d2': r(1, '2026-12-22', '2026-12-21T07:00:00.000Z', 1) };
+  assert.deepEqual(checked(base, local, remote).snapshot.study.review, {
+    'check:html:0': r(0, '2026-12-22', '2026-12-21T08:00:00.000Z', 2),
+    'check:css:1': r(0, '2026-12-21', '2026-12-20T09:00:00.000Z', 1),
+    'drill:js:listen:d2': r(1, '2026-12-22', '2026-12-21T07:00:00.000Z', 1)
+  });
+});
+
 console.log('\n' + passed + ' Web Studio cloud merge checks passed.');

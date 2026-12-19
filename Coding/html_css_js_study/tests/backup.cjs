@@ -194,4 +194,21 @@ test('drill results validate, and a backup merge keeps the better result of each
   }
 });
 
+test('the review schedule validates, and a backup merge keeps the most recent review of each item', () => {
+  const local = study(), incoming = study();
+  local.review = { 'check:html:0': { box: 2, due: '2026-12-22', at: '2026-12-19T10:00:00.000Z', n: 3 }, 'drill:css:padding-units:d1': { box: 0, due: '2026-12-20', at: '2026-12-19T09:00:00.000Z', n: 1 } };
+  incoming.review = { 'check:html:0': { box: 0, due: '2026-12-21', at: '2026-12-20T08:00:00.000Z', n: 2 }, 'check:js:4': { box: 5, due: '2027-01-30', at: '2026-12-01T08:00:00.000Z', n: 5 } };
+  assert.equal(validate(local), null); assert.equal(validate(incoming), null);
+  const { store } = open(original(local)); const p = plan(store, incoming, legacy(), 'merge', local); assert(p.ok, p.error);
+  assert.deepEqual(p.study.review, {
+    'check:html:0': { box: 0, due: '2026-12-21', at: '2026-12-20T08:00:00.000Z', n: 3 },
+    'drill:css:padding-units:d1': { box: 0, due: '2026-12-20', at: '2026-12-19T09:00:00.000Z', n: 1 },
+    'check:js:4': { box: 5, due: '2027-01-30', at: '2026-12-01T08:00:00.000Z', n: 5 }
+  });
+  const ok = { box: 1, due: '2026-12-20', at: '2026-12-19T10:00:00.000Z' };
+  for (const review of [[], { 'quiz:html:0': ok }, { 'check:py:0': ok }, { 'drill:html:x:d3': ok }, { 'check:html:0': { ...ok, box: 6 } }, { 'check:html:0': { ...ok, due: 'tomorrow' } }, { 'check:html:0': { ...ok, at: 'soon' } }, { 'check:html:0': { box: 1, due: '2026-12-20' } }]) {
+    assert.match(validate({ ...study(), review }), /review schedule/);
+  }
+});
+
 console.log('\n' + count + ' project and backup checks passed.');

@@ -113,7 +113,7 @@
    if(button.dataset.restoreAttempt){const attempt=record(exercise()).attempts.find(a=>a.id===button.dataset.restoreAttempt);if(attempt)replace(attempt.files,'Restore this attempt’s three code files? Your current project code will be replaced. Notes, bookmarks, progress and history will stay.');}
    if(button.dataset.retryExercise){const ex=catalog.get(button.dataset.retryExercise);if(ex){cancel();options.openExercise(ex.language);}}
   });
-  return {snapshot:()=>copy(records),refresh,selectLesson,cancel,projectChanged,renderBank,summary:language=>{const a=last(catalog.byLanguage(language));return a?'Last exercise check: '+a.status:'Exercise not checked';}};
+  return {snapshot:()=>copy(records),refresh,selectLesson,cancel,projectChanged,renderBank,retryCount:()=>catalog.list.filter(unresolved).length,summary:language=>{const a=last(catalog.byLanguage(language));return a?'Last exercise check: '+a.status:'Exercise not checked';}};
  }
  global.WebStudioPractice={mount};
 })(window);

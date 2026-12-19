@@ -201,5 +201,5 @@
     if (p === 1 && data.match) renderMatch(data.match);
     if (p === 7 && data.drills && data.drills.length) renderDrills(data.drills);
   }
-  window.WebStudioDrills = { mount: mount, render: render, gate: gate };
+  window.WebStudioDrills = { mount: mount, render: render, gate: gate, cloze: cloze, mcq: mcq };   // cloze and mcq are reused by studio-review.js
 })();

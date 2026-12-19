@@ -1,8 +1,10 @@
-# Web Studio · Commonplace (v1.12.0)
+# Web Studio · Commonplace (v1.13.0)
 
 Web Studio adds an integrated learning book and real HTML/CSS/JavaScript practice to the existing course tracker. Open the [hosted app](https://celeritas7.github.io/Commonplace/Coding/html_css_js_study/index.html) through HTTPS; localhost is for development.
 
-**1.12.0** adds practice inside lessons: a **Match it** exercise in part 2, **Drills** in Quick recap (fill the blank, then spot the bug, for three ideas per lesson), and a gentle reminder to take the check before moving to the next lesson. See [Practice inside lessons](#practice-inside-lessons).
+**1.13.0** adds review: a **Today** card under Continue learning, and a **Mistake Bank** that now collects missed check questions and drills as well as exercises, with **spaced review** sessions. See [Review and the Mistake Bank](#review-and-the-mistake-bank).
+
+**1.12.0** added practice inside lessons: a **Match it** exercise in part 2, **Drills** in Quick recap (fill the blank, then spot the bug, for three ideas per lesson), and a gentle reminder to take the check before moving to the next lesson. See [Practice inside lessons](#practice-inside-lessons).
 
 **1.11.0** added the Python lessons' reading tools: **⚑ saved sentences** with a Saved list, **parts read** in the sidebar, a **Theme** switch (Auto, Light, Dark) with a full dark palette, and **Reader** mode. Lesson text now keeps a comfortable line length. See [Reading tools](#reading-tools).
 
@@ -42,6 +44,14 @@ The toolbar under each lesson title holds the reading tools. All of them save wi
 - **Before the next lesson:** **Next lesson** first offers the 5-question check if you have not passed it (4/5). **Go on anyway** always works.
 
 The predict-the-output part, the 5-question check and the lesson quiz banks (1.10.0) already cover recall questions, so there are no separate recall cards. `studio-drills-data.js` holds the drills; `studio-drills.js` runs them; `tests/drills-browser.cjs` checks them in a real browser.
+
+## Review and the Mistake Bank
+
+- **Today** (under Continue learning): how many items are due for review and how many exercises wait for a retry, with **Review now** and **Mistake Bank**. When nothing is due it says when the next review is; with nothing to review it stays hidden.
+- **Mistake Bank** (from Today, or **Mistake Bank** in Practice) lists everything that went wrong: **check questions you missed** (wrong answers in a submitted 5-question check), **drills that needed another try**, and, as before, **exercises to retry**. Each item shows when it is next due; **Practise** reviews one item now.
+- **Spaced review:** **Start review** goes through the items due today, one card at a time, using the same question or drill. Only the first answer to a card counts. A right answer moves the item up a box, so it comes back after 1, 3, 7, 14, then 30 days; after five right answers in a row it is **learned**. A wrong answer brings it back tomorrow. **Stop review** leaves the rest for later.
+
+The schedule (`review` in the study record) saves on this device, in account sync and in the scoped study backup; when copies differ, each item keeps its most recent review. Exercise mistakes keep their own rule: a passing check resolves them. `studio-review.js` runs this; `tests/review-browser.cjs` checks it in a real browser.
 
 ## Quiz, auto-scroll and highlights
 
