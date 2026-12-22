@@ -8,7 +8,8 @@
    (3) Phase 0 — folds the cloud-sync account panel into a chip in the top pill and
        lifts floating buttons clear of the phone's home bar.
    (4) Phase 1 — loads lib/drills/<lessonId>.js if it exists and appends a Drills
-       section to the lesson. No change needed in the lesson HTML or build.py. */
+       section to the lesson. No change needed in the lesson HTML or build.py.
+   (5) Loads lib/lesson-audio.js: ▶ Listen reads the lesson aloud (built-in voice). */
 (function () {
   var FILE = location.pathname.split('/').pop();
   var KEY = 'lr:flags:' + FILE;
@@ -444,6 +445,10 @@
       });
     });
   }
+
+  /* ▶ Listen (lib/lesson-audio.js) adds its toolbar button through this */
+  window.LR_UI = { ui: ui, btn: btn, setLabel: setLabel, setGlyph: setGlyph, after: readBtn };
+  if (window.speechSynthesis) load(LIB + 'lesson-audio.js', function () {});
 
   setSize(size); if (pref.reader) toggleReader(true); paint(); bootDrills();
 })();
