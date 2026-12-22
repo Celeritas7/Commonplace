@@ -5,9 +5,15 @@
    Covers: the Listen button in the lesson toolbar; it starts at the sentence on screen and reads on in page order;
    the sentence being read is highlighted; code blocks are never read; pause, resume, previous, next; speed changes
    the utterance rate and is remembered; tapping a sentence reads from there; ✕ stops and clears the highlight;
-   no page errors. Screenshots go to $QC_SHOTS (default /tmp/qc-shots). */
+   no page errors. Screenshots go to $QC_SHOTS (default /tmp/qc-shots).
+   Recorded voice (phase 2): in every lesson, with quiz answers shown, the browser reads exactly the sentences and
+   hashes that Coding/Python/tools/lesson_sentences.py gives (the clips gen_lesson_audio.py makes). With a stand-in
+   clips.json: a listed lesson plays clips, falls back to the built-in voice for a sentence with no clip or a clip that
+   fails, keeps speed changes on the clip, and switches to a device voice when one is picked; an unlisted lesson
+   uses the built-in voice. Media playback is replaced by a recorder too. */
 'use strict';
 const { chromium, devices } = require('playwright');
+const { execFileSync } = require('child_process');
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('node:assert/strict');
 const ROOT = path.join(__dirname, '..');
 const SHOTS = process.env.QC_SHOTS || '/tmp/qc-shots';
@@ -40,6 +46,19 @@ const FAKE_SPEECH = () => {
   Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
   window.SpeechSynthesisUtterance = SpeechSynthesisUtterance;
   window.__said = said;
+  /* media: record each clip played, "end" it after 40 ms; a clip listed in __badClips fails to load */
+  window.__played = []; window.__badClips = window.__badClips || [];
+  HTMLMediaElement.prototype.play = function () {
+    clearTimeout(this.__t); const src = this.src;
+    if (window.__badClips.some(h => src.endsWith('/' + h + '.mp3'))) {
+      this.__t = setTimeout(() => this.dispatchEvent(new Event('error')), 5);
+      return Promise.reject(new DOMException('no clip', 'NotSupportedError'));
+    }
+    window.__played.push({ src, rate: this.playbackRate });
+    this.__t = setTimeout(() => { if (this.src === src) this.dispatchEvent(new Event('ended')); }, 40);
+    return Promise.resolve();
+  };
+  HTMLMediaElement.prototype.pause = function () { clearTimeout(this.__t); };
 };
 
 (async () => {
@@ -125,6 +144,92 @@ const FAKE_SPEECH = () => {
 
       assert.deepEqual(errors, [], 'no page errors');
       console.log('PASS ' + name + ': no page errors');
+      await context.close();
+    }
+
+    /* ---- recorded voice: the browser and lesson_sentences.py agree on every lesson ---- */
+    const py = JSON.parse(execFileSync('python3', [path.join(ROOT, 'Coding/Python/tools/lesson_sentences.py'), '--json'], { encoding: 'utf8', maxBuffer: 1 << 26 }));
+    {
+      const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
+      await context.route(u => !u.href.startsWith(BASE), r => r.abort());
+      await context.addInitScript(FAKE_SPEECH);
+      let n = 0;
+      for (const f of Object.keys(py)) {
+        const page = await context.newPage();
+        await page.goto(BASE + '/Coding/Python/lessons/' + f);
+        await page.waitForFunction(() => window.CPLessonAudio, null, { timeout: 30000 });
+        const got = await page.evaluate(async () => {
+          document.querySelectorAll('.reveal').forEach(e => e.classList.add('show'));   // quiz answers can be read once shown
+          window.CPLessonAudio.open();   // the first open can wait for clips.json (blocked here, so it fails at once)
+          for (let i = 0; i < 100 && !document.querySelector('.la-bar.open'); i++) await new Promise(r => setTimeout(r, 50));
+          const h = window.CPLessonAudio.hashes(); window.CPLessonAudio.close(); return h;
+        });
+        assert.deepEqual(got, py[f].map(r => r[0]), f + ': the browser reads the sentences lesson_sentences.py lists');
+        n += got.length; await page.close();
+      }
+      await context.close();
+      console.log('PASS recorded voice: browser and lesson_sentences.py agree on all ' + Object.keys(py).length + ' lessons (' + n + ' sentences)');
+    }
+
+    /* ---- recorded voice: playback with a stand-in clips.json ---- */
+    {
+      const rows = py['Py_Lesson_1_2.html'], H = t => rows.find(r => r[1] === t)[0];
+      const noClip = rows.find(r => /^Divides and rounds down/.test(r[1]))[0];
+      const badClip = rows[rows.findIndex(r => r[1] === 'Three numeric types, and you will use two of them.') + 1][0];
+      const clips = { name: 'Ava (recorded)', voice: 'en-US-AvaMultilingualNeural', dir: 'ava', lessons: { '1_2': '2026-12-22T00:00:00+00:00' },
+        clips: rows.map(r => r[0]).filter(h => h !== noClip) };
+      const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: 'block' });
+      await context.route(u => !u.href.startsWith(BASE), r => r.abort());
+      await context.route(BASE + '/__clips/clips.json', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(clips) }));
+      await context.addInitScript(b => { window.LA_CLIPS_BASE = b; window.__badClips = []; }, BASE + '/__clips/');
+      await context.addInitScript(FAKE_SPEECH);
+      await context.addInitScript(h => { window.__badClips.push(h); }, badClip);
+      const errors = [];
+      const page = await context.newPage();
+      page.on('pageerror', e => errors.push('page error: ' + e.message));
+      await page.goto(BASE + PAGE);
+      await page.waitForFunction(() => window.CPLessonAudio && window.CPLessonAudio.recorded() === 'Ava (recorded)', null, { timeout: 10000 });
+      await page.evaluate(() => { const h = [...document.querySelectorAll('h2')].find(x => x.textContent.trim() === 'The mental model'); window.scrollTo(0, h.getBoundingClientRect().top + scrollY - 80); });
+      await page.waitForTimeout(200);
+      await page.click('.lr-ui button.lr-listen');
+      await page.waitForFunction(() => window.__played.length >= 1, null, { timeout: 5000 });
+      assert.equal(await page.locator('.la-bar .la-voice').inputValue(), 'rec', 'the recorded voice is selected');
+      let played = await page.evaluate(() => window.__played.map(p => p.src));
+      assert.equal(played[0], BASE + '/__clips/ava/' + H('The mental model') + '.mp3', 'the heading plays its clip');
+      await page.waitForFunction(() => window.__played.length >= 3, null, { timeout: 5000 });
+      let said = await page.evaluate(() => window.__said.map(s => s.text));
+      assert.ok(said.includes(rows.find(r => r[0] === badClip)[1]), 'a clip that fails to load is read by the built-in voice');
+      assert.ok(!(await page.evaluate(() => window.__played.map(p => p.src))).some(s => s.endsWith(badClip + '.mp3')));
+      console.log('PASS recorded voice: a listed lesson plays its clips; a failing clip falls back to the built-in voice');
+
+      await page.click('.la-bar .la-rate');   // 1 -> 1.15, applied to the clip that is playing
+      await page.waitForFunction(() => window.__played.some(p => p.rate === 1.15), null, { timeout: 5000 });
+      await page.waitForFunction(h => window.__said.some(s => s.text === h), rows.find(r => r[0] === noClip)[1], { timeout: 20000 });
+      assert.ok(!(await page.evaluate(() => window.__played.map(p => p.src))).some(s => s.endsWith(noClip + '.mp3')));
+      console.log('PASS recorded voice: speed applies to clips; a sentence with no clip uses the built-in voice');
+
+      const before = await page.evaluate(() => window.__played.length);
+      await page.selectOption('.la-bar .la-voice', { label: 'Robot Voice' });
+      const saidN = await page.evaluate(() => window.__said.length);
+      await page.waitForFunction(n => window.__said.length > n + 1, saidN, { timeout: 5000 });
+      assert.ok(await page.evaluate(n => window.__played.length <= n + 1, before), 'no more clips once a device voice is picked');
+      assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('lr:audio')).device), true);
+      await page.selectOption('.la-bar .la-voice', 'rec');
+      const p2 = await page.evaluate(() => window.__played.length);
+      await page.waitForFunction(n => window.__played.length > n, p2, { timeout: 5000 });
+      console.log('PASS recorded voice: picking a device voice switches off the clips; picking it again switches them back');
+      await page.click('.la-bar .la-close');
+
+      await page.goto(BASE + '/Coding/Python/lessons/Py_Lesson_1_3.html');
+      await page.waitForFunction(() => window.CPLessonAudio, null, { timeout: 30000 });
+      await page.waitForTimeout(500);
+      await page.click('.lr-ui button.lr-listen');
+      await page.waitForFunction(() => window.__said.length >= 2, null, { timeout: 8000 });
+      assert.equal(await page.evaluate(() => window.CPLessonAudio.recorded()), null);
+      assert.equal(await page.evaluate(() => window.__played.length), 0, 'a lesson not in clips.json uses the built-in voice');
+      assert.ok(!(await page.locator('.la-bar .la-voice option[value="rec"]').count()));
+      console.log('PASS recorded voice: a lesson not in clips.json keeps the built-in voice');
+      assert.deepEqual(errors, [], 'no page errors');
       await context.close();
     }
   } finally {
