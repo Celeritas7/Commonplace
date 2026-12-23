@@ -1,0 +1,33 @@
+name: Python offline download
+
+# Fails when Coding/Python/offline-assets.js no longer matches the files it lists.
+# Fix: python3 Coding/Python/tools/build-offline.py, then commit offline-assets.js.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Coding/Python/**'
+      - '_lib/**'
+      - 'reading-sync.js'
+      - 'extras.js'
+      - '.github/workflows/python-offline.yml'
+  pull_request:
+    paths:
+      - 'Coding/Python/**'
+      - '_lib/**'
+      - 'reading-sync.js'
+      - 'extras.js'
+      - '.github/workflows/python-offline.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node Coding/Python/tests/offline-worker.cjs
