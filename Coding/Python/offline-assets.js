@@ -53,13 +53,13 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "fundamentals/mistake-drill.html",
-      "bytes": 37580,
-      "revision": "99869a56d444fe4666202c3288617effa0b605bdb45e650cc646c0478b4537fc"
+      "bytes": 38063,
+      "revision": "f8c9da29b48b6053f02331103fe519ee2f4380a226f2cc456c11828f51bd6238"
     },
     {
       "url": "index.html",
-      "bytes": 95932,
-      "revision": "701b974f0f49cccdc420acf1471c799384234219de9a7f26a9072f22fd1f7198"
+      "bytes": 95249,
+      "revision": "51e0979ab7dd8b6e6a8dcc1da39f44bf756d24dc4a4bcad476ceced5071a5be5"
     },
     {
       "url": "js/learn-shelf.js",
@@ -68,8 +68,18 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "js/mistake-bank-tab.js",
-      "bytes": 11932,
-      "revision": "a805caaea0341f2c285bd02c382527183329d787b684ea8140824dec010435cf"
+      "bytes": 11298,
+      "revision": "714de03a750614189f6da7e2e875b55e6f0203f5ab8355983dc35c41ee2a0e0b"
+    },
+    {
+      "url": "js/mistake-bank.js",
+      "bytes": 7527,
+      "revision": "57413c8352220ca0bc70a527128f20b9bf2c3bf2d5b6b101488d06f32b63e73e"
+    },
+    {
+      "url": "js/mistake-store.js",
+      "bytes": 5669,
+      "revision": "d17d94ece0e4b31a1eaeeddcc50470d06fd285c7e5f0bd0cb71a01e9bc5b30d5"
     },
     {
       "url": "js/practice-shelf.js",
@@ -98,8 +108,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "js/today.js",
-      "bytes": 2775,
-      "revision": "f25dcce45e8e1dccf1a0828245b49b5ba312807b4d3ea1fd7614a64bf8f9b269"
+      "bytes": 3047,
+      "revision": "b52cef8c2e9b3239e5156098f954fec09189d57fbb4e4957a98aa18ea522e927"
     },
     {
       "url": "lessons/Py_Lesson_0_1.html",
@@ -643,8 +653,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "lib/practice-engine.js",
-      "bytes": 65897,
-      "revision": "85b202c84858bfe3f894d4b73983902d5db1a80ca052ca700c0733acffd6c48c"
+      "bytes": 66474,
+      "revision": "b1828211e90d1382e0d8652b4e15fb4e07797452d96e04ecabc54f4455449243"
     },
     {
       "url": "lib/practice-set.css",
