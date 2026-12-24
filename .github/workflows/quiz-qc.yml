@@ -22,6 +22,14 @@ on:
       - 'Coding/Python/lessons/Py_Lesson_*.html'
       - 'extras.js'
       - 'tests/study-layer-browser.cjs'
+      - 'Coding/Python/index.html'
+      - 'Coding/Python/js/mistake-*.js'
+      - 'Coding/Python/js/today.js'
+      - 'Coding/Python/lib/practice-engine.js'
+      - 'Coding/Python/lib/lesson-drills.js'
+      - 'Coding/Python/lib/practice-set.js'
+      - 'Coding/Python/fundamentals/mistake-drill.html'
+      - 'Coding/Python/tests/mistake-bank.cjs'
   pull_request:
     paths:
       - '_lib/quiz/quiz.js'
@@ -44,6 +52,14 @@ on:
       - 'Coding/Python/lessons/Py_Lesson_*.html'
       - 'extras.js'
       - 'tests/study-layer-browser.cjs'
+      - 'Coding/Python/index.html'
+      - 'Coding/Python/js/mistake-*.js'
+      - 'Coding/Python/js/today.js'
+      - 'Coding/Python/lib/practice-engine.js'
+      - 'Coding/Python/lib/lesson-drills.js'
+      - 'Coding/Python/lib/practice-set.js'
+      - 'Coding/Python/fundamentals/mistake-drill.html'
+      - 'Coding/Python/tests/mistake-bank.cjs'
 jobs:
   quiz:
     runs-on: ubuntu-latest
@@ -87,6 +103,9 @@ jobs:
         env:
           NODE_PATH: /tmp/login-tests/node_modules
           QC_SHOTS: /tmp/qc-shots
+      - run: node Coding/Python/tests/mistake-bank.cjs
+        env:
+          NODE_PATH: /tmp/login-tests/node_modules
       - uses: actions/upload-artifact@v4
         if: always()
         with:

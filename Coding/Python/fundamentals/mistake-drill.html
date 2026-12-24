@@ -264,8 +264,19 @@ button{font-family:inherit;cursor:pointer}
           wrongAt:at.created_at||m.created_at
         };
       }).filter(function(m){ return m.wrongCode || m.reason; });
+      openFromHash();
       render();
     }).catch(function(e){ loading=false; loadErr=e.message; render(); });
+  }
+
+  /* #m=<mistake id> (from the Python page's Mistake Bank) opens that one straight away */
+  function openFromHash(){
+    var h=/^#m=(.+)$/.exec(location.hash||''); if(!h) return;
+    var id=decodeURIComponent(h[1]);
+    var hit=BANK.filter(function(m){ return String(m.id)===id; })[0];
+    if(!hit) return;
+    activeSection=null; queue=[hit.id]; qpos=0; view='drill';
+    try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
   }
 
   /* ---------- Pyodide (lazy) ---------- */
