@@ -78,7 +78,9 @@ const excluded = [
   'Commonplace/Coding/html_css_js_study/docs',
   'Commonplace/.github',
   'Commonplace/README.md',
-  'Commonplace/_lib/quiz/quiz.js',
+  'Commonplace/_lib/quiz/qc.html',
+  'Commonplace/_lib/quiz/qc-core.js',
+  'Commonplace/_lib/quiz/banks.json',
   'scripts',
   '.env',
   'Commonplace/Coding/html_css_js_study/studio-cloud.js.map'

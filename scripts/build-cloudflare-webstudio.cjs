@@ -12,7 +12,9 @@ const WEB = path.join(ROOT, 'Coding', 'html_css_js_study');
 const OUT = path.join(ROOT, 'dist-cloudflare');
 const WEB_PREFIX = 'Coding/html_css_js_study/';
 const SHARED = new Set([
-  '_lib/gate.js', '_lib/supabase.js', '_lib/progress-backup.js', 'extras.js'
+  '_lib/gate.js', '_lib/supabase.js', '_lib/progress-backup.js', 'extras.js',
+  // Lesson reading layers (Web Studio 1.10+): on-device only, no network or account access.
+  '_lib/quiz/quiz.js', '_lib/autoscroll.js'
 ]);
 const digest = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 
