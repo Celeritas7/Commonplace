@@ -5,7 +5,8 @@ Web Studio uses Commonplace’s existing General_apps Supabase project and sign-
 ## What travels between devices
 
 - Named projects, active HTML/CSS/JavaScript and embedded image data.
-- Native lesson notes and bookmarks, reading marks, quiz answers, practice confirmation and reading position.
+- Native lesson notes and bookmarks, saved sentences, parts read, drill results, the review schedule, reading marks, quiz answers, practice confirmation and reading position.
+- Reading preferences: text size, theme and reader mode.
 - Exercise attempts, hints/solution state and the Mistake Bank derived from those attempts. History remains the latest 20 attempts per exercise.
 - Original course tracker completion, stars, notes and compatible settings.
 
@@ -21,7 +22,7 @@ Sync waits for the shared Commonplace login gate to approve sign-in; a session b
 
 ## Conflicts and recovery
 
-A saved common baseline enables three-way merging, including unmarking progress and removing bookmarks. Independent project-file edits combine. If the same source file changed on both devices, a separate **(other device)** project retains the competing complete version. Concurrent note text retains both versions. Conflicting quiz progress stays a coherent attempt from the current device and is reported; it is not mixed question by question. Existing compatible extension fields survive.
+A saved common baseline enables three-way merging, including unmarking progress and removing bookmarks or saved sentences. Saved sentences are matched by part and text; parts read only grow; each drill keeps its better result and the larger miss count; each review item keeps its most recent review. Independent project-file edits combine. If the same source file changed on both devices, a separate **(other device)** project retains the competing complete version. Concurrent note text retains both versions. Conflicting quiz progress stays a coherent attempt from the current device and is reported; it is not mixed question by question. Existing compatible extension fields survive.
 
 The server accepts a write only against the revision that was read, with the expected account matching the authenticated request. Contention retries at most three times. Requests and recovery-storage operations have deadlines. Failures show beside the sync controls and leave local records available for study/export. A combined record exceeding 20 projects or the server’s 8 MiB snapshot limit fails visibly rather than dropping work.
 

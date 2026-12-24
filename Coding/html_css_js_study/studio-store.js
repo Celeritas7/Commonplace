@@ -51,6 +51,9 @@
     if (own(value, 'language') && !['html', 'css', 'js'].includes(value.language)) return 'The saved language is invalid.';
     if (own(value, 'view') && typeof value.view !== 'string') return 'The saved view is invalid.';
     if (own(value, 'textSize') && (typeof value.textSize !== 'number' || !Number.isFinite(value.textSize))) return 'The saved reading size is invalid.';
+    if (own(value, 'theme') && !['auto', 'light', 'dark'].includes(value.theme)) return 'The saved theme is invalid.';
+    if (own(value, 'readerMode') && typeof value.readerMode !== 'boolean') return 'The saved reader mode is invalid.';
+    if (own(value, 'review') && !validReview(value.review)) return 'The saved review schedule is invalid.';
     if (own(value, 'project')) {
       if (!record(value.project)) return 'The saved project is invalid.';
       for (var file of ['html', 'css', 'js']) {
@@ -77,6 +80,9 @@
         if (own(lesson, 'part') && !integer(lesson.part, 0, 8)) return 'The saved reading position is invalid.';
         if (own(lesson, 'note') && typeof lesson.note !== 'string') return 'A saved lesson note is invalid.';
         if (own(lesson, 'bookmarks') && (!Array.isArray(lesson.bookmarks) || !lesson.bookmarks.every(function (part) { return integer(part, 0, 8); }))) return 'The saved bookmarks are invalid.';
+        if (own(lesson, 'flags') && (!Array.isArray(lesson.flags) || lesson.flags.length > 200 || !lesson.flags.every(validFlag))) return 'The saved sentence bookmarks are invalid.';
+        if (own(lesson, 'seen') && (!Array.isArray(lesson.seen) || lesson.seen.length > 8 || !lesson.seen.every(function (part) { return integer(part, 0, 7); }))) return 'The saved reading progress is invalid.';
+        if (own(lesson, 'drills') && !validDrills(lesson.drills)) return 'The saved drill results are invalid.';
         if (own(lesson, 'answers') && (!Array.isArray(lesson.answers) || lesson.answers.length !== 5 || !lesson.answers.every(function (answer) { return answer === null || integer(answer, 0, 2); }))) return 'The saved quiz answers are invalid.';
         if (own(lesson, 'question') && !integer(lesson.question, 0, 4)) return 'The saved quiz position is invalid.';
         if (own(lesson, 'prediction') && lesson.prediction !== null && !integer(lesson.prediction, 0, 2)) return 'The saved prediction is invalid.';
@@ -215,6 +221,57 @@
     }
     return projects;
   }
+  // A saved sentence: which reading part (0-7), its text, and when it was saved.
+  function validFlag(flag) { return record(flag) && integer(flag.part, 0, 7) && text(flag.text, 600, true) && !!flag.text.trim() && timestamp(flag.at); }
+  // Saved sentences from both copies, one per part and text (the earlier save is kept), oldest first, at most 200.
+  function unionFlags(a, b) {
+    var byKey = new Map();
+    (a || []).concat(b || []).forEach(function (flag) { var key = flag.part + '\n' + flag.text, old = byKey.get(key); if (!old || flag.at < old.at) byKey.set(key, copy(flag)); });
+    return Array.from(byKey.values()).sort(function (x, y) { return x.at.localeCompare(y.at) || x.part - y.part; }).slice(-200);
+  }
+  // Spaced review: { <item id>: { box 0-5, due YYYY-MM-DD, at ISO time, n reviews } }, ids from studio-review.js.
+  var REVIEW_ID = /^(?:check:(?:html|css|js):\d{1,2}|drill:(?:html|css|js):[a-z0-9][a-z0-9-]{0,39}:d[12])$/;
+  function validReview(review) {
+    if (!record(review)) return false;
+    var ids = Object.keys(review);
+    return ids.length <= 400 && ids.every(function (id) {
+      var r = review[id];
+      return REVIEW_ID.test(id) && record(r) && integer(r.box, 0, 5) && typeof r.due === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.due) &&
+        typeof r.at === 'string' && r.at.length <= 40 && !isNaN(Date.parse(r.at)) && (!own(r, 'n') || integer(r.n, 0, 100000));
+    });
+  }
+  // The most recent review of each item wins; the review count is the larger one.
+  function unionReview(a, b) {
+    var out = copy(a || {});
+    Object.keys(b || {}).forEach(function (id) {
+      var x = out[id], y = b[id];
+      if (!x) { out[id] = copy(y); return; }
+      var r = copy(y.at > x.at ? y : x); r.n = Math.max(x.n || 0, y.n || 0); out[id] = r;
+    });
+    return out;
+  }
+  // Drill results: { <idea name>: { d1, d2, misses } }; 1 = right first time, 0.5 = needed another try.
+  function validDrills(drills) {
+    if (!record(drills)) return false;
+    var names = Object.keys(drills);
+    return names.length <= 60 && names.every(function (name) {
+      var r = drills[name];
+      return /^[a-z0-9][a-z0-9-]{0,39}$/.test(name) && record(r) &&
+        ['d1', 'd2'].every(function (slot) { return !own(r, slot) || r[slot] === 0.5 || r[slot] === 1; }) &&
+        (!own(r, 'misses') || integer(r.misses, 0, 100000));
+    });
+  }
+  // The better result of each drill and the larger miss count, from both copies.
+  function unionDrills(a, b) {
+    var out = copy(a || {});
+    Object.keys(b || {}).forEach(function (name) {
+      var x = out[name] || {}, y = b[name], r = copy(x);
+      ['d1', 'd2'].forEach(function (slot) { if (own(x, slot) || own(y, slot)) r[slot] = Math.max(x[slot] || 0, y[slot] || 0); });
+      if (own(x, 'misses') || own(y, 'misses')) r.misses = Math.max(x.misses || 0, y.misses || 0);
+      out[name] = r;
+    });
+    return out;
+  }
   function mergeStudy(local, incoming, report, importedAt) {
     if (!local) return copy(incoming);
     if (!incoming) return copy(local);
@@ -224,6 +281,9 @@
         if (!own(incoming.lessons, id) || !own(local.lessons || {}, id)) continue;
         var a = local.lessons[id], b = incoming.lessons[id], lesson = result.lessons[id];
         if (own(a, 'note') || own(b, 'note')) lesson.note = joinNote(a.note, b.note, report);
+        if (a.flags || b.flags) lesson.flags = unionFlags(a.flags, b.flags);
+        if (a.drills || b.drills) lesson.drills = unionDrills(a.drills, b.drills);
+        if (a.seen || b.seen) lesson.seen = Array.from(new Set((a.seen || []).concat(b.seen || []))).sort(function (x, y) { return x - y; });
         if (a.bookmarks || b.bookmarks) lesson.bookmarks = Array.from(new Set((a.bookmarks || []).concat(b.bookmarks || []))).sort(function (x, y) { return x - y; });
         for (var flag of ['read', 'practised']) if (own(a, flag) || own(b, flag)) lesson[flag] = !!a[flag] || !!b[flag];
         if ((!a.answers || a.answers.every(function (answer) { return answer === null; })) && !a.submitted) {
@@ -232,6 +292,7 @@
         if ((a.prediction === null || !own(a, 'prediction')) && own(b, 'prediction')) lesson.prediction = b.prediction;
       }
     }
+    if (local.review || incoming.review) result.review = unionReview(local.review, incoming.review);
     if (incoming.exercises) {
       for (var exerciseId of EXERCISES) {
         if (!own(incoming.exercises, exerciseId) || !own(local.exercises || {}, exerciseId)) continue;

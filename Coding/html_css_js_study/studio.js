@@ -10,12 +10,12 @@
  const project={...initialProject,...saved.project};
  const state=Object.fromEntries(Object.entries(chapters).map(([key])=>{
   const old=(saved.lessons||{})[lessonIds[key]]||{};
-  return [key,{part:0,file:key,note:'',answers:Array(5).fill(null),question:0,submitted:false,practised:false,read:false,prediction:null,...old,file:key,source:project,bookmarks:new Set(old.bookmarks||[]),visited:new Set([old.part||0])}];
+  return [key,{part:0,file:key,note:'',answers:Array(5).fill(null),question:0,submitted:false,practised:false,read:false,prediction:null,...old,file:key,source:project,bookmarks:new Set(old.bookmarks||[]),visited:new Set([old.part||0]),flags:Array.isArray(old.flags)?old.flags.map(f=>({part:f.part,text:f.text,at:f.at})):[],seen:new Set(old.seen||[]),drills:old.drills&&typeof old.drills==='object'?JSON.parse(JSON.stringify(old.drills)):{}}];
  }));
  let practice=null,projectUI=null,importLocked=false,cloud=null,saveError=loaded.error;
  const projectManager=window.WebStudioProjects?.create(saved,initialProject);
  if(projectManager)Object.assign(project,projectManager.active().files);
- let language=saved.language||'html',view='book',textSize=saved.textSize||18,practiceOrigin=0,returnScroll=0,hasPreview=false,returnButton=null;
+ let language=saved.language||'html',view='book',textSize=saved.textSize||18,readerPrefs={theme:saved.theme||'auto',readerMode:!!saved.readerMode},practiceOrigin=0,returnScroll=0,hasPreview=false,returnButton=null;
  const legacy=document.getElementById('legacy-course');
  const backToStudio=document.getElementById('return-studio');
  const topBack=document.getElementById('web-return-book');
@@ -33,11 +33,11 @@
  function returnFromOffline(){offline(false);if(view==='book')focusPart();else focusView();}
  function snapshot(){
   const lessons={...(saved.lessons||{})};
-  for(const [key,s]of Object.entries(state))lessons[lessonIds[key]]={...(lessons[lessonIds[key]]||{}),part:s.part,note:s.note,bookmarks:[...s.bookmarks],answers:s.answers.slice(),question:s.question,submitted:s.submitted,practised:s.practised,read:s.read,prediction:s.prediction};
-  return {...saved,version:1,language,view,textSize,project:{...project},lessons,...(practice?{exercises:practice.snapshot()}:{} ),...(projectManager?{projects:projectManager.snapshot(project)}:{})};
+  for(const [key,s]of Object.entries(state))lessons[lessonIds[key]]={...(lessons[lessonIds[key]]||{}),part:s.part,note:s.note,bookmarks:[...s.bookmarks],answers:s.answers.slice(),question:s.question,submitted:s.submitted,practised:s.practised,read:s.read,prediction:s.prediction,flags:s.flags.map(f=>({...f})),seen:[...s.seen].sort((a,b)=>a-b),drills:JSON.parse(JSON.stringify(s.drills))};
+  return {...saved,version:1,language,view,textSize,theme:readerPrefs.theme,readerMode:readerPrefs.readerMode,project:{...project},lessons,...(practice?{exercises:practice.snapshot()}:{} ),...(projectManager?{projects:projectManager.snapshot(project)}:{})};
  }
  function saveStatus(error){saveError=error;const el=$('#wb-save-status');el.textContent=error||'Saved on this device';el.dataset.error=String(!!error);el.setAttribute('role',error?'alert':'status');}
- function persist(){if(importLocked)return false;try{const result=window.WebStudioStore.save(snapshot());saveStatus(result.ok?null:result.error);if(result.ok)window.dispatchEvent(new Event('web-studio-saved'));return result.ok;}catch(error){saveStatus(error.message||'Saving failed. Export your study backup before closing.');return false;}}
+ function persist(){if(importLocked)return false;try{const result=window.WebStudioStore.save(snapshot());saveStatus(result.ok?null:result.error);if(result.ok){window.dispatchEvent(new Event('web-studio-saved'));window.WebStudioReview?.render();}return result.ok;}catch(error){saveStatus(error.message||'Saving failed. Export your study backup before closing.');return false;}}
  function exportStudy(){
   const backup=window.WebStudioStore.exportData();backup.currentDraft=snapshot();backup.currentLegacyDraft=window.WebStudioLegacy?.snapshot?.()||null;
   const url=URL.createObjectURL(new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}));
@@ -50,17 +50,17 @@
   const detail=$('#wb-source-detail');if(!detail)return;
   detail.innerHTML='<p>'+escape(c.sourceNote||'Original Commonplace sample lesson; full course content is not loaded.')+'</p>'+(c.sources||[]).map(source=>'<p><a href="'+escape(source.url)+'" target="_blank" rel="noopener noreferrer">'+escape(source.label)+'</a></p>').join('')+'<p>Reference links open online. The explanations and practice on this page are included in the app.</p>';
  }
- function renderReading(){const s=current(),c=chapters[language];renderSources(c);root.dataset.language=language;setText('#wb-contents-current',s.part===8?'Final check':(s.part+1)+' / 8 · '+names[s.part]);setText('#wb-resume-chapter',c.name+' · '+c.title);setText('#wb-resume-part',s.part===8?'Final check · Before you go':'Part '+(s.part+1)+' of 8 · '+names[s.part]);setText('#wb-resume-action',s.part===8?'Open final check':'Continue reading');setText('#wb-chapter-label',c.label);setText('#wb-title',c.title);setText('#wb-objective',c.objective);all('[data-language]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.language===language)));all('[data-part]').forEach(b=>{const p=Number(b.dataset.part);if(p===s.part)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');b.classList.toggle('wb-visited',s.visited.has(p));});$('#wb-reading-part').hidden=s.part===8;$('#wb-finish').hidden=s.part!==8;if(s.part<8){setText('#wb-part-label',String(s.part+1).padStart(2,'0')+' / 08');setText('#wb-part-title',names[s.part]);$('#wb-prose').innerHTML=c.parts[s.part]+(s.part===4?'<div class="wb-predict-options" aria-label="Your prediction">'+c.prediction.options.map((o,i)=>'<button class="cursor-interaction" data-prediction="'+i+'" aria-pressed="'+(s.prediction===i)+'">'+escape(o)+'</button>').join('')+'</div><p class="wb-feedback" id="wb-prediction-feedback" aria-live="polite"></p>':'');if(s.part===4&&s.prediction!==null)renderPrediction();}else renderQuiz();$('#wb-prev').disabled=s.part===0;$('#wb-next').hidden=s.part===8;setText('#wb-next',s.part===7?'Before you go →':names[s.part+1]+' →');setText('#wb-page-count',s.part===8?'Before you go':'Part '+(s.part+1)+' of 8');setText('#wb-next-chapter',language==='html'?'Next: CSS →':language==='css'?'Next: JavaScript →':'Chapter library →');updateReadingState();}
+ function renderReading(){const s=current(),c=chapters[language];renderSources(c);root.dataset.language=language;setText('#wb-contents-current',s.part===8?'Final check':(s.part+1)+' / 8 · '+names[s.part]);setText('#wb-resume-chapter',c.name+' · '+c.title);setText('#wb-resume-part',s.part===8?'Final check · Before you go':'Part '+(s.part+1)+' of 8 · '+names[s.part]);setText('#wb-resume-action',s.part===8?'Open final check':'Continue reading');setText('#wb-chapter-label',c.label);setText('#wb-title',c.title);setText('#wb-objective',c.objective);all('[data-language]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.language===language)));all('[data-part]').forEach(b=>{const p=Number(b.dataset.part);if(p===s.part)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');b.classList.toggle('wb-visited',s.visited.has(p));});$('#wb-reading-part').hidden=s.part===8;$('#wb-finish').hidden=s.part!==8;if(s.part<8){setText('#wb-part-label',String(s.part+1).padStart(2,'0')+' / 08');setText('#wb-part-title',names[s.part]);$('#wb-prose').innerHTML=c.parts[s.part]+(s.part===4?'<div class="wb-predict-options" aria-label="Your prediction">'+c.prediction.options.map((o,i)=>'<button class="cursor-interaction" data-prediction="'+i+'" aria-pressed="'+(s.prediction===i)+'">'+escape(o)+'</button>').join('')+'</div><p class="wb-feedback" id="wb-prediction-feedback" aria-live="polite"></p>':'');if(s.part===4&&s.prediction!==null)renderPrediction();}else renderQuiz();$('#wb-prev').disabled=s.part===0;$('#wb-next').hidden=s.part===8;setText('#wb-next',s.part===7?'Before you go →':names[s.part+1]+' →');setText('#wb-page-count',s.part===8?'Before you go':'Part '+(s.part+1)+' of 8');setText('#wb-next-chapter',language==='html'?'Next: CSS →':language==='css'?'Next: JavaScript →':'Chapter library →');updateReadingState();window.WebStudioDrills?.render();window.WebStudioReader?.render();window.WebStudioReview?.render();}
  function setView(next){
   offline(false);
   if(projectUI?.recoveryPending())next='projects';
   if(next!=='projects')projectUI?.leave();
-  if(next!=='practice')practice?.cancel();
+  if(next!=='practice')practice?.cancel();if(next!=='mistakes')window.WebStudioReview?.leave();
   if(next==='course'){showCourse(true);return;}
   view=next;legacy.hidden=true;backToStudio.hidden=true;if(topBack)topBack.hidden=true;root.hidden=false;$('#wb-contents').hidden=next!=='book';root.dataset.view=next;
   document.body.dataset.webView='book';document.getElementById('legacy-export').hidden=true;
   all('[data-screen]').forEach(e=>e.hidden=e.dataset.screen!==next);all('.wb-app-tabs [data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===next||(next==='library'&&b.dataset.view==='book')||(next==='mistakes'&&b.dataset.view==='notes'))));
-  if(next==='notes')renderNotes();if(next==='library')renderLibrary();if(next==='mistakes')practice?.renderBank();if(next==='projects')projectUI?.refresh();
+  if(next==='notes')renderNotes();if(next==='library')renderLibrary();if(next==='mistakes'){window.WebStudioReview?.renderBank();practice?.renderBank();}if(next==='projects')projectUI?.refresh();
  }
  function showCourse(manual=false){offline(false);if(projectUI?.recoveryPending()){setView('projects');return;}projectUI?.leave();view='course';stopPreview();root.hidden=true;legacy.hidden=false;backToStudio.hidden=false;if(topBack)topBack.hidden=false;document.body.dataset.webView='course';document.getElementById('legacy-export').hidden=false;window.WebStudioLegacy?.activate?.();const id=location.hash.slice(1);if(!manual&&/^[lxq]\d+$/.test(id))window.WebStudioLegacy?.reveal(id);if(manual){window.scrollTo({top:0,behavior:'auto'});topBack?.focus({preventScroll:true});}window.dispatchEvent(new Event('resize'));}
  function setPart(part){current().part=Math.max(0,Math.min(8,part));current().visited.add(current().part);renderReading();setView('book');if(root.getBoundingClientRect().width<830)$('#wb-contents').open=false;focusPart();}
@@ -70,6 +70,7 @@
  function quizNext(){const s=current();if(s.answers[s.question]===null){setText('#wb-quiz-feedback','Choose an answer before continuing.');return;}if(s.question<4)s.question++;else{const missing=s.answers.indexOf(null);if(missing!==-1)s.question=missing;else s.submitted=true;}renderQuiz();}
  function renderNotes(){const c=chapters[language];setText('#wb-note-context',c.name+' · '+c.title);$('#wb-note-editor').value=current().note;const saved=[];for(const [key,s]of Object.entries(state))for(const p of [...s.bookmarks].sort((a,b)=>a-b))saved.push('<button class="cursor-interaction" data-bookmark-language="'+key+'" data-bookmark-part="'+p+'"><span>'+escape(chapters[key].name+' · '+names[p])+'</span><span aria-hidden="true">→</span></button>');$('#wb-bookmarks-list').innerHTML=saved.length?saved.join(''):'<p class="wb-small" style="margin-top:12px">Bookmark a reading part to return directly to it.</p>';}
  function renderLibrary(){
+  window.WebStudioShelf?.render({root,chapters,state:key=>state[key]});
   $('#wb-library-list').innerHTML=Object.entries(chapters).map(([key,c])=>{
    const s=state[key],score=s.answers.reduce((n,a,i)=>n+(a===c.quiz[i].correct?1:0),0);
    const check=s.submitted?(score>=4?'Check passed':'Check to retry')+' · '+score+' / 5':'Check not taken';
@@ -103,7 +104,7 @@
  $('#wb-font-smaller').onclick=()=>resizeText(-2);$('#wb-font-larger').onclick=()=>resizeText(2);
  $('#wb-quiz-options').onchange=e=>{if(e.target.name==='wb-answer'){current().answers[current().question]=Number(e.target.value);setText('#wb-quiz-feedback','Answer selected.');}};
  $('#wb-quiz-next').onclick=quizNext;$('#wb-quiz-prev').onclick=()=>{current().question=Math.max(0,current().question-1);renderQuiz();};$('#wb-quiz-retry').onclick=()=>{current().answers=Array(5).fill(null);current().question=0;current().submitted=false;renderQuiz();};
- $('#wb-mark-read').onclick=()=>{current().read=!current().read;updateReadingState();};$('#wb-next-chapter').onclick=()=>{if(language==='html')selectLanguage('css');else if(language==='css')selectLanguage('js');else setView('library');};
+ $('#wb-mark-read').onclick=()=>{current().read=!current().read;updateReadingState();};const goNextLesson=()=>{if(language==='html')selectLanguage('css');else if(language==='css')selectLanguage('js');else setView('library');};$('#wb-next-chapter').onclick=()=>{if(window.WebStudioDrills?.gate(goNextLesson))return;goNextLesson();};
  $('#wb-editor').oninput=e=>{current().source[current().file]=e.target.value;$('#wb-editor-'+current().file).value=e.target.value;setText('#wb-editor-state','Edited in this session');practice?.projectChanged();if(hasPreview)runStatus('Code changed. Run preview to see the latest edit.');};
  $('#wb-run').onclick=runPreview;$('#wb-reset').onclick=()=>{if(!confirm('Restore all three starter files? Your notes, bookmarks and reading progress will stay.'))return;Object.assign(project,initialProject);renderEditor();stopPreview();practice?.projectChanged();};$('#wb-return').onclick=returnToBook;$('#wb-return-bottom').onclick=returnToBook;
  $('#wb-practice-confirm').onchange=e=>{current().practised=e.target.checked;updateReadingState();};
@@ -184,6 +185,9 @@
   // check; never show the control automatically during ordinary studying.
   if(!$('#wb-reload').hidden)updateReloadAvailability(event.detail);
  });
+ window.WebStudioDrills?.mount({root,state:key=>state[key],language:()=>language,save:persist,check:key=>{const s=state[key],q=chapters[key].quiz,score=s.answers.reduce((n,a,i)=>n+(a===q[i].correct?1:0),0);return {taken:!!s.submitted,score,passed:!!s.submitted&&score>=4};}});
+ window.WebStudioReview?.mount({root,chapters,state:key=>state[key],review:()=>saved.review,setReview:(id,r)=>{saved.review={...(saved.review||{}),[id]:r};persist();},exercisesToRetry:()=>practice?.retryCount()||0,openBank:()=>{setView('mistakes');focusView();},refreshBank:()=>practice?.renderBank()});window.WebStudioReview?.render();
+ window.WebStudioReader?.mount({root,names,state:key=>state[key],lessons:()=>Object.keys(state),language:()=>language,chapterName:key=>chapters[key].name,go:(key,part)=>{if(key!==language)selectLanguage(key);setPart(part);},save:persist,pref:key=>readerPrefs[key],setPref:(key,value)=>{readerPrefs[key]=value;persist();}});
  renderReading();renderEditor();resizeText(0);
  if(saved.view==='practice')openPractice('try',true);else if(['notes','library',...(practice?['mistakes']:[]),...(projectUI?['projects']:[])].includes(saved.view))setView(saved.view);else setView('book');
  const requestedOfflineSetup=location.hash==='#study-offline';

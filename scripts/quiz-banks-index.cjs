@@ -16,6 +16,7 @@ const SKIP = new Set(['Temp', '_Temp', 'temp', '_archive', '_superseded_flat_bui
 function subjectOf(rel) {
   if (/^Coding\/Python\//i.test(rel)) return 'Python';
   if (/^Coding\/sql\//i.test(rel)) return 'SQL';
+  if (/^Coding\/html_css_js_study\//i.test(rel)) return 'Web Studio';
   const parts = rel.split('/');
   return parts[parts.length > 3 ? 1 : 0];
 }

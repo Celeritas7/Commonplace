@@ -1,6 +1,16 @@
-# Web Studio · Commonplace (v1.9.0)
+# Web Studio · Commonplace (v1.14.0)
 
 Web Studio adds an integrated learning book and real HTML/CSS/JavaScript practice to the existing course tracker. Open the [hosted app](https://celeritas7.github.io/Commonplace/Coding/html_css_js_study/index.html) through HTTPS; localhost is for development.
+
+**1.14.0** adds the **book shelf** to See all lessons: all 30 planned chapters by part, marked planned, not started, started or read. New lessons follow the [lesson template](docs/LESSON_TEMPLATE.md), checked by `tools/check-lessons.cjs`. The plan is in `studio-book-plan.js`; three chapters are written so far.
+
+**1.13.0** added review: a **Today** card under Continue learning, and a **Mistake Bank** that now collects missed check questions and drills as well as exercises, with **spaced review** sessions. See [Review and the Mistake Bank](#review-and-the-mistake-bank).
+
+**1.12.0** added practice inside lessons: a **Match it** exercise in part 2, **Drills** in Quick recap (fill the blank, then spot the bug, for three ideas per lesson), and a gentle reminder to take the check before moving to the next lesson. See [Practice inside lessons](#practice-inside-lessons).
+
+**1.11.0** added the Python lessons' reading tools: **⚑ saved sentences** with a Saved list, **parts read** in the sidebar, a **Theme** switch (Auto, Light, Dark) with a full dark palette, and **Reader** mode. Lesson text now keeps a comfortable line length. See [Reading tools](#reading-tools).
+
+**1.10.0** turned on the shared Commonplace reading layers inside lessons, as on the Python lessons: **🧠 Quiz**, **▶ Scroll** and the study layer's **highlights, bookmarks and reading position**. See [Quiz, auto-scroll and highlights](#quiz-auto-scroll-and-highlights).
 
 **1.9.0** is a visual redesign: a branded header, one segmented Learn / Practice / Projects / My learning bar with a quiet save pill, language cards for HTML/CSS/JavaScript, larger type (no labels under 12px), dark code blocks and editor, and a browser-window preview. Behaviour and saved data are unchanged.
 
@@ -16,6 +26,44 @@ The three-lesson sample app includes checked exercises, projects and backups, ac
 Select **See all lessons** in the book header to see the review sequence, saved place and separate reading/quiz/visual-review/exercise status. Source notes are collapsed inside each chapter.
 
 The integrated curriculum currently has **three source-aligned sample chapters with original explanations and exercises**: HTML elements, CSS spacing and JavaScript events. Selected HTML/CSS material has been reviewed against the Drive study books; the JavaScript bridge follows the course outline with browser APIs checked against MDN. See [sample sources and scope](docs/SAMPLE_LESSONS.md). The full learning book is deferred. It does not reproduce the full paid course. **Course index** retains all 35 sections and 453 original entries, their existing Drive/Udemy links, notes and stars. IDs are frozen in `tests/legacy-id-map.json`.
+
+## Reading tools
+
+The toolbar under each lesson title holds the reading tools. All of them save with your study: on this device, in account sync and in the scoped study backup.
+
+- **⚑ Saved sentences:** tap any sentence in a lesson part and choose **⚑ Bookmark sentence**. Tap it again to remove it. **⚑ Saved** lists saved sentences from every lesson: select one to return to its part, ✕ to remove it, or **Copy all**. While ▶ Scroll is running, a tap pauses it instead. Selecting text still belongs to the shared highlight layer. **Bookmark** next to it still bookmarks the whole part.
+- **Parts read:** a part counts as read once about 55% of it has been on screen. The sidebar shows how many of the 8 parts you have read and ticks them in the contents. This is separate from **Mark lesson read**.
+- **Theme:** Auto follows the device; Light and Dark override it. The shared Quiz, Scroll and highlight controls keep their own light style, and the browser result in Practice stays a white page, as a browser would show it.
+- **Reader:** hides the sidebar, Continue learning card, lesson picker and sources, and centres one narrower column.
+- **A−/A+** change the reading text size, as before.
+
+`studio-reader.js` holds these tools; `tests/reader-browser.cjs` checks them in a real browser.
+
+## Practice inside lessons
+
+- **Match it** (part 2, The mental model): pair each piece of code with what it is. Wrong picks are crossed out; it is practice only and saves nothing.
+- **Drills** (part 8, Quick recap): three ideas per lesson, two drills each. **Fill the blank** — tap a blank, then tap a chip to fill it, and **Check**. **Spot the bug** — pick the one right explanation. Drill 2 opens once drill 1 is answered, and the next idea once both are. **Skip ahead** opens them all. Each drill saves 1 if you got it right first time, ½ if it took another try, and a count of wrong answers. Drill results are part of your study: saved on this device, in account sync (each drill keeps its better result) and in the scoped study backup.
+- **Before the next lesson:** **Next lesson** first offers the 5-question check if you have not passed it (4/5). **Go on anyway** always works.
+
+The predict-the-output part, the 5-question check and the lesson quiz banks (1.10.0) already cover recall questions, so there are no separate recall cards. `studio-drills-data.js` holds the drills; `studio-drills.js` runs them; `tests/drills-browser.cjs` checks them in a real browser.
+
+## Review and the Mistake Bank
+
+- **Today** (under Continue learning): how many items are due for review and how many exercises wait for a retry, with **Review now** and **Mistake Bank**. When nothing is due it says when the next review is; with nothing to review it stays hidden.
+- **Mistake Bank** (from Today, or **Mistake Bank** in Practice) lists everything that went wrong: **check questions you missed** (wrong answers in a submitted 5-question check), **drills that needed another try**, and, as before, **exercises to retry**. Each item shows when it is next due; **Practise** reviews one item now.
+- **Spaced review:** **Start review** goes through the items due today, one card at a time, using the same question or drill. Only the first answer to a card counts. A right answer moves the item up a box, so it comes back after 1, 3, 7, 14, then 30 days; after five right answers in a row it is **learned**. A wrong answer brings it back tomorrow. **Stop review** leaves the rest for later.
+
+The schedule (`review` in the study record) saves on this device, in account sync and in the scoped study backup; when copies differ, each item keeps its most recent review. Exercise mistakes keep their own rule: a passing check resolves them. `studio-review.js` runs this; `tests/review-browser.cjs` checks it in a real browser.
+
+## Quiz, auto-scroll and highlights
+
+While you read a lesson, three shared Commonplace tools sit at the bottom of the screen. They are hidden in Practice, Projects, My learning and the offline panel. Course index keeps the shared marks it always had, without the quiz or auto-scroll.
+
+- **🧠 Quiz** asks about the open lesson: multiple choice, fill in the blanks and match the pairs, with an optional Stress mode. Questions written for each lesson come first (`quiz/web-html.js`, `quiz/web-css.js`, `quiz/web-js.js`); the rest are generated from the part on screen. Switching lesson switches the questions. Each lesson keeps its own best score. Results and misses stay in the quiz layer's own storage (`cpq:best:…`, `cpq:bank`). They are not Web Studio records: they never change the 5-question check, the reading mark or the Mistake Bank, and they are not in account sync or the scoped study backup.
+- **▶ Scroll** scrolls at a steady reading pace and stops at the part's Previous/Next bar. Changing part or lesson, or leaving the lesson, ends the run. Tap the page to pause.
+- **Highlights, bookmarks and reading position** (🔖 and ☰) work on the lesson text. A highlight shows whenever its passage is on screen and comes back when you return to that part. These are the shared `cpx.*` records: local to this browser and outside account sync, as before.
+
+`studio-layers.js` connects the app to these layers. Check new questions with `node tests/quiz-bank-lint.cjs` and refresh the review list with `node scripts/quiz-banks-index.cjs` (both from the repository root). `tests/layers-browser.cjs` checks the layers in a real browser.
 
 ## Exercises and feedback
 
@@ -83,6 +131,8 @@ See [Phase 7 validation](docs/PHASE7_VALIDATION.md) for the exact evidence, addi
 - `index.html`, `studio.css`, `studio.js`: interface and study interactions.
 - `studio-lessons.js`: original foundation lessons.
 - `studio-exercises.js`, `studio-practice.js`: exercise definitions, feedback, hints and local attempt/Mistake Bank UI.
+- `studio-reader.js`: saved sentences, parts read, theme and reader mode.
+- `studio-layers.js`, `quiz/`: shared quiz, auto-scroll and highlight layers, and the per-lesson question banks.
 - `studio-store.js`: scoped local records, reviewed import and recovery journal.
 - `studio-projects.js`, `studio-project-ui.js`: named projects, embedded images, website export and backup controls.
 - `studio-preview.js`, `vendor/acorn.js`: execution and loop guards; license included.

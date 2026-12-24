@@ -185,4 +185,42 @@ test('browser UMD validation works with the browser store surface', () => {
   vm.runInContext(fs.readFileSync(require.resolve('../studio-sync-merge.js'), 'utf8'), context);
   assert.equal(context.WebStudioSyncMerge.validate(empty), null); assert.equal(context.WebStudioSyncMerge.validate(snapshot()), null); assert(context.WebStudioSyncMerge.validate({ ...empty, legacy: { notes: { l1: 1 } } }));
 });
+test('saved sentences union across devices, an observed removal wins, and parts read only grow', () => {
+  const flag = (part, text, at = date) => ({ part, text, at });
+  const base = snapshot(); lesson(base).flags = [flag(0, 'Shared.'), flag(2, 'Removed here.')]; lesson(base).seen = [0];
+  const local = clone(base), remote = clone(base);
+  lesson(local).flags = [flag(0, 'Shared.'), flag(1, 'New here.')]; lesson(local).seen = [0, 1];
+  lesson(remote).flags = [flag(0, 'Shared.'), flag(2, 'Removed here.'), flag(5, 'New there.', '2026-11-19T14:00:00.000Z')]; lesson(remote).seen = [0, 5];
+  const merged = lesson(checked(base, local, remote).snapshot);
+  assert.deepEqual(merged.flags.map(f => f.part + ':' + f.text), ['0:Shared.', '1:New here.', '5:New there.']);
+  assert.deepEqual(merged.seen, [0, 1, 5]);
+  const a = snapshot(), b = snapshot(); lesson(a).flags = [flag(0, 'One.')]; lesson(b).flags = [flag(0, 'One.', '2026-11-18T09:00:00.000Z'), flag(4, 'Two.')];
+  const first = lesson(checked(null, a, b).snapshot).flags;
+  assert.deepEqual(first.map(f => f.part + ':' + f.text), ['0:One.', '4:Two.'], 'first sync keeps sentences from both devices');
+  assert.equal(first[0].at, '2026-11-18T09:00:00.000Z', 'the earlier save is kept');
+});
+
+test('drill results only improve when two devices merge', () => {
+  const base = snapshot(); lesson(base).drills = { 'element-anatomy': { d1: 0.5, misses: 1 } };
+  const local = clone(base), remote = clone(base);
+  lesson(local).drills = { 'element-anatomy': { d1: 1, misses: 1 }, 'roles-not-looks': { d1: 0.5, d2: 1, misses: 1 } };
+  lesson(remote).drills = { 'element-anatomy': { d1: 0.5, d2: 1, misses: 2 } };
+  assert.deepEqual(lesson(checked(base, local, remote).snapshot).drills, { 'element-anatomy': { d1: 1, d2: 1, misses: 2 }, 'roles-not-looks': { d1: 0.5, d2: 1, misses: 1 } });
+  const a = snapshot(), b = snapshot(); lesson(b).drills = { 'main-and-button': { d1: 1, misses: 0 } };
+  assert.deepEqual(lesson(checked(null, a, b).snapshot).drills, { 'main-and-button': { d1: 1, misses: 0 } });
+});
+
+test('the review schedule keeps the most recent review of each item across devices', () => {
+  const r = (box, due, at, n) => ({ box, due, at, n });
+  const base = snapshot(); base.study.review = { 'check:html:0': r(1, '2026-12-20', '2026-12-19T08:00:00.000Z', 1) };
+  const local = clone(base), remote = clone(base);
+  local.study.review = { 'check:html:0': r(2, '2026-12-23', '2026-12-20T08:00:00.000Z', 2), 'check:css:1': r(0, '2026-12-21', '2026-12-20T09:00:00.000Z', 1) };
+  remote.study.review = { 'check:html:0': r(0, '2026-12-22', '2026-12-21T08:00:00.000Z', 2), 'drill:js:listen:d2': r(1, '2026-12-22', '2026-12-21T07:00:00.000Z', 1) };
+  assert.deepEqual(checked(base, local, remote).snapshot.study.review, {
+    'check:html:0': r(0, '2026-12-22', '2026-12-21T08:00:00.000Z', 2),
+    'check:css:1': r(0, '2026-12-21', '2026-12-20T09:00:00.000Z', 1),
+    'drill:js:listen:d2': r(1, '2026-12-22', '2026-12-21T07:00:00.000Z', 1)
+  });
+});
+
 console.log('\n' + passed + ' Web Studio cloud merge checks passed.');

@@ -1,0 +1,82 @@
+#!/usr/bin/env node
+'use strict';
+// Checks Web Studio lesson content against docs/LESSON_TEMPLATE.md: every integrated lesson, its drills,
+// its quiz bank, and the book plan. Run from anywhere: node Coding/html_css_js_study/tools/check-lessons.cjs
+const path = require('node:path');
+const fs = require('node:fs');
+const APP = path.resolve(__dirname, '..');
+global.window = {};
+for (const file of ['data/course-index.js', 'studio-lessons.js', 'studio-drills-data.js', 'studio-book-plan.js']) require(path.join(APP, file));
+const exercises = require(path.join(APP, 'studio-exercises.js'));   // UMD: module.exports under Node
+const { chapters, names } = window.WebStudioLessons;
+const drills = window.WEB_STUDIO_DRILLS, book = window.WEB_STUDIO_BOOK, course = window.BOOTCAMP;
+const errors = [];
+const fail = (where, message) => errors.push(where + ': ' + message);
+const text = v => typeof v === 'string' && v.trim().length > 0;
+const index = (v, list) => Number.isInteger(v) && v >= 0 && v < list.length;
+const NAME = /^[a-z0-9][a-z0-9-]{0,39}$/;
+
+if (names.length !== 9) fail('studio-lessons.js', 'part names must be 8 reading parts plus Before you go');
+for (const [key, c] of Object.entries(chapters)) {
+  const at = 'lesson ' + key;
+  for (const field of ['name', 'label', 'title', 'objective', 'taskTitle', 'taskText', 'challengeTitle', 'challengeText']) if (!text(c[field])) fail(at, 'missing ' + field);
+  if (!Array.isArray(c.parts) || c.parts.length !== 8 || !c.parts.every(text)) fail(at, 'needs exactly 8 reading parts');
+  if (!Array.isArray(c.quiz) || c.quiz.length !== 5) fail(at, 'the check needs exactly 5 questions');
+  (c.quiz || []).forEach((q, i) => {
+    if (!text(q.q) || !text(q.why) || !Array.isArray(q.a) || q.a.length < 2 || !q.a.every(text) || !index(q.correct, q.a || [])) fail(at, 'check question ' + (i + 1) + ' needs q, at least 2 answers, a correct index and why');
+  });
+  const p = c.prediction || {};
+  if (!Array.isArray(p.options) || p.options.length < 2 || !index(p.answer, p.options || []) || !text(p.correct) || !text(p.wrong)) fail(at, 'the prediction needs options, an answer index, and correct/wrong feedback');
+  if (!Array.isArray(c.sources) || !c.sources.length || !c.sources.every(s => text(s.label) && /^https:\/\//.test(s.url))) fail(at, 'needs at least one source with a label and an https link');
+  if (!exercises.byLanguage(key)) fail(at, 'has no checked exercise in studio-exercises.js');
+
+  // drills (studio-drills-data.js)
+  const d = drills[key];
+  if (!d) { fail(at, 'has no drills in studio-drills-data.js'); continue; }
+  const m = d.match || {};
+  if (!text(m.ask) || !Array.isArray(m.choices) || m.choices.length < 2 || !Array.isArray(m.rows) || m.rows.length < 2 || !m.rows.every(r => text(r.term) && index(r.answer, m.choices)) || !text(m.why)) fail(at, 'Match it needs ask, choices, rows with a valid answer index, and why');
+  if (!Array.isArray(d.drills) || d.drills.length !== 3) fail(at, 'needs exactly 3 drill ideas');
+  const seen = new Set();
+  (d.drills || []).forEach((f, i) => {
+    const w = at + ' drill ' + (i + 1);
+    if (!NAME.test(f.name || '') || seen.has(f.name)) fail(w, 'needs a unique kebab-case name'); seen.add(f.name);
+    if (!text(f.title) || !text(f.concept)) fail(w, 'needs a title and concept');
+    const c1 = f.d1 || {}, holes = ((c1.code || '').match(/\{\{(\d+)\}\}/g) || []).map(h => Number(h.slice(2, -2)));
+    if (!text(c1.kind) || !text(c1.ask) || !text(c1.why) || !Array.isArray(c1.blanks) || !c1.blanks.length) fail(w, 'fill the blank needs kind, ask, blanks and why');
+    else {
+      if (holes.length !== c1.blanks.length || !holes.every((h, n) => h === n + 1)) fail(w, 'code must hold {{1}}…{{' + c1.blanks.length + '}} in order, once each');
+      c1.blanks.forEach((b, n) => { if (!text(b.a) || !Array.isArray(b.lures) || b.lures.includes(b.a)) fail(w, 'blank ' + (n + 1) + ' needs an answer and a lures list (shared across blanks) without it'); });
+      if (!c1.blanks.some(b => b.lures.length)) fail(w, 'needs at least one lure, or every chip is an answer');
+    }
+    const c2 = f.d2 || {};
+    if (!text(c2.kind) || !text(c2.ask) || !text(c2.why) || !Array.isArray(c2.options) || c2.options.length < 2 || !index(c2.answer, c2.options || [])) fail(w, 'spot the bug needs kind, ask, options, an answer index and why');
+  });
+
+  // quiz bank (quiz/web-<key>.js)
+  const bank = path.join(APP, 'quiz', 'web-' + key + '.js');
+  if (!fs.existsSync(bank)) fail(at, 'has no quiz bank at quiz/web-' + key + '.js');
+  else { require(bank); const list = (window.WEB_STUDIO_QUIZ || {})[key]; if (!Array.isArray(list) || list.length < 5) fail(at, 'quiz bank needs at least 5 questions'); }
+}
+
+// the book plan (studio-book-plan.js)
+const sections = new Map(course.sections.map(s => [s.n, s.title]));
+const ids = new Set(), usedSections = new Set(), usedLessons = new Set();
+let total = 0;
+for (const part of book.parts || []) {
+  if (!NAME.test(part.id || '') || !text(part.title)) fail('book plan', 'every part needs an id and title');
+  for (const ch of part.chapters || []) {
+    total++;
+    const w = 'book chapter ' + ch.id;
+    if (!NAME.test(ch.id || '') || ids.has(ch.id)) fail(w, 'needs a unique kebab-case id'); ids.add(ch.id);
+    if (!sections.has(ch.section)) fail(w, 'points at a course section that does not exist');
+    else if (usedSections.has(ch.section)) fail(w, 'repeats course section ' + ch.section); usedSections.add(ch.section);
+    if (ch.lesson !== undefined) {
+      if (!chapters[ch.lesson]) fail(w, 'points at a lesson that does not exist: ' + ch.lesson);
+      else if (usedLessons.has(ch.lesson)) fail(w, 'repeats lesson ' + ch.lesson); usedLessons.add(ch.lesson);
+    }
+  }
+}
+for (const key of Object.keys(chapters)) if (!usedLessons.has(key)) fail('book plan', 'lesson ' + key + ' is not on the shelf');
+
+if (errors.length) { console.error(errors.map(e => 'FAIL ' + e).join('\n')); process.exit(1); }
+console.log('PASS: ' + Object.keys(chapters).length + ' written lessons, their drills and quiz banks; book plan of ' + total + ' chapters in ' + book.parts.length + ' parts');
