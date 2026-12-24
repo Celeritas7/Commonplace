@@ -3,7 +3,7 @@
      <script src="js/today.js" defer></script>
 
    Rows it fills — a row with nothing to show is passed as null and hidden:
-     mistakes  not yet (see refresh)
+     mistakes  open entries in the Mistake Bank (window.MistakeStore; js/mistake-bank.js adds the account list)
      drills    My Scripts review items due today (window.MyScripts.dueCount)
      notebook  the notebook that pairs with the lesson you are on
    Everything is read from this device's localStorage; nothing here writes. */
@@ -38,16 +38,22 @@
     return { title: nb[1], meta: "pairs with lesson " + id, href: nb[2] };
   }
 
+  function mistakes() {
+    var list = window.__mistakes || (window.MistakeStore ? window.MistakeStore.local().items : []);
+    if (!list.length) return null;
+    var oldest = age(list[0].t);
+    return { count: list.length, title: "Mistakes waiting", meta: "oldest " + (oldest === "today" ? "from today" : oldest), href: "index.html#bank" };
+  }
+
   function refresh() {
     if (!window.TodayCard || !document.getElementById("today-root")) return;
-    /* mistakes: null until the merged mistake store and the native Mistake Bank tab land — the Mistakes
-       tab still shows only the Supabase drill page, so a count of device-only mistakes would mislead */
-    window.TodayCard.updateLearn({ mistakes: null, drills: drills(), notebook: notebook() });
+    window.TodayCard.updateLearn({ mistakes: mistakes(), drills: drills(), notebook: notebook() });
   }
 
   refresh();
   /* counts change in other tabs (a lesson, the Practice tab) — redraw when we come back */
   window.addEventListener("storage", refresh);
+  window.addEventListener("mistakes:change", refresh);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) refresh(); });
   window.addEventListener("hashchange", function () { if (location.hash === "#learn") refresh(); });
 })();

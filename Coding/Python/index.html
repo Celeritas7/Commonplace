@@ -637,17 +637,9 @@ body.cc-focus-lock{overflow:hidden;}
 
   <!-- ===================== MODE · MISTAKE BANK ===================== -->
   <div class="mode-pane" data-pane="bank" hidden>
-    <!-- the native tab (js/mistake-bank-tab.js) is ready but still has placeholder data;
-         it replaces this frame once the merged local + cloud store is wired to it -->
-    <section class="sec">
-      <div class="sec-head">
-        <span class="n">▣</span>
-        <h2>Mistake Bank</h2>
-        <span class="ln"></span>
-      </div>
-      <p class="sec-desc">Your banked mistakes, from Supabase — re-solve each one and it clears from the bank. <a href="fundamentals/mistake-drill.html" target="_blank" rel="noopener">Open full page ↗</a></p>
-      <iframe id="bank-frame" title="Mistake Drill" src="fundamentals/mistake-drill.html?v=sections3" loading="lazy" style="width:100%;min-height:780px;border:1px solid var(--line);border-radius:12px;background:var(--card);display:block;"></iframe>
-    </section>
+    <div id="mb-list"></div>
+    <div id="mb-solve" hidden></div>
+    <p class="sec-desc">Mistakes saved to your account can also be drilled on the <a href="fundamentals/mistake-drill.html">full drill page</a>.</p>
   </div>
 
   <!-- ===================== MODE · MY SCRIPTS ===================== -->
@@ -1162,9 +1154,6 @@ sb.auth.getSession().then(function(res){
   panel("days-root", window.DAYS_PRACTICE_EX, "commonplace_practice_days", "days-engine", "days-count", "100 Days (Angela Yu)");
   panel("pmb-root",  window.PY_PRACTICE_EX,   "commonplace_pypractice",    "pmb-engine",  "pmb-count",  "Warm-ups");
 
-  if(CP && document.getElementById("bank-root")){
-    window.__bank = CP.mountBank({ root: document.getElementById("bank-root"), enginePillId:"bank-engine", countId:"bank-count", totalChipId:"bank-total" });
-  }
 
   /* ----- daily rotation: which sections are “open” today ----- */
   // Practice sections in rotation order. History (§V) is collapsible but never auto-featured.
@@ -1405,6 +1394,9 @@ sb.auth.getSession().then(function(res){
 <script src="practice/data/index.js"></script>
 <script src="js/practice-shelf.js"></script>
 <script src="js/learn-shelf.js" defer></script>
+<script src="js/mistake-store.js"></script>
+<script src="js/mistake-bank-tab.js"></script>
+<script src="js/mistake-bank.js"></script>
 <script src="js/today.js" defer></script>
 
 <script src="lib/py-kb-fix.js?v=2"></script>

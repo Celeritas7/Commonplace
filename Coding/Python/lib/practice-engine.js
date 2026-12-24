@@ -552,7 +552,7 @@ window.CommonplacePractice = (function () {
     var root=cfg.root; if(!root) return;
     root.classList.add("pmb-root");
     registerPill(cfg.enginePillId);
-    var mode="list", queue=[], idx=0;
+    var mode="list", queue=[], idx=0, live=false;
 
     function entries(){ var out=[]; PANELS.forEach(function(p){ p.store.bankedList().forEach(function(it){ out.push({p:p, it:it}); }); }); return out; }
     function unresolved(){ return entries().filter(function(x){ return !x.it.resolved; }); }
@@ -575,6 +575,8 @@ window.CommonplacePractice = (function () {
     function render(){
       var st=setChips();
       if(mode==="drill"){ renderDrill(); return; }
+      /* embedded use (js/mistake-bank.js): no list of its own, hand back to the caller */
+      if(cfg.onExit){ root.innerHTML=""; if(live){ live=false; mode="list"; cfg.onExit(); } return; }
       if(mode==="done"){
         root.innerHTML='<div class="pmb-drill-done"><div class="pmb-drill-done-ico">\u2713</div><h3>Bank cleared for now</h3><p>You worked back through '+queue.length+' banked '+(queue.length===1?'mistake':'mistakes')+'.</p><button type="button" class="pmb-btn pmb-btn-go bank-back">Back to the bank</button></div>';
         root.querySelector(".bank-back").addEventListener("click",function(){ mode="list"; render(); }); return;
@@ -647,7 +649,13 @@ window.CommonplacePractice = (function () {
     }
 
     render();
-    return { render: render };
+    /* drill(prefix, key): open one banked problem. false if its panel or exercise isn't on this page. */
+    function drill(prefix, key){
+      var p=PANELS.filter(function(x){return x.storePrefix===prefix;})[0], b=p&&p.store.bankByKey(key);
+      if(!b || !exOf(p, b.exId).id) return false;
+      live=true; startQueue([{ p:p, it:b }]); return true;
+    }
+    return { render: render, drill: drill };
   }
 
   /* ===================== shared CSS (injected once) ===================== */

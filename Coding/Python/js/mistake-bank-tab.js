@@ -1,21 +1,15 @@
-/* mistake-bank-tab.js — Commonplace · Python. The Mistake Bank tab on the
-   Python page, drawn natively (no iframe). VISUAL LAYER ONLY: it ships with
-   placeholder data; the merged local + cloud store is wired by Claude Code.
-
-   Load in index.html after shelf-data.js:
-     <script src="js/mistake-bank-tab.js"></script>
+/* mistake-bank-tab.js — Commonplace · Python. Draws the Mistake Bank tab.
+   Visual layer only; js/mistake-bank.js feeds it from js/mistake-store.js.
 
    API
-     MistakeBankTab.mount(el, data?)   draw into el (placeholder data if omitted)
+     MistakeBankTab.mount(el, data)    draw into el
      MistakeBankTab.update(partial)    merge + redraw
    data:
-     { signedIn: bool,                 // false → sign-in panel above the list
-       email: "you@…" | null,
-       items: [{ id, title, source, date, kind: "runtime"|"wrong"|"self",
-                 snippet?: "your line", fix?: "…", href }],   // to re-solve
-       resolved: number,               // count of re-solved mistakes
-       onSignIn(email), onResolve(id), onShowAnswer(id), onDrillAll() }  // optional hooks
-   States: list (items) · empty (no items) · signed-out (either, plus panel). */
+     { signedIn: bool, email, cloud: "ok"|"loading"|"off"|"error",
+       items: [{ id, kind, title, source, t, snippet?, fix?, href, src }],   // oldest first
+       resolved: number,
+       onSignIn(email) -> Promise<errorText|"">, onResolve(item) -> true if handled here, onDrillAll() }
+   All item strings are plain text and are escaped here. */
 window.MistakeBankTab = (function () {
   "use strict";
   var CSS = ''
@@ -61,58 +55,54 @@ window.MistakeBankTab = (function () {
   + '.mbt-ph{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--brass-ink);margin:12px 0 0}'
   + '@media (min-width:760px){.mbt-list{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mbt-card{margin:0}.mbt-so form{flex-direction:row}.mbt-so .mbt-btn{flex:none}}';
 
-  var PH = {
-    signedIn: false, email: null, resolved: 11, __placeholder: true,
-    items: [
-      { id: "p1", kind: "runtime", title: "Sum a list with a for loop", source: "Fundamentals", date: "16 Oct", snippet: "<em># your line 4</em>\ntotal += totl", fix: "The loop adds to <code>total</code>; <code>totl</code> was never defined.", href: "#" },
-      { id: "p2", kind: "self", title: "range(1, 10, 2) — what prints?", source: "2.3 drill", date: "18 Oct", fix: "1 3 5 7 9 — it stops before 10.", href: "#" },
-      { id: "p3", kind: "wrong", title: "Reverse words in a sentence", source: "Fundamentals", date: "19 Oct", snippet: "<em># expected</em>\nworld hello\n<em># got</em>\ndlrow olleh", fix: "Split into words first: <code>' '.join(s.split()[::-1])</code>.", href: "#" }
-    ]
-  };
-  var KIND = { runtime: ["Runtime", ""], wrong: ["Wrong output", "wrong"], self: ["Self-marked", "self"] };
+  var KIND = { runtime: ["Runtime", ""], wrong: ["Missed", "wrong"], self: ["Self-marked", "self"] };
   var host = null, D = null, open = {};
 
   function css() { if (document.getElementById("mbt-css")) return; var s = document.createElement("style"); s.id = "mbt-css"; s.textContent = CSS; document.head.appendChild(s); }
   function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
-  function oldest(items) { return items.length ? (items.length > 2 ? "4d" : "2d") : "—"; }
+  function ago(t) { var d = Math.max(0, Math.floor((Date.now() - t) / 864e5)); return d === 0 ? "today" : d + "d"; }
+  function date(t) { return t ? new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : ""; }
+  function find(id) { return D.items.filter(function (x) { return x.id === id; })[0]; }
 
   function signedOutPanel() {
-    var n = D.items.length;
-    return '<div class="mbt-so"><span class="mbt-k">Signed out &middot; saved on this phone</span>'
-      + '<h3>Sign in to keep these on every device</h3>'
-      + '<p>' + (n ? 'Your ' + n + ' mistake' + (n === 1 ? ' is' : 's are') + ' stored here. When you sign in they merge into one bank.' : 'Mistakes you make here are kept on this phone. Sign in to sync them with your other devices.') + '</p>'
+    return '<div class="mbt-so"><span class="mbt-k">Signed out</span>'
+      + '<h3>Showing mistakes saved on this device</h3>'
+      + '<p>Sign in to also see the ones saved to your account. Lesson drill and Practice tab mistakes stay on this device.</p>'
       + '<form data-act="signin"><input class="mbt-in" type="email" name="email" placeholder="you@example.com" autocomplete="email" required aria-label="Email address">'
       + '<button class="mbt-btn" type="submit">Email me a sign-in link</button></form>'
-      + (D.__sent ? '<p class="mbt-sent">&#10003; Link sent to ' + esc(D.__sent) + '</p>' : '')
+      + (D.__msg ? '<p class="mbt-sent" role="status">' + esc(D.__msg) + '</p>' : '')
       + '</div>';
   }
   function card(it) {
-    var k = KIND[it.kind] || KIND.runtime, isOpen = !!open[it.id];
-    return '<article class="mbt-card"><div class="mbt-ch"><span class="mbt-tag ' + k[1] + '">' + k[0] + '</span><span class="mbt-meta">' + esc(it.date) + ' &middot; ' + esc(it.source) + '</span></div>'
+    var k = KIND[it.kind] || KIND.wrong, isOpen = !!open[it.id];
+    return '<article class="mbt-card"><div class="mbt-ch"><span class="mbt-tag ' + k[1] + '">' + k[0] + '</span><span class="mbt-meta">' + esc(date(it.t)) + ' &middot; ' + esc(it.source) + '</span></div>'
       + '<h3 class="mbt-t">' + esc(it.title) + '</h3>'
-      + (it.snippet ? '<div class="mbt-snip">' + it.snippet + '</div>' : '')
-      + (isOpen && it.fix ? '<div class="mbt-ans"><span class="mbt-k">Answer</span>' + it.fix + '</div>' : '')
-      + '<div class="mbt-acts"><a class="mbt-btn" href="' + esc(it.href || "#") + '" data-act="resolve" data-id="' + esc(it.id) + '">Re-solve &rarr;</a>'
-      + '<button class="mbt-btn ghost" type="button" data-act="answer" data-id="' + esc(it.id) + '" aria-expanded="' + isOpen + '">' + (isOpen ? 'Hide answer' : 'Show answer') + '</button></div></article>';
+      + (it.snippet ? '<div class="mbt-snip">' + esc(it.snippet.split("\n").slice(0, 6).join("\n")) + '</div>' : '')
+      + (isOpen && it.fix ? '<div class="mbt-ans"><span class="mbt-k">What went wrong</span>' + esc(it.fix) + '</div>' : '')
+      + '<div class="mbt-acts"><a class="mbt-btn" href="' + esc(it.href) + '" data-act="resolve" data-id="' + esc(it.id) + '">Re-solve &rarr;</a>'
+      + (it.fix ? '<button class="mbt-btn ghost" type="button" data-act="answer" data-id="' + esc(it.id) + '" aria-expanded="' + isOpen + '">' + (isOpen ? 'Hide why' : 'Show why') + '</button>' : '')
+      + '</div></article>';
   }
   function draw() {
     if (!host) return; css();
-    var n = D.items.length;
+    var n = D.items.length, here = D.items.filter(function (x) { return x.src === "drill" || x.src === "panel"; }).length;
     var h = '<div class="mbt">'
       + '<span class="mbt-k">&sect; Mistake bank</span><h2>Every miss, kept until re-solved</h2>'
-      + '<p class="mbt-sub">From practice cards, lesson drills and notebooks. Re-solve one and it leaves the bank.</p>'
-      + '<div class="mbt-stats"><div class="mbt-st"><b>' + n + '</b><span>to re-solve</span></div><div class="mbt-st"><b>' + (D.resolved || 0) + '</b><span>resolved</span></div><div class="mbt-st"><b>' + oldest(D.items) + '</b><span>oldest</span></div></div>'
-      + (D.signedIn ? '' : signedOutPanel());
+      + '<p class="mbt-sub">From lesson drills, practice problems and your account. Re-solve one and it leaves the bank.</p>'
+      + '<div class="mbt-stats"><div class="mbt-st"><b>' + n + '</b><span>to re-solve</span></div><div class="mbt-st"><b>' + (D.resolved || 0) + '</b><span>fixed here</span></div><div class="mbt-st"><b>' + (n ? ago(D.items[0].t) : "—") + '</b><span>oldest</span></div></div>'
+      + (D.signedIn || D.cloud === "off" ? '' : signedOutPanel())
+      + (D.cloud === "off" ? '<p class="mbt-ph">Offline &middot; showing mistakes saved on this device</p>' : '')
+      + (D.cloud === "error" ? '<p class="mbt-ph">Couldn&rsquo;t load your account list &middot; showing this device only</p>' : '')
+      + (D.cloud === "loading" ? '<p class="mbt-ph">Loading your account list&hellip;</p>' : '');
     if (!n) {
       h += '<div class="mbt-empty"><div class="mbt-mark">&#10003;</div><h3>Nothing to re-solve</h3>'
-        + '<p>' + (D.resolved ? 'All ' + D.resolved + ' past mistakes are re-solved. New misses from practice land here.' : 'When a practice answer is wrong, it is kept here until you solve it again.') + '</p>'
+        + '<p>Tap <b>Bank it</b> on a lesson drill or <b>Save to bank</b> in Practice, and it waits here until you solve it.</p>'
         + '<a class="mbt-btn ghost" href="#practice" data-act="practice">Go to Practice &rarr;</a></div>';
     } else {
       h += '<div class="mbt-lh"><span class="mbt-k">To re-solve &middot; ' + n + '</span>' + (D.signedIn && D.email ? '<span class="mbt-who">' + esc(D.email) + '</span>' : '') + '</div>'
         + '<div class="mbt-list">' + D.items.map(card).join("") + '</div>'
-        + '<button class="mbt-btn ghost w" type="button" data-act="drill" style="margin-top:10px">Drill all ' + n + ' in a row</button>';
+        + (here > 1 ? '<button class="mbt-btn ghost w" type="button" data-act="drill" style="margin-top:10px">Drill ' + here + ' in a row here</button>' : '');
     }
-    if (D.__placeholder) h += '<p class="mbt-ph">Placeholder data &middot; not connected to the store yet</p>';
     host.innerHTML = h + '</div>';
     var chip = document.getElementById("bank-total");
     if (chip) { chip.textContent = n; chip.hidden = !n; }
@@ -120,23 +110,24 @@ window.MistakeBankTab = (function () {
   function onClick(e) {
     var a = e.target.closest("[data-act]"); if (!a || !host.contains(a)) return;
     var act = a.getAttribute("data-act"), id = a.getAttribute("data-id");
-    if (act === "answer") { open[id] = !open[id]; draw(); if (D.onShowAnswer && open[id]) D.onShowAnswer(id); }
-    else if (act === "resolve" && D.onResolve) { e.preventDefault(); D.onResolve(id); }
+    if (act === "answer") { open[id] = !open[id]; draw(); }
+    else if (act === "resolve") { var it = find(id); if (it && D.onResolve && D.onResolve(it)) e.preventDefault(); else if (it && it.href === "#practice") { e.preventDefault(); toPractice(); } }
     else if (act === "drill" && D.onDrillAll) D.onDrillAll();
-    else if (act === "practice") { var b = document.querySelector('.mode[data-mode="practice"]'); if (b) { e.preventDefault(); b.click(); } }
+    else if (act === "practice") { e.preventDefault(); toPractice(); }
   }
+  function toPractice() { var b = document.querySelector('.mode[data-mode="practice"]'); if (b) b.click(); }
   function onSubmit(e) {
     var f = e.target.closest('form[data-act="signin"]'); if (!f) return;
     e.preventDefault();
-    var em = (f.email.value || "").trim(); if (!em) return;
-    if (D.onSignIn) D.onSignIn(em); D.__sent = em; draw();
+    var em = (f.email.value || "").trim(); if (!em || !D.onSignIn) return;
+    D.__msg = "Sending…"; draw();
+    D.onSignIn(em).then(function (err) { D.__msg = err ? "Couldn't send: " + err : "Link sent to " + em; draw(); });
   }
   function mount(el, data) {
-    host = el; D = data || JSON.parse(JSON.stringify(PH));
-    if (!data) D.__placeholder = true;
+    host = el; D = data;
     el.addEventListener("click", onClick); el.addEventListener("submit", onSubmit);
     draw();
   }
-  function update(p) { p = p || {}; delete D.__placeholder; for (var k in p) D[k] = p[k]; draw(); }
+  function update(p) { p = p || {}; for (var k in p) D[k] = p[k]; draw(); }
   return { mount: mount, update: update, render: draw };
 })();
