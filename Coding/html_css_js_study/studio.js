@@ -70,6 +70,7 @@
  function quizNext(){const s=current();if(s.answers[s.question]===null){setText('#wb-quiz-feedback','Choose an answer before continuing.');return;}if(s.question<4)s.question++;else{const missing=s.answers.indexOf(null);if(missing!==-1)s.question=missing;else s.submitted=true;}renderQuiz();}
  function renderNotes(){const c=chapters[language];setText('#wb-note-context',c.name+' · '+c.title);$('#wb-note-editor').value=current().note;const saved=[];for(const [key,s]of Object.entries(state))for(const p of [...s.bookmarks].sort((a,b)=>a-b))saved.push('<button class="cursor-interaction" data-bookmark-language="'+key+'" data-bookmark-part="'+p+'"><span>'+escape(chapters[key].name+' · '+names[p])+'</span><span aria-hidden="true">→</span></button>');$('#wb-bookmarks-list').innerHTML=saved.length?saved.join(''):'<p class="wb-small" style="margin-top:12px">Bookmark a reading part to return directly to it.</p>';}
  function renderLibrary(){
+  window.WebStudioShelf?.render({root,chapters,state:key=>state[key]});
   $('#wb-library-list').innerHTML=Object.entries(chapters).map(([key,c])=>{
    const s=state[key],score=s.answers.reduce((n,a,i)=>n+(a===c.quiz[i].correct?1:0),0);
    const check=s.submitted?(score>=4?'Check passed':'Check to retry')+' · '+score+' / 5':'Check not taken';

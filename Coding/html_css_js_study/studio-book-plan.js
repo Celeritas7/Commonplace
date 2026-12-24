@@ -1,0 +1,55 @@
+/* studio-book-plan.js: the plan for the Web Studio learning book (Phase 5 shelf).
+ * One chapter per course-index section that teaches a topic (data/course-index.js), grouped into parts.
+ * A chapter with `lesson` points at an integrated lesson in studio-lessons.js (written); every other chapter is
+ * planned: its title is the course section's title until the chapter is written. Boss Level sections are
+ * projects. Course intro, one-entry overviews, the bonus Q&A and Next steps have no chapter.
+ * State on the shelf: planned, written (open it), started (a part read or a saved place), read (Mark lesson read).
+ * Check with: node Coding/html_css_js_study/tools/check-lessons.cjs */
+window.WEB_STUDIO_BOOK = {
+  parts: [
+    { id: 'structure', title: 'Structure', subtitle: 'HTML', chapters: [
+      { id: 'html-elements', section: 2, lesson: 'html' },
+      { id: 'html-intermediate', section: 3 }
+    ] },
+    { id: 'presentation', title: 'Presentation', subtitle: 'CSS', chapters: [
+      { id: 'css-spacing', section: 4, lesson: 'css' },
+      { id: 'css-intermediate', section: 5 },
+      { id: 'bootstrap', section: 6 },
+      { id: 'bootstrap-intermediate', section: 7 },
+      { id: 'web-design', section: 8 }
+    ] },
+    { id: 'behaviour', title: 'Behaviour', subtitle: 'JavaScript', chapters: [
+      { id: 'js-basics', section: 9 },
+      { id: 'js-intermediate', section: 10 },
+      { id: 'js-events', section: 11, lesson: 'js' },
+      { id: 'js-dom-advanced', section: 13 },
+      { id: 'jquery', section: 14 }
+    ] },
+    { id: 'tools', title: 'Tools', subtitle: 'Command line and Git', chapters: [
+      { id: 'command-line', section: 16 },
+      { id: 'git', section: 21 }
+    ] },
+    { id: 'back-end', title: 'The back end', subtitle: 'Node, APIs and databases', chapters: [
+      { id: 'node', section: 18 },
+      { id: 'express', section: 19 },
+      { id: 'apis', section: 20 },
+      { id: 'ejs', section: 22 },
+      { id: 'sql', section: 25 },
+      { id: 'mongodb', section: 26 },
+      { id: 'mongoose', section: 27 },
+      { id: 'full-stack', section: 28 },
+      { id: 'deploying', section: 29 },
+      { id: 'rest-api', section: 31 },
+      { id: 'auth', section: 32 }
+    ] },
+    { id: 'react', title: 'Interfaces', subtitle: 'React', chapters: [
+      { id: 'react', section: 33 }
+    ] },
+    { id: 'projects', title: 'Projects', subtitle: 'The four Boss Level challenges', chapters: [
+      { id: 'dicee', section: 12, project: true },
+      { id: 'simon', section: 15, project: true },
+      { id: 'blog', section: 23, project: true },
+      { id: 'blog-upgrade', section: 30, project: true }
+    ] }
+  ]
+};

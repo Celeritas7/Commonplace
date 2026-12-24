@@ -1,8 +1,10 @@
-# Web Studio · Commonplace (v1.13.0)
+# Web Studio · Commonplace (v1.14.0)
 
 Web Studio adds an integrated learning book and real HTML/CSS/JavaScript practice to the existing course tracker. Open the [hosted app](https://celeritas7.github.io/Commonplace/Coding/html_css_js_study/index.html) through HTTPS; localhost is for development.
 
-**1.13.0** adds review: a **Today** card under Continue learning, and a **Mistake Bank** that now collects missed check questions and drills as well as exercises, with **spaced review** sessions. See [Review and the Mistake Bank](#review-and-the-mistake-bank).
+**1.14.0** adds the **book shelf** to See all lessons: all 30 planned chapters by part, marked planned, not started, started or read. New lessons follow the [lesson template](docs/LESSON_TEMPLATE.md), checked by `tools/check-lessons.cjs`. The plan is in `studio-book-plan.js`; three chapters are written so far.
+
+**1.13.0** added review: a **Today** card under Continue learning, and a **Mistake Bank** that now collects missed check questions and drills as well as exercises, with **spaced review** sessions. See [Review and the Mistake Bank](#review-and-the-mistake-bank).
 
 **1.12.0** added practice inside lessons: a **Match it** exercise in part 2, **Drills** in Quick recap (fill the blank, then spot the bug, for three ideas per lesson), and a gentle reminder to take the check before moving to the next lesson. See [Practice inside lessons](#practice-inside-lessons).
 
