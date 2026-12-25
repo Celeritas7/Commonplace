@@ -37,6 +37,15 @@ from home): `study-sw.js`, registered by `book/js/sw-register.js`, keeps an offl
   JupyterLite's own `service-worker.js` (`lab/`, `notebooks/` …).
 - Bump `VERSION` in `study-sw.js` when you add a page to its `CORE` list.
 
+### Moving through a chapter
+
+- The bar names the section you are in. On a phone or iPad, tap it for the full list, with ticks on
+  finished sections (every question right, or every cell run where there are no questions).
+  A chapter that is one long section lists its headings instead.
+- A section always opens at its own start. The chapter intro shows only with the first section.
+- After the last section comes **Finish the chapter**: questions still to get right, the matching notes,
+  **Mark chapter done** (the same mark as on the landing page), and the previous / next chapter.
+
 ### Progress backup
 
 Chapter progress, "Mark reviewed" dates, checkboxes, margin notes and recall answers live in

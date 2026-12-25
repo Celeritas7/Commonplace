@@ -38,6 +38,14 @@ Items are ordered by how much they hurt studying, worst first.
 >
 > **Still open:** cells that read data from a URL (10 cells, ch 02/03/06/10) or sklearn `fetch_*` (5 cells, ch 09/10/11/14b/16), ch 07's `reviews.csv` and ch 02's SQLite cells (files not available), in-browser Babel, written quiz banks, cross-device sync, and the dark-vs-light design choice.
 
+> ## Second review — 25 Dec 2026
+> Compared with the Python section, which already solves most of this. Planned as five phases, one pull request each:
+> 1. ✅ **Reader** — compact bar with a section list, sections open at their own start, "Finish the chapter" step
+> 2. **Landing page** — continue card, chapter folders, working progress bar on phones
+> 3. **Running code** — readable errors, a Stop button, missing data files, ch 04 using `Ridge` before importing it
+> 4. **Shared controls** — labelled bottom bar instead of floating buttons, one light / dark / system setting
+> 5. **Clean-up** — search, flowcharts on phones, dark-on-dark code on the Coding page
+
 ---
 
 ## P1 — Broken or blocking

@@ -5,6 +5,7 @@
      · a margin per section: printed aside + a note you write (hover to reveal)
      · recall questions and checked exercises from study-data.js
      · an optional interactive lab (lab.js) whose points Python can read
+     · a last step after the final section: questions left, matching notes, mark done, next chapter
    Python runs via Pyodide, one shared session, exactly as before. */
 (function () {
   const qs = new URLSearchParams(location.search);
@@ -51,14 +52,22 @@
     gear.setAttribute("aria-expanded", open ? "true" : "false");
     top.classList.remove("is-hidden");
   });
-  let lastY = window.scrollY;
+  let lastY = window.scrollY, holdBar = 0;   /* holdBar: a jump we made ourselves must not hide the bar */
   window.addEventListener("scroll", () => {
     const y = window.scrollY, dy = y - lastY;
     if (Math.abs(dy) < 8) return;
     lastY = y;
+    if (prefs.view === "page") trackSection();
+    if (Date.now() < holdBar) { top.classList.remove("is-hidden"); return; }
     if (!phone.matches || top.classList.contains("is-open") || y < 120) { top.classList.remove("is-hidden"); return; }
     top.classList.toggle("is-hidden", dy > 0);
   }, { passive: true });
+  /* put an element just under the bar */
+  function scrollToEl(el) {
+    holdBar = Date.now() + 300;
+    top.classList.remove("is-hidden");
+    window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - top.offsetHeight - 4), behavior: "auto" });
+  }
 
   /* ------------------------------------------------------------ chapter state */
   const app = document.getElementById("app");
@@ -71,7 +80,7 @@
   let cells = [], sections = [], secOf = [], sec = Math.max(0, saved.sec || 0), cms = [], lab = null;
   let recall = saved.recall || {};      /* sectionIndex -> picked option */
 
-  document.getElementById("crumbCh").textContent = (ch.id + " · " + ch.title).toUpperCase();
+  document.getElementById("crumbCh").innerHTML = '<span class="chno">' + esc(ch.id) + " · </span>" + esc(ch.title);
   const jl = document.getElementById("jlink");
   if (jl) jl.href = "../notebooks/index.html?path=" + encodeURIComponent(file);
 
@@ -132,7 +141,7 @@
     if (!sections.length) sections.push(ch.title);
     (saved.ran || []).forEach((i) => { if (cells[i]) cells[i].ran = true; });
     sections.forEach((_, i) => { secOf[i] = cells.map((c, j) => (c.sec === i ? j : -1)).filter((j) => j >= 0); });
-    if (sec >= sections.length) sec = 0;
+    if (sec > sections.length) sec = 0;   /* sec === sections.length is the "finish the chapter" step */
 
     /* exercises become real cells at the end of their section */
     Object.keys(SSTUDY).forEach((k) => {
@@ -146,9 +155,10 @@
 
     buildHead();
     render();
+    if (prefs.view === "focus" && sec > 0) window.scrollTo(0, 0);
     document.addEventListener("keydown", (e) => {
       if (e.target.closest && e.target.closest(".CodeMirror,textarea,input")) return;
-      if (prefs.view !== "focus") return;
+      if (prefs.view !== "focus" || (sheet && sheet.open)) return;
       if (e.key === "ArrowRight") go(sec + 1);
       if (e.key === "ArrowLeft") go(sec - 1);
     });
@@ -169,15 +179,15 @@
     document.getElementById("head").innerHTML =
       '<div class="hero">' +
         '<div class="herotext">' +
-          '<div class="kick"><span>' + (ch.group || "Chapter") + "</span><em>" + (ch.tag || "notebook") + "</em><span class=\"date\">" +
+          '<div class="kick"><span class="grp">' + (ch.group || "Chapter") + "</span><em>" + (ch.tag || "notebook") + "</em><span class=\"date\">" +
             new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) + "</span></div>" +
           "<h1><i>" + ch.id + ".</i> " + ch.title + "</h1>" +
           (ch.lead ? '<p class="blurb">' + ch.lead + "</p>" : "") +
           '<div class="meta"><span>~' + (ch.time || "—") + " min</span><span><b>" + cells.filter((c) => c.type === "code").length +
-            "</b> runnable cells</span><span><b>" + sections.length + "</b> sections</span><span>" + file + "</span></div>" +
+            "</b> runnable cells</span><span><b>" + sections.length + "</b> section" + (sections.length === 1 ? "" : "s") + '</span><span class="nbfile">' + file + "</span></div>" +
           alongside() +
           '<div class="runall"><button class="btn btn-run" id="runAll" title="Run every code cell in the chapter, top to bottom">▶ Run all</button>' +
-            '<span id="runAllMsg" class="runmsg" aria-live="polite"></span></div>' +
+            "</div>" +
         "</div>" +
         '<figure class="fig"><div class="figplate"><canvas id="motif"></canvas>' +
           '<span class="figlab">fig. 1 · 4D, projected</span>' +
@@ -192,9 +202,10 @@
         }).join("") + "</div></div>" +
         '<div class="jsum"><div class="eyebrow">this chapter</div><div id="chsum"></div></div></div>';
     mountMotif();
-    const ra = document.getElementById("runAll");
-    if (ra) ra.onclick = runAll;
+    document.querySelectorAll("#runAll,#runAll2").forEach((b) => (b.onclick = runAll));
   }
+  /* the drawing is hidden on phones and tablets; draw it if the window grows */
+  phone.addEventListener && phone.addEventListener("change", () => { if (cells.length) mountMotif(); });
   function progress() {
     let map = {};
     try { map = JSON.parse(localStorage.getItem("aistudy.progress.v1")) || {}; } catch (e) {}
@@ -202,7 +213,7 @@
   }
   function mountMotif() {
     const cv = document.getElementById("motif");
-    if (!cv || !window.Motifs) return;
+    if (!cv || !window.Motifs || phone.matches || document.getElementById("head").hidden) return;
     if (cv._cleanup) { cv._cleanup(); cv._cleanup = null; }
     /* motifs.js sizes itself from the canvas box, so wait until layout gives it one */
     let tries = 0;
@@ -217,26 +228,36 @@
   }
 
   /* ------------------------------------------------------------------ render */
+  /* Sections run 0 … sections.length-1; sections.length itself is the finish step. */
   function go(i) {
-    if (i < 0 || i >= sections.length) return;
-    sec = i; saved.sec = i; store.save(saved);
-    render(); window.scrollTo({ top: 0, behavior: "smooth" });
+    if (i < 0 || i > sections.length) return;
+    if (i !== sec) say("");
+    sec = i; saved.sec = i; store.save(saved); quiz = null;
+    render();
+    const el = document.querySelector('[data-s="' + i + '"]');
+    if (el) scrollToEl(el);
   }
 
-  function render() {
-    cms = [];
+  /* "1.4. Slicing" -> "Slicing": the list has its own numbers */
+  function label(i) {
+    if (i >= sections.length) return "Finish the chapter";
+    const t = sections[i].replace(/<[^>]+>/g, "").replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").trim();
+    return t.replace(/^\d+(\.\d+)*\.?\s+/, "") || t;
+  }
+  function esc2(t) { return esc(t).replace(/"/g, "&quot;"); }
+
+  /* the bar: section tabs on wide screens, one button + progress strip on phones and tablets */
+  function paintBar() {
+    const N = sections.length;
     const nav = sections.map((t, i) =>
-      '<button class="snav' + (i === sec ? " is-cur" : "") + (recallOk(i) ? " is-ok" : "") + '" data-sec="' + i + '">' +
-      ROMAN[i] + '<span>' + esc(t) + "</span></button>").join("");
+      '<button class="snav' + (i === sec ? " is-cur" : "") + (recallOk(i) ? " is-ok" : "") + '" data-sec="' + i + '" title="' + esc2(label(i)) + '">' +
+      (ROMAN[i] || i + 1) + '<span>' + esc(t) + "</span></button>").join("") +
+      '<button class="snav is-fin' + (sec === N ? " is-cur" : "") + '" data-sec="' + N + '">Finish</button>' +
+      '<button class="snav js-runall" title="Run every code cell in the chapter, top to bottom">▶ Run all</button>';
     const rail = document.getElementById("secnav");
     rail.innerHTML = '<div class="snavin">' + nav + "</div>";
-    document.querySelectorAll("[data-sec]").forEach((b) => {
-      b.onclick = () => {
-        if (prefs.view === "focus") return go(+b.dataset.sec);
-        const el = document.querySelector('.section[data-s="' + b.dataset.sec + '"]');
-        if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 80, behavior: "smooth" });
-      };
-    });
+    rail.querySelectorAll("[data-sec]").forEach((b) => (b.onclick = () => openSection(+b.dataset.sec)));
+    rail.querySelector(".js-runall").onclick = runAll;
     const curBtn = rail.querySelector(".snav.is-cur");
     if (curBtn) {
       const pad = 24;
@@ -244,15 +265,105 @@
       if (left < rail.scrollLeft) rail.scrollLeft = Math.max(0, left);
       else if (right > rail.scrollLeft + rail.clientWidth) rail.scrollLeft = right - rail.clientWidth;
     }
+    const sb = document.getElementById("secBtn");
+    if (!sb) return;
+    sb.innerHTML = '<span class="sbt">' + esc(sec === N ? label(N) : N === 1 ? "Jump to a heading" : label(sec)) + "</span>" +
+      (N > 1 && sec < N ? '<span class="sbn">' + (sec + 1) + " of " + N + "</span>" : "") +
+      '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg>';
+    document.getElementById("secSegs").innerHTML = N > 1 ? sections.map((_, i) => '<i class="' + (i <= sec ? "on" : "") + '"></i>').join("") : "";
+  }
+  function openSection(i) {
+    if (prefs.view === "focus") return go(i);
+    const el = document.querySelector('[data-s="' + i + '"]');
+    if (el) { sec = i; paintBar(); scrollToEl(el); }
+  }
+  /* page view: the bar names the section you have scrolled to */
+  function trackSection() {
+    if (Date.now() < holdBar) return;
+    let cur = 0;
+    document.querySelectorAll("#app [data-s]").forEach((el) => { if (el.getBoundingClientRect().top < 180) cur = +el.dataset.s; });
+    if (cur !== sec) { sec = cur; paintBar(); }
+  }
+
+  /* ------------------------------------------------------------ section list */
+  const sheet = document.getElementById("secSheet");
+  /* finished = every question right; with no questions, every code cell run */
+  function secDone(i) {
+    if (rqs(i).length) return recallOk(i);
+    const code = secOf[i].filter((j) => cells[j].type === "code" && !cells[j].exercise);
+    return code.length > 0 && code.every((j) => cells[j].ran);
+  }
+  function openSheet() {
+    const N = sections.length;
+    /* headings inside the open section: the only way around a chapter that is one long section */
+    const box = document.querySelector('.section[data-s="' + sec + '"]');
+    const heads = box ? [].filter.call(box.querySelectorAll(".plate-md h1,.plate-md h2,.plate-md h3,.plate-md h4"), (h, k) => k > 0 && h.textContent.trim()) : [];
+    const subs = heads.map((h, k) => '<button class="shsub" data-head="' + k + '">' + esc(h.textContent.trim()) + "</button>").join("");
+    const row = (i) => '<button class="shrow' + (i === sec ? " is-cur" : "") + '"' + (i === sec ? ' aria-current="true"' : "") + ' data-go2="' + i + '">' +
+      '<span class="shn">' + (i < N ? i + 1 : "") + '</span><span class="sht">' + esc(label(i)) + "</span>" +
+      (i === sec ? '<span class="shh">Here</span>' : i < N && secDone(i) ? '<span class="shok" role="img" aria-label="finished">✓</span>' : "") + "</button>";
+    document.getElementById("secList").innerHTML =
+      sections.map((_, i) => row(i) + (i === sec ? subs : "")).join("") + row(N);
+    sheet.querySelectorAll("[data-go2]").forEach((b) => (b.onclick = () => { sheet.close(); openSection(+b.dataset.go2); }));
+    sheet.querySelectorAll("[data-head]").forEach((b) => (b.onclick = () => { sheet.close(); scrollToEl(heads[+b.dataset.head]); }));
+    sheet.showModal();
+    const cur = sheet.querySelector(".is-cur");
+    if (cur) cur.scrollIntoView({ block: "center" });
+  }
+  if (sheet) {
+    document.getElementById("secBtn").onclick = () => { if (cells.length) openSheet(); };
+    document.getElementById("secClose").onclick = () => sheet.close();
+    sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.close(); });   /* tap outside */
+  }
+
+  function render() {
+    cms = [];
+    paintBar();
     document.getElementById("prog").innerHTML = "<b>" + pct() + "%</b> of chapter";
     const sum = document.getElementById("chsum");
     if (sum) sum.innerHTML = ranCount() + "/" + cells.filter((c) => c.type === "code").length + " cells ran<br>" +
       recallCounts().ok + "/" + recallCounts().total + " recalled";
 
-    const list = prefs.view === "focus" ? [sec] : sections.map((_, i) => i);
-    app.innerHTML = list.map(sectionHTML).join("");
+    /* the chapter intro belongs to the first section; later ones open on their own text */
+    const head = document.getElementById("head"), hide = prefs.view === "focus" && sec > 0;
+    if (head.hidden !== hide) { head.hidden = hide; mountMotif(); }
+
+    const list = prefs.view === "focus" ? (sec < sections.length ? [sec] : []) : sections.map((_, i) => i);
+    app.innerHTML = list.map(sectionHTML).join("") + (prefs.view === "page" || sec === sections.length ? finishHTML() : "");
     list.forEach(wire);
+    wireCommon();
     if (STUDY.lab) mountLab();
+  }
+
+  /* ------------------------------------------------------- finish the chapter */
+  let quiz = null;   /* question keys shown in the last step; fixed when opened, so an answered one stays to show why */
+  function allQs() {
+    const l = [];
+    Object.keys(SSTUDY).forEach((i) => rqs(i).forEach((r, k) => l.push({ i: +i, k: k, r: r, key: rkey(+i, k) })));
+    return l;
+  }
+  function isMarked() { return progress().map[ch.id] === "done"; }
+  function finishHTML() {
+    const q = allQs(), rc = recallCounts(), left = rc.total - rc.ok, steps = [];
+    const notes = (window.AI_NOTES_FOR || {})[ch.id] || [];
+    if (rc.total) steps.push(["Check yourself",
+      left ? rc.ok + " of " + rc.total + " questions right so far. Your answers are kept, so you can come back to the rest." : "All " + rc.total + " questions right.",
+      quiz ? '<div class="rcheck">' + q.filter((x) => quiz.indexOf(x.key) >= 0).map((x) => recallBlock(x.i, x.r, x.k)).join("") + "</div>"
+        : left ? '<button class="fbtn is-main" id="finQuiz">' + (left === rc.total ? "Start the questions" : left === 1 ? "Answer the last question" : "Answer the other " + left) + "</button>" : "", !left]);
+    if (notes.length) steps.push([notes.length > 1 ? "Read the matching notes" : "Read the matching note", "",
+      notes.map((n) => '<a class="fbtn" href="../' + n[0] + '"><b>' + esc(n[1]) + "</b><span>" + esc(n[2]) + "</span></a>").join(""), false]);
+    const m = isMarked();
+    steps.push(["Mark it done", m ? "Counted on the chapters page." : "This counts it on the chapters page.",
+      '<button class="fbtn' + (m ? " is-done" : "") + '" id="finMark" aria-pressed="' + m + '">' + (m ? "✓ Done, tap to undo" : "Mark chapter done") + "</button>", m]);
+    const at = CHAPTERS.indexOf(ch), p = CHAPTERS[at - 1], n = at >= 0 ? CHAPTERS[at + 1] : null;
+    const link = (c, cls, t) => '<a class="fnav ' + cls + '" href="reader.html?nb=' + encodeURIComponent(c.file) + '"><span>' + t + "</span><b>" + esc(c.title) + "</b></a>";
+    return '<section class="finish" data-s="' + sections.length + '"><h2>Finish the chapter</h2><ol>' +
+      steps.map((s, k) => '<li><span class="fnum' + (s[3] ? " is-ok" : "") + '" aria-hidden="true">' + (s[3] ? "✓" : k + 1) + "</span><div><h3>" + s[0] + "</h3>" +
+        (s[1] ? "<p>" + s[1] + "</p>" : "") + s[2] + "</div></li>").join("") +
+      '</ol><div class="fnavs">' + (p ? link(p, "", "Previous") : "") +
+      (n ? link(n, "is-next", "Next") : "") + "</div>" +
+      '<div class="flinks">' + (prefs.view === "focus" ? '<button class="navb" data-go="' + (sections.length - 1) + '">‹ Back to the last section</button>' : "") +
+      '<a href="../index.html">All chapters</a></div></section>';
   }
 
   function sectionHTML(i) {
@@ -315,7 +426,7 @@
     return '<div class="focusnav">' +
       '<button class="navb" data-go="' + (i - 1) + '"' + (i === 0 ? " disabled" : "") + ">‹ " + (p ? "§ " + ROMAN[i - 1] + " · " + esc(p) : "start") + "</button>" +
       '<span class="keys"><kbd>←</kbd><kbd>→</kbd></span>' +
-      '<button class="navb" data-go="' + (i + 1) + '"' + (i === sections.length - 1 ? " disabled" : "") + ">" + (n ? "§ " + ROMAN[i + 1] + " · " + esc(n) : "end") + " ›</button></div>";
+      '<button class="navb" data-go="' + (i + 1) + '">' + (n ? "§ " + ROMAN[i + 1] + " · " + esc(n) : "Finish the chapter") + " ›</button></div>";
   }
 
   /* ------------------------------------------------------------------- wiring */
@@ -330,6 +441,17 @@
         cms[j] = cm;
       }
       paintOutInto(document.getElementById("out-" + j), c);
+    });
+  }
+  function wireCommon() {
+    const fq = document.getElementById("finQuiz"), fm = document.getElementById("finMark");
+    const keepY = (f) => { const y = window.scrollY; f(); render(); window.scrollTo(0, y); };
+    if (fq) fq.onclick = () => keepY(() => { quiz = allQs().filter((x) => recall[x.key] !== x.r.answer).map((x) => x.key); });
+    if (fm) fm.onclick = () => keepY(() => {
+      const map = progress().map;
+      if (map[ch.id] === "done") delete map[ch.id]; else map[ch.id] = "done";
+      try { localStorage.setItem("aistudy.progress.v1", JSON.stringify(map)); } catch (e) {}
+      buildHead();
     });
     document.querySelectorAll("[data-run]").forEach((b) => (b.onclick = () => runCell(+b.dataset.run)));
     document.querySelectorAll("[data-above]").forEach((b) => (b.onclick = () => runAbove(+b.dataset.above)));
@@ -495,6 +617,8 @@
   let pyodide = null, booting = null;
   const kpill = document.getElementById("kpill"), ktext = document.getElementById("ktext");
   function kstate(cls, txt) { kpill.className = "kpill " + cls; ktext.textContent = txt; }
+  /* one status line under the bar for Run all, so it shows whichever section you are in */
+  function say(t) { const m = document.getElementById("runAllMsg"); if (m) m.textContent = t; }
   function boot() {
     if (pyodide) return Promise.resolve(pyodide);
     if (booting) return booting;
@@ -608,8 +732,6 @@
      the first error like Jupyter does, and jump to the section where it stopped. */
   async function runAll() {
     const list = cells.map((c, k) => k).filter((k) => cells[k].type === "code" && !cells[k].exercise);
-    const msg = document.getElementById("runAllMsg");
-    const say = (t) => { if (msg) msg.textContent = t; };
     document.querySelectorAll(".btn").forEach((b) => (b.disabled = true));
     let stop = -1;
     for (let n = 0; n < list.length; n++) {
@@ -620,10 +742,10 @@
     document.querySelectorAll(".btn").forEach((b) => (b.disabled = false));
     if (stop < 0) { say("all " + list.length + " cells ran"); render(); return; }
     const c = cells[stop];
-    say("stopped at cell_" + c.n + " (§ " + ROMAN[c.sec] + ") with an error");
     if (prefs.view === "focus" && c.sec !== sec) go(c.sec); else render();
+    say("stopped at cell_" + c.n + " (§ " + ROMAN[c.sec] + ") with an error");
     const el = document.querySelector('.plate-code[data-i="' + stop + '"]');
-    if (el) el.scrollIntoView({ block: "center" });
+    if (el) scrollToEl(el);
   }
 
   async function runAbove(j) {
