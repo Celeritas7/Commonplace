@@ -195,15 +195,21 @@ function fakeClient() {
     await star(laptop); await laptop.sync(); await phone.sync();
     assert.equal((await raw(phone, 'cpx.bookmarks')).length, 2, 'starred again after a removal');
 
-    // C/C++ lessons have their own reader, where a tap flags and unflags a sentence
+    // C/C++ lessons have their own reader: select text and press Bookmark; tap the saved text and press Remove
     const cpp = 'Coding/c_and_cpp_study/lessons/C_Book_Lesson_0_2.html', CFLAG = 'lr:flags:C_Book_Lesson_0_2.html';
     await laptop.page.goto(BASE + '/' + cpp);
     await laptop.page.waitForFunction(() => window.__cpStudySync && document.querySelector('.lr-s'));
     await laptop.sync();
-    const tap = i => laptop.page.evaluate(i => document.querySelectorAll('.lr-s')[i].click(), i);
-    await tap(3); await laptop.sync(); await phone.sync();
+    const popup = t => laptop.page.locator('.lr-pop.open button', { hasText: t }).click();
+    await laptop.page.evaluate(() => {
+      window.__cpx = 0;   // the reader's own Bookmark shows only without the highlight tool
+      const e = document.querySelectorAll('.lr-s')[3], r = document.createRange(), s = getSelection();
+      e.scrollIntoView({ block: 'center' }); r.selectNodeContents(e); s.removeAllRanges(); s.addRange(r);
+    });
+    await popup('Bookmark'); await laptop.sync(); await phone.sync();
     assert.equal((await raw(phone, CFLAG)).length, 2);
-    await tap(3); await laptop.sync(); await phone.sync();
+    await laptop.page.evaluate(() => { getSelection().removeAllRanges(); document.querySelectorAll('.lr-s')[3].click(); });
+    await popup('Remove'); await laptop.sync(); await phone.sync();
     assert.equal((await raw(phone, CFLAG)).length, 1);
 
     // a request that never answers must not stop later changes from syncing
