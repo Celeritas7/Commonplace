@@ -160,6 +160,16 @@
     }
     return result;
   }
+  // Practice sets and My Pages: one side changed, take it; both changed, join them (studio-store.js). When both
+  // devices rewrote the same code, the later version is kept and the report says so.
+  function joined(join, code, what) {
+    return function (base, local, remote, report, path) {
+      var decided = simple(base, local, remote); if (decided) return decided.value;
+      if (!object(local) || !object(remote)) return generic(base, local, remote, report, path);
+      if (own(local, code) && own(remote, code) && !equal(local[code], remote[code]) && !equal(local[code], get(base, code)) && !equal(remote[code], get(base, code))) conflict(report, what + ' changed on two devices at ' + path + '; the most recent version was kept.');
+      return join(local, remote);
+    };
+  }
   function initialCompletion(base, local, remote, report, path) {
     if (base === MISSING && typeof local === 'boolean' && typeof remote === 'boolean') return local || remote;
     return generic(base, local, remote, report, path);
@@ -317,6 +327,8 @@
       lessons: function (b, a, c, messages, name) { return mapMerge(b, a, c, messages, name, function (before, left, right, notes, field) { return (LESSON_IDS.includes(field.split('.').pop()) ? lesson : generic)(before, left, right, notes, field); }); },
       exercises: function (b, a, c, messages, name) { return mapMerge(b, a, c, messages, name, function (before, left, right, notes, field) { return (EXERCISE_IDS.includes(field.split('.').pop()) ? exercise : generic)(before, left, right, notes, field); }); },
       review: reviewEntries,
+      sets: function (b, a, c, messages, name) { return mapMerge(b, a, c, messages, name, joined(store.unionSet, 'files', 'Practice set code')); },
+      pages: function (b, a, c, messages, name) { return mapMerge(b, a, c, messages, name, function (before, left, right, notes, field) { return mapMerge(before, left, right, notes, field, joined(store.unionPage, 'draft', 'A My Pages rewrite')); }); },
       project: skip, projects: skip
     });
     projects(object(base) ? base : null, local, remote, result, report);

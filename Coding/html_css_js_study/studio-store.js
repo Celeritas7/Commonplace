@@ -54,6 +54,8 @@
     if (own(value, 'theme') && !['auto', 'light', 'dark'].includes(value.theme)) return 'The saved theme is invalid.';
     if (own(value, 'readerMode') && typeof value.readerMode !== 'boolean') return 'The saved reader mode is invalid.';
     if (own(value, 'review') && !validReview(value.review)) return 'The saved review schedule is invalid.';
+    if (own(value, 'sets') && !validSets(value.sets)) return 'The saved practice sets are invalid.';
+    if (own(value, 'pages') && !validPages(value.pages)) return 'The saved My Pages results are invalid.';
     if (own(value, 'project')) {
       if (!record(value.project)) return 'The saved project is invalid.';
       for (var file of ['html', 'css', 'js']) {
@@ -272,6 +274,53 @@
     });
     return out;
   }
+  // Practice sets: { <exercise id>: { at, tries, last, passed, help, files } }, written by studio-sets.js.
+  function validSets(sets) {
+    if (!record(sets)) return false;
+    var ids = Object.keys(sets);
+    return ids.length <= 400 && ids.every(function (id) {
+      var r = sets[id];
+      return /^[a-z0-9][a-z0-9-]{0,59}$/.test(id) && record(r) && timestamp(r.at) && (!own(r, 'tries') || integer(r.tries, 0, 100000)) &&
+        (!own(r, 'last') || ['passed', 'failed', 'error'].includes(r.last)) && (!own(r, 'passed') || r.passed === 0.5 || r.passed === 1) &&
+        (!own(r, 'help') || typeof r.help === 'boolean') &&
+        (!own(r, 'files') || (record(r.files) && ['html', 'css', 'js'].every(function (file) { return text(r.files[file], 30000); })));
+    });
+  }
+  // My Pages: { <project id>: { html|css|js: { sig, order, gaps, blank, peeked, draft, at } } }, written by studio-pages.js.
+  function validPages(pages) {
+    if (!record(pages)) return false;
+    var ids = Object.keys(pages);
+    return ids.length <= 200 && ids.every(function (id) {
+      return /^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$/.test(id) && record(pages[id]) && ['html', 'css', 'js'].every(function (file) {
+        if (!own(pages[id], file)) return true;
+        var r = pages[id][file];
+        return record(r) && timestamp(r.at) && text(r.sig, 40, true) && (!own(r, 'draft') || text(r.draft, 30000)) && (!own(r, 'peeked') || typeof r.peeked === 'boolean') &&
+          ['order', 'gaps', 'blank'].every(function (step) { return !own(r, step) || [0, 0.5, 1].includes(r[step]); });
+      });
+    });
+  }
+  // One exercise from two copies: the later code and check, the best result, the larger count.
+  function unionSet(x, y) {
+    var r = copy(y.at > x.at ? y : x), other = y.at > x.at ? x : y;
+    if (!own(r, 'files') && own(other, 'files')) r.files = copy(other.files);
+    if (!own(r, 'last') && own(other, 'last')) r.last = other.last;
+    if (x.passed || y.passed) r.passed = Math.max(x.passed || 0, y.passed || 0);
+    if (x.tries || y.tries) r.tries = Math.max(x.tries || 0, y.tries || 0);
+    if (x.help || y.help) r.help = true;
+    return r;
+  }
+  // One file of one page: the later draft. Steps count together only when both copies are about the same version of the file.
+  function unionPage(x, y) {
+    var r = copy(y.at > x.at ? y : x), other = y.at > x.at ? x : y;
+    if (!r.draft && other.draft) r.draft = other.draft;
+    if (x.sig === y.sig) ['order', 'gaps', 'blank'].forEach(function (step) { if (x[step] || y[step]) r[step] = Math.max(x[step] || 0, y[step] || 0); });
+    return r;
+  }
+  function unionEntries(a, b, join) {
+    var out = copy(a || {});
+    Object.keys(b || {}).forEach(function (id) { set(out, id, own(out, id) ? join(out[id], b[id]) : copy(b[id])); });
+    return out;
+  }
   function mergeStudy(local, incoming, report, importedAt) {
     if (!local) return copy(incoming);
     if (!incoming) return copy(local);
@@ -292,6 +341,8 @@
         if ((a.prediction === null || !own(a, 'prediction')) && own(b, 'prediction')) lesson.prediction = b.prediction;
       }
     }
+    if (local.sets || incoming.sets) result.sets = unionEntries(local.sets, incoming.sets, unionSet);
+    if (local.pages || incoming.pages) result.pages = unionEntries(local.pages, incoming.pages, function (x, y) { return unionEntries(x, y, unionPage); });
     if (local.review || incoming.review) result.review = unionReview(local.review, incoming.review);
     if (incoming.exercises) {
       for (var exerciseId of EXERCISES) {
@@ -606,8 +657,8 @@
       return result;
     }
 
-    return { key: KEY, load: load, save: save, exportData: exportData, validate: validate, inspectBackup: inspectBackup, planImport: planImport, applyImport: applyImport, getImportRecovery: getImportRecovery, recoverImport: recoverImport, keepCurrentImport: keepCurrentImport };
+    return { key: KEY, load: load, save: save, exportData: exportData, validate: validate, unionSet: unionSet, unionPage: unionPage, inspectBackup: inspectBackup, planImport: planImport, applyImport: applyImport, getImportRecovery: getImportRecovery, recoverImport: recoverImport, keepCurrentImport: keepCurrentImport };
   }
 
-  return { KEY: KEY, LEGACY_KEY: LEGACY_KEY, JOURNAL_KEY: JOURNAL_KEY, createStore: createStore, validate: validate, validateLegacy: validateLegacy, inspectBackup: inspectBackup };
+  return { KEY: KEY, LEGACY_KEY: LEGACY_KEY, JOURNAL_KEY: JOURNAL_KEY, createStore: createStore, validate: validate, unionSet: unionSet, unionPage: unionPage, validateLegacy: validateLegacy, inspectBackup: inspectBackup };
 });

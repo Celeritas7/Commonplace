@@ -1,6 +1,8 @@
-# Web Studio · Commonplace (v1.15.0)
+# Web Studio · Commonplace (v1.16.0)
 
 Web Studio adds an integrated learning book and real HTML/CSS/JavaScript practice to the existing course tracker. Open the [hosted app](https://celeritas7.github.io/Commonplace/Coding/html_css_js_study/index.html) through HTTPS; localhost is for development.
+
+**1.16.0** adds **practice sets** (six graded exercises per section), a **key palette** for touch keyboards, and **My Pages**, which rebuilds a page you made yourself.
 
 **1.15.0** fixes the phone layout: lesson text starts on the first screen, one **bottom toolbar** replaces the floating buttons, **Check exercise** sits beside **Run preview** with its result above the editor, and **My learning** opens the Mistake Bank. See [On phones](#on-phones).
 
@@ -83,6 +85,16 @@ Each sample has one checked exercise: build an HTML reading card, set CSS spacin
 
 Failed checks enter **Mistake Bank**; a later passing check resolves them. **Attempt history** keeps the latest 20 submissions per exercise with code and feedback. Loading starter code or restoring an attempt asks before replacing the shared project. Hints and solution viewing are recorded as help. See [exercise scope and limits](docs/EXERCISES.md).
 
+## More practice
+
+**Practice** has three modes: Study project, Practice sets and My Pages. The last two keep their own code and never change a project.
+
+- **Practice sets** (`studio-sets.js`, `studio-sets-data.js`): 18 exercises, six each for HTML, CSS and JavaScript, in three levels. Checks are written as data and run on the real page by `studio-preview.js`, so a different correct answer passes too. A pass is kept even if a later check fails. Using a hint or the solution makes it "passed with help". An exercise that failed and has never passed is listed in the Mistake Bank.
+- **Key palette** (`studio-keys.js`): keys for the open file's language above every code editor except Projects. On by default on touch screens; the **Keys** button's choice is remembered on that device only (`commonplace_web_studio_keys`) and is not synced or backed up.
+- **My Pages** (`studio-pages.js`): pick a file from one of your projects, then put its lines in order, fill the gaps, and write it from blank. Comparing ignores spaces and blank lines. Results belong to one version of the file: editing it starts the steps again and keeps your draft.
+
+To add an exercise, add an entry to `studio-sets-data.js` with a new id, then run `tests/sets-browser.cjs`: it proves that the solution passes and the starting code does not. Results are saved as `sets` and `pages` in the Web Studio record, with backup and account sync. If two devices change the same code before syncing, the most recent version is kept and sync says so.
+
 ## Projects and portable websites
 
 Open **Projects & backup** from Practice or My notes. Your existing working page becomes **Study project**. Create from the Study card, Blank page or Personal card template, duplicate, rename and switch between up to 20 local projects. Switching keeps the previous code; lesson and exercise records stay with the learning book.
@@ -145,6 +157,7 @@ See [Phase 7 validation](docs/PHASE7_VALIDATION.md) for the exact evidence, addi
 - `studio-exercises.js`, `studio-practice.js`: exercise definitions, feedback, hints and local attempt/Mistake Bank UI.
 - `studio-reader.js`: saved sentences, parts read, theme and reader mode.
 - `studio-layers.js`, `quiz/`: shared quiz, auto-scroll and highlight layers, and the per-lesson question banks.
+- `studio-sets.js`, `studio-sets-data.js`, `studio-pages.js`: practice sets and My Pages; `studio-bench.js` is their editor, `studio-keys.js` the key palette.
 - `studio-store.js`: scoped local records, reviewed import and recovery journal.
 - `studio-projects.js`, `studio-project-ui.js`: named projects, embedded images, website export and backup controls.
 - `studio-preview.js`, `vendor/acorn.js`: execution and loop guards; license included.

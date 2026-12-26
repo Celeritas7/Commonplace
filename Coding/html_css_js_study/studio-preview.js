@@ -101,18 +101,31 @@
     ]
   };
 
+  // Graded sets (studio-sets-data.js) describe their checks as data. The harness below runs them.
+  function setExercise(id) { var data = global.WebStudioSetData; return data && typeof id === 'string' ? data.get(id) || null : null; }
+  // What each check must report back: [id, expected text]. Null for an unknown exercise.
+  function rubric(id) {
+    if (Object.prototype.hasOwnProperty.call(EXERCISE_CHECKS, id)) return EXERCISE_CHECKS[id];
+    var set = setExercise(id);
+    return set ? set.checks.map(function (check) { return [check.id, check.expect]; }) : null;
+  }
+
   // This trusted function is captured in the bootstrap, before student code.
   // It observes actual DOM, computed CSS and native clicks in the opaque frame.
   // It is a teaching check for these small, synchronous exercises, not an exam
   // security boundary or a claim to validate arbitrary future asynchronous work.
-  function exerciseHarness(exerciseId, token, state, report) {
+  function exerciseHarness(exerciseId, token, state, report, spec) {
     const send = parent.postMessage.bind(parent), later = setTimeout.bind(globalThis);
-    const query = document.querySelector.bind(document);
+    const query = document.querySelector.bind(document), queryAll = spec && document.querySelectorAll.bind(document);
     const within = Function.prototype.call.bind(Element.prototype.querySelector);
     const matches = Function.prototype.call.bind(Element.prototype.matches);
     const click = Function.prototype.call.bind(HTMLElement.prototype.click);
     const text = Function.prototype.call.bind(Object.getOwnPropertyDescriptor(Node.prototype, 'textContent').get);
     const style = getComputedStyle.bind(globalThis), PromiseType = Promise;
+    const attribute = spec && Function.prototype.call.bind(Element.prototype.getAttribute);
+    const dispatch = spec && Function.prototype.call.bind(EventTarget.prototype.dispatchEvent), EventType = spec && Event;
+    const field = spec && Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+    const getValue = spec && Function.prototype.call.bind(field.get), setValue = spec && Function.prototype.call.bind(field.set);
     const normal = value => String(value).replace(/\s+/g, ' ').trim().slice(0, 500);
     const label = element => element ? normal(text(element)) : 'Not found';
     const pause = delay => new PromiseType(resolve => later(resolve, delay));
@@ -123,7 +136,39 @@
         // Let immediate microtasks, browser errors and policy violations arrive.
         await pause(0);
         if (state.error) return;
-        if (exerciseId === 'html-reading-card') {
+        if (spec) {
+          for (const check of spec) {
+            for (const [action, target, value] of check.run || []) {
+              if (action === 'var') document.documentElement.style.setProperty(target, value);
+              else {
+                const element = query(target);
+                if (element && action === 'click') click(element);
+                if (element && action === 'type') { setValue(element, value); dispatch(element, new EventType('input', { bubbles: true })); }
+              }
+              await pause(40);
+              if (state.error) return;
+            }
+            const found = [...queryAll(check.sel)], first = found[0];
+            let passed = false, actual = 'Not found';
+            if (check.op === 'count') { passed = found.length === check.n; actual = found.length + ' found'; }
+            else if (first && check.op === 'exists') { passed = true; actual = check.expect; }
+            else if (first && check.op === 'words') { passed = found.every(element => label(element)); actual = passed ? label(first) : 'Nothing in it'; }
+            else if (first && check.op === 'text') { actual = label(first) || 'Nothing in it'; passed = label(first) === check.eq; }
+            else if (first && check.op === 'value') { actual = getValue(first) ? '"' + getValue(first) + '"' : 'Empty'; passed = getValue(first) === check.eq; }
+            else if (first && check.op === 'attr') {
+              const value = attribute(first, check.name);
+              passed = value !== null && ('eq' in check ? normal(value) === check.eq : !!normal(value));
+              actual = value === null ? 'No ' + check.name : check.name + ' = ' + (normal(value) || 'empty');
+            } else if (first && check.op === 'css') { actual = style(first).getPropertyValue(check.prop); passed = actual === check.eq; }
+            else if (first && check.op === 'tracks') {
+              const widths = style(first).gridTemplateColumns.split(' ').map(parseFloat).filter(width => width > 0);
+              const equal = widths.every(width => Math.abs(width - widths[0]) < 1);
+              passed = widths.length === check.n && equal;
+              actual = widths.length ? widths.length + (equal ? ' equal' : ' different') + ' columns' : 'No columns set';
+            }
+            add(check.id, passed, check.expect, actual);
+          }
+        } else if (exerciseId === 'html-reading-card') {
           const card = query('main.card'), heading = card && within(card, 'h1');
           const paragraph = card && within(card, 'p'), button = card && within(card, 'button#counter');
           add('main', !!card, 'main.card exists', card ? 'main.card exists' : 'Not found');
@@ -159,7 +204,7 @@
   }
 
   function validateChecks(exerciseId, rows) {
-    var expected = EXERCISE_CHECKS[exerciseId];
+    var expected = rubric(exerciseId);
     if (!expected || !Array.isArray(rows) || rows.length !== expected.length) return null;
     var result = [];
     for (var i = 0; i < expected.length; i++) {
@@ -175,7 +220,10 @@
     var html = String(files.html || ''), css = String(files.css || ''), js = String(files.js || '');
     inspectMarkup(html, css, doc);
     if (!/^[a-f0-9]{48}$/.test(token)) throw new Error('Invalid preview token.');
-    if (exerciseId && !Object.prototype.hasOwnProperty.call(EXERCISE_CHECKS, exerciseId)) throw new Error('This exercise check is not available.');
+    if (exerciseId && !rubric(exerciseId)) throw new Error('This exercise check is not available.');
+    var set = exerciseId ? setExercise(exerciseId) : null;
+    // Escaped so exercise text can never close the script element.
+    var spec = set ? JSON.stringify(set.checks).replace(/</g, '\\u003c') : 'null';
     var guard = '__ws_guard_' + token, state = '__ws_state_' + token, checker = '__ws_check_' + token;
     var compiled = instrument(js, guard, parser);
     var reporter = '__ws_report_' + token;
@@ -185,7 +233,7 @@
       'addEventListener("unhandledrejection",e=>{' + reporter + '("error",e.reason&&e.reason.message||String(e.reason));e.preventDefault();});' +
       'addEventListener("securitypolicyviolation",e=>{' + reporter + '("error","Blocked "+e.effectiveDirective+". External resources, inline handlers and dynamic code are disabled in this preview.");});' +
       '["log","info","warn","error"].forEach(level=>{console[level]=(...args)=>{' + reporter + '("log",level+": "+args.slice(0,10).map(x=>{try{return String(x).slice(0,500)}catch(e){return "[unprintable]"}}).join(" "));};});' +
-      (exerciseId ? 'const ' + checker + '=(' + exerciseHarness.toString() + ')(' + JSON.stringify(exerciseId) + ',' + JSON.stringify(token) + ',' + state + ',' + reporter + ');' : '');
+      (exerciseId ? 'const ' + checker + '=(' + exerciseHarness.toString() + ')(' + JSON.stringify(exerciseId) + ',' + JSON.stringify(token) + ',' + state + ',' + reporter + ',' + spec + ');' : '');
     var user = '(()=>{"use strict";try{' + guard + '();\n' + compiled + '\n' + reporter + '("ready","Preview running. Changes are local; external assets and services are blocked.");}catch(e){' + reporter + '("error",e&&e.message||String(e));}})();';
     var scripts = [bootstrap, user];
     if (exerciseId) scripts.push(checker + '();');
@@ -275,7 +323,7 @@
     }
     function run(files) { return launch(files, null, null); }
     function check(files, exerciseId) {
-      if (!Object.prototype.hasOwnProperty.call(EXERCISE_CHECKS, exerciseId)) {
+      if (!rubric(exerciseId)) {
         stop();
         var error = 'This exercise check is not available.';
         onStatus(error, true);

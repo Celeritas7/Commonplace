@@ -34,8 +34,9 @@
         if (st.key === 'read') read++;
         var title = c ? c.title : sec ? sec.title : ch.id;
         var entries = sec ? sec.lessons.trim().split('\n').length : 0;
+        var set = ch.lesson && ctx.sets && ctx.sets(ch.lesson);
         var meta = st.key === 'planned' ? (ch.project ? 'Project · ' : '') + 'Course section ' + ch.section + (entries ? ' · ' + entries + ' entries' : '')
-          : c.name + (st.seen ? ' · ' + st.seen + ' of 8 parts read' : '');
+          : c.name + (st.seen ? ' · ' + st.seen + ' of 8 parts read' : '') + (set && set.total ? ' · practice ' + set.done + ' of ' + set.total : '');
         return '<li class="wb-shelf-ch wb-shelf-' + st.key + '" data-chapter="' + esc(ch.id) + '"><div class="wb-shelf-copy"><span class="wb-shelf-title">' + esc(title) + '</span>' +
           '<span class="wb-shelf-meta">' + esc(meta) + '</span></div><span class="wb-shelf-state">' + LABEL[st.key] + '</span>' +
           (ACTION[st.key] ? '<button type="button" class="cursor-interaction" data-language="' + esc(ch.lesson) + '">' + ACTION[st.key] + '</button>' : '') + '</li>';

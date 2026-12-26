@@ -189,7 +189,7 @@ async function gradeFixture(files, exerciseId, fixture = {}) {
   // check() promises are bounded and bound to one frame/token/exercise/rubric.
   async function mountedCheck(id = 'js-count-twos') {
     const promise = runner.check(files, id);
-    for (let i = 0; i < 100 && !container.children[0]; i++) await new Promise(resolve => setImmediate(resolve));
+    for (const until = Date.now() + 10000; Date.now() < until && !container.children[0];) await new Promise(resolve => setImmediate(resolve));
     const frame = container.children[0]; assert(frame, 'check must mount a fresh iframe');
     return { promise, frame, token: frame.srcdoc.match(/token:"([a-f0-9]{48})"/)[1], listener: [...listeners][0] };
   }
