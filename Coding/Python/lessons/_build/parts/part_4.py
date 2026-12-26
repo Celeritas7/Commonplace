@@ -9,6 +9,7 @@ LESSONS = [
 # ───────────────────────────────────────────────────────────── 4.1
 dict(
  id="4.1", short="Defining functions",
+ notebook=("../fundamentals/08_functions.html","Open the Functions notebook"),
  title="Defining and calling; why functions exist",
  sub="No return type, no prototype, no header file. A Python function is four lines of ceremony less than a C one — which makes it cheap enough to write the small ones you would otherwise skip.",
  mins="11", meta3="Links to a live notebook",
@@ -119,6 +120,7 @@ dict(
 # ───────────────────────────────────────────────────────────── 4.2
 dict(
  id="4.2", short="Parameters",
+ notebook=("../fundamentals/08_functions.html","Open the Functions notebook"),
  title="Parameters: positional, keyword, default",
  sub="Python lets the caller name the arguments, and lets the definition supply fallbacks. Together they replace the overloaded-function zoo you would write in C — and hide one genuinely dangerous trap.",
  mins="12", meta3="Links to a live notebook",
@@ -226,6 +228,7 @@ dict(
 # ───────────────────────────────────────────────────────────── 4.3
 dict(
  id="4.3", short="*args and **kwargs",
+ notebook=("../fundamentals/08_functions.html","Open the Functions notebook"),
  title="*args and **kwargs",
  sub="Accept any number of arguments, or forward a whole call unchanged. The stars look cryptic and mean exactly one thing: pack them up, or spread them out.",
  mins="11", meta3="Links to a live notebook",
@@ -345,6 +348,7 @@ dict(
 # ───────────────────────────────────────────────────────────── 4.4
 dict(
  id="4.4", short="Return values",
+ notebook=("../fundamentals/08_functions.html","Open the Functions notebook"),
  title="Return values, multiple returns, docstrings",
  sub="A function that returns nothing is a function you cannot test. This is about giving values back properly — including several at once — and writing the one sentence that explains what a function is for.",
  mins="11", meta3="Links to a live notebook",
@@ -473,6 +477,7 @@ dict(
 # ───────────────────────────────────────────────────────────── 4.5
 dict(
  id="4.5", short="Scope",
+ notebook=("../fundamentals/08_functions.html","Open the Functions notebook"),
  title="Scope — local, global, and constants",
  sub="Where a name lives, who can see it, and why assigning inside a function behaves differently from reading. The rule is short; the one surprise is worth meeting deliberately.",
  mins="11", meta3="No setup needed",
@@ -579,6 +584,7 @@ dict(
 # ───────────────────────────────────────────────────────────── 4.6
 dict(
  id="4.6", short="Lambdas",
+ notebook=("../fundamentals/08_functions.html","Open the Functions notebook"),
  title="Lambdas and higher-order functions",
  sub="Functions are values. Once that lands, you can pass them to other functions — which is what sorted(), max() and every key= argument are really doing.",
  mins="11", meta3="Links to a live notebook",
