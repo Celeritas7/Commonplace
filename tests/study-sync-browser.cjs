@@ -45,12 +45,14 @@ const server = http.createServer((req, res) => {
 });
 
 const table = new Map();   // the fake commonplace_study_marks
-let tableExists = true;
+let tableExists = true, phase2 = false, hang = false;
 function db(op) {
+  if (hang) return new Promise(() => {});
   if (!tableExists) return { error: { code: 'PGRST205', message: 'no table' } };
   const key = r => r.kind + ':' + r.mark_id;
   if (op.verb === 'select') return { data: [...table.values()] };
   if (op.verb === 'upsert') {
+    if (!phase2 && op.rows.some(r => r.kind === 'page' || r.kind === 'flag')) return { error: { code: '23514', message: 'kind check' } };
     const added = op.rows.filter(r => !table.has(key(r)));
     added.forEach(r => table.set(key(r), r));
     return { data: added };
@@ -61,6 +63,7 @@ function db(op) {
 }
 /* just enough of supabase-js for study-sync.js */
 function fakeClient() {
+  window.CP_SYNC_LIMIT = 2500;
   const q = op => {
     const b = { then: (a, c) => window.__db(op).then(a, c), order: () => b, range: () => b, select: () => b, eq: (c, v) => { op.where[c] = v; return b; } };
     return b;
@@ -154,6 +157,64 @@ function fakeClient() {
     assert.equal(table.get('mark:mphone').deleted, true);
     await phone.sync(); await laptop.sync();
     assert.equal((await laptop.store('cpx.marks')).length, 0, 'stays removed');
+
+    // ★ saved pages and ⚑ flags: until the table accepts them, highlights still sync and nothing is lost
+    const FLAG = 'lr:flags:Py_Lesson_1_2.html';
+    const raw = (d, key) => d.page.evaluate(key => JSON.parse(localStorage.getItem(key) || '[]'), key);
+    const star = d => d.page.evaluate(() => document.getElementById('cpx-bm').click());
+    await phone.page.evaluate(k => {
+      localStorage.setItem(k, JSON.stringify([{ id: '0:s1', text: 'old form', at: 1 }, { id: 'b2', text: 'new form', sids: ['1:s2'], at: 2 }]));
+      localStorage.setItem('lr:flags:C_Book_Lesson_0_2.html', JSON.stringify([{ id: '0:s1', text: 'same id, other lesson', at: 3 }]));
+    }, FLAG);
+    await star(phone);
+    await phone.edit('cpx.marks', mark('mlate', 'Whole numbers', ''));
+    await phone.sync(); await laptop.sync();
+    assert.equal(await phone.page.evaluate(() => window.__cpStudySync.status()), 'partial');
+    assert.deepEqual((await laptop.store('cpx.marks')).map(m => m.id), ['mlate'], 'highlights sync meanwhile');
+    assert.equal((await raw(phone, 'cpx.bookmarks')).length, 1);
+
+    phase2 = true;
+    await laptop.page.evaluate(() => localStorage.setItem('cpx.bookmarks', JSON.stringify([{ path: '/Coding/sql/index.html', title: 'SQL', ts: 5 }])));
+    await phone.sync(); await laptop.sync(); await phone.sync();
+    assert.deepEqual((await raw(laptop, 'cpx.bookmarks')).map(b => b.path), ['/' + PAGE, '/Coding/sql/index.html'], 'newest first, own address');
+    assert.deepEqual((await raw(phone, 'cpx.bookmarks')).map(b => b.path), ['/commonplace/' + PAGE, '/commonplace/Coding/sql/index.html']);
+    assert.ok(await laptop.page.locator('#cpx-bm.cpx-on').count(), '★ lit on the other device');
+    assert.deepEqual(await raw(laptop, FLAG), await raw(phone, FLAG));
+    assert.equal((await raw(laptop, FLAG)).length, 2);
+    assert.equal((await raw(laptop, 'lr:flags:C_Book_Lesson_0_2.html'))[0].text, 'same id, other lesson');
+
+    // removals: ★ off, and ✕ in the lesson's own ⚑ list, which must have picked up the synced flags
+    await star(laptop);
+    await laptop.page.evaluate(() => document.querySelector('[data-rm="0:s1"]').click());
+    await laptop.sync(); await phone.sync(); await laptop.sync();
+    for (const d of [phone, laptop]) {
+      assert.deepEqual((await raw(d, 'cpx.bookmarks')).map(b => b.title), ['SQL']);
+      assert.deepEqual((await raw(d, FLAG)).map(f => f.id), ['b2']);
+      assert.equal((await raw(d, 'lr:flags:C_Book_Lesson_0_2.html')).length, 1, 'the other lesson keeps its flag');
+    }
+    await star(laptop); await laptop.sync(); await phone.sync();
+    assert.equal((await raw(phone, 'cpx.bookmarks')).length, 2, 'starred again after a removal');
+
+    // C/C++ lessons have their own reader, where a tap flags and unflags a sentence
+    const cpp = 'Coding/c_and_cpp_study/lessons/C_Book_Lesson_0_2.html', CFLAG = 'lr:flags:C_Book_Lesson_0_2.html';
+    await laptop.page.goto(BASE + '/' + cpp);
+    await laptop.page.waitForFunction(() => window.__cpStudySync && document.querySelector('.lr-s'));
+    await laptop.sync();
+    const tap = i => laptop.page.evaluate(i => document.querySelectorAll('.lr-s')[i].click(), i);
+    await tap(3); await laptop.sync(); await phone.sync();
+    assert.equal((await raw(phone, CFLAG)).length, 2);
+    await tap(3); await laptop.sync(); await phone.sync();
+    assert.equal((await raw(phone, CFLAG)).length, 1);
+
+    // a request that never answers must not stop later changes from syncing
+    hang = true;
+    await phone.page.evaluate(() => { window.__cpStudySync.run(); });
+    await phone.edit('cpx.marks', mark('mhang', 'unbounded', ''));
+    await phone.page.waitForTimeout(3000);
+    assert.equal(await phone.page.evaluate(() => window.__cpStudySync.status()), 'error');
+    hang = false;
+    await phone.sync();
+    assert.ok(table.get('mark:mhang'), 'synced after the hang');
 
     assert.deepEqual(errors, []);
     console.log('two devices ok');

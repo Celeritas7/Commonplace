@@ -618,8 +618,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "lib/lesson-reader.js",
-      "bytes": 28323,
-      "revision": "b8e3af66af5e394710ff020c7dfa615908d95f988198f12eeab26e06559de074"
+      "bytes": 28919,
+      "revision": "cb4f694ea5d276a9d19ac73696c24c22d3816e0b0cd6baa571609263b0794f2a"
     },
     {
       "url": "lib/my-scripts-data.js",
@@ -1233,8 +1233,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "../../_lib/study-sync.js",
-      "bytes": 12856,
-      "revision": "fb133ebcf5c7457e20b541334c9d99725987e340e78a6a99b98f6d2ad5b257b9"
+      "bytes": 17837,
+      "revision": "37a02e091d6e3c1cb4ac29f75590fa89fb017d417efa1c0f5079786eaba0856a"
     },
     {
       "url": "../../_lib/supabase.js",
@@ -1243,8 +1243,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "../../extras.js",
-      "bytes": 57769,
-      "revision": "20c0b604441d5ca2ec35816e05e75a3b645980366214b3b07c8e73b775bc97b5"
+      "bytes": 57927,
+      "revision": "1b350d5094c32b768b42cb30880c0c3beda065ccbb6f9a2cf8057d76a4e20892"
     },
     {
       "url": "../../reading-sync.js",
