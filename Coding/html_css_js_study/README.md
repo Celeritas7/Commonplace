@@ -1,8 +1,10 @@
-# Web Studio · Commonplace (v1.14.0)
+# Web Studio · Commonplace (v1.15.0)
 
 Web Studio adds an integrated learning book and real HTML/CSS/JavaScript practice to the existing course tracker. Open the [hosted app](https://celeritas7.github.io/Commonplace/Coding/html_css_js_study/index.html) through HTTPS; localhost is for development.
 
-**1.14.0** adds the **book shelf** to See all lessons: all 30 planned chapters by part, marked planned, not started, started or read. New lessons follow the [lesson template](docs/LESSON_TEMPLATE.md), checked by `tools/check-lessons.cjs`. The plan is in `studio-book-plan.js`; three chapters are written so far.
+**1.15.0** fixes the phone layout: lesson text starts on the first screen, one **bottom toolbar** replaces the floating buttons, **Check exercise** sits beside **Run preview** with its result above the editor, and **My learning** opens the Mistake Bank. See [On phones](#on-phones).
+
+**1.14.0** added the **book shelf** to See all lessons: all 30 planned chapters by part, marked planned, not started, started or read. New lessons follow the [lesson template](docs/LESSON_TEMPLATE.md), checked by `tools/check-lessons.cjs`. The plan is in `studio-book-plan.js`; three chapters are written so far.
 
 **1.13.0** added review: a **Today** card under Continue learning, and a **Mistake Bank** that now collects missed check questions and drills as well as exercises, with **spaced review** sessions. See [Review and the Mistake Bank](#review-and-the-mistake-bank).
 
@@ -39,6 +41,16 @@ The toolbar under each lesson title holds the reading tools. All of them save wi
 
 `studio-reader.js` holds these tools; `tests/reader-browser.cjs` checks them in a real browser.
 
+## On phones
+
+Below 820px wide (phones, and an iPad held upright up to that width) and on phones held sideways:
+
+- **Toolbar** at the bottom while a lesson is open: **Bookmark** (this part), **Saved**, **Quiz**, **Scroll** and **More**. More adds text size, theme, Reader and reading pace, and brings back the 🔖 ★ ☰ study buttons above the bar.
+- **Shorter header:** the lesson picker is one row, and the Continue learning card is hidden because the app already opens at your saved place. The Today card shows only when something is due.
+- **Lesson sources** are at the end of the lesson, at every size.
+
+`studio-phone.js` builds the toolbar. Its buttons press the existing controls, so nothing is saved twice; `tests/phone-browser.cjs` checks it in a real browser.
+
 ## Practice inside lessons
 
 - **Match it** (part 2, The mental model): pair each piece of code with what it is. Wrong picks are crossed out; it is practice only and saves nothing.
@@ -50,7 +62,7 @@ The predict-the-output part, the 5-question check and the lesson quiz banks (1.1
 ## Review and the Mistake Bank
 
 - **Today** (under Continue learning): how many items are due for review and how many exercises wait for a retry, with **Review now** and **Mistake Bank**. When nothing is due it says when the next review is; with nothing to review it stays hidden.
-- **Mistake Bank** (from Today, or **Mistake Bank** in Practice) lists everything that went wrong: **check questions you missed** (wrong answers in a submitted 5-question check), **drills that needed another try**, and, as before, **exercises to retry**. Each item shows when it is next due; **Practise** reviews one item now.
+- **Mistake Bank** (from Today, **My learning**, or **Mistake Bank** in Practice) lists everything that went wrong: **check questions you missed** (wrong answers in a submitted 5-question check), **drills that needed another try**, and, as before, **exercises to retry**. Each item shows when it is next due; **Practise** reviews one item now.
 - **Spaced review:** **Start review** goes through the items due today, one card at a time, using the same question or drill. Only the first answer to a card counts. A right answer moves the item up a box, so it comes back after 1, 3, 7, 14, then 30 days; after five right answers in a row it is **learned**. A wrong answer brings it back tomorrow. **Stop review** leaves the rest for later.
 
 The schedule (`review` in the study record) saves on this device, in account sync and in the scoped study backup; when copies differ, each item keeps its most recent review. Exercise mistakes keep their own rule: a passing check resolves them. `studio-review.js` runs this; `tests/review-browser.cjs` checks it in a real browser.

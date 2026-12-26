@@ -104,16 +104,17 @@ async function progressThemeReader() {
     assert.ok(await page.locator('.wb-toc [data-part="1"].wb-part-seen').count() === 1, 'the contents tick the part');
 
     // Theme: Auto → Light → Dark, saved with the study
-    await page.click('#wb-theme');
+    await page.click('[data-bar="more"]');   // phone width: these tools are in the bottom toolbar
+    await page.click('[data-bar="theme"]');
     assert.equal(await page.textContent('#wb-theme'), 'Light');
     assert.equal(await page.evaluate(() => document.documentElement.dataset.wbDark), 'false');
-    await page.click('#wb-theme');
+    await page.click('[data-bar="theme"]');
     assert.equal(await page.textContent('#wb-theme'), 'Dark');
     const paper = await page.evaluate(() => getComputedStyle(document.getElementById('web-book')).getPropertyValue('--wb-paper').trim());
     assert.equal(paper, '#1d272f', 'the dark palette applies');
 
     // Reader hides the sidebar and lesson picker
-    await page.click('#wb-reader');
+    await page.click('[data-bar="reader"]');
     assert.equal(await page.locator('#web-book .wb-sidebar').isVisible(), false);
     assert.equal(await page.locator('#web-book .wb-chapter-picker').isVisible(), false);
     const s = await saved(page);

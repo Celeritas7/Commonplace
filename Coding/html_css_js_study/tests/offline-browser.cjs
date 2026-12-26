@@ -262,7 +262,7 @@ function revise(files) {
   console.log('PASS ' + engine + ': phone download controls have an immediate exit; hiding preserves the transfer and Start studying reveals the lesson');
   await view('book');
   if (!await page.locator('#wb-contents').evaluate(element => element.open)) await page.locator('#wb-contents > summary').click();
-  await page.locator('.wb-toc [data-part="2"]').click(); await page.locator('#wb-bookmark').click();
+  await page.locator('.wb-toc [data-part="2"]').click(); await page.locator('#wb-bar [data-bar="bookmark"]').click();
   await view('notes'); await page.locator('#wb-note-editor').fill('Offline acceptance note, before reconnect.');
   const html = '<main class="card"><h1>Offline reading desk</h1><p>Saved on this device.</p><button id="counter">Clicks: 0</button></main>';
   const css = '.card { padding: 32px; border-radius: 12px; background: #edf5ff; }';

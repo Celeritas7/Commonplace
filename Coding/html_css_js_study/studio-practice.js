@@ -52,7 +52,7 @@
   }
   function refresh(){
    const ex=exercise(),r=record(ex);
-   $('#wb-exercise-panel').hidden=false;
+   $('#wb-exercise-panel').hidden=false;$('#wb-check-exercise').hidden=false;
    $('#wb-exercise-unavailable').hidden=true;
    $('#wb-exercise-title').textContent='Check your work';
    $('#wb-exercise-criteria').innerHTML=ex.checks.map(check=>'<li>'+escape(check.label)+'</li>').join('');
