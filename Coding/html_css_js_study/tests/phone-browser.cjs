@@ -44,6 +44,13 @@ const top = (page, sel) => page.evaluate(s => document.querySelector(s).getBound
 const bar = (page, key) => page.click('#wb-bar [data-bar="' + key + '"]');
 // the page scrolls smoothly, so a plain scrollTo is still moving when the next line measures
 const jump = (page, y) => page.evaluate(top => scrollTo({ top, behavior: 'instant' }), y);
+// opening a screen also scrolls smoothly to its heading: wait until the page has stopped before measuring
+const settled = page => page.evaluate(() => new Promise(done => {
+  let last = -1, same = 0;
+  (function step() { if (scrollY === last) same++; else { same = 0; last = scrollY; } if (same >= 12) done(); else requestAnimationFrame(step); })();
+}));
+// several boxes read in one go, so they always describe the same moment
+const boxes = (page, ...sels) => page.evaluate(list => list.map(s => { const b = document.querySelector(s).getBoundingClientRect(); return { x: b.left, y: b.top, width: b.width, height: b.height }; }), sels);
 const FLOATING = ['#cpq-pill', '#cpa-pill', '#cpa-hbtn', '#cpx-fab'];
 
 async function reading(width, height) {
@@ -90,7 +97,8 @@ async function toolbar() {
     await jump(page, 400);
     const at = await page.evaluate(() => scrollY);
     await bar(page, 'saved');
-    const box = await page.locator('#wb-saved-sheet').boundingBox(), barBox = await page.locator('#wb-bar').boundingBox();
+    await settled(page);
+    const [box, barBox] = await boxes(page, '#wb-saved-sheet', '#wb-bar');
     assert.ok(box.y >= 44 && box.y + box.height <= barBox.y, 'Saved is fully on screen above the bar');
     await page.click('#wb-saved-close');
     assert.equal(await page.evaluate(() => scrollY), at, 'closing Saved keeps the reading place');
@@ -103,8 +111,9 @@ async function toolbar() {
 
     // More: second row and the study layer's buttons, above the bar
     await bar(page, 'more');
-    const fab = await page.locator('#cpx-fab').boundingBox(), open2 = await page.locator('#wb-bar').boundingBox();
-    assert.ok(fab && fab.y + fab.height <= open2.y, 'study buttons sit above the bar');
+    assert.ok(await shown(page, '#cpx-fab'));
+    const [fab, open2] = await boxes(page, '#cpx-fab', '#wb-bar');
+    assert.ok(fab.y + fab.height <= open2.y, 'study buttons sit above the bar');
     const size = () => page.evaluate(() => parseFloat(getComputedStyle(document.getElementById('wb-prose')).fontSize));
     const before = await size(); await bar(page, 'larger'); assert.ok(await size() > before, 'A+ enlarges the text');
     await bar(page, 'pace'); assert.ok(await page.waitForSelector('#cpa-hist'), 'Pace opens'); await page.keyboard.press('Escape');
@@ -130,17 +139,19 @@ async function practiceAndBank() {
     await page.click('.wb-app-tabs [data-view="notes"]');
     assert.match(await page.textContent('#wb-bank-state'), /Empty for now/);
     await page.click('.wb-app-tabs [data-view="practice"]');
-    const run = await page.locator('#wb-run').boundingBox(), check = await page.locator('#wb-check-exercise').boundingBox();
-    assert.ok(Math.abs(run.y - check.y) < 4 && check.x > run.x, 'Check exercise is beside Run preview');
+    await settled(page);
+    const [run, check] = await boxes(page, '#wb-run', '#wb-check-exercise');
+    assert.ok(Math.abs(run.y - check.y) < 4 && check.x > run.x, 'Check exercise is beside Run preview: ' + JSON.stringify({ run, check }));
     assert.ok(await top(page, '#wb-check-exercise') < 700, 'both are on the first screen');
     assert.equal(await shown(page, '#wb-exercise-feedback'), false, 'no empty result box before the first check');
     await page.click('#wb-check-exercise');
     await page.waitForFunction(() => !document.querySelector('#wb-check-exercise').disabled && document.querySelectorAll('#wb-exercise-results li').length, null, { timeout: 15000 });
-    assert.ok(await top(page, '#wb-exercise-message') < await top(page, '#wb-work-grid'), 'the result is above the editor');
+    assert.ok((([message, editor]) => message.y < editor.y)(await boxes(page, '#wb-exercise-message', '#wb-work-grid')), 'the result is above the editor');
     await page.click('.wb-app-tabs [data-view="notes"]');
     assert.match(await page.textContent('#wb-bank-state'), /1 exercise to retry/);
-    const card = await page.locator('#wb-bank-card').boundingBox();
-    assert.ok(card.y >= 44, 'the card is in view when My learning opens');
+    await settled(page);
+    const [card] = await boxes(page, '#wb-bank-card');
+    assert.ok(card.y >= 44 && card.y + card.height <= 844, 'the card is in view when My learning opens: ' + JSON.stringify(card));
     await page.click('#wb-bank-card button');
     assert.ok(await shown(page, '#wb-review'));
     assert.deepEqual(errors, []);
