@@ -42,6 +42,8 @@ async function open(options) {
 const shown = (page, sel) => page.locator(sel).first().isVisible();
 const top = (page, sel) => page.evaluate(s => document.querySelector(s).getBoundingClientRect().top + scrollY, sel);
 const bar = (page, key) => page.click('#wb-bar [data-bar="' + key + '"]');
+// the page scrolls smoothly, so a plain scrollTo is still moving when the next line measures
+const jump = (page, y) => page.evaluate(top => scrollTo({ top, behavior: 'instant' }), y);
 const FLOATING = ['#cpq-pill', '#cpa-pill', '#cpa-hbtn', '#cpx-fab'];
 
 async function reading(width, height) {
@@ -56,8 +58,9 @@ async function reading(width, height) {
     assert.deepEqual(buttons.map(b => b.text), ['Bookmark', 'Saved', 'Quiz', 'Scroll', 'More']);
     for (const b of buttons) assert.ok(b.w >= 44 && b.h >= 44 && !b.cut, b.text + ' fits at ' + width);
     // the bar never hides the end of the page
-    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-    assert.ok(await page.evaluate(() => document.querySelector('#web-book footer').getBoundingClientRect().bottom <= document.getElementById('wb-bar').getBoundingClientRect().top + 1), 'the page can scroll clear of the bar');
+    await jump(page, 1e6);
+    const gap = await page.evaluate(() => document.getElementById('wb-bar').getBoundingClientRect().top - document.querySelector('#web-book footer').getBoundingClientRect().bottom);
+    assert.ok(gap >= -1, 'the page can scroll clear of the bar at ' + width + ' (gap ' + gap + 'px)');
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 }
@@ -84,7 +87,7 @@ async function toolbar() {
     // Saved opens where you are reading and closing keeps the place
     await page.locator('#wb-prose .wb-s').first().click(); await page.click('.wb-sentence-pop button');
     await page.waitForFunction(() => document.querySelector('[data-bar="saved"]').textContent.includes('Saved 1'));
-    await page.evaluate(() => scrollTo(0, 400));
+    await jump(page, 400);
     const at = await page.evaluate(() => scrollY);
     await bar(page, 'saved');
     const box = await page.locator('#wb-saved-sheet').boundingBox(), barBox = await page.locator('#wb-bar').boundingBox();
