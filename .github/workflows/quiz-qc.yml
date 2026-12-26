@@ -22,6 +22,8 @@ on:
       - 'Coding/Python/lessons/Py_Lesson_*.html'
       - 'extras.js'
       - 'tests/study-layer-browser.cjs'
+      - '_lib/study-sync.js'
+      - 'tests/study-sync-browser.cjs'
       - 'Coding/Python/index.html'
       - 'Coding/Python/js/mistake-*.js'
       - 'Coding/Python/js/today.js'
@@ -52,6 +54,8 @@ on:
       - 'Coding/Python/lessons/Py_Lesson_*.html'
       - 'extras.js'
       - 'tests/study-layer-browser.cjs'
+      - '_lib/study-sync.js'
+      - 'tests/study-sync-browser.cjs'
       - 'Coding/Python/index.html'
       - 'Coding/Python/js/mistake-*.js'
       - 'Coding/Python/js/today.js'
@@ -69,7 +73,7 @@ jobs:
         with:
           node-version: '22'
       - run: node tests/quiz-routing.cjs
-      - run: node --check _lib/quiz/quiz.js && node --check _lib/autoscroll.js && node --check Coding/Python/lib/lesson-reader.js && node --check Coding/Python/lib/lesson-audio.js && node --check extras.js
+      - run: node --check _lib/quiz/quiz.js && node --check _lib/autoscroll.js && node --check Coding/Python/lib/lesson-reader.js && node --check Coding/Python/lib/lesson-audio.js && node --check extras.js && node --check _lib/study-sync.js
       # every hand-written quiz bank: fails on clear errors, prints softer warnings
       - run: node tests/quiz-bank-lint.cjs
       # _lib/quiz/banks.json (the review page's list of banks) must match the bank files
@@ -98,6 +102,10 @@ jobs:
         env:
           NODE_PATH: /tmp/login-tests/node_modules
           QC_SHOTS: /tmp/qc-shots
+      # account sync of highlights and bookmarks: merge rules, two devices against a fake account
+      - run: node tests/study-sync-browser.cjs
+        env:
+          NODE_PATH: /tmp/login-tests/node_modules
       # ▶ Listen in Python lessons: built-in voice controls; recorded clips; browser and lesson_sentences.py agree on every lesson
       - run: node tests/lesson-audio-browser.cjs
         env:
