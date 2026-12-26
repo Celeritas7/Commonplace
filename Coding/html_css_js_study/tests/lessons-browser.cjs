@@ -59,7 +59,7 @@ async function put(page, files) {
 async function everyLesson() {
   const { context, page, errors } = await open({ viewport: { width: 1180, height: 820 } });
   try {
-    const list = await page.evaluate(() => Object.entries(WebStudioLessons.chapters).filter(([k, c]) => c.id === k).map(([k, c]) => ({ key: k, file: c.file, short: c.short, title: c.title, ex: WebStudioExercises.byLesson(k) })));
+    const list = await page.evaluate(() => Object.entries(WebStudioLessons.chapters).filter(([k, c]) => c.id === k).map(([k, c]) => ({ key: k, file: c.track || c.file, short: c.short, title: c.title, ex: WebStudioExercises.byLesson(k) })));
     assert.ok(list.length >= 3);
     for (const l of list) {
       await lesson(page, l.key);
@@ -198,6 +198,24 @@ async function screenWidths() {
     const walk = await solution('css-night-walk');
     await put(page, { ...walk, css: walk.css.replace('color: #4a4740', 'color: #8d8778').replace('color: #ffffff', 'color: #2f7d66') });
     assert.deepEqual(failed(await check(page, 'css-night-walk', 'failed')), ['readable', 'words']);
+
+    // The Back end tab, and near misses in the practice terminal, Git and Node
+    await book(page); await page.click('.wb-language-tabs [data-language="server"]');
+    assert.equal(await page.getAttribute('#web-book', 'data-lesson'), 'command-line', 'a tab opens its first lesson');
+    assert.deepEqual(await page.$$eval('#wb-lesson-list button', list => list.map(b => b.dataset.lesson)), ['command-line', 'git', 'node']);
+    const near = async (key, id, file, from, to, expected) => {
+      await lesson(page, key); await practice(page);
+      const files = await solution(id); assert.ok(files[file].includes(from));
+      await put(page, { ...files, [file]: files[file].replace(from, to) });
+      assert.deepEqual(failed(await check(page, id, 'failed')), expected, id + ': ' + to);
+    };
+    await near('command-line', 'shell-garden-folder', 'html', 'mv ../', 'cp ../', ['moved']);
+    await near('command-line', 'shell-garden-folder', 'html', '\nls\n', '\ncd ..\n', ['where']);
+    await near('git', 'git-night-branch', 'html', 'git merge night\n', '', ['merged', 'two']);
+    await near('git', 'git-night-branch', 'html', 'echo "passwords.txt" > .gitignore\n', '', ['ignore', 'secret']);
+    await near('git', 'git-night-branch', 'html', 'git add style.css\n', '', ['merged', 'two']);
+    await near('node', 'node-seed-report', 'js', '      return;\n', '      fs.writeFile("report.txt", "0 packets to plant", () => {}); return;\n', ['nothing']);
+    await near('node', 'node-seed-report', 'js', '" packets to plant"', '"packets to plant"', ['report']);
     assert.deepEqual(errors, []);
     console.log('PASS ' + engine + ': Phone and Laptop widths show the right layout, and near-miss answers fail the right check');
   } finally { await context.close(); }

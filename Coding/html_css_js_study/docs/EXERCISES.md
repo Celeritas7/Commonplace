@@ -16,6 +16,9 @@ Every lesson has one checked exercise. The tasks, code, hints and feedback are o
 | One page, one clear action | `css-night-walk` | Text and links have a contrast of at least 4.5 to 1, 27px lines, a 560px limit, a 40px heading and one filled link. |
 | Every button, every key | `js-night-sounds` | Every button and the keys o and r show their sound; a key without a sound changes nothing. |
 | A list you can tick off | `jquery-packing-list` | New items join the list, the box empties, the count is right, and items added later can be packed and unpacked. |
+| Set up a project folder | `shell-garden-folder` | In the pretend terminal: two files made, one moved, one removed, and the right folder at the end. |
+| Two commits and a branch | `git-night-branch` | In the pretend Git: a secret stays out, two commits, a branch, and its change merged into main. |
+| Read, count and write | `node-seed-report` | With stand-ins for `require` and `fs`: a missing file gets a message and no report; a real one gets the right report. |
 
 These later ones are written as data in `lessons/<id>.js` and run by the same checks as the practice sets, plus `centred` (equal room on both sides), `across` (how many share the first line) `front` (nothing covers it) and `contrast` (the lowest WCAG 2 ratio found; solid backgrounds only). A `['width', 360]` step sets the page width first, and `['key', 'o']` presses a key.
 

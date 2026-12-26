@@ -1,6 +1,8 @@
-# Web Studio · Commonplace (v1.19.0)
+# Web Studio · Commonplace (v1.20.0)
 
 Web Studio adds an integrated learning book and real HTML/CSS/JavaScript practice to the existing course tracker. Open the [hosted app](https://celeritas7.github.io/Commonplace/Coding/html_css_js_study/index.html) through HTTPS; localhost is for development.
+
+**1.20.0** adds **Command line**, **Git and GitHub** and **Node.js**: 15 of 30 chapters. A fourth lesson tab, **Back end**, holds them (`track: 'server'` on the lesson). A web page cannot run these tools, so each practice page has a small pretend one, and the lesson says so. The model answers were also run in a real shell, Git and Node, with the same result.
 
 **1.19.0** adds **Web design**, **Keys and callbacks** and **jQuery**: 12 of 30 chapters. The HTML, CSS and JavaScript parts of the book are complete. The preview runs the real jQuery 3.8.0 (`vendor/jquery.min.js`, from the npm package, MIT licence in `vendor/JQUERY-LICENSE`) for any code that uses `$( )`, online or offline.
 

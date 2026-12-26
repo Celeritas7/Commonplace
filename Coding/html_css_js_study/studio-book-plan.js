@@ -26,11 +26,11 @@ window.WEB_STUDIO_BOOK = {
       { id: 'jquery', section: 14, lesson: 'jquery' }
     ] },
     { id: 'tools', title: 'Tools', subtitle: 'Command line and Git', chapters: [
-      { id: 'command-line', section: 16 },
-      { id: 'git', section: 21 }
+      { id: 'command-line', section: 16, lesson: 'command-line' },
+      { id: 'git', section: 21, lesson: 'git' }
     ] },
     { id: 'back-end', title: 'The back end', subtitle: 'Node, APIs and databases', chapters: [
-      { id: 'node', section: 18 },
+      { id: 'node', section: 18, lesson: 'node' },
       { id: 'express', section: 19 },
       { id: 'apis', section: 20 },
       { id: 'ejs', section: 22 },
