@@ -8,6 +8,8 @@ Phase 4 adds one checked exercise to each of the three sample lessons. The tasks
 | Give the card room | `css-card-spacing` | An existing `main.card`, computed padding of 32px on all four sides, and computed corner radii of 12px. |
 | Count in twos | `js-count-twos` | An enabled `button#counter`, starting label `Clicks: 0`, then labels `Clicks: 2`, `Clicks: 4` and `Clicks: 6` after three real programmatic clicks. |
 
+The 18 **practice sets** and **My Pages** are separate from these three; see [More practice](../README.md#more-practice).
+
 ## Learning flow
 
 Open practice from a lesson, inspect the exercise goal, edit the relevant file, and run the automatic check. The result reports each requirement with expected and observed values. Three progressive hints and a complete possible solution are available. Hints and solution viewing are recorded so an assisted attempt remains distinguishable from an unassisted one.

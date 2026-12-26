@@ -1,86 +1,55 @@
-# Phase 5 — Web Studio physical iPad acceptance
+# iPad checklist
 
-**Status:** IN PROGRESS — device acceptance **NOT TESTED**.  
-**Recorded:** 2026-11-25 (Japan).  
-**Source:** `Celeritas7/Commonplace` `main`, starting after merged PR #80.  
-**Web Studio code:** v1.7.4; 58 packaged assets; 1,556,763 bytes; manifest SHA-256 revision `60d7261e8493042068fe2458b1279e0cc8865b21dbbe82fc01b8b9c1787e8ccb`.
+**Status:** NOT TESTED on a physical iPad. **Version to test:** 1.16.1 or newer. **Time:** about 15 minutes.
 
-This is a release-acceptance record, not a claim that any physical iPad has passed. Do not change the curriculum or delete a learner's local records to run this test.
+Tests in Chromium and WebKit cover every screen at iPad sizes, but they are not an iPad. This list covers only what needs the real device: the on-screen keyboard, the Home Screen app, storage, sign-in and Files. Mark an item PASS only after doing it on the iPad.
 
-## Release availability gate — check before testing
+**Keep your data safe.** Use the Web Studio icon you already have. Do not clear website data, reinstall the icon or switch to another address: each can hold its own separate copy of your work. Use a new project named `iPad test` for the steps that change code.
 
-GitHub reported **Vercel: failure — "Deployment rate limited — retry in 24 hours"** on PR #80's merge commit `5fd7274b62b10307be561e6b1f14727694a263a3`. **A newer `main` commit `eb7e3d0cf84eee6975e2730540eb58d30194f694` subsequently reported Vercel: success — "Deployment has completed"** (status timestamp 2026-11-24 15:05 UTC). The earlier rate limit is therefore **not the current main-commit status**. However, this GitHub deployment status does **not** independently confirm that the hosted HTML/assets, GitHub Pages endpoint or existing installed iPad app are on Web Studio v1.7.4. The source includes a GitHub Pages app link, but **its live files and the installed Home Screen app have not been independently verified during Phase 5**.
+## 1. Get the new version (online)
 
-**Use the existing installed Web Studio icon first.** Never switch hostnames or reinstall as a normal update procedure; Safari, GitHub Pages, Vercel and Home Screen contexts can use different local storage. Do not infer deployment readiness from `main` merely being merged.
+1. Open Web Studio from its Home Screen icon and sign in if asked. You should land back in the app, not on the sign-in page.
+2. Scroll to the bottom. The footer should say **Version 1.16.1** or newer. If not, open **Study offline → Updates and repair → Check for app updates**, download the pack, then choose **Reload app**.
+3. In **Study offline**, wait for **Ready offline**. The two file numbers should match (77 / 77 for 1.16.1).
 
-Before a device PASS, confirm from inside the very browser/app used for testing:
+## 2. Keyboard and touch (online)
 
-- [ ] The actual Web Studio footer reports `Version 1.7.4` (or a newer documented release).
-- [ ] The **Study offline** panel verifies **58 / 58** files, reports **Ready offline**, and has no unexpected file errors.
-- [ ] Any update/download has finished; **Update incomplete · previous pack ready offline** means only the older complete pack was verified.
-- [ ] If a newly verified revision requires adoption, save work, open **Updates and repair**, and use **Reload app** only after the complete pack is verified.
-- [ ] If the intended origin does not show the expected release or the deployment is unavailable, mark the **deployment check FAIL / NOT VERIFIED**, keep local data intact and stop before claiming release acceptance.
+4. In **Projects & backup**, create a project named `iPad test`. Open **Practice**, tap in the editor and check that the page does not zoom in.
+5. With the on-screen keyboard open, tap `<p>` in the key palette and type a word. The keyboard should stay up and the word should land between the tags. Try **close tag** and the ← → keys too.
+6. Open **Practice sets → CSS → Colour the heading**. Tap **Check** before changing anything, read the feedback, fix it, then check again. It should pass.
+7. Open **My Pages**, pick `index.html` and finish the **Order** step.
+8. In a lesson, select some text and highlight it. Then try **Scroll**, **Quiz** and the **Theme** switch.
+9. Turn the iPad sideways, then try Split View. Nothing should be cut off or overlap.
 
-A source SHA or test-only manifest revision is not required to match a browser-displayed version identifier; the pack manifest revision is for repository/release verification. Do not paste tokens, OAuth URLs, personal notes, saved HTML/JS or account IDs in any public bug report.
+## 3. Offline
 
-## Main acceptance — installed Home Screen app
+10. Add a lesson note such as `iPad test`. Close Web Studio completely (swipe it away). Turn on Airplane Mode and check that Wi-Fi is off too.
+11. Open it from the same icon. The lesson, note, project and practice results should be there, with no sign-in page.
+12. In **Practice**, tap **Run preview**. In a practice set, tap **Check**. Both should work. Close and open the app once more, still offline.
 
-**Use a disposable review project**, not valuable work, for the preview and exercise checks. Do not clear website data, unregister workers, reset downloads, reinstall the icon or remove bookmarks.
+## 4. Sync and backup (online again)
 
-1. **Online preparation.** Connect to Wi-Fi. Open Web Studio **from the existing Home Screen icon**, not a fresh Safari tab. If the Commonplace gate appears, sign in within this installed app and confirm the app reopens the lesson rather than returning to the sign-in form.
-2. **Verify saved revision.** Open **Study offline**. Check the download counts, status and revision notice. If needed, select **Check downloads** or **Download study pack / Resume download** and complete the verification. A completed pack has 58/58 files, **Ready offline**, and no error. Use **Start studying** or **Back to study** to dismiss the panel.
-3. **Create distinctive disposable work.** In the HTML lesson bookmark the **Walk-through** reading part and add a note such as `Phase 5 iPad review`. Open **Practice → Projects & backup**, duplicate the Study card as `Phase 5 review`. Modify the JavaScript counter to increment by 2; run **Run preview** and confirm two clicks show **Clicks: 4**. Use **Check exercise** only for the relevant sample exercise. Optionally export a study backup before further testing.
-4. **Cold offline launch.** Close Web Studio **completely**, rather than leaving its page visible. Enable Airplane Mode and verify Wi-Fi is also **off** (and cellular data, if available). Open Web Studio again using the **same Home Screen icon**. Record whether the lesson appears and whether the login gate appears.
-5. **Practice offline.** Open **Practice → Run preview** using the saved review project. Confirm the counter works with no network. Check that the distinctive note, bookmark, saved code and named project are still present. Record visible errors and whether the independent startup-recovery panel appears.
-6. **Reopen again offline.** Close the installed app fully and reopen again while disconnected, confirming that edits and saved reading position remain. This distinguishes a successful cold start from a previously open page.
-7. **Reconnect and sync.** Reenable Wi-Fi, open the app and check **Account sync**. A successful round trip requires that the approved account syncs the changed note/project, and another device with the same account can **Load synced work** and verify the records. An **Account · new work** indicator means incoming work still awaits explicit review; it is not itself a sync failure.
+13. Turn Wi-Fi on and open **Account sync**. Wait for **Account · synced**.
+14. Open Web Studio on a second device with the same account, choose **Load synced work** if offered, and look for the note, project and practice results.
+15. In **Projects & backup**, export a study backup and find the file in the Files app.
 
-Do **not** run a live signed-out test by destroying the working iPad session; sign-out access is covered by synthetic tests. Only note real sign-in behavior if the app naturally requests authentication.
+If you also study in Safari, repeat steps 1 to 3 and 10 to 12 there. Safari and the Home Screen app keep separate downloads and sign-ins.
 
-## Safari acceptance — separate context
+## Results
 
-If regular iPad Safari is also used, perform a separate fresh test on the **same origin** and in that Safari context. The installed Home Screen app's downloads and sign-in must **not** be assumed to transfer to Safari. Record each context as a separate result. Never overwrite a saved project while comparing two storage contexts.
-
-## Acceptance results (fill only after physical testing)
-
-| Item | Installed Home Screen | Safari | Notes / screenshot without secrets |
+| Steps | Home Screen app | Safari | Notes |
 | --- | --- | --- | --- |
-| Correct expected deployment/release | NOT TESTED | NOT TESTED | |
-| Real Google return works when sign-in required | NOT TESTED | NOT TESTED | |
-| Verified 58/58 pack | NOT TESTED | NOT TESTED | |
-| Start studying / close download panel | NOT TESTED | NOT TESTED | |
-| Cold offline reopen from icon | NOT TESTED | NOT TESTED | |
-| HTML/CSS/JS preview with counter 4 | NOT TESTED | NOT TESTED | |
-| Saved note, bookmark, project and reading mark | NOT TESTED | NOT TESTED | |
-| Second cold reopen offline | NOT TESTED | NOT TESTED | |
-| Reconnection and same-account two-device sync | NOT TESTED | NOT TESTED | |
-| Backup export/review in iPad Files | NOT TESTED | NOT TESTED | |
-| Offline repair without storage clearing, if required | NOT TESTED | NOT TESTED | |
+| 1–3 New version, sign-in, Ready offline | NOT TESTED | NOT TESTED | |
+| 4–5 No zoom; key palette keeps the keyboard up | NOT TESTED | NOT TESTED | |
+| 6–7 Practice set and My Pages | NOT TESTED | NOT TESTED | |
+| 8 Highlight, Scroll, Quiz, Theme | NOT TESTED | NOT TESTED | |
+| 9 Sideways and Split View | NOT TESTED | NOT TESTED | |
+| 10–12 Opens and works offline, twice | NOT TESTED | NOT TESTED | |
+| 13–14 Sync to a second device | NOT TESTED | NOT TESTED | |
+| 15 Backup saved to Files | NOT TESTED | NOT TESTED | |
 
-**Evidence record** — fill in date, physical iPad model/iPadOS version, use mode (Home Screen/Safari), opened origin, app footer version, download status and notes on exact step of any failure. Screenshots should show only UI states; redact any personal content.
+Record the iPad model, iPadOS version and app version with the results. This repository is public: leave out account details, private notes and backup contents.
 
-```text
-Physical iPad model / iPadOS:
-App context: Home Screen / Safari
-Origin / app footer version:
-Ready offline and file count: PASS / FAIL / NOT TESTED
-Cold reopen with Wi-Fi and cellular off: PASS / FAIL / NOT TESTED
-Run preview (two clicks → Clicks: 4): PASS / FAIL / NOT TESTED
-Note + bookmark + project retained: PASS / FAIL / NOT TESTED
-Second offline reopen: PASS / FAIL / NOT TESTED
-Reconnection/sync: PASS / FAIL / NOT TESTED
-Visible error message (exclude tokens or personal content):
-```
+## Earlier records
 
-## Existing automated evidence and limits
-
-- [PR #71](https://github.com/Celeritas7/Commonplace/pull/71): verified saved-revision asset selection and regression checks.
-- [PR #76](https://github.com/Celeritas7/Commonplace/pull/76): independent startup recovery on main-interface failure.
-- [PR #78](https://github.com/Celeritas7/Commonplace/pull/78): safe complete-revision updates and protected reload.
-- [PR #80](https://github.com/Celeritas7/Commonplace/pull/80) and [Actions run 45419024020](https://github.com/Celeritas7/Commonplace/actions/runs/45419024020): contracts and Chromium/WebKit suites passed, including **real shared gate + real worker together at a synthetic non-localhost HTTPS test origin**. The provider, accounts, certificate and cloud endpoint were test fixtures; not live Google sign-in or production RLS.
-
-A physical iPad does not share Playwright's browser engine or session/Storage behavior. **Do not mark Phase 5 complete unless the actual installed Home Screen app passes**, or a specific failure is documented and addressed. Revisit Vercel/host deployment status after a successful deployment before calling release verification complete.
-
-## Scope and safety
-
-This document does not alter any application code, Supabase schema, shared gate, offline manifests, caches, practice records, projects, notes, bookmarks, highlights or account metadata. The legacy [Phase 7 report](PHASE7_VALIDATION.md) covers a historical v1.7.1 checkpoint; this is the current v1.7.4 acceptance document and does not rewrite those older observations.
+This list was first written for v1.7.4 (Phase 5, November 2026) and was never completed on a device. The [Phase 7 report](PHASE7_VALIDATION.md) covers v1.7.1. How the sign-in page and the offline worker are tested together is in [Phase 4](PHASE4_HTTPS_GATE_WORKER.md).

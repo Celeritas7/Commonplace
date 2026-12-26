@@ -1,6 +1,8 @@
-# Web Studio · Commonplace (v1.16.0)
+# Web Studio · Commonplace (v1.16.1)
 
 Web Studio adds an integrated learning book and real HTML/CSS/JavaScript practice to the existing course tracker. Open the [hosted app](https://celeritas7.github.io/Commonplace/Coding/html_css_js_study/index.html) through HTTPS; localhost is for development.
+
+**1.16.1** is the iPad check: full-size tap targets and 16px editor text on every screen, tested by `tests/ipad-browser.cjs`, plus corrected documents.
 
 **1.16.0** adds **practice sets** (six graded exercises per section), a **key palette** for touch keyboards, and **My Pages**, which rebuilds a page you made yourself.
 
@@ -18,7 +20,7 @@ Web Studio adds an integrated learning book and real HTML/CSS/JavaScript practic
 
 **1.9.0** is a visual redesign: a branded header, one segmented Learn / Practice / Projects / My learning bar with a quiet save pill, language cards for HTML/CSS/JavaScript, larger type (no labels under 12px), dark code blocks and editor, and a browser-window preview. Behaviour and saved data are unchanged.
 
-The three-lesson sample app includes checked exercises, projects and backups, account sync, and verified offline downloads. **UX-1** introduces one primary Learn / Practice / Projects / My learning navigation bar, a Continue learning card reflecting the saved chapter/part, and the contextual HTML/CSS/JavaScript selector inside Learn. **More** separates the original 453-entry linked course index from the three integrated offline lessons. **Phase 5 physical iPad acceptance is pending**: follow the [current v1.7.4 acceptance checklist and deployment gate](docs/PHASE5_IPAD_ACCEPTANCE.md). The older [Phase 7 validation report](docs/PHASE7_VALIDATION.md) preserves the historical v1.7.1 checkpoint. The full learning book remains deferred.
+The three-lesson sample app includes checked exercises, projects and backups, account sync, and verified offline downloads. **UX-1** introduces one primary Learn / Practice / Projects / My learning navigation bar, a Continue learning card reflecting the saved chapter/part, and the contextual HTML/CSS/JavaScript selector inside Learn. **More** separates the original 453-entry linked course index from the three integrated offline lessons. **Phase 5 physical iPad acceptance is pending**: follow the [15-minute iPad checklist](docs/PHASE5_IPAD_ACCEPTANCE.md). The older [Phase 7 validation report](docs/PHASE7_VALIDATION.md) preserves the historical v1.7.1 checkpoint. The full learning book remains deferred.
 
 ## Start learning
 
@@ -75,7 +77,7 @@ While you read a lesson, three shared Commonplace tools sit at the bottom of the
 
 - **🧠 Quiz** asks about the open lesson: multiple choice, fill in the blanks and match the pairs, with an optional Stress mode. Questions written for each lesson come first (`quiz/web-html.js`, `quiz/web-css.js`, `quiz/web-js.js`); the rest are generated from the part on screen. Switching lesson switches the questions. Each lesson keeps its own best score. Results and misses stay in the quiz layer's own storage (`cpq:best:…`, `cpq:bank`). They are not Web Studio records: they never change the 5-question check, the reading mark or the Mistake Bank, and they are not in account sync or the scoped study backup.
 - **▶ Scroll** scrolls at a steady reading pace and stops at the part's Previous/Next bar. Changing part or lesson, or leaving the lesson, ends the run. Tap the page to pause.
-- **Highlights, bookmarks and reading position** (🔖 and ☰) work on the lesson text. A highlight shows whenever its passage is on screen and comes back when you return to that part. These are the shared `cpx.*` records: local to this browser and outside account sync, as before.
+- **Highlights, bookmarks and reading position** (🔖 and ☰) work on the lesson text. A highlight shows whenever its passage is on screen and comes back when you return to that part. They are stored in the shared `cpx.*` records. When you are signed in, highlights, notes and reading bookmarks are also copied to your account by the shared study layer (`_lib/study-sync.js`), separately from Web Studio's own account sync.
 
 `studio-layers.js` connects the app to these layers. Check new questions with `node tests/quiz-bank-lint.cjs` and refresh the review list with `node scripts/quiz-banks-index.cjs` (both from the repository root). `tests/layers-browser.cjs` checks the layers in a real browser.
 
@@ -142,7 +144,7 @@ Choose **Back to study** at the panel heading or **Start studying** after verifi
 
 Use **Study offline → Updates and repair → Check for app updates → Reload app** while connected. Reload is blocked if the current study draft cannot be saved. Then check/download the updated pack; the previous complete pack stays available during an incomplete update. Section-only repair preserves saved study records, downloaded packs and other Commonplace sections. See [offline preparation, repair and limitations](docs/OFFLINE_STUDY.md).
 
-On iPad, open the [offline launcher](offline.html) in regular Safari and choose **Share → Add to Home Screen** if desired. Sign in and prepare downloads inside the browser or installed app where you will study; their storage may differ. Drive books, Udemy, external links, parent Commonplace folders, new sign-in and account sync require internet. Shared highlights/annotations and downloaded packs remain local and are outside account sync.
+On iPad, open the [offline launcher](offline.html) in regular Safari and choose **Share → Add to Home Screen** if desired. Sign in and prepare downloads inside the browser or installed app where you will study; their storage may differ. Drive books, Udemy, external links, parent Commonplace folders, new sign-in and account sync require internet. Downloaded packs stay on the device. Highlights and notes on the text sync separately, through the shared study layer.
 
 ## Validation
 
