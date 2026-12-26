@@ -10,7 +10,8 @@
    hashes that Coding/Python/tools/lesson_sentences.py gives (the clips gen_lesson_audio.py makes). With a stand-in
    clips.json: a listed lesson plays clips, falls back to the built-in voice for a sentence with no clip or a clip that
    fails, keeps speed changes on the clip, and switches to a device voice when one is picked; an unlisted lesson
-   uses the built-in voice. Media playback is replaced by a recorder too. */
+   uses the built-in voice. Words in neighbouring styled pieces stay apart, and "M. A. Ganesh" is one sentence, without
+   changing the sentence numbers that saved flags use. Media playback is replaced by a recorder too. */
 'use strict';
 const { chromium, devices } = require('playwright');
 const { execFileSync } = require('child_process');
@@ -169,6 +170,36 @@ const FAKE_SPEECH = () => {
       }
       await context.close();
       console.log('PASS recorded voice: browser and lesson_sentences.py agree on all ' + Object.keys(py).length + ' lessons (' + n + ' sentences)');
+    }
+
+    /* ---- words stay apart; initials do not end a sentence; sentence numbers (saved flags) are as before ---- */
+    {
+      const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
+      await context.route(u => !u.href.startsWith(BASE), r => r.abort());
+      await context.addInitScript(FAKE_SPEECH);
+      const page = await context.newPage();
+      const open = async n => {
+        await page.goto(BASE + '/Coding/Python/lessons/Py_Lesson_' + n + '.html');
+        await page.waitForFunction(() => window.CPLessonAudio, null, { timeout: 30000 });
+        await page.click('.lr-ui button.lr-listen');
+        await page.locator('.la-bar.open').waitFor();
+        await page.click('.la-bar .la-play');   // pause
+        return page.evaluate(() => window.CPLessonAudio.queue().map(t => t.replace(/\s+/g, ' ').trim()));
+      };
+      let q = await open('1_1');
+      assert.ok(q.some(t => t.startsWith('b = a never copies')), 'a space between two styled pieces is kept');
+      assert.ok(!q.some(t => /anever|appendmutates|names\.x/.test(t)), 'no words run together');
+      q = await open('1_4');
+      const name = q.filter(t => t.includes('Ganesh" and returns'));
+      assert.equal(name.length, 1);
+      assert.match(name[0], /returns "M\. A\. Ganesh" — first letters of all but the last part, then the last part in full\.$/);
+      assert.ok(!q.includes('A.'));
+      const spans = page.locator('.lr-s', { hasText: /^\s*A\.\s*$/ });
+      assert.equal(await spans.count(), 1, 'lesson-reader.js still wraps the initial on its own, so saved flags keep their numbers');
+      await spans.click();
+      await page.waitForFunction(() => window.__said.some(x => x.text.includes('"M. A. Ganesh"')), null, { timeout: 3000 });
+      await context.close();
+      console.log('PASS words in styled pieces stay apart; "M. A. Ganesh" is read as one sentence and can be tapped anywhere');
     }
 
     /* ---- recorded voice: playback with a stand-in clips.json ---- */

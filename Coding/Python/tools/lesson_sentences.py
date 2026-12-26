@@ -26,6 +26,8 @@ SKIP_IDS = {"cpq-root", "cpx-panel", "cpx-rsmenu"}
 BLOCK_SKIP_TAGS = {"pre", "code", "nav", "header", "footer"}
 BLOCK_SKIP_CLASSES = {"lr-ui", "lr-sheet", "lsd"}
 NOT_RENDERED = {"script", "style", "template", "noscript", "head", "title"}
+INITIAL = re.compile(r"\s*[A-Z]\.\s*")                          # a "sentence" that is only an initial
+ENDS_INITIAL = re.compile(r"(^|[^A-Za-z0-9])[A-Z]\.\s*$")
 END = re.compile(r'([.!?…]["”’)]?)(\s+)')
 
 
@@ -89,6 +91,26 @@ def skipped(n):
     return False
 
 
+def gap(a, b, texts):
+    """What lesson-audio.js gap() puts between two pieces (text nodes) of one sentence."""
+    if a is b:
+        return ""
+    return " " if any(re.search(r"\s", n.text) for n in texts[texts.index(a) + 1:texts.index(b)]) else ""
+
+
+def join_initials(rows):
+    """lesson-audio.js joinInitials(): [(block or None for a heading, text), ...] -> [text, ...]"""
+    out, open_ = [], False
+    for block, text in rows:
+        one = block is not None and bool(INITIAL.fullmatch(text))
+        if out and block is not None and out[-1][0] == block and (open_ or (one and ENDS_INITIAL.search(out[-1][1]))):
+            out[-1][1] += " " + text
+        else:
+            out.append([block, text])
+        open_ = one
+    return [t for _, t in out]
+
+
 def items(html):
     """[text, ...] in reading order, before spoken()."""
     t = Tree()
@@ -131,7 +153,7 @@ def items(html):
                 continue
             h = n.content().strip()
             if h:
-                order.append(h)
+                order.append((None, h))
         elif n.tag == "#text" and id(n) in span_of:
             if skipped(n.parent):
                 continue
@@ -139,10 +161,13 @@ def items(html):
                 if sid in seen:
                     continue
                 seen.add(sid)
-                text = "".join(p for tn, p in by_id[sid] if not skipped(tn.parent))
+                parts = [(tn, p) for tn, p in by_id[sid] if not skipped(tn.parent)]
+                bi = int(sid.split(":")[0])
+                texts = [d for d in blocks[bi].walk() if d.tag == "#text"]
+                text = "".join((gap(parts[i - 1][0], tn, texts) if i else "") + p for i, (tn, p) in enumerate(parts))
                 if text.strip():
-                    order.append(text)
-    return order
+                    order.append((bi, text))
+    return join_initials(order)
 
 
 def spoken(t):
