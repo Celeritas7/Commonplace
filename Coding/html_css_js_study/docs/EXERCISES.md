@@ -22,6 +22,9 @@ Every lesson has one checked exercise. The tasks, code, hints and feedback are o
 | Open the tea shop | `express-tea-shop` | With a stand-in for Express: a route with a parameter, a 404, and a form that gives 201. |
 | Three endings | `api-weather-desk` | With a stand-in for `fetch`: a known city, a name with `&` in it, an unknown city, no connection, and working again afterwards. |
 | A list for every season | `ejs-reading-list` | With a stand-in for EJS: a title, one item for each book, HTML signs shown as text, an include, and an empty list. |
+| A day at the shop | `sql-plant-shop` | With a stand-in for a database: add, change one row and leave the others, delete, a sorted choice, and a join. |
+| The same day, another database | `mongodb-plant-shop` | With a stand-in for the Node driver: insert, `$set` that keeps other fields, delete, and a sorted `find`. |
+| A desk with manners | `mongoose-plant-desk` | With a stand-in for Mongoose: a schema with two rules and a default, friendly messages, nothing bad saved, and removing one. |
 
 These later ones are written as data in `lessons/<id>.js` and run by the same checks as the practice sets, plus `centred` (equal room on both sides), `across` (how many share the first line) `front` (nothing covers it) and `contrast` (the lowest WCAG 2 ratio found; solid backgrounds only). A `['width', 360]` step sets the page width first, and `['key', 'o']` presses a key.
 
