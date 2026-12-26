@@ -177,6 +177,27 @@ async function screenWidths() {
     assert.deepEqual(failed(await check(page, 'js-weekly-goal', 'failed')), ['exact']);
     await page.click('#wb-run'); await inside.locator('#report').waitFor();
     assert.equal(await page.evaluate(() => document.querySelector('#wb-preview-host iframe').style.width), '100%');
+    // Real jQuery, keys and contrast
+    const jqueryLoads = []; page.on('request', r => { if (r.url().endsWith('/vendor/jquery.min.js')) jqueryLoads.push(r.url()); });
+    await lesson(page, 'js-dom-advanced'); await practice(page);
+    const night = await solution('js-night-sounds');
+    await put(page, { ...night, js: night.js.replace('play(event.key)', 'play("o")') });
+    assert.deepEqual(failed(await check(page, 'js-night-sounds', 'failed')), ['other']);
+    assert.equal(jqueryLoads.length, 0, 'jQuery is not loaded for plain JavaScript');
+    await lesson(page, 'jquery'); await practice(page);
+    const bag = await solution('jquery-packing-list');
+    await put(page, { ...bag, js: bag.js.replace('$("#list").on("click", "button",', '$("#list button").on("click",') });
+    assert.deepEqual(failed(await check(page, 'jquery-packing-list', 'failed')), ['pack']);
+    await put(page, { ...bag, js: 'console.log("jQuery " + $.fn.jquery); $("#list").fadeToggle();' }); await page.click('#wb-run');
+    await page.waitForFunction(() => /jQuery 3\./.test(document.querySelector('#wb-console').textContent));
+    // Browsers pause animation in a frame that is scrolled out of view, so bring it into view first
+    await page.locator('#wb-preview-host iframe').scrollIntoViewIfNeeded();
+    await inside.locator('#list').waitFor({ state: 'hidden' });
+    assert.equal(jqueryLoads.length, 1, 'jQuery is fetched once');
+    await lesson(page, 'web-design'); await practice(page);
+    const walk = await solution('css-night-walk');
+    await put(page, { ...walk, css: walk.css.replace('color: #4a4740', 'color: #8d8778').replace('color: #ffffff', 'color: #2f7d66') });
+    assert.deepEqual(failed(await check(page, 'css-night-walk', 'failed')), ['readable', 'words']);
     assert.deepEqual(errors, []);
     console.log('PASS ' + engine + ': Phone and Laptop widths show the right layout, and near-miss answers fail the right check');
   } finally { await context.close(); }

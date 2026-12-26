@@ -130,7 +130,7 @@
     const text = Function.prototype.call.bind(Object.getOwnPropertyDescriptor(Node.prototype, 'textContent').get);
     const style = getComputedStyle.bind(globalThis), PromiseType = Promise;
     const attribute = spec && Function.prototype.call.bind(Element.prototype.getAttribute);
-    const dispatch = spec && Function.prototype.call.bind(EventTarget.prototype.dispatchEvent), EventType = spec && Event;
+    const dispatch = spec && Function.prototype.call.bind(EventTarget.prototype.dispatchEvent), EventType = spec && Event, KeyType = spec && KeyboardEvent;
     const field = spec && Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
     const box = spec && Function.prototype.call.bind(Element.prototype.getBoundingClientRect);
     const at = spec && document.elementFromPoint.bind(document), inside = spec && Function.prototype.call.bind(Node.prototype.contains);
@@ -150,6 +150,7 @@
           for (const check of spec) {
             for (const [action, target, value] of check.run || []) {
               if (action === 'var') document.documentElement.style.setProperty(target, value);
+              else if (action === 'key') dispatch(document.activeElement || document.body, new KeyType('keydown', { key: target, bubbles: true, cancelable: true }));
               else if (action === 'width') {
                 // The parent page owns the frame, so ask it, then wait until the new width has arrived.
                 send({ source: 'commonplace-web-preview', token, type: 'width', width: target }, '*');
@@ -188,6 +189,14 @@
             else if (first && check.op === 'across') {
               const top = box(first).top, n = found.filter(element => Math.abs(box(element).top - top) < 1).length;
               passed = found.length >= check.n && n === check.n; actual = n === 1 ? 'One per line' : n + ' side by side';
+            }
+            else if (first && check.op === 'contrast') {
+              // The contrast ratio from WCAG 2: text colour against the nearest solid background. The lowest one counts.
+              const parts = colour => (colour.match(/[\d.]+/g) || []).map(Number);
+              const light = colour => { const [r, g, b] = parts(colour).map(v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+              const behind = element => { for (let e = element; e; e = e.parentElement) { const c = style(e).backgroundColor; if (parts(c)[3] !== 0) return c; } return 'rgb(255, 255, 255)'; };
+              const ratios = found.map(element => { const a = light(style(element).color), b = light(behind(element)); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); });
+              const least = Math.floor(Math.min(...ratios) * 10) / 10; passed = least >= check.n; actual = least + ' to 1';
             }
             else if (first && check.op === 'front') {
               scrollTo(first);
@@ -244,6 +253,16 @@
     return result;
   }
 
+  // jQuery is stored with the app, unchanged. It is loaded only for code that uses $( ), $. or jQuery.
+  var USES_JQUERY = /(?:^|[^\w$])(?:\$\s*[(.]|jQuery\b)/, jquery = null;
+  function loadJQuery() {
+    if (!jquery) jquery = global.fetch('vendor/jquery.min.js').then(function (response) {
+      if (!response.ok) throw new Error();
+      return response.text();
+    }).catch(function () { jquery = null; throw new Error('jQuery did not load. Connect once, then run again. Your code is kept.'); });
+    return jquery;
+  }
+
   async function buildDocument(files, token, parser, crypto, doc, exerciseId) {
     var html = String(files.html || ''), css = String(files.css || ''), js = String(files.js || '');
     inspectMarkup(html, css, doc);
@@ -263,7 +282,7 @@
       '["log","info","warn","error"].forEach(level=>{console[level]=(...args)=>{' + reporter + '("log",level+": "+args.slice(0,10).map(x=>{try{return String(x).slice(0,500)}catch(e){return "[unprintable]"}}).join(" "));};});' +
       (exerciseId ? 'const ' + checker + '=(' + exerciseHarness.toString() + ')(' + JSON.stringify(exerciseId) + ',' + JSON.stringify(token) + ',' + state + ',' + reporter + ',' + spec + ');' : '');
     var user = '(()=>{"use strict";try{' + guard + '();\n' + compiled + '\n' + reporter + '("ready","Preview running. Changes are local; external assets and services are blocked.");}catch(e){' + reporter + '("error",e&&e.message||String(e));}})();';
-    var scripts = [bootstrap, user];
+    var scripts = [bootstrap].concat(USES_JQUERY.test(compiled) ? [(await loadJQuery()).replace(/\r\n?/g, '\n')] : [], [user]);
     if (exerciseId) scripts.push(checker + '();');
     var hashes = await Promise.all(scripts.map(function (script) { return digest(script, crypto); }));
     var policy = "default-src 'none'; script-src " + hashes.map(function (hash) { return "'sha256-" + hash + "'"; }).join(' ') + "; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; worker-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";

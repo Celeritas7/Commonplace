@@ -16,14 +16,14 @@ window.WEB_STUDIO_BOOK = {
       { id: 'css-intermediate', section: 5, lesson: 'css-intermediate' },
       { id: 'bootstrap', section: 6, lesson: 'bootstrap' },
       { id: 'bootstrap-intermediate', section: 7, lesson: 'bootstrap-intermediate' },
-      { id: 'web-design', section: 8 }
+      { id: 'web-design', section: 8, lesson: 'web-design' }
     ] },
     { id: 'behaviour', title: 'Behaviour', subtitle: 'JavaScript', chapters: [
       { id: 'js-basics', section: 9, lesson: 'js-basics' },
       { id: 'js-intermediate', section: 10, lesson: 'js-intermediate' },
       { id: 'js-events', section: 11, lesson: 'js' },
-      { id: 'js-dom-advanced', section: 13 },
-      { id: 'jquery', section: 14 }
+      { id: 'js-dom-advanced', section: 13, lesson: 'js-dom-advanced' },
+      { id: 'jquery', section: 14, lesson: 'jquery' }
     ] },
     { id: 'tools', title: 'Tools', subtitle: 'Command line and Git', chapters: [
       { id: 'command-line', section: 16 },

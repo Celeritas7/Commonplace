@@ -1,6 +1,6 @@
 # iPad checklist
 
-**Status:** NOT TESTED on a physical iPad. **Version to test:** 1.18.0 or newer. **Time:** about 15 minutes.
+**Status:** NOT TESTED on a physical iPad. **Version to test:** 1.19.0 or newer. **Time:** about 15 minutes.
 
 Tests in Chromium and WebKit cover every screen at iPad sizes, but they are not an iPad. This list covers only what needs the real device: the on-screen keyboard, the Home Screen app, storage, sign-in and Files. Mark an item PASS only after doing it on the iPad.
 
@@ -9,8 +9,8 @@ Tests in Chromium and WebKit cover every screen at iPad sizes, but they are not 
 ## 1. Get the new version (online)
 
 1. Open Web Studio from its Home Screen icon and sign in if asked. You should land back in the app, not on the sign-in page.
-2. Scroll to the bottom. The footer should say **Version 1.18.0** or newer. If not, open **Study offline → Updates and repair → Check for app updates**, download the pack, then choose **Reload app**.
-3. In **Study offline**, wait for **Ready offline**. The two file numbers should match (89 / 89 for 1.18.0).
+2. Scroll to the bottom. The footer should say **Version 1.19.0** or newer. If not, open **Study offline → Updates and repair → Check for app updates**, download the pack, then choose **Reload app**.
+3. In **Study offline**, wait for **Ready offline**. The two file numbers should match (96 / 96 for 1.19.0).
 
 ## 2. Keyboard and touch (online)
 

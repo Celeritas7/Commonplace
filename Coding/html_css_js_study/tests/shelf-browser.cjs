@@ -46,7 +46,7 @@ async function shelf() {
   const { context, page, errors } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true });
   try {
     const total = await page.evaluate(() => window.WEB_STUDIO_BOOK.parts.reduce((n, p) => n + p.chapters.length, 0));
-    const written = await page.evaluate(() => Object.keys(window.WebStudioLessons.chapters).length); assert.equal(written, 9);
+    const written = await page.evaluate(() => Object.keys(window.WebStudioLessons.chapters).length); assert.equal(written, 12);
     await toLibrary(page); await page.waitForSelector('#wb-shelf .wb-shelf-part');
     assert.equal(await page.textContent('#wb-shelf-summary'), written + ' of ' + total + ' chapters written · 0 read');
     assert.equal(await page.locator('#wb-shelf .wb-shelf-ch').count(), total);
