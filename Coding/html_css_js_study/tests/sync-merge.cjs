@@ -223,4 +223,23 @@ test('the review schedule keeps the most recent review of each item across devic
   });
 });
 
+test('practice sets and My Pages join across devices without losing a pass', () => {
+  const at = n => `2026-12-26T10:0${n}:00.000Z`, code = css => ({ html: '', css, js: '' });
+  const base = snapshot(); base.study.sets = { 'css-heading': { at: at(0), tries: 1, last: 'failed', files: code('a') } };
+  const local = clone(base), remote = clone(base);
+  local.study.sets['css-heading'] = { at: at(1), tries: 2, last: 'passed', passed: 1, files: code('b') };
+  remote.study.sets['css-heading'] = { at: at(2), tries: 3, last: 'failed', files: code('c') };
+  remote.study.sets['js-done'] = { at: at(2), tries: 1, last: 'passed', passed: 0.5 };
+  local.study.pages = { p1: { html: { sig: 'x-1', order: 1, at: at(1) } } };
+  remote.study.pages = { p1: { html: { sig: 'x-1', order: 0.5, gaps: 1, at: at(2) }, css: { sig: 'y-1', order: 1, at: at(2) } } };
+  const result = checked(base, local, remote), sets = result.snapshot.study.sets, page = result.snapshot.study.pages.p1;
+  assert.deepEqual(sets['css-heading'], { at: at(2), tries: 3, last: 'failed', passed: 1, files: code('c') });
+  assert.equal(sets['js-done'].passed, 0.5);
+  assert.deepEqual([page.html.order, page.html.gaps, page.css.order], [1, 1, 1]);
+  assert(result.conflicts.some(message => /Practice set code changed on two devices/.test(message)));
+  // a different version of the page: its steps are not mixed
+  remote.study.pages.p1.html = { sig: 'x-2', order: 0, gaps: 0.5, at: at(2) };
+  assert.deepEqual(checked(base, local, remote).snapshot.study.pages.p1.html, { sig: 'x-2', order: 0, gaps: 0.5, at: at(2) });
+});
+
 console.log('\n' + passed + ' Web Studio cloud merge checks passed.');

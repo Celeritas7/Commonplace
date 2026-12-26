@@ -112,8 +112,8 @@
     .sprog { grid-column: 1 / 3; }
   }
 </style>
-<link rel="stylesheet" href="studio.css?v=1.15.0">
-<link rel="stylesheet" href="studio-redesign.css?v=1.15.0">
+<link rel="stylesheet" href="studio.css?v=1.16.0">
+<link rel="stylesheet" href="studio-redesign.css?v=1.16.0">
 <style id="web-navigation-critical">
 /* Keep the small way-home row usable even with a stale external stylesheet. */
 body{display:flex;flex-direction:column}
@@ -268,14 +268,14 @@ body{display:flex;flex-direction:column}
        <div class="wb-quiz wb-quiz-result" id="wb-quiz-result" hidden><div class="wb-eyebrow">Your check</div><div class="wb-result-score" id="wb-quiz-score"></div><p id="wb-quiz-summary"></p><details><summary class="cursor-interaction">Review answers and explanations</summary><div id="wb-answer-review"></div></details><button class="cursor-interaction" id="wb-quiz-retry">Try the check again</button></div>
        <div class="wb-check-step"><span class="wb-circle">2</span><div><strong>Try it in the practice notebook</strong><small id="wb-practice-state">Make a change and inspect the browser result.</small></div></div><button class="cursor-interaction" data-open-practice="finish">Open practice notebook →</button>
        <div class="wb-finish-divider"></div><div class="wb-check-step"><span class="wb-circle">3</span><div><strong>Mark lesson read</strong><small>The quiz and practice are separate from your reading record.</small></div></div>
-       <div class="wb-finish-actions"><button class="wb-primary cursor-interaction" id="wb-mark-read" aria-pressed="false">Mark lesson read</button><button class="wb-quiet cursor-interaction" id="wb-next-chapter">Next: CSS →</button></div><p class="wb-small" id="wb-mark-note" aria-live="polite">You may mark it read before passing the check.</p>
+       <div class="wb-finish-actions"><button class="wb-primary cursor-interaction" id="wb-mark-read" aria-pressed="false">Mark lesson read</button><button class="wb-quiet cursor-interaction" id="wb-next-chapter">Next: CSS →</button><button type="button" class="wb-quiet cursor-interaction" id="wb-finish-sets" data-sets-for="">Practice set</button></div><p class="wb-small" id="wb-mark-note" aria-live="polite">You may mark it read before passing the check.</p>
       </section>
       <nav class="wb-book-bottom" aria-label="Reading navigation" data-autoscroll-stop><button class="wb-quiet cursor-interaction" id="wb-prev">← Previous</button><span class="wb-page-count" id="wb-page-count">Part 1 of 8</span><button class="wb-primary cursor-interaction" id="wb-next">The mental model →</button></nav>
       <details class="wb-sources" id="wb-sources"><summary>Lesson sources and scope</summary><div id="wb-source-detail"></div></details>
      </article>
      <div class="wb-underbook"><span>Read → predict → practise → review</span><span>8 reading parts · one final check</span></div>
     </section>
-    <section data-screen="practice" hidden>
+    <section data-screen="practice" hidden><nav class="wb-modes" aria-label="Practice modes"><button type="button" class="cursor-interaction" data-view="practice" aria-pressed="true">Study project</button><button type="button" class="cursor-interaction" data-view="sets" aria-pressed="false">Practice sets</button><button type="button" class="cursor-interaction" data-view="pages" aria-pressed="false">My Pages</button></nav>
      <div class="wb-workspace">
       <div class="wb-workspace-head"><button class="wb-backlink wb-quiet cursor-interaction" id="wb-return"><span id="wb-return-label">Return to Why this matters</span></button><div class="wb-eyebrow">PRACTICE NOTEBOOK</div><h2 id="wb-practice-title">HTML · Your first page</h2><p>Make a small change. Run it. Compare the result with your prediction.</p></div>
       <div class="wb-project-bar"><span id="wb-project-current">Study project</span><button type="button" data-view="projects">Projects &amp; backup</button></div>
@@ -284,6 +284,7 @@ body{display:flex;flex-direction:column}
       <p class="wb-run-status" id="wb-run-status" role="status" aria-live="polite">Runs real HTML, CSS and JavaScript. External assets and network requests are blocked in this workspace.</p>
       <div id="wb-exercise-feedback" data-state="new"><p id="wb-exercise-message" role="status" aria-live="polite"></p><p id="wb-exercise-previous" class="wb-small"></p><p id="wb-exercise-error" hidden></p><ul class="wb-check-results" id="wb-exercise-results"></ul></div>
       <div class="wb-mobile-panes" aria-label="Practice panel"><button class="cursor-interaction" data-pane="code" aria-pressed="true">Code</button><button class="cursor-interaction" data-pane="result" aria-pressed="false">Browser result</button></div>
+      <div id="wb-practice-keys"></div>
       <div class="wb-work-grid" id="wb-work-grid" data-pane="code" data-layout="tabs">
        <div class="wb-code-editor"><div class="wb-file-tabs" aria-label="Example files"><button class="cursor-interaction" data-file="html" aria-pressed="true">index.html</button><button class="cursor-interaction" data-file="css" aria-pressed="false">style.css</button><button class="cursor-interaction" data-file="js" aria-pressed="false">script.js</button></div><label class="wb-editor-label" id="wb-editor-label" for="wb-editor">Edit index.html</label><textarea class="wb-editor" id="wb-editor" rows="11" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea></div>
        <div class="wb-split-editors"><label>HTML · structure<textarea id="wb-editor-html" spellcheck="false" aria-label="HTML code"></textarea></label><label>CSS · appearance<textarea id="wb-editor-css" spellcheck="false" aria-label="CSS code"></textarea></label><label>JavaScript · behaviour<textarea id="wb-editor-js" spellcheck="false" aria-label="JavaScript code"></textarea></label></div><div class="wb-preview-pane"><div class="wb-preview-head">BROWSER RESULT · ALL THREE FILES</div><div class="wb-preview-empty" id="wb-preview-empty">Run the project to open its webpage here.</div><div id="wb-preview-host"></div><details class="wb-console"><summary>Console</summary><pre id="wb-console" aria-live="polite"></pre></details></div>
@@ -300,7 +301,27 @@ body{display:flex;flex-direction:column}
       <p class="wb-visual-review" id="wb-visual-review">Review the appearance yourself. This is separate from automatic exercise checks.</p><div class="wb-work-foot"><label class="wb-practice-confirm cursor-interaction"><input id="wb-practice-confirm" type="checkbox"> I visually reviewed my change</label><button class="cursor-interaction" id="wb-return-bottom">Return to lesson →</button></div>
      </div><p class="wb-small" style="margin:13px 2px 0">All three files belong to one project. Run combines them; restarting the result keeps your code, notes and reading progress.</p>
     </section>
-    <section data-screen="mistakes" hidden><div class="wb-notes"><div class="wb-eyebrow">REVIEW</div><h2>Mistake Bank</h2><p class="wb-small">Everything that went wrong, in one place. Check questions and drills come back on a schedule until you know them.</p><div id="wb-review"></div><p id="wb-mistakes-summary" role="status"></p><p class="wb-small">Retry opens the exercise with your current shared code. To return to an earlier version, use its Attempt history. Notes and reading marks stay separate.</p><div id="wb-mistakes-list"></div><div id="wb-mistakes-resolved"></div><button type="button" data-view="practice">Back to practice</button></div></section>
+    <section data-screen="sets" hidden><nav class="wb-modes" aria-label="Practice modes"><button type="button" class="cursor-interaction" data-view="practice" aria-pressed="false">Study project</button><button type="button" class="cursor-interaction" data-view="sets" aria-pressed="true">Practice sets</button><button type="button" class="cursor-interaction" data-view="pages" aria-pressed="false">My Pages</button></nav>
+     <div class="wb-notes" id="wb-sets-home"><div class="wb-eyebrow">PRACTICE</div><h2 id="wb-sets-title">Practice sets</h2><p class="wb-small">Short exercises for each section, from warm-up to stretch. Each has its own code, so your study project stays as it is.</p><div class="wb-seg" id="wb-sets-tabs" role="group" aria-label="Section"></div><div id="wb-sets-list"></div></div>
+     <div class="wb-workspace" id="wb-set-work" hidden>
+      <div class="wb-workspace-head"><button type="button" class="wb-backlink wb-quiet" id="wb-set-back">← All practice sets</button><div class="wb-eyebrow" id="wb-set-level"></div><h2 id="wb-set-title"></h2></div>
+      <div class="wb-work-task"><strong id="wb-set-goal"></strong><p id="wb-set-mark"></p></div>
+      <div id="wb-set-bench"></div>
+      <section class="wb-exercise-panel" aria-label="Help"><details><summary>What the check looks for</summary><ul id="wb-set-criteria"></ul></details><div class="wb-exercise-actions"><button type="button" id="wb-set-hint">Show hint 1</button><button type="button" id="wb-set-restart">Start again</button></div><div id="wb-set-hints"></div><details id="wb-set-solution"><summary>Show one solution</summary><p>Using a hint or this solution is recorded as passed with help.</p><pre><code></code></pre></details></section>
+      <div class="wb-work-foot"><button type="button" id="wb-set-next">Next →</button></div>
+     </div>
+    </section>
+    <section data-screen="pages" hidden><nav class="wb-modes" aria-label="Practice modes"><button type="button" class="cursor-interaction" data-view="practice" aria-pressed="false">Study project</button><button type="button" class="cursor-interaction" data-view="sets" aria-pressed="false">Practice sets</button><button type="button" class="cursor-interaction" data-view="pages" aria-pressed="true">My Pages</button></nav>
+     <div class="wb-notes" id="wb-pages-home"><div class="wb-eyebrow">PRACTICE</div><h2 id="wb-pages-title">My Pages</h2><p class="wb-small">Rebuild a page you made yourself: put its lines in order, fill the gaps, then write it from blank. Your projects are only read here, never changed.</p><div id="wb-pages-list"></div><button type="button" data-view="projects">Projects &amp; backup</button></div>
+     <div class="wb-workspace" id="wb-page-work" hidden>
+      <div class="wb-workspace-head"><button type="button" class="wb-backlink wb-quiet" id="wb-page-back">← All my pages</button><div class="wb-eyebrow" id="wb-page-file"></div><h2 id="wb-page-title"></h2></div>
+      <div class="wb-seg" id="wb-page-steps" role="group" aria-label="Steps"></div>
+      <p id="wb-page-status" role="status" aria-live="polite"></p>
+      <div id="wb-page-task"></div><div id="wb-page-bench" hidden></div>
+      <details id="wb-page-original" hidden><summary>Look at my original</summary><p>Looking is recorded as done with help.</p><pre></pre></details>
+     </div>
+    </section>
+    <section data-screen="mistakes" hidden><div class="wb-notes"><div class="wb-eyebrow">REVIEW</div><h2>Mistake Bank</h2><p class="wb-small">Everything that went wrong, in one place. Check questions and drills come back on a schedule until you know them.</p><div id="wb-review"></div><p id="wb-mistakes-summary" role="status"></p><p class="wb-small">Retry opens the exercise with your current shared code. To return to an earlier version, use its Attempt history. Notes and reading marks stay separate.</p><div id="wb-mistakes-list"></div><div id="wb-mistakes-sets"></div><div id="wb-mistakes-resolved"></div><button type="button" data-view="practice">Back to practice</button></div></section>
     <section data-screen="notes" hidden><div class="wb-notes"><div class="wb-eyebrow">YOUR READING COMPANION</div><h2>Keep the thought with the lesson.</h2><section class="wb-bank-card" id="wb-bank-card" aria-label="Mistake Bank"><div><strong>Mistake Bank</strong><span id="wb-bank-state">Questions, drills and exercises to try again.</span></div><button type="button" data-view="mistakes">Open Mistake Bank</button></section><p class="wb-small" id="wb-note-context">HTML · Give your page meaning.</p><label for="wb-note-editor">My lesson note</label><textarea class="wb-note-editor" id="wb-note-editor" placeholder="What clicked? What should I try next?"></textarea><p id="wb-note-state" class="wb-small" aria-live="polite" style="margin-top:10px">Notes save here first. Open Account sync above to check their upload status.</p><div class="wb-backup-buttons"><button type="button" id="wb-export">Export study backup</button><button type="button" data-view="projects">Projects &amp; backup</button></div><div class="wb-notes-list"><div class="wb-eyebrow">BOOKMARKED READING POINTS</div><div id="wb-bookmarks-list"></div></div><button class="wb-quiet cursor-interaction" data-view="book" style="margin-top:15px">← Return to book</button></div></section>
     <section data-screen="projects" hidden><div class="wb-notes wb-projects">
      <div class="wb-project-heading"><div><div class="wb-eyebrow">YOUR WEBPAGES</div><h2>Projects &amp; backup</h2></div><button type="button" data-view="practice">Back to practice</button></div>
@@ -326,7 +347,7 @@ body{display:flex;flex-direction:column}
     <section data-screen="library" hidden><div class="wb-notes"><div class="wb-eyebrow">ALL LESSONS</div><h2>Build one small webpage.</h2><p>Three short lessons to review the app: give a reading card its structure, style it, then make its button count.</p><p class="wb-small">Start with HTML, then CSS, then JavaScript. Each lesson has eight reading parts, editable practice, a prediction and one five-question check. Your saved place and edits stay when switching lessons.</p><details class="wb-sources"><summary>A quick way to review the app</summary><ol><li>Open HTML and read the walk-through. Bookmark a part and add a note in My notes.</li><li>Open practice, change the heading and run the preview. Return to the lesson.</li><li>Finish Before you go: answer the check and mark the lesson read.</li><li>Continue with CSS spacing, then JavaScript: add two per click and check for Clicks: 4 after two clicks.</li><li>Reload while connected and check that your note, edits and reading mark remain.</li></ol><p>These samples run without external services. Use Study offline to download and verify all required files before disconnecting.</p></details><div id="wb-shelf"></div><h3 class="wb-library-heading">Written lessons in detail</h3><div id="wb-library-list"></div><button id="wb-show-course">Original course index · 453 linked entries →</button><p class="wb-small" style="margin-top:20px">The original 35-section tracker keeps its notes, stars and external study-book links. Those entries are not 453 integrated offline lessons.</p></div></section>
    </main>
   </div>
-  <footer><span>COMMONPLACE / WEB STUDIO</span><span>Version 1.15.0 · Better on phones</span></footer>
+  <footer><span>COMMONPLACE / WEB STUDIO</span><span>Version 1.16.0 · More practice</span></footer>
  </div>
 </div>
 <button type="button" id="legacy-export" hidden>Export this section’s study backup</button>
@@ -446,25 +467,30 @@ body{display:flex;flex-direction:column}
 </script>
 <script src="data/course-index.js"></script>
 <script src="legacy-tracker.js"></script>
-<script src="studio-store.js?v=1.7"></script>
+<script src="studio-store.js?v=1.16.0"></script>
 <script src="studio-lessons.js"></script>
 <script src="vendor/acorn.js"></script>
-<script src="studio-preview.js?v=1.7"></script>
+<script src="studio-sets-data.js?v=1.16.0"></script>
+<script src="studio-preview.js?v=1.16.0"></script>
 <script src="studio-exercises.js"></script>
-<script src="studio-practice.js?v=1.15.0"></script>
+<script src="studio-practice.js?v=1.16.0"></script>
 <script src="studio-projects.js"></script>
 <script src="studio-project-ui.js"></script>
-<script src="studio-sync-merge.js?v=1.7"></script>
+<script src="studio-sync-merge.js?v=1.16.0"></script>
 <script src="studio-sync.js?v=1.7"></script>
 <script src="studio-cloud.js?v=1.7"></script>
 <script>window.WebStudioStartup.checkDependencies();</script>
-<script src="studio-drills-data.js?v=1.15.0"></script>
-<script src="studio-drills.js?v=1.15.0"></script>
-<script src="studio-review.js?v=1.15.0"></script>
-<script src="studio-book-plan.js?v=1.15.0"></script>
-<script src="studio-shelf.js?v=1.15.0"></script>
-<script src="studio-reader.js?v=1.15.0"></script>
-<script src="studio.js?v=1.15.0" onerror="window.WebStudioStartup.fail('asset','studio.js')"></script>
+<script src="studio-drills-data.js?v=1.16.0"></script>
+<script src="studio-drills.js?v=1.16.0"></script>
+<script src="studio-review.js?v=1.16.0"></script>
+<script src="studio-book-plan.js?v=1.16.0"></script>
+<script src="studio-shelf.js?v=1.16.0"></script>
+<script src="studio-reader.js?v=1.16.0"></script>
+<script src="studio-keys.js?v=1.16.0"></script>
+<script src="studio-bench.js?v=1.16.0"></script>
+<script src="studio-sets.js?v=1.16.0"></script>
+<script src="studio-pages.js?v=1.16.0"></script>
+<script src="studio.js?v=1.16.0" onerror="window.WebStudioStartup.fail('asset','studio.js')"></script>
 <script id="wb-offline-watchdog">
 /* Starts before the external module request, including when its body stalls. */
 (()=>{const boot=window.WebStudioOfflineBoot={started:false,ready:false};
@@ -477,7 +503,7 @@ boot.timer=setTimeout(()=>boot.fail('Offline controls did not finish loading.'),
 <script src="quiz/web-css.js"></script>
 <script src="quiz/web-js.js"></script>
 <script src="studio-layers.js"></script>
-<script src="studio-phone.js?v=1.15.0"></script>
+<script src="studio-phone.js?v=1.16.0"></script>
 <script src="../../_lib/progress-backup.js"></script>
 </body>
 </html>

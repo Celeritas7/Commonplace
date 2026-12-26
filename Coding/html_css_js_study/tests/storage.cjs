@@ -282,4 +282,26 @@ test('exercise limits admit their boundaries and saved attempts survive quota fa
   assert.equal(b.exportData().records[KEY], latest);
 });
 
+test('practice sets and My Pages are validated, saved and joined when a backup is merged', () => {
+  const files = css => ({ html: '<h1>Hi</h1>', css, js: '' }), at = n => `2026-12-26T10:0${n}:00.000Z`;
+  const sets = { 'css-heading': { at: at(1), tries: 2, last: 'failed', files: files('h1 {}') } };
+  const pages = { 'project-1': { html: { sig: 'aa-10', order: 1, gaps: 0.5, blank: 0, peeked: false, draft: '<h1>', at: at(1) } } };
+  const storage = memoryStorage(), store = createStore(storage); store.load();
+  assert(store.save({ ...study(), sets, pages }).ok);
+  assert.deepEqual(createStore(storage).load().data.sets, sets);
+  for (const bad of [{ sets: [] }, { sets: { 'Bad id': sets['css-heading'] } }, { sets: { a: { at: 'today' } } }, { sets: { a: { at: at(1), passed: 2 } } }, { sets: { a: { at: at(1), files: files('x'.repeat(30001)) } } },
+    { pages: { '../x': {} } }, { pages: { p: { html: { sig: 'a', at: at(1), order: 0.7 } } } }, { pages: { p: { css: { at: at(1) } } } }]) assert(store.validate({ version: 1, ...bad }), JSON.stringify(bad).slice(0, 80));
+  const incoming = { ...study(),
+    sets: { 'css-heading': { at: at(3), tries: 1, last: 'passed', passed: 1, files: files('h1 { color: red }') }, 'js-done': { at: at(2), tries: 1, last: 'error' } },
+    pages: { 'project-1': { html: { sig: 'aa-10', order: 0.5, gaps: 1, blank: 0, draft: '<h1>Hi</h1>', at: at(3) }, css: { sig: 'bb-2', order: 1, at: at(2) } } } };
+  const inspected = store.inspectBackup(JSON.stringify({ format: 'commonplace-web-studio-backup', version: 1, exportedAt: at(4), records: { [KEY]: JSON.stringify(incoming), [LEGACY_KEY]: null } }));
+  assert(inspected.ok, inspected.error);
+  const plan = store.planImport(inspected, { ...study(), sets, pages }, null, 'merge');
+  assert(plan.ok, plan.error);
+  assert.deepEqual(plan.study.sets['css-heading'], { at: at(3), tries: 2, last: 'passed', passed: 1, files: files('h1 { color: red }') });
+  assert.equal(plan.study.sets['js-done'].last, 'error');
+  const page = plan.study.pages['project-1'];
+  assert.deepEqual([page.html.order, page.html.gaps, page.html.draft, page.css.order], [1, 1, '<h1>Hi</h1>', 1]);
+});
+
 console.log('\n' + passed + ' Web Studio storage checks passed.');
