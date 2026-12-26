@@ -31,9 +31,9 @@ window.WEB_STUDIO_BOOK = {
     ] },
     { id: 'back-end', title: 'The back end', subtitle: 'Node, APIs and databases', chapters: [
       { id: 'node', section: 18, lesson: 'node' },
-      { id: 'express', section: 19 },
-      { id: 'apis', section: 20 },
-      { id: 'ejs', section: 22 },
+      { id: 'express', section: 19, lesson: 'express' },
+      { id: 'apis', section: 20, lesson: 'apis' },
+      { id: 'ejs', section: 22, lesson: 'ejs' },
       { id: 'sql', section: 25 },
       { id: 'mongodb', section: 26 },
       { id: 'mongoose', section: 27 },
