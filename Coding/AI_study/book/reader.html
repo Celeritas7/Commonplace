@@ -299,6 +299,7 @@ background-image:repeating-linear-gradient(transparent 0 26px,var(--rule-soft) 2
 [hidden]{display:none!important}
 .back svg,#secBtn,#secSegs{display:none}
 .crumb i{font-style:normal}
+.sbt::before,.sbn::before,.is-fin::before,.js-runall::before,#runAll2::before{content:attr(data-t)}
 .snav.js-runall{font-family:var(--mono);font-size:12px;font-weight:500;color:var(--acc);margin-left:10px}
 @media (min-width:901px){#runAll2{display:none}}
 .toprow2 .runmsg{padding:0 0 4px;text-align:center}
@@ -343,7 +344,9 @@ a.fbtn b{font-weight:500}a.fbtn span{font-weight:400;font-size:16px;line-height:
 .flinks .navb{max-width:100%}
 @media (max-width:900px){
   .crumb{display:flex;align-items:center;letter-spacing:0;text-transform:none}
-  .crumb i,.crumb .chno,.back span{display:none}
+  .crumb i,.back span{display:none}
+  .crumb b{font-size:0!important}
+  .crumb b::before{content:attr(data-t);font-size:23px}
   .back{flex:none;width:44px;min-height:44px;margin-left:-12px;display:inline-flex;align-items:center;justify-content:center;color:var(--ink-soft)}
   .back svg{display:block}
   .crumb b{font-family:var(--disp);font-size:23px;font-weight:600;color:var(--ink-bright);overflow:hidden;text-overflow:ellipsis}
@@ -392,23 +395,23 @@ a.fbtn b{font-weight:500}a.fbtn span{font-weight:400;font-size:16px;line-height:
       <div class="seg" title="Motion"><button data-pref="motion" data-val="alive">alive</button><button data-pref="motion" data-val="still">still</button></div>
     </div>
     <div id="prog"></div>
-    <button class="btn" id="runAll2" type="button" title="Run every code cell in the chapter, top to bottom">▶ Run all</button>
+    <button class="btn" id="runAll2" type="button" title="Run every code cell in the chapter, top to bottom" data-t="▶ Run all" aria-label="Run all"></button>
     <a id="jlink" href="#" class="mono" style="font-size:12px;letter-spacing:1.4px;text-transform:uppercase" title="Open this notebook in the full Jupyter interface">Jupyter ↗</a>
     </div>
   </div>
   <div class="toprow2"><div id="secnav"></div>
-    <button id="secBtn" type="button" aria-haspopup="dialog"><span class="sbt">…</span></button><div id="secSegs" aria-hidden="true"></div>
+    <button id="secBtn" type="button" aria-haspopup="dialog"><span class="sbt"></span></button><div id="secSegs" aria-hidden="true"></div>
     <div id="runAllMsg" class="runmsg" aria-live="polite"></div></div>
 </div>
-<dialog id="secSheet" aria-labelledby="secTtl"><div class="shin">
-  <div class="shhead"><h2 id="secTtl">Sections</h2><button id="secClose" type="button" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <div id="secList"></div>
-</div></dialog>
 <div class="wrap">
   <div id="head"></div>
   <div id="app"><div class="loading">Loading notebook…</div></div>
   <p class="foot">One shared Python session — run cells top to bottom (<b>run above</b> catches you up). Edits are temporary; a refresh restores the original code. Margin notes and recall answers stay in this browser. <kbd>Shift+Enter</kbd> runs a cell, <kbd>←</kbd> <kbd>→</kbd> move between sections.</p>
 </div>
+<dialog id="secSheet" aria-labelledby="secTtl"><div class="shin">
+  <div class="shhead"><h2 id="secTtl">Sections</h2><button id="secClose" type="button" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div id="secList"></div>
+</div></dialog>
 <script src="./data/data.js"></script>
 <script src="./data/study-data.js"></script>
 <script src="./js/motifs.js"></script>

@@ -80,7 +80,11 @@
   let cells = [], sections = [], secOf = [], sec = Math.max(0, saved.sec || 0), cms = [], lab = null;
   let recall = saved.recall || {};      /* sectionIndex -> picked option */
 
-  document.getElementById("crumbCh").innerHTML = '<span class="chno">' + esc(ch.id) + " · </span>" + esc(ch.title);
+  /* Saved highlights and bookmarks (extras.js) are found by counting matches in the page's text.
+     So bar labels that repeat lesson words are drawn by CSS from data-t, never added as text. */
+  const crumbCh = document.getElementById("crumbCh");
+  crumbCh.textContent = (ch.id + " · " + ch.title).toUpperCase();
+  crumbCh.dataset.t = ch.title;
   const jl = document.getElementById("jlink");
   if (jl) jl.href = "../notebooks/index.html?path=" + encodeURIComponent(file);
 
@@ -252,8 +256,8 @@
     const nav = sections.map((t, i) =>
       '<button class="snav' + (i === sec ? " is-cur" : "") + (recallOk(i) ? " is-ok" : "") + '" data-sec="' + i + '" title="' + esc2(label(i)) + '">' +
       (ROMAN[i] || i + 1) + '<span>' + esc(t) + "</span></button>").join("") +
-      '<button class="snav is-fin' + (sec === N ? " is-cur" : "") + '" data-sec="' + N + '">Finish</button>' +
-      '<button class="snav js-runall" title="Run every code cell in the chapter, top to bottom">▶ Run all</button>';
+      '<button class="snav is-fin' + (sec === N ? " is-cur" : "") + '" data-sec="' + N + '" data-t="Finish" aria-label="Finish the chapter"></button>' +
+      '<button class="snav js-runall" data-t="▶ Run all" aria-label="Run all" title="Run every code cell in the chapter, top to bottom"></button>';
     const rail = document.getElementById("secnav");
     rail.innerHTML = '<div class="snavin">' + nav + "</div>";
     rail.querySelectorAll("[data-sec]").forEach((b) => (b.onclick = () => openSection(+b.dataset.sec)));
@@ -267,8 +271,10 @@
     }
     const sb = document.getElementById("secBtn");
     if (!sb) return;
-    sb.innerHTML = '<span class="sbt">' + esc(sec === N ? label(N) : N === 1 ? "Jump to a heading" : label(sec)) + "</span>" +
-      (N > 1 && sec < N ? '<span class="sbn">' + (sec + 1) + " of " + N + "</span>" : "") +
+    const name = sec === N ? label(N) : N === 1 ? "Jump to a heading" : label(sec);
+    const count = N > 1 && sec < N ? (sec + 1) + " of " + N : "";
+    sb.setAttribute("aria-label", name + (count ? ", section " + count : "") + ". Open the section list");
+    sb.innerHTML = '<span class="sbt" data-t="' + esc2(name) + '"></span>' + (count ? '<span class="sbn" data-t="' + count + '"></span>' : "") +
       '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg>';
     document.getElementById("secSegs").innerHTML = N > 1 ? sections.map((_, i) => '<i class="' + (i <= sec ? "on" : "") + '"></i>').join("") : "";
   }
@@ -313,6 +319,7 @@
   if (sheet) {
     document.getElementById("secBtn").onclick = () => { if (cells.length) openSheet(); };
     document.getElementById("secClose").onclick = () => sheet.close();
+    sheet.addEventListener("close", () => { document.getElementById("secList").innerHTML = ""; });
     sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.close(); });   /* tap outside */
   }
 
