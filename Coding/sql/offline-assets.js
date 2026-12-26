@@ -542,8 +542,8 @@ self.SQL_OFFLINE_ASSETS = [
   },
   {
     "url": "../../extras.js",
-    "bytes": 57690,
-    "revision": "5132ac813a37b507636b4c2eb75ad6c2e24700cf9294d8a2a11fefb5c687b419"
+    "bytes": 57769,
+    "revision": "20c0b604441d5ca2ec35816e05e75a3b645980366214b3b07c8e73b775bc97b5"
   },
   {
     "url": "../../reading-sync.js",
