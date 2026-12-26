@@ -1,5 +1,7 @@
 # Phase 7 — Web Studio device and integration validation
 
+> **Historical record of v1.7.1.** Kept for its evidence. The current device check is [the iPad checklist](PHASE5_IPAD_ACCEPTANCE.md).
+
 Review date: 2026-11-22 (Japan). Status: **automation and documentation prepared; physical-device acceptance remains open**.
 
 Release under review: Web Studio **1.7.1**, starting from Commonplace commit `9022924685142c9d4bba81a221c74ab802ef7b4f` ([mobile return fix, PR #64](https://github.com/Celeritas7/Commonplace/pull/64)). The app still contains three sample lessons; the full learning book is deliberately deferred.

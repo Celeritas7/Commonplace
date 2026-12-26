@@ -20,14 +20,15 @@ An interrupted download retains completed files. Reconnect and resume: completed
 | --- | --- |
 | Three sample lessons and original course index | Read locally after the study pack is ready. The index's external destinations need internet. |
 | HTML/CSS/JavaScript editors and previews | Real local browser execution; supported embedded images remain available. |
+| Practice sets, the key palette and My Pages | Fully local. Results save on this device and sync later with your study record. |
 | Exercise checks, hints and mistake review | Use the saved local code and checker. |
 | Projects, native notes, bookmarks, quizzes and progress | Save on this device. Existing account sync queues these records for later upload. |
-| Shared highlights and annotations | Remain in this browser with their existing separate backup controls; they are not in account sync. |
+| Shared highlights and annotations | Work offline on this device. When signed in and connected, the shared study layer copies them to your account, separately from Web Studio's sync. |
 | JSON backup/import and standalone HTML export | Operate on locally saved records; file saving/opening still needs device acceptance. |
 | Sign-in, account synchronization and download updates | Need internet. Keep the app open after reconnecting and wait for the account sync status. |
 | Google Drive books, Udemy, external services and parent Commonplace/Coding pages | Not included in this section's pack. Need internet unless separately prepared by their own apps. |
 
-Account synchronization is the existing v1.6 local-first implementation, described in [CLOUD_SYNC.md](CLOUD_SYNC.md). Downloads and shared highlights never upload as part of the account snapshot. Incoming synced work still waits for **Load synced work** so an open editor is not replaced while typing.
+Account synchronization is the existing v1.6 local-first implementation, described in [CLOUD_SYNC.md](CLOUD_SYNC.md). Downloads never upload, and shared highlights are not part of this account snapshot; they have their own sync. Incoming synced work still waits for **Load synced work** so an open editor is not replaced while typing.
 
 ## If the study interface does not start
 

@@ -6,11 +6,12 @@ Web Studio uses Commonplace’s existing General_apps Supabase project and sign-
 
 - Named projects, active HTML/CSS/JavaScript and embedded image data.
 - Native lesson notes and bookmarks, saved sentences, parts read, drill results, the review schedule, reading marks, quiz answers, practice confirmation and reading position.
+- Practice set results and code, and My Pages results and drafts.
 - Reading preferences: text size, theme and reader mode.
 - Exercise attempts, hints/solution state and the Mistake Bank derived from those attempts. History remains the latest 20 attempts per exercise.
 - Original course tracker completion, stars, notes and compatible settings.
 
-Shared `cpx.*` highlights/annotations/resume marks, other Commonplace sections, downloaded lesson assets/packs and authentication data are not in the snapshot. Shared annotations retain their existing separate backup controls. Cloud sync never executes project source or changes the preview sandbox.
+Shared `cpx.*` highlights/annotations/resume marks, other Commonplace sections, downloaded lesson assets/packs and authentication data are not in the snapshot. Shared highlights, notes and reading bookmarks have their own account sync (`_lib/study-sync.js`, table `commonplace_study_marks`) and their existing backup controls. Cloud sync never executes project source or changes the preview sandbox.
 
 ## Everyday use
 
