@@ -174,7 +174,7 @@ async function preserved() {
 
   const beforeSamples = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), KEY);
   await page.locator('.wb-samples-link').click();
-  assert.equal(await page.locator('#wb-library-list .wb-library-entry').count(), 6);
+  assert.equal(await page.locator('#wb-library-list .wb-library-entry').count(), 9);
   const htmlSample = page.locator('#wb-library-list .wb-library-entry').filter({ has: page.locator('[data-lesson="html"]') });
   assert.match(await htmlSample.textContent(), /Reading marked done.*Check passed · 4 \/ 5.*Practice not marked tested/s);
   assert.match(await htmlSample.textContent(), /Saved place: Walk-through/);

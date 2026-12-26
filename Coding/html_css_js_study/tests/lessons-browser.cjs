@@ -128,7 +128,7 @@ async function layoutAndOldRecord() {
   try {
     assert.equal(await page.getAttribute('#web-book', 'data-lesson'), 'css', 'a record from before 1.17 opens its lesson');
     assert.match(await page.textContent('#wb-part-label'), /03/);
-    for (const width of [320, 390, 820]) for (const key of ['html-intermediate', 'css-intermediate', 'js-basics']) {
+    for (const width of [320, 390, 820]) for (const key of await page.evaluate(() => Object.entries(WebStudioLessons.chapters).filter(([k, c]) => c.id === k).map(([k]) => k))) {
       await page.setViewportSize({ width, height: 900 }); await lesson(page, key);
       for (let p = 0; p < 9; p++) {
         await page.evaluate(p => document.querySelector('#web-book .wb-toc [data-part="' + p + '"]').click(), p);
@@ -142,8 +142,48 @@ async function layoutAndOldRecord() {
   } finally { await context.close(); }
 }
 
+// Lessons about screen size: the Phone/Laptop switch, and answers that are nearly right
+async function screenWidths() {
+  const { context, page, errors } = await open({ viewport: { width: 1180, height: 820 } });
+  try {
+    const solution = id => page.evaluate(id => WebStudioExercises.get(id).solution, id);
+    const failed = last => last.checks.filter(c => !c.passed).map(c => c.id);
+    await lesson(page, 'bootstrap'); await practice(page);
+    assert.equal(await page.getAttribute('.wb-file-tabs [data-file="html"]', 'aria-pressed'), 'true', 'a CSS lesson can open index.html');
+    const grid = await solution('bootstrap-club-page'); await put(page, grid);
+    await page.click('#wb-run');
+    const inside = page.frameLocator('#wb-preview-host iframe'), row = () => inside.locator('section').evaluateAll(list => ({ wide: innerWidth, lines: new Set(list.map(s => Math.round(s.getBoundingClientRect().top))).size }));
+    await inside.locator('#join').waitFor();
+    assert.deepEqual(await row(), { wide: 360, lines: 3 });
+    await page.click('[data-preview-width="900"]');
+    await page.waitForFunction(() => document.querySelector('#wb-preview-host iframe').style.width === '900px');
+    await inside.locator('body').evaluate(() => new Promise(done => { (function wait() { innerWidth === 900 ? done() : setTimeout(wait, 20); })(); }));
+    assert.deepEqual(await row(), { wide: 900, lines: 1 });
+    const fit = await page.evaluate(() => { const f = document.querySelector('#wb-preview-host iframe').getBoundingClientRect(), h = document.querySelector('#wb-preview-host').getBoundingClientRect(); return { over: f.right - h.right, gap: Math.abs(f.height - h.height) }; });
+    assert.ok(fit.over <= 1 && fit.gap <= 2, 'the laptop view is scaled to fit its panel: ' + JSON.stringify(fit));
+    await put(page, { ...grid, html: grid.html.replaceAll('col-12 col-md-4', 'col-6') });
+    assert.deepEqual(failed(await check(page, 'bootstrap-club-page', 'failed')), ['phone', 'laptop']);
+    await put(page, { ...grid, html: grid.html.replaceAll('col-12 col-md-4', 'col-12') });
+    assert.deepEqual(failed(await check(page, 'bootstrap-club-page', 'failed')), ['laptop']);
+
+    await lesson(page, 'bootstrap-intermediate'); await practice(page);
+    const shelf = await solution('css-bookshelf');
+    await put(page, { ...shelf, css: shelf.css.replace('z-index: 2', 'z-index: 0').replace('.pick .card-title', '.shelf .card-title') });
+    assert.deepEqual(failed(await check(page, 'css-bookshelf', 'failed')), ['ribbon', 'others']);
+    await lesson(page, 'js-intermediate'); await practice(page);
+    const goal = await solution('js-weekly-goal');
+    assert.equal(await page.isVisible('#wb-preview-widths'), false, 'other lessons keep the plain preview');
+    await put(page, { ...goal, js: goal.js.replace('>= 300', '> 300') });
+    assert.deepEqual(failed(await check(page, 'js-weekly-goal', 'failed')), ['exact']);
+    await page.click('#wb-run'); await inside.locator('#report').waitFor();
+    assert.equal(await page.evaluate(() => document.querySelector('#wb-preview-host iframe').style.width), '100%');
+    assert.deepEqual(errors, []);
+    console.log('PASS ' + engine + ': Phone and Laptop widths show the right layout, and near-miss answers fail the right check');
+  } finally { await context.close(); }
+}
+
 (async () => {
   await startServer(); browser = await playwright[engine].launch();
-  try { await Promise.all([everyLesson(), filesKept(), layoutAndOldRecord()]); }
+  try { await Promise.all([everyLesson(), filesKept(), layoutAndOldRecord(), screenWidths()]); }
   finally { await browser.close(); server.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

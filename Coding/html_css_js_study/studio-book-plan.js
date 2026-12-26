@@ -14,13 +14,13 @@ window.WEB_STUDIO_BOOK = {
     { id: 'presentation', title: 'Presentation', subtitle: 'CSS', chapters: [
       { id: 'css-spacing', section: 4, lesson: 'css' },
       { id: 'css-intermediate', section: 5, lesson: 'css-intermediate' },
-      { id: 'bootstrap', section: 6 },
-      { id: 'bootstrap-intermediate', section: 7 },
+      { id: 'bootstrap', section: 6, lesson: 'bootstrap' },
+      { id: 'bootstrap-intermediate', section: 7, lesson: 'bootstrap-intermediate' },
       { id: 'web-design', section: 8 }
     ] },
     { id: 'behaviour', title: 'Behaviour', subtitle: 'JavaScript', chapters: [
       { id: 'js-basics', section: 9, lesson: 'js-basics' },
-      { id: 'js-intermediate', section: 10 },
+      { id: 'js-intermediate', section: 10, lesson: 'js-intermediate' },
       { id: 'js-events', section: 11, lesson: 'js' },
       { id: 'js-dom-advanced', section: 13 },
       { id: 'jquery', section: 14 }

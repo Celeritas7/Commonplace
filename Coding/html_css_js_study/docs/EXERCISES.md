@@ -10,8 +10,11 @@ Every lesson has one checked exercise. The tasks, code, hints and feedback are o
 | Finish the reading log | `html-reading-log` | Two scoped column headings, two filled book rows of two cells, and a form with a label tied to a required, named email field and a button. |
 | Lay out the reader card | `css-reader-card` | Computed width of 260px, equal room on both sides, `inline-block` tags, and a badge placed 12px from the card's top right corner. |
 | Plan in whole days | `js-reading-plan` | The page waits, then shows the right full days and pages left for three different pairs of numbers. |
+| Three columns, one phone | `bootstrap-club-page` | A Bootstrap button link, a row inside a container, and three sections that stack at 360px and share a line at 900px. |
+| Finish the bookshelf | `css-bookshelf` | The ribbon is in front of the cover, the heading is 24px at 360px and 40px at 900px, and only the picked title has its own colour. |
+| Reach the goal | `js-weekly-goal` | The page waits, then reports the right total below 300, exactly at 300, and for an empty list. |
 
-The last three are written as data in `lessons/<id>.js` and run by the same checks as the practice sets, plus `centred` (equal room on both sides).
+These later ones are written as data in `lessons/<id>.js` and run by the same checks as the practice sets, plus `centred` (equal room on both sides), `across` (how many share the first line) and `front` (nothing covers it). A `['width', 360]` step sets the page width first.
 
 The 18 **practice sets** and **My Pages** are separate from these; see [More practice](../README.md#more-practice).
 

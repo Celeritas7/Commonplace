@@ -12,9 +12,11 @@
   var MAX_BACKUP = 12 * 1024 * 1024;
   // Stable IDs of the written lessons and their checked exercises. Add to both when a lesson ships.
   var LESSONS = ['html-elements', 'css-spacing', 'js-events',
-    'html-intermediate', 'css-intermediate', 'js-basics'];
+    'html-intermediate', 'css-intermediate', 'js-basics',
+    'bootstrap', 'bootstrap-intermediate', 'js-intermediate'];
   var EXERCISES = ['html-reading-card', 'css-card-spacing', 'js-count-twos',
-    'html-reading-log', 'css-reader-card', 'js-reading-plan'];
+    'html-reading-log', 'css-reader-card', 'js-reading-plan',
+    'bootstrap-club-page', 'css-bookshelf', 'js-weekly-goal'];
   var own = function (value, key) { return Object.prototype.hasOwnProperty.call(value, key); };
   var record = function (value) {
     return value !== null && Object.prototype.toString.call(value) === '[object Object]';
