@@ -1243,8 +1243,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "../../extras.js",
-      "bytes": 57714,
-      "revision": "76b629631734f22c4f17813ca3574871a87b47f2c3f4d0411d5e9562d5135b68"
+      "bytes": 57690,
+      "revision": "5132ac813a37b507636b4c2eb75ad6c2e24700cf9294d8a2a11fefb5c687b419"
     },
     {
       "url": "../../reading-sync.js",

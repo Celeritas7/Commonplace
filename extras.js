@@ -749,7 +749,7 @@
   function loadSync() {
     if (!SRC || window.CP_SYNC_OFF) return;
     var s = document.createElement('script');
-    s.src = new URL('_lib/study-sync.js', SRC.replace(/__cp\/extras\.js.*$/, 'extras.js')).href; // serve.py serves us from /__cp/
+    s.src = SRC.replace(/(__cp\/)?extras\.js.*$/, '_lib/study-sync.js'); // serve.py serves us from /__cp/
     s.defer = true; document.head.appendChild(s);
   }
 

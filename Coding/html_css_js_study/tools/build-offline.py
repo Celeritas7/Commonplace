@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = "offline-assets.json"
 EXTENSIONS = {".html", ".js", ".css", ".json", ".svg", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".woff", ".woff2"}
 EXCLUDED = {OUTPUT, "sw.js"}
-SHARED = {"_lib/gate.js", "_lib/supabase.js", "_lib/progress-backup.js", "_lib/quiz/quiz.js", "_lib/autoscroll.js", "_lib/study-sync.js", "extras.js"}
+SHARED = {"_lib/gate.js", "_lib/supabase.js", "_lib/progress-backup.js", "_lib/quiz/quiz.js", "_lib/autoscroll.js", "extras.js"}
 CSS_URL = re.compile(r"url\(\s*['\"]?([^\s'\"()]+)['\"]?\s*\)|@import\s+['\"]([^'\"]+)['\"]", re.I)
 # Static imports and runtime URLs are dependencies; arbitrary study examples and
 # exported backup filenames are not. Computed shared URLs are listed below.
@@ -118,7 +118,7 @@ def build(root: Path = ROOT) -> dict:
     content = index.read_text(encoding="utf-8")
     # These loaders derive paths by replacing their own script URL, so ordinary
     # HTML/CSS/import traversal cannot see the complete filename.
-    dynamic = ["_lib/supabase.js", "extras.js", "_lib/study-sync.js"]
+    dynamic = ["_lib/supabase.js", "extras.js"]
     if not re.search(r"\bCP_QUIZ_OFF\s*=\s*true\b", content):
         dynamic.append("_lib/quiz/quiz.js")
     if not re.search(r"\bCP_AUTOSCROLL_OFF\s*=\s*true\b", content):
