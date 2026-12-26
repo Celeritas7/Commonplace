@@ -13,8 +13,11 @@ Every lesson has one checked exercise. The tasks, code, hints and feedback are o
 | Three columns, one phone | `bootstrap-club-page` | A Bootstrap button link, a row inside a container, and three sections that stack at 360px and share a line at 900px. |
 | Finish the bookshelf | `css-bookshelf` | The ribbon is in front of the cover, the heading is 24px at 360px and 40px at 900px, and only the picked title has its own colour. |
 | Reach the goal | `js-weekly-goal` | The page waits, then reports the right total below 300, exactly at 300, and for an empty list. |
+| One page, one clear action | `css-night-walk` | Text and links have a contrast of at least 4.5 to 1, 27px lines, a 560px limit, a 40px heading and one filled link. |
+| Every button, every key | `js-night-sounds` | Every button and the keys o and r show their sound; a key without a sound changes nothing. |
+| A list you can tick off | `jquery-packing-list` | New items join the list, the box empties, the count is right, and items added later can be packed and unpacked. |
 
-These later ones are written as data in `lessons/<id>.js` and run by the same checks as the practice sets, plus `centred` (equal room on both sides), `across` (how many share the first line) and `front` (nothing covers it). A `['width', 360]` step sets the page width first.
+These later ones are written as data in `lessons/<id>.js` and run by the same checks as the practice sets, plus `centred` (equal room on both sides), `across` (how many share the first line) `front` (nothing covers it) and `contrast` (the lowest WCAG 2 ratio found; solid backgrounds only). A `['width', 360]` step sets the page width first, and `['key', 'o']` presses a key.
 
 The 18 **practice sets** and **My Pages** are separate from these; see [More practice](../README.md#more-practice).
 

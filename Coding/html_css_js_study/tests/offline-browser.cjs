@@ -284,6 +284,8 @@ function revise(files) {
   assert.equal(ctx.pages().length, 0, 'cold reopening must start after every app/blank page and the browser have closed');
   ctx = await setupContext({ profile, offline: true });
   await openFromLauncher(ctx, 'Open Web Studio');
+  const savedJQuery = await page.evaluate(async base => (await fetch(base + 'vendor/jquery.min.js')).text(), BASE);
+  assert.match(savedJQuery.slice(0, 40), /jQuery v3\./, 'the preview can load jQuery with no network');
   const installStart = await page.evaluate(async () => {
     const link = document.querySelector('link[rel=manifest]');
     const manifest = await (await fetch(link.href)).json();
