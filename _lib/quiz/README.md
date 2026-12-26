@@ -63,7 +63,7 @@ window.CP_QUIZ_BANK = [
 `html: false` on an mcq shows the options as plain text (use it when options contain `<` or code).
 Without it, options and `ask` are HTML.
 
-Banks shipped so far: all 32 Python lessons and all 10 SQL modules (see `_lib/quiz/banks.json`).
+Banks shipped so far: all 33 Python lessons and all 10 SQL modules (see `_lib/quiz/banks.json`).
 
 Write each match pair so it makes sense on its own: the terms are shuffled, so a meaning that needs
 another term ("then", "still", a variable made in a different pair) can't be matched fairly. Put
