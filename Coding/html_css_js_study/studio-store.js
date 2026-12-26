@@ -14,12 +14,14 @@
   var LESSONS = ['html-elements', 'css-spacing', 'js-events',
     'html-intermediate', 'css-intermediate', 'js-basics',
     'bootstrap', 'bootstrap-intermediate', 'js-intermediate',
-    'web-design', 'js-dom-advanced', 'jquery', 'command-line', 'git', 'node'];
+    'web-design', 'js-dom-advanced', 'jquery', 'command-line', 'git', 'node',
+    'express', 'apis', 'ejs'];
   var EXERCISES = ['html-reading-card', 'css-card-spacing', 'js-count-twos',
     'html-reading-log', 'css-reader-card', 'js-reading-plan',
     'bootstrap-club-page', 'css-bookshelf', 'js-weekly-goal',
     'css-night-walk', 'js-night-sounds', 'jquery-packing-list',
-    'shell-garden-folder', 'git-night-branch', 'node-seed-report'];
+    'shell-garden-folder', 'git-night-branch', 'node-seed-report',
+    'express-tea-shop', 'api-weather-desk', 'ejs-reading-list'];
   var own = function (value, key) { return Object.prototype.hasOwnProperty.call(value, key); };
   var record = function (value) {
     return value !== null && Object.prototype.toString.call(value) === '[object Object]';

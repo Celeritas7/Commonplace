@@ -88,7 +88,7 @@ function matchingMime(response, pathname) {
 }
 function readExpected() {
   const manifest = JSON.parse(fs.readFileSync(path.join(OUTPUT, STUDY, 'offline-assets.json')));
-  assert.equal(manifest.files.length, 102, 'Review the new manifest before changing the expected Web Studio pilot count');
+  assert.equal(manifest.files.length, 108, 'Review the new manifest before changing the expected Web Studio pilot count');
   return manifest;
 }
 async function verify(originInput) {

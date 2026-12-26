@@ -19,6 +19,9 @@ Every lesson has one checked exercise. The tasks, code, hints and feedback are o
 | Set up a project folder | `shell-garden-folder` | In the pretend terminal: two files made, one moved, one removed, and the right folder at the end. |
 | Two commits and a branch | `git-night-branch` | In the pretend Git: a secret stays out, two commits, a branch, and its change merged into main. |
 | Read, count and write | `node-seed-report` | With stand-ins for `require` and `fs`: a missing file gets a message and no report; a real one gets the right report. |
+| Open the tea shop | `express-tea-shop` | With a stand-in for Express: a route with a parameter, a 404, and a form that gives 201. |
+| Three endings | `api-weather-desk` | With a stand-in for `fetch`: a known city, a name with `&` in it, an unknown city, no connection, and working again afterwards. |
+| A list for every season | `ejs-reading-list` | With a stand-in for EJS: a title, one item for each book, HTML signs shown as text, an include, and an empty list. |
 
 These later ones are written as data in `lessons/<id>.js` and run by the same checks as the practice sets, plus `centred` (equal room on both sides), `across` (how many share the first line) `front` (nothing covers it) and `contrast` (the lowest WCAG 2 ratio found; solid backgrounds only). A `['width', 360]` step sets the page width first, and `['key', 'o']` presses a key.
 

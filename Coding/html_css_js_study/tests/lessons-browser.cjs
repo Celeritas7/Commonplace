@@ -202,7 +202,7 @@ async function screenWidths() {
     // The Back end tab, and near misses in the practice terminal, Git and Node
     await book(page); await page.click('.wb-language-tabs [data-language="server"]');
     assert.equal(await page.getAttribute('#web-book', 'data-lesson'), 'command-line', 'a tab opens its first lesson');
-    assert.deepEqual(await page.$$eval('#wb-lesson-list button', list => list.map(b => b.dataset.lesson)), ['command-line', 'git', 'node']);
+    assert.deepEqual(await page.$$eval('#wb-lesson-list button', list => list.map(b => b.dataset.lesson)), ['command-line', 'git', 'node', 'express', 'apis', 'ejs']);
     const near = async (key, id, file, from, to, expected) => {
       await lesson(page, key); await practice(page);
       const files = await solution(id); assert.ok(files[file].includes(from));
@@ -216,6 +216,12 @@ async function screenWidths() {
     await near('git', 'git-night-branch', 'html', 'git add style.css\n', '', ['merged', 'two']);
     await near('node', 'node-seed-report', 'js', '      return;\n', '      fs.writeFile("report.txt", "0 packets to plant", () => {}); return;\n', ['nothing']);
     await near('node', 'node-seed-report', 'js', '" packets to plant"', '"packets to plant"', ['report']);
+    await near('express', 'express-tea-shop', 'js', 'app.use(express.urlencoded({ extended: true }));\n', '', ['order', 'made']);
+    await near('express', 'express-tea-shop', 'js', 'res.status(404)', 'res', ['missing']);
+    await near('apis', 'api-weather-desk', 'js', 'encodeURIComponent(city)', 'city', ['signs']);
+    await near('apis', 'api-weather-desk', 'js', '!response.ok', 'false', ['unknown']);
+    await near('ejs', 'ejs-reading-list', 'html', '<%= book.name', '<%- book.name', ['safe']);
+    await near('ejs', 'ejs-reading-list', 'html', '<% }) %>', '', ['title', 'books', 'safe', 'footer', 'empty']);
     assert.deepEqual(errors, []);
     console.log('PASS ' + engine + ': Phone and Laptop widths show the right layout, and near-miss answers fail the right check');
   } finally { await context.close(); }
