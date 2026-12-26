@@ -87,7 +87,7 @@
     '#cpx-pop textarea{min-height:70px;resize:vertical}' +
     '#cpx-pop .cpx-row{display:flex;gap:6px;margin-top:8px;align-items:center}' +
     '#cpx-pop .cpx-row button:not(.cpx-dot){flex:1;padding:6px 0;border-radius:7px;border:1px solid #e5e7eb;background:#fff;cursor:pointer;font-size:12.5px}' +
-    '#cpx-pop .cpx-save{background:#4f46e5;border-color:#4f46e5!important;color:#fff}' +
+    '#cpx-pop .cpx-row button.cpx-save{background:#4f46e5;border-color:#4f46e5;color:#fff}' + // as specific as the plain button rule above, or it turns white on white
     '#cpx-pop .cpx-del{color:#dc2626}' +
     '#cpx-rsmenu{position:fixed;right:74px;bottom:18px;z-index:10002;background:#fff;border:1px solid #e5e7eb;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.16);padding:12px;width:270px;max-height:70vh;overflow-y:auto;' + FONT + 'font-size:13px;color:#1f2937}' +
     /* phones: open the bookmark panel at the top, clear of lesson toolbars, the OS selection menu and the

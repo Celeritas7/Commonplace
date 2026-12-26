@@ -109,6 +109,7 @@ const GONE_RS = { id: 'rgone', text: 'A sentence that is not anywhere in this le
       await press(await fabBtn('#cpx-open'));
       await press(page.locator('#cpx-panel [data-rsed="' + id + '"]'));
       await page.locator('#cpx-pop input').fill('Stopped at the types table');
+      assert.deepEqual(await page.locator('#cpx-pop .cpx-save').evaluate(b => [getComputedStyle(b).backgroundColor, getComputedStyle(b).color]), ['rgb(79, 70, 229)', 'rgb(255, 255, 255)'], 'Save is white on blue, not white on white');
       await press(page.locator('#cpx-pop .cpx-save'));
       await page.locator('#cpx-panel', { hasText: 'Stopped at the types table' }).waitFor({ timeout: 3000 });
       assert.equal((await resume())[0].label, 'Stopped at the types table');
