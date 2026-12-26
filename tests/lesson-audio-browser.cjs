@@ -189,6 +189,8 @@ const FAKE_SPEECH = () => {
       let q = await open('1_1');
       assert.ok(q.some(t => t.startsWith('b = a never copies')), 'a space between two styled pieces is kept');
       assert.ok(!q.some(t => /anever|appendmutates|names\.x/.test(t)), 'no words run together');
+      await page.locator('.lr-s', { hasText: 're-ties a name;' }).first().click();
+      await page.waitForFunction(() => window.__said.some(x => x.text === '= re-ties a name; mutating methods like dot append change the object everyone can see.'), null, { timeout: 3000 });
       q = await open('1_4');
       const name = q.filter(t => t.includes('Ganesh" and returns'));
       assert.equal(name.length, 1);
@@ -199,7 +201,7 @@ const FAKE_SPEECH = () => {
       await spans.click();
       await page.waitForFunction(() => window.__said.some(x => x.text.includes('"M. A. Ganesh"')), null, { timeout: 3000 });
       await context.close();
-      console.log('PASS words in styled pieces stay apart; "M. A. Ganesh" is read as one sentence and can be tapped anywhere');
+      console.log('PASS words in styled pieces stay apart; "M. A. Ganesh" is read as one sentence and can be tapped anywhere; .append() is read "dot append"');
     }
 
     /* ---- recorded voice: playback with a stand-in clips.json ---- */

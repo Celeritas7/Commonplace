@@ -75,9 +75,10 @@
     });
     return out;
   }
-  /* a few symbols the built-in voices read badly or not at all */
+  /* a few symbols the voices read badly or not at all; a name on its own with a leading dot, .append(), is "dot append"
+     (s.append() is left alone). No regex lookbehind: older iPhones cannot parse it. */
   function spoken(t) {
-    return t.replace(/→/g, ' gives ').replace(/[—–]/g, ', ').replace(/\s*·\s*/g, ', ').replace(/\s+/g, ' ').trim();
+    return t.replace(/(^|[^A-Za-z0-9_.)\]"'’”])\.([A-Za-z_][A-Za-z0-9_]*)(\(\))?/g, '$1dot $2').replace(/→/g, ' gives ').replace(/[—–]/g, ', ').replace(/\s*·\s*/g, ', ').replace(/\s+/g, ' ').trim();
   }
 
   /* same hash as tools/lesson_sentences.py and KG Chart: FNV-1a 32-bit over UTF-8 of the NFC, whitespace-collapsed text */

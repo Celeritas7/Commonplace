@@ -171,6 +171,7 @@ def items(html):
 
 
 def spoken(t):
+    t = re.sub(r"""(^|[^A-Za-z0-9_.)\]"'’”])\.([A-Za-z_][A-Za-z0-9_]*)(\(\))?""", r"\1dot \2", t)   # .append() -> dot append
     t = t.replace("→", " gives ")
     t = re.sub(r"[—–]", ", ", t)
     t = re.sub(r"\s*·\s*", ", ", t)

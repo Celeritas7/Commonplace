@@ -603,8 +603,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "lib/lesson-audio.js",
-      "bytes": 16236,
-      "revision": "53ad4fc4739a06cd96140f90af01d244a3f9adee879808a5b9cddef4880e33c8"
+      "bytes": 16465,
+      "revision": "f461d6ffe56f227666be8cab0e1a7e7f04294c5cd04f349ef8b61efd9842bcde"
     },
     {
       "url": "lib/lesson-drills.css",
