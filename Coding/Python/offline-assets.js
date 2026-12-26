@@ -93,8 +93,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "js/shelf-data.js",
-      "bytes": 10407,
-      "revision": "630d85616b07a9c9296718dc64295a93c29e9dd9c1438769bbb9ba6eff45c978"
+      "bytes": 10413,
+      "revision": "ef98c1be88fe817c3cd25a5836765037a9875a1ce99bda7808cea35057eb01fa"
     },
     {
       "url": "js/shelf-page.js",
@@ -268,8 +268,13 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "lessons/Py_Lesson_5_4.html",
-      "bytes": 37577,
-      "revision": "22a5006d4ccbccb1f819760d3315b4a1e1adc1d39b15070e56ca10c0d28f3d64"
+      "bytes": 37546,
+      "revision": "75de35f17a012b975617c966747fce2acf6cfb1d04bb0b36deed7374e86924e0"
+    },
+    {
+      "url": "lessons/Py_Lesson_6_1.html",
+      "bytes": 41700,
+      "revision": "1ac942fbe9b494b7d12775f2cc6db1a8d64f8369f025267d9cb7be84f41045b2"
     },
     {
       "url": "lessons/quiz/Py_Lesson_0_1.js",
@@ -430,6 +435,11 @@ self.CP_OFFLINE_ASSETS = {
       "url": "lessons/quiz/Py_Lesson_5_4.js",
       "bytes": 2111,
       "revision": "9a502bd69f0f705c63741e387b82c39b538b10a343cc4d1100c4348dd959836f"
+    },
+    {
+      "url": "lessons/quiz/Py_Lesson_6_1.js",
+      "bytes": 2811,
+      "revision": "2aab8180a0aff13b85934fecaad2160e7bcfd1fd955129788171a0c8d03794a9"
     },
     {
       "url": "lib/HOOKS.md",
@@ -600,6 +610,11 @@ self.CP_OFFLINE_ASSETS = {
       "url": "lib/drills/5_4.js",
       "bytes": 3152,
       "revision": "79e328a462ff4ede17a481627a8e3f612ba87e5e05cd9c9b6cccc6242f5a97f8"
+    },
+    {
+      "url": "lib/drills/6_1.js",
+      "bytes": 4191,
+      "revision": "6ee99d910dd7f196f7f11f8e06eca24304d1aba865f7b4bf7651a53031e7be8e"
     },
     {
       "url": "lib/lesson-audio.js",
@@ -1218,8 +1233,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "../../_lib/quiz/banks.json",
-      "bytes": 11387,
-      "revision": "26dcaabfb289a984bebd92c864fee582ed886f4096fcb37cd7e9cfd19d067131"
+      "bytes": 11587,
+      "revision": "2b6dd2cb9b7c9a038af15501180f7837ad7b1d2beeb01a51ec892b7f1009a80b"
     },
     {
       "url": "../../_lib/quiz/qc-core.js",

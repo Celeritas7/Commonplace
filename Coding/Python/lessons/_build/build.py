@@ -260,11 +260,11 @@ def sync_shelf():
 
 
 def main():
-    which = sys.argv[1:] or ["0","1","2","3","4","5"]
+    which = sys.argv[1:] or ["0","1","2","3","4","5","6"]
     # Every lesson on disk, in reading order, so each page can link to the one before it
     # (0.1 is hand-written and not in parts/, but it is still a valid "previous").
     written = set(fn for fn in os.listdir(OUT) if fn.startswith("Py_Lesson_") and fn.endswith(".html"))
-    for p in ["0","1","2","3","4","5"]:          # plus what this build is about to write
+    for p in ["0","1","2","3","4","5","6"]:          # plus what this build is about to write
         try:
             for L in importlib.import_module("parts.part_%s" % p).LESSONS:
                 written.add("Py_Lesson_%s.html" % L["id"].replace(".", "_"))
@@ -275,7 +275,7 @@ def main():
         a, b = fn[len("Py_Lesson_"):-len(".html")].split("_"); return (int(a), int(b))
     written.sort(key=key)
     short = {}
-    for p in ["0","1","2","3","4","5"]:
+    for p in ["0","1","2","3","4","5","6"]:
         try:
             for L in importlib.import_module("parts.part_%s" % p).LESSONS:
                 short["Py_Lesson_%s.html" % L["id"].replace(".", "_")] = L["id"] + " " + L["short"]

@@ -94,6 +94,20 @@ const rawText = page => page.evaluate(() => { let s = ''; document.querySelector
     console.log('PASS ' + name + ': indent, curly quotes, Clear / Undo; your code is kept after a reload');
   }
 
+  /* lesson 6.1: programs can write a file and read it back, and the file is still there on the next run */
+  async function files() {
+    const c = await ctx(desk), page = await c.newPage(); await page.goto(BASE + L('6_1')); await page.locator('.lrun').first().waitFor();
+    const [easy, medium, stretch] = [0, 1, 2].map(i => boxOf(page, i, false)), W = ', encoding="utf-8") as f:\n';
+    let r = await easy.result('with open("parts.txt", "w"' + W + '    for p in ["bolt", "nut", "washer", "pin"]:\n        f.write(p + "\\n")\nwith open("parts.txt"' + W + '    for i, line in enumerate(f, 1):\n        print(i, line.strip())');
+    assert.equal(r.out, '1 bolt\n2 nut\n3 washer\n4 pin\n');
+    const log = 'def log_event(text):\n    with open("log.txt", "a"' + W + '        f.write(text + "\\n")\nfor t in ["start", "error: disk", "ok", "error: net"]:\n    log_event(t)\nwith open("log.txt"' + W + '    bad = [line.strip() for line in f if "error" in line]\nprint(len(bad))';
+    assert.equal((await medium.result(log)).out, '2\n'); assert.equal((await medium.result(log)).out, '4\n', 'the log keeps growing');
+    r = await stretch.result('with open("links.txt", "w"' + W + '    f.write("https://a.jp\\n\\nhttps://b.jp\\nhttps://c.jp\\n")\nwith open("links.txt"' + W + '    links = [line.strip() for line in f if line.strip()]\nwith open("links.bat", "w"' + W + '    f.write("@echo off\\n")\n    for link in links:\n        f.write(f\'start "" "{link}"\\n\')\nwith open("links.bat"' + W + '    print(f.read(), end="")');
+    assert.equal(r.out, '@echo off\nstart "" "https://a.jp"\nstart "" "https://b.jp"\nstart "" "https://c.jp"\n');
+    r = await stretch.result('open("missing.txt")'); assert.match(r.out, /FileNotFoundError/);
+    await c.close(); console.log('PASS 6.1: its three exercises work in the boxes; files stay between runs');
+  }
+
   /* every lesson: boxes where there is code to run, and the same page text as without them */
   async function pages() {
     const files = fs.readdirSync(path.join(ROOT, 'Coding/Python/lessons')).filter(f => /^Py_Lesson_.*html$/.test(f)), c = await ctx(desk), counts = {}; let i = 0;
@@ -110,9 +124,9 @@ const rawText = page => page.evaluate(() => { let s = ''; document.querySelector
         assert.ok(txt[0].length > 2000 && txt[0] === txt[1], n + ': the page text is the same with and without the boxes');
       }
     }));
-    assert.equal(Object.keys(counts).length, 32); assert.equal(Object.values(counts).reduce((a, b) => a + b), 81);
+    assert.equal(Object.keys(counts).length, 33); assert.equal(Object.values(counts).reduce((a, b) => a + b), 84);
     assert.deepEqual(Object.keys(counts).filter(k => !counts[k]).sort(), ['0_1', '0_2', '5_4']);
-    await c.close(); console.log('PASS 81 boxes in 29 of 32 lessons; page text unchanged, so saved highlights keep their place');
+    await c.close(); console.log('PASS 84 boxes in 30 of 33 lessons; page text unchanged, so saved highlights keep their place');
   }
 
   /* with the service worker on: after one run online, Python also runs offline */
@@ -124,7 +138,7 @@ const rawText = page => page.evaluate(() => { let s = ''; document.querySelector
     assert.equal((await x.result('import math\nprint(math.isclose(0.1 * 3, 0.3))')).out, 'True\n');
     await c.close(); console.log('PASS offline: Python runs without a connection after the first run');
   }
-  try { await Promise.all([python('phone', devices['Pixel 7']), python('desktop', desk)]); await Promise.all([pages(), offline()]); }
+  try { await Promise.all([python('phone', devices['Pixel 7']), python('desktop', desk)]); await Promise.all([pages(), offline(), files()]); }
   finally { await browser.close(); server.close(); }
   console.log('lesson run box checks passed');
 })().catch(e => { console.error(e); process.exit(1); });
