@@ -1,7 +1,7 @@
 /* Commonplace study layer — injected by serve.py into every page. Nothing on disk is modified.
    Features: saved pages (★), reading bookmarks (🔖, multiple per page, coloured ribbons in the
    margin), text highlights, "unclear" marks, annotations. All data in localStorage; export/import.
-   _lib/study-sync.js (loaded at the bottom) copies marks and reading bookmarks to the account. */
+   _lib/study-sync.js (loaded at the bottom) copies all of these to the account. */
 (function () {
   'use strict';
   if (window.__cpx) return; window.__cpx = 1;
@@ -493,9 +493,9 @@
   function isBookmarked() { return bookmarks().some(function (b) { return b.path === PAGE; }); }
   function toggleBookmark() {
     var list = bookmarks();
-    if (isBookmarked()) list = list.filter(function (b) { return b.path !== PAGE; });
+    if (isBookmarked()) { forget('page', PAGE); list = list.filter(function (b) { return b.path !== PAGE; }); }
     else list.unshift({ path: PAGE, title: pageTitle(), ts: Date.now() });
-    save(LSB, list); syncFab(); refreshPanel(); if (IS_HOME) renderHomeSection();
+    save(LSB, list); syncSoon(); syncFab(); refreshPanel(); if (IS_HOME) renderHomeSection();
   }
 
   /* ---------- selection toolbar ---------- */
@@ -711,7 +711,7 @@
     panel.querySelectorAll('[data-rsrm]').forEach(function (b) { b.onclick = function () { removeResume(b.dataset.rsrm, b.dataset.rspath); }; });
     wireEd(panel);
     panel.querySelectorAll('[data-unbm]').forEach(function (b) {
-      b.onclick = function () { save(LSB, bookmarks().filter(function (x) { return x.path !== b.dataset.unbm; })); syncFab(); refreshPanel(); if (IS_HOME) renderHomeSection(); };
+      b.onclick = function () { forget('page', b.dataset.unbm); save(LSB, bookmarks().filter(function (x) { return x.path !== b.dataset.unbm; })); syncSoon(); syncFab(); refreshPanel(); if (IS_HOME) renderHomeSection(); };
     });
     panel.querySelector('#cpx-exp').onclick = function () {
       var blob = new Blob([JSON.stringify({ bookmarks: bookmarks(), marks: allMarks, resume: allResume }, null, 2)], { type: 'application/json' });
@@ -733,7 +733,7 @@
   /* ---------- account sync ---------- */
   function syncText() {
     var s = window.__cpStudySync ? window.__cpStudySync.status() : 'off';
-    return { syncing: 'Syncing highlights and bookmarks…', ok: '✓ Highlights and bookmarks synced to your account', setup: 'Account sync is not set up yet — saved on this device',
+    return { syncing: 'Syncing highlights and bookmarks…', partial: '✓ Highlights synced — saved pages (★) and flags (⚑) are not set up yet', ok: '✓ Highlights and bookmarks synced to your account', setup: 'Account sync is not set up yet — saved on this device',
       error: 'Could not sync just now — saved on this device' }[s] || 'Saved on this device';
   }
   document.addEventListener('cpx-sync-status', function () { var el = panel && panel.querySelector('.cpx-sync'); if (el) el.textContent = syncText(); });
