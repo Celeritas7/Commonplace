@@ -145,13 +145,17 @@
     badge.textContent = flags.length; badge.classList.toggle('show', flags.length > 0);
     renderSheet();
   }
-  function save() { localStorage.setItem(KEY, JSON.stringify(flags)); paint(); }
+  function save() { localStorage.setItem(KEY, JSON.stringify(flags)); if (window.__cpStudySync) window.__cpStudySync.poke(); paint(); }
+  function forget(id) { // a removal the reader asked for; _lib/study-sync.js removes it on other devices too
+    try { var s = JSON.parse(localStorage.getItem('cpx.sync') || '{}'); (s.del = s.del || {})['flag:' + KEY.slice(9) + '#' + id] = Date.now(); localStorage.setItem('cpx.sync', JSON.stringify(s)); } catch (e) {}
+  }
+  document.addEventListener('cpx-marks-changed', function () { try { flags = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) {} paint(); });
   function textOf(id) { return Array.prototype.map.call(document.querySelectorAll('.lr-s[data-id="' + id + '"]'), function (s) { return s.textContent; }).join(''); }
 
   document.addEventListener('click', function (e) {
     var s = e.target.closest('.lr-s'); if (!s || e.target.closest('a, button')) return;
     var id = s.dataset.id, i = flags.findIndex(function (f) { return f.id === id; });
-    if (i > -1) flags.splice(i, 1); else flags.push({ id: id, text: textOf(id), at: Date.now() });
+    if (i > -1) { forget(id); flags.splice(i, 1); } else flags.push({ id: id, text: textOf(id), at: Date.now() });
     save();
   });
 
@@ -165,7 +169,7 @@
     var t = e.target;
     if (t.dataset.act === 'close') sheet.classList.remove('open');
     if (t.dataset.act === 'copy') navigator.clipboard && navigator.clipboard.writeText(flags.map(function (f) { return '• ' + f.text; }).join('\n'));
-    if (t.dataset.rm) { flags = flags.filter(function (f) { return f.id !== t.dataset.rm; }); save(); }
+    if (t.dataset.rm) { forget(t.dataset.rm); flags = flags.filter(function (f) { return f.id !== t.dataset.rm; }); save(); }
     if (t.dataset.go) { var el = document.querySelector('.lr-s[data-id="' + t.dataset.go + '"]'); if (el) { sheet.classList.remove('open'); window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 90, behavior: 'smooth' }); } }
   });
   function esc(s) { return s.replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); }

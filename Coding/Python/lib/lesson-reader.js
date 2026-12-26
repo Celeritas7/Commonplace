@@ -138,7 +138,11 @@
     setGlyph(flagBtn, '⚑'); setLabel(flagBtn, flags.length ? 'Saved · ' + flags.length : 'Saved');
     renderSheet();
   }
-  function save() { localStorage.setItem(KEY, JSON.stringify(flags)); paint(); }
+  function save() { localStorage.setItem(KEY, JSON.stringify(flags)); if (window.__cpStudySync) window.__cpStudySync.poke(); paint(); }
+  function forget(id) { // a removal the reader asked for; _lib/study-sync.js removes it on other devices too
+    try { var s = JSON.parse(localStorage.getItem('cpx.sync') || '{}'); (s.del = s.del || {})['flag:' + KEY.slice(9) + '#' + id] = Date.now(); localStorage.setItem('cpx.sync', JSON.stringify(s)); } catch (e) {}
+  }
+  document.addEventListener('cpx-marks-changed', function () { try { flags = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) {} paint(); });
   function textOf(id) { return Array.prototype.map.call(document.querySelectorAll('.lr-s[data-id="' + id + '"]'), function (s) { return s.textContent; }).join(''); }
 
   /* ---- bookmarking is selection-driven: nothing is saved by a stray tap ---- */
@@ -241,7 +245,7 @@
     popBelow = matchMedia('(pointer:coarse)').matches;
     curRange = null;
     showPop(s.getBoundingClientRect(), '✕ Remove', function () {
-      flags = flags.filter(function (f) { return (f.sids || [f.id]).indexOf(sid) < 0; });
+      flags = flags.filter(function (f) { var keep = (f.sids || [f.id]).indexOf(sid) < 0; if (!keep) forget(f.id); return keep; });
       save();
     });
   });
@@ -309,7 +313,7 @@
     var t = e.target;
     if (t.dataset.act === 'close') sheet.classList.remove('open');
     if (t.dataset.act === 'copy') navigator.clipboard && navigator.clipboard.writeText(flags.map(function (f) { return '• ' + f.text; }).join('\n'));
-    if (t.dataset.rm) { flags = flags.filter(function (f) { return f.id !== t.dataset.rm; }); save(); }
+    if (t.dataset.rm) { forget(t.dataset.rm); flags = flags.filter(function (f) { return f.id !== t.dataset.rm; }); save(); }
     if (t.dataset.go) { var el = document.querySelector('.lr-s[data-id="' + t.dataset.go + '"]'); if (el) { sheet.classList.remove('open'); window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 90, behavior: 'smooth' }); } }
   });
   function esc(s) { return s.replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); }

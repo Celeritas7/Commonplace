@@ -1,15 +1,19 @@
-/* Commonplace · account sync for the study layer (extras.js): highlights, "unclear" marks, notes (cpx.marks)
-   and reading bookmarks (cpx.resume). Phase 1: ★ saved pages and lesson ⚑ flags stay on the device.
-   Table: commonplace_study_marks (supabase/commonplace_study_marks.sql), same project and sign-in as the gate.
+/* Commonplace · account sync for the study layer. Four kinds of record:
+     mark    highlights, "unclear" marks, notes (cpx.marks, extras.js)
+     resume  reading bookmarks (cpx.resume, extras.js)
+     page    ★ saved pages (cpx.bookmarks, extras.js)
+     flag    lesson ⚑ flags (lr:flags:<file>, lesson-reader.js)
+   Table: commonplace_study_marks (supabase/*.sql), same project and sign-in as the gate.
    Until that table exists, or while signed out or offline, marks simply stay on this device as before.
 
    localStorage stays the working copy. cpx.sync keeps, beside it:
      base  what each mark looked like at the last sync (tells "changed here" from "changed elsewhere")
-     del   marks you removed yourself (written by extras.js). Nothing else is ever treated as a deletion,
+     del   marks you removed yourself (written by extras.js and lesson-reader.js). Nothing else is ever treated as a deletion,
            so cleared or replaced browser data is filled back in from the account. */
 (function (root) {
   'use strict';
-  var STORES = { mark: 'cpx.marks', resume: 'cpx.resume' };
+  var STORES = { mark: 'cpx.marks', resume: 'cpx.resume' }; // {path: [item]}
+  var PAGES = 'cpx.bookmarks', FLAGS = 'lr:flags:';          // [item], and one [item] per lesson file
   var SYNC = 'cpx.sync', TABLE = 'commonplace_study_marks';
 
   /* ---------- merge (pure) ---------- */
@@ -69,6 +73,16 @@
     });
     return out;
   }
+  /* ★ pages have no id and ⚑ ids repeat between lessons, so their record ids are built from the page or file */
+  function hash(str) { // cyrb53
+    var a = 0xdeadbeef, b = 0x41c6ce57;
+    for (var i = 0; i < str.length; i++) { var c = str.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+    a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+    b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+    return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+  }
+  function pageKey(page) { return 'page:' + hash(page); }
+  function flagKey(file, id) { return 'flag:' + hash(file) + '.' + id; }
   if (typeof module !== 'undefined' && module.exports) { module.exports = { plan: plan, mergeData: mergeData, snap: snap }; return; }
   if (root.__cpStudySync || location.protocol === 'file:') return;
 
@@ -82,6 +96,7 @@
   function toPage(path) { return path.indexOf(SITE) === 0 ? path.slice(SITE.length) : path.replace(/^\//, ''); }
 
   function read(k) { var t = localStorage.getItem(k); return t ? JSON.parse(t) : {}; } // bad JSON throws: sync stops, nothing is overwritten
+  function readList(k) { var v = JSON.parse(localStorage.getItem(k) || '[]'); if (!Array.isArray(v)) throw new Error(k + ' is not a list'); return v; }
   function write(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
   function listAt(store, path) { // one page's marks, accepting the old one-bookmark-per-page form
     var v = store[path];
@@ -102,10 +117,54 @@
         });
       });
     });
+    stores.page = readList(PAGES);
+    stores.page.forEach(function (item) {
+      if (!item || !item.path) return;
+      var page = toPage(item.path), data = Object.assign({}, item);
+      delete data.path; // differs between addresses; put back by apply()
+      recs[pageKey(page)] = { page: page, data: data };
+    });
+    stores.flag = {};
+    for (var i = 0; i < localStorage.length; i++) {
+      var key = localStorage.key(i);
+      if (key.indexOf(FLAGS) !== 0) continue;
+      var file = key.slice(FLAGS.length);
+      stores.flag[file] = readList(key);
+      stores.flag[file].forEach(function (item) { if (item && item.id) recs[flagKey(file, item.id)] = { page: file, data: item }; });
+    }
     return { stores: stores, recs: recs, where: where, paths: paths };
   }
+  function readDel(del) { // extras.js and lesson-reader.js note removals by path and file; use record ids here
+    var out = {};
+    Object.keys(del || {}).forEach(function (k) {
+      var cut = k.indexOf('#');
+      if (k.indexOf('page:/') === 0) out[pageKey(toPage(k.slice(5)))] = del[k];
+      else if (k.indexOf('flag:') === 0 && cut > 0) out[flagKey(k.slice(5, cut), k.slice(cut + 1))] = del[k];
+      else out[k] = del[k];
+    });
+    return out;
+  }
+  function editPage(here, k, rec) { // rec null: remove
+    var list = here.stores.page, i = 0;
+    while (i < list.length && !(list[i] && list[i].path && pageKey(toPage(list[i].path)) === k)) i++;
+    if (!rec) { if (i < list.length) list.splice(i, 1); return; }
+    if (i < list.length) { list[i] = Object.assign({ path: list[i].path }, rec.data); return; }
+    for (i = 0; i < list.length && !((list[i] && list[i].ts || 0) < (rec.data.ts || 0)); i++); // newest first
+    list.splice(i, 0, Object.assign({ path: SITE + rec.page }, rec.data));
+  }
+  function editFlag(here, k, rec, file) {
+    var list = here.stores.flag[file] = here.stores.flag[file] || [], i = 0;
+    while (i < list.length && !(list[i] && flagKey(file, list[i].id) === k)) i++;
+    if (rec) list[i] = rec.data; else if (i < list.length) list.splice(i, 1);
+  }
   function apply(here, p) { // change only the marks the plan names
-    var touched = {};
+    var touched = {}, files = {};
+    function other(k, rec) { // ★ and ⚑; true when handled
+      if (k.indexOf('page:') === 0) { editPage(here, k, rec); touched.page = 1; return true; }
+      if (k.indexOf('flag:') !== 0) return false;
+      var file = (rec || here.recs[k]).page;
+      editFlag(here, k, rec, file); touched.flag = 1; files[file] = 1; return true;
+    }
     function edit(k, rec) { // replace the mark in place, or add it at the end
       var kind = k.split(':')[0], id = k.slice(kind.length + 1);
       var path = here.where[k] || here.paths[kind + ':' + rec.page] || SITE + rec.page;
@@ -115,14 +174,17 @@
       store[path] = list;
       touched[kind] = 1;
     }
-    Object.keys(p.set).forEach(function (k) { edit(k, p.set[k]); });
+    Object.keys(p.set).forEach(function (k) { if (!other(k, p.set[k])) edit(k, p.set[k]); });
     p.remove.forEach(function (k) {
+      if (other(k, null)) return;
       var kind = k.split(':')[0], path = here.where[k], store = here.stores[kind];
       var list = listAt(store, path).filter(function (x) { return !(x && kind + ':' + x.id === k); });
       if (list.length) store[path] = list; else delete store[path];
       touched[kind] = 1;
     });
-    Object.keys(touched).forEach(function (kind) { write(STORES[kind], here.stores[kind]); });
+    Object.keys(STORES).forEach(function (kind) { if (touched[kind]) write(STORES[kind], here.stores[kind]); });
+    if (touched.page) write(PAGES, here.stores.page);
+    Object.keys(files).forEach(function (file) { write(FLAGS + file, here.stores.flag[file]); });
     return Object.keys(touched).length > 0;
   }
 
@@ -163,10 +225,11 @@
     var kind = c.key.split(':')[0];
     return { user_id: uid, kind: kind, mark_id: c.key.slice(kind.length + 1), page: c.page, data: c.data, deleted: c.deleted, rev: (c.rev || 0) + 1, updated_at: new Date().toISOString() };
   }
-  function pushAll(sb, uid, changes) { // -> {done: [change], missed: n}; a row changed under us is left for the next run
-    var fresh = changes.filter(function (c) { return c.rev === null; }), old = changes.filter(function (c) { return c.rev !== null; });
-    var done = [], missed = 0, chain = Promise.resolve();
-    for (var i = 0; i < fresh.length; i += 200) (function (batch) {
+  function later(c) { return !STORES[c.key.split(':')[0]]; }
+  function pushAll(sb, uid, changes) { // -> {done: [change], missed: n, waiting}; a row changed under us is left for the next run
+    var fresh = changes.filter(function (c) { return c.rev === null && !later(c); }), extra = changes.filter(function (c) { return c.rev === null && later(c); }), old = changes.filter(function (c) { return c.rev !== null; });
+    var done = [], missed = 0, waiting = false, chain = Promise.resolve();
+    function insert(list) { for (var i = 0; i < list.length; i += 200) (function (batch) {
       chain = chain.then(function () {
         return sb.from(TABLE).upsert(batch.map(function (c) { return row(uid, c); }), { onConflict: 'user_id,kind,mark_id', ignoreDuplicates: true }).select('kind,mark_id')
           .then(function (res) {
@@ -175,7 +238,8 @@
             batch.forEach(function (c) { if (ok[c.key]) done.push(c); else missed++; });
           });
       });
-    })(fresh.slice(i, i + 200));
+    })(list.slice(i, i + 200)); }
+    insert(fresh);
     old.forEach(function (c) {
       chain = chain.then(function () {
         var r = row(uid, c);
@@ -183,7 +247,10 @@
           .then(function (res) { if (res.error) fail(res.error); if (res.data.length) done.push(c); else missed++; });
       });
     });
-    function result() { return { done: done, missed: missed }; }
+    // last, so highlights still sync while the table does not accept ★ and ⚑ yet (supabase/commonplace_study_marks_2.sql)
+    insert(extra);
+    chain = chain.catch(function (e) { if (e.code !== '23514') throw e; waiting = true; });
+    function result() { return { done: done, missed: missed, waiting: waiting }; }
     return chain.then(result, function (e) { e.partial = result(); throw e; });
   }
   function remember(uid, done) {
@@ -195,8 +262,9 @@
     });
     write(SYNC, s);
   }
+  var turn = 0;
   function once() {
-    var sb, uid;
+    var sb, uid, mine = ++turn;
     return client().then(function (c) {
       sb = c;
       return sb ? sb.auth.getSession() : null;
@@ -206,6 +274,7 @@
       uid = session.user.id;
       setStatus('syncing');
       return fetchAll(sb).then(function (rows) {
+        if (mine !== turn) return; // took too long and was replaced: its answer may be out of date
         // an open note editor would save its old text over a newer one: wait for it to close
         if (document.getElementById('cpx-pop')) { poke(4000); setStatus('ok'); return; }
         var remote = {};
@@ -213,27 +282,39 @@
         var s = read(SYNC);
         if (s.user !== uid) s = { user: uid, base: {}, del: s.del || {} };
         var here = readLocal();
-        var p = plan(here.recs, remote, s.base || {}, s.del || {});
+        var p = plan(here.recs, remote, s.base || {}, readDel(s.del));
         var changed = apply(here, p);
         write(SYNC, { user: uid, base: p.base, del: p.del });
         if (changed && root.__cpxReload) root.__cpxReload();
+        if (changed) document.dispatchEvent(new CustomEvent('cpx-marks-changed'));
         return pushAll(sb, uid, p.push).then(function (out) {
+          if (mine !== turn) return;
           remember(uid, out.done);
-          setStatus('ok');
+          setStatus(out.waiting ? 'partial' : 'ok');
           if (out.missed) poke(3000);
-        }, function (e) { if (e.partial) remember(uid, e.partial.done); throw e; });
+        }, function (e) { if (e.partial && mine === turn) remember(uid, e.partial.done); throw e; });
       });
     }).catch(function (e) {
-      setStatus(e && (e.code === '42P01' || e.code === 'PGRST205') ? 'setup' : 'error');
+      if (mine === turn) setStatus(e && (e.code === '42P01' || e.code === 'PGRST205') ? 'setup' : 'error');
     });
   }
 
+  var LIMIT = root.CP_SYNC_LIMIT || 30000;
   var running = false, again = false, timer = null, last = 0;
   function run() {
     if (running) { again = true; return Promise.resolve(); }
     running = true; last = Date.now(); clearTimeout(timer);
-    var job = function () { return once(); };
-    var p = navigator.locks ? navigator.locks.request('cpx-study-sync', job) : job(); // one tab at a time
+    /* a request can hang when a phone sleeps: give up after LIMIT, or no later change would ever sync */
+    var job = function () {
+      return Promise.race([once(), new Promise(function (r) { setTimeout(r, LIMIT, 'late'); })]).then(function (x) {
+        if (x === 'late') { turn++; setStatus('error'); poke(5000); }
+      });
+    };
+    var p; // one tab at a time
+    if (navigator.locks) {
+      var wait = new AbortController(), t = setTimeout(function () { wait.abort(); }, LIMIT);
+      p = navigator.locks.request('cpx-study-sync', { signal: wait.signal }, function () { clearTimeout(t); return job(); });
+    } else p = job();
     return p.then(done, done);
     function done() { running = false; if (again) { again = false; poke(500); } }
   }
