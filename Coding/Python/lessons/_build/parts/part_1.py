@@ -334,6 +334,7 @@ span several lines"""</span>
 # ───────────────────────────────────────────────────────────── 1.4
 dict(
  id="1.4", short="String methods",
+ notebook=("../fundamentals/06_strings.html","Open the Strings notebook"),
  title="String methods, split, join, find, replace",
  sub="Almost every text job you will ever do is four methods deep. This is the lesson that replaces about two hundred lines of C string handling with about six.",
  mins="12", meta3="Links to a live notebook",
@@ -440,6 +441,7 @@ dict(
 # ───────────────────────────────────────────────────────────── 1.5
 dict(
  id="1.5", short="f-strings",
+ notebook=("../fundamentals/06_strings.html","Open the Strings notebook"),
  title="f-strings and formatting output",
  sub="Putting a value into a sentence is the most common thing you will do in Python. There are four ways to do it, three of them are legacy, and the modern one is genuinely delightful.",
  mins="11", meta3="Links to a live notebook",
@@ -658,6 +660,7 @@ dict(
 # ───────────────────────────────────────────────────────────── 1.7
 dict(
  id="1.7", short="Booleans and operators",
+ notebook=("../fundamentals/04_if_else.html","Open the If / Else notebook"),
  title="Booleans, comparison and logical operators",
  sub="Python's and/or don't return True and False — they return one of the operands. That sounds like trivia until it explains three idioms you will read constantly.",
  mins="12", meta3="Links to a live notebook",

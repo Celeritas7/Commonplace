@@ -113,6 +113,7 @@ dict(
 # ───────────────────────────────────────────────────────────── 2.2
 dict(
  id="2.2", short="Truthiness and the ternary",
+ notebook=("../fundamentals/04_if_else.html","Open the If / Else notebook"),
  title="Truthiness, membership, and the ternary",
  sub="Empty things are false. That single rule replaces a pile of length checks and null tests — and creates exactly one trap, which is worth meeting on purpose.",
  mins="11", meta3="Links to a live notebook",
@@ -452,6 +453,7 @@ dict(
 # ───────────────────────────────────────────────────────────── 2.5
 dict(
  id="2.5", short="break, continue, patterns",
+ notebook=("../fundamentals/02_for_loops.html","Open the For Loops notebook"),
  title="break, continue, and loop else; nested loops and patterns",
  sub="Two words that change a loop's flow, one clause almost nobody knows exists, and the nested loops behind every pattern program you have written.",
  mins="12", meta3="Links to a live notebook",

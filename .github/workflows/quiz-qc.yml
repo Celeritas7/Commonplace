@@ -17,6 +17,9 @@ on:
       - 'tests/quiz-qc-backup.cjs'
       - 'tests/quiz-qc-browser.cjs'
       - 'Coding/Python/lib/lesson-audio.js'
+      - 'Coding/Python/lib/lesson-run.js'
+      - 'Coding/Python/lib/py-worker.js'
+      - 'tests/lesson-run-browser.cjs'
       - 'tests/lesson-audio-browser.cjs'
       - 'Coding/Python/tools/lesson_sentences.py'
       - 'Coding/Python/lessons/Py_Lesson_*.html'
@@ -49,6 +52,9 @@ on:
       - 'tests/quiz-qc-backup.cjs'
       - 'tests/quiz-qc-browser.cjs'
       - 'Coding/Python/lib/lesson-audio.js'
+      - 'Coding/Python/lib/lesson-run.js'
+      - 'Coding/Python/lib/py-worker.js'
+      - 'tests/lesson-run-browser.cjs'
       - 'tests/lesson-audio-browser.cjs'
       - 'Coding/Python/tools/lesson_sentences.py'
       - 'Coding/Python/lessons/Py_Lesson_*.html'
@@ -73,7 +79,7 @@ jobs:
         with:
           node-version: '22'
       - run: node tests/quiz-routing.cjs
-      - run: node --check _lib/quiz/quiz.js && node --check _lib/autoscroll.js && node --check Coding/Python/lib/lesson-reader.js && node --check Coding/Python/lib/lesson-audio.js && node --check extras.js && node --check _lib/study-sync.js
+      - run: node --check _lib/quiz/quiz.js && node --check _lib/autoscroll.js && node --check Coding/Python/lib/lesson-reader.js && node --check Coding/Python/lib/lesson-audio.js && node --check Coding/Python/lib/lesson-run.js && node --check extras.js && node --check _lib/study-sync.js
       # every hand-written quiz bank: fails on clear errors, prints softer warnings
       - run: node tests/quiz-bank-lint.cjs
       # _lib/quiz/banks.json (the review page's list of banks) must match the bank files
@@ -108,6 +114,11 @@ jobs:
           NODE_PATH: /tmp/login-tests/node_modules
       # ▶ Listen in Python lessons: built-in voice controls; recorded clips; browser and lesson_sentences.py agree on every lesson
       - run: node tests/lesson-audio-browser.cjs
+        env:
+          NODE_PATH: /tmp/login-tests/node_modules
+          QC_SHOTS: /tmp/qc-shots
+      # Run boxes under "Your turn" in the Python lessons, with the real bundled Python
+      - run: node tests/lesson-run-browser.cjs
         env:
           NODE_PATH: /tmp/login-tests/node_modules
           QC_SHOTS: /tmp/qc-shots
