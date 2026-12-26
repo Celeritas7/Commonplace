@@ -48,11 +48,30 @@
       if (el.classList.contains('lr-s')) {
         var id = el.dataset.id; if (seen[id]) return; seen[id] = 1;
         var parts = Array.prototype.filter.call(document.querySelectorAll('.lr-s[data-id="' + id + '"]'), function (s) { return !s.closest(SKIP); });
-        var t = parts.map(function (s) { return s.textContent; }).join('');
-        if (t.trim()) out.push({ els: parts, text: t });
+        var t = parts.map(function (s, i) { return (i ? gap(parts[i - 1], s) : '') + s.textContent; }).join('');
+        if (t.trim()) out.push({ els: parts, text: t, block: id.split(':')[0] });
       } else if (!el.querySelector('.lr-s')) {
         var h = el.textContent.trim(); if (h) out.push({ els: [el], text: h, head: true });
       }
+    });
+    return joinInitials(out);
+  }
+  /* what stands between two pieces of one sentence. lesson-reader.js leaves a lone space between two styled words
+     (<code>b = a</code> <b>never copies</b>) outside the .lr-s spans; without it the words run together. */
+  function gap(a, b) {
+    var r = document.createRange(); r.setStartAfter(a); r.setEndBefore(b);
+    return /\s/.test(r.toString()) ? ' ' : '';
+  }
+  /* "M. A. Ganesh" is wrapped as three sentences. A sentence that is only an initial is read with its neighbours.
+     Joined here, not in lesson-reader.js: saved flags are stored by its sentence numbers, which must not move. */
+  function joinInitials(list) {
+    var out = [], open = false;
+    list.forEach(function (u) {
+      var p = out[out.length - 1], one = !u.head && /^\s*[A-Z]\.\s*$/.test(u.text);
+      if (p && !p.head && !u.head && p.block === u.block && (open || (one && /(^|[^A-Za-z0-9])[A-Z]\.\s*$/.test(p.text)))) {
+        p.els = p.els.concat(u.els); p.text += ' ' + u.text;
+      } else out.push(u);
+      open = one;
     });
     return out;
   }
