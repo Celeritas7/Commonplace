@@ -206,7 +206,7 @@ test('the review schedule validates, and a backup merge keeps the most recent re
     'check:js:4': { box: 5, due: '2027-01-30', at: '2026-12-01T08:00:00.000Z', n: 5 }
   });
   const ok = { box: 1, due: '2026-12-20', at: '2026-12-19T10:00:00.000Z' };
-  for (const review of [[], { 'quiz:html:0': ok }, { 'check:py:0': ok }, { 'drill:html:x:d3': ok }, { 'check:html:0': { ...ok, box: 6 } }, { 'check:html:0': { ...ok, due: 'tomorrow' } }, { 'check:html:0': { ...ok, at: 'soon' } }, { 'check:html:0': { box: 1, due: '2026-12-20' } }]) {
+  for (const review of [[], { 'quiz:html:0': ok }, { 'check:Py:0': ok }, { 'drill:html:x:d3': ok }, { 'check:html:0': { ...ok, box: 6 } }, { 'check:html:0': { ...ok, due: 'tomorrow' } }, { 'check:html:0': { ...ok, at: 'soon' } }, { 'check:html:0': { box: 1, due: '2026-12-20' } }]) {
     assert.match(validate({ ...study(), review }), /review schedule/);
   }
 });

@@ -44,7 +44,7 @@ function allowed(url) {
   if (local !== null) {
     return local === '' || /^(?:index|offline|offline-repair)\.html$/.test(local) ||
       /^(?:studio(?:-[a-z]+)*|legacy-tracker|offline)\.(?:js|css)$/.test(local) ||
-      /^data\/[\w.-]+\.(?:js|json)$/.test(local) || /^quiz\/web-[a-z]+\.js$/.test(local) || /^vendor\/[\w.-]+\.js$/.test(local) ||
+      /^data\/[\w.-]+\.(?:js|json)$/.test(local) || /^quiz\/web-[a-z-]+\.js$/.test(local) || /^lessons\/[a-z-]+\.js$/.test(local) || /^vendor\/[\w.-]+\.js$/.test(local) ||
       /^pwa\/(?:manifest\.json|icon-\d+\.png)$/.test(local) ||
       /^assets\/(?:[\w.-]+\/)*[\w.-]+\.(?:png|jpe?g|webp|gif|svg|woff2?|mp3|ogg)$/.test(local);
   }

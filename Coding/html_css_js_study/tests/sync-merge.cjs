@@ -242,4 +242,18 @@ test('practice sets and My Pages join across devices without losing a pass', () 
   assert.deepEqual(checked(base, local, remote).snapshot.study.pages.p1.html, { sig: 'x-2', order: 0, gaps: 0.5, at: at(2) });
 });
 
+test('files set aside for a lesson and later lessons join across devices', () => {
+  const at = n => `2026-12-26T10:0${n}:00.000Z`, files = html => ({ html, css: '', js: '' });
+  const base = snapshot(), local = clone(base), remote = clone(base);
+  local.study.work = { 'p1:card': { at: at(1), files: files('local') }, 'p1:js-basics': { at: at(1), files: files('mine') } };
+  remote.study.work = { 'p1:card': { at: at(2), files: files('remote') } };
+  local.study.lessons['js-basics'] = { part: 2, seen: [0, 1], bookmarks: [1] };
+  remote.study.lessons['js-basics'] = { part: 2, seen: [2], bookmarks: [4], read: true };
+  const result = checked(base, local, remote), study = result.snapshot.study;
+  assert.equal(study.work['p1:card'].files.html, 'remote');
+  assert.equal(study.work['p1:js-basics'].files.html, 'mine');
+  assert.deepEqual([study.lessons['js-basics'].seen, study.lessons['js-basics'].bookmarks, study.lessons['js-basics'].read], [[0, 1, 2], [1, 4], true]);
+  assert(result.conflicts.some(message => /Lesson practice files changed on two devices/.test(message)));
+});
+
 console.log('\n' + passed + ' Web Studio cloud merge checks passed.');

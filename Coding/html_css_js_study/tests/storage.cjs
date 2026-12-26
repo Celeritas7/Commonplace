@@ -304,4 +304,17 @@ test('practice sets and My Pages are validated, saved and joined when a backup i
   assert.deepEqual([page.html.order, page.html.gaps, page.html.draft, page.css.order], [1, 1, '<h1>Hi</h1>', 1]);
 });
 
+test('later lessons and the files set aside for them are validated and joined from a backup', () => {
+  const files = html => ({ html, css: '', js: '' }), at = n => `2026-12-26T10:0${n}:00.000Z`;
+  const store = createStore(memoryStorage()); store.load();
+  const local = { ...study(), lesson: 'html-intermediate', work: { 'p1:card': { at: at(1), files: files('old') } } };
+  assert(store.save(local).ok);
+  for (const bad of [{ lesson: 4 }, { lessons: { 'js-basics': { part: 12 } } }, { work: [] }, { work: { x: { at: 'today', files: files('') } } }, { work: { x: { at: at(1), files: { html: '' } } } }]) assert(store.validate({ version: 1, ...bad }), JSON.stringify(bad));
+  assert.equal(store.validate({ version: 1, review: { 'check:html-intermediate:2': { box: 1, due: '2026-12-28', at: at(1) } } }), null);
+  const incoming = { ...study(), work: { 'p1:card': { at: at(2), files: files('new') }, 'p1:js-basics': { at: at(1), files: files('plan') } } };
+  const inspected = store.inspectBackup(JSON.stringify({ format: 'commonplace-web-studio-backup', version: 1, exportedAt: at(4), records: { [KEY]: JSON.stringify(incoming), [LEGACY_KEY]: null } }));
+  const plan = store.planImport(inspected, local, null, 'merge'); assert(plan.ok, plan.error);
+  assert.equal(plan.study.work['p1:card'].files.html, 'new'); assert.equal(plan.study.work['p1:js-basics'].files.html, 'plan');
+});
+
 console.log('\n' + passed + ' Web Studio storage checks passed.');

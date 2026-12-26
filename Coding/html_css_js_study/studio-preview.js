@@ -102,7 +102,14 @@
   };
 
   // Graded sets (studio-sets-data.js) describe their checks as data. The harness below runs them.
-  function setExercise(id) { var data = global.WebStudioSetData; return data && typeof id === 'string' ? data.get(id) || null : null; }
+  // Lesson exercises written as data (lessons/<id>.js) use the same form: every check has an op.
+  function setExercise(id) {
+    if (typeof id !== 'string') return null;
+    var data = global.WebStudioSetData, found = data && data.get(id);
+    if (found) return found;
+    found = global.WebStudioExercises && global.WebStudioExercises.get(id);
+    return found && found.checks.every(function (check) { return check.op; }) ? found : null;
+  }
   // What each check must report back: [id, expected text]. Null for an unknown exercise.
   function rubric(id) {
     if (Object.prototype.hasOwnProperty.call(EXERCISE_CHECKS, id)) return EXERCISE_CHECKS[id];
@@ -125,6 +132,7 @@
     const attribute = spec && Function.prototype.call.bind(Element.prototype.getAttribute);
     const dispatch = spec && Function.prototype.call.bind(EventTarget.prototype.dispatchEvent), EventType = spec && Event;
     const field = spec && Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+    const box = spec && Function.prototype.call.bind(Element.prototype.getBoundingClientRect);
     const getValue = spec && Function.prototype.call.bind(field.get), setValue = spec && Function.prototype.call.bind(field.set);
     const normal = value => String(value).replace(/\s+/g, ' ').trim().slice(0, 500);
     const label = element => element ? normal(text(element)) : 'Not found';
@@ -165,6 +173,10 @@
               const equal = widths.every(width => Math.abs(width - widths[0]) < 1);
               passed = widths.length === check.n && equal;
               actual = widths.length ? widths.length + (equal ? ' equal' : ' different') + ' columns' : 'No columns set';
+            }
+            else if (first && check.op === 'centred') {
+              const inner = box(first), outer = box(first.parentElement), left = Math.round(inner.left - outer.left), right = Math.round(outer.right - inner.right);
+              passed = left > 0 && Math.abs(left - right) <= 1; actual = left + 'px on the left, ' + right + 'px on the right';
             }
             add(check.id, passed, check.expect, actual);
           }

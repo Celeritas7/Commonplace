@@ -11,7 +11,7 @@ const fs = require('node:fs'), path = require('node:path');
 const ROOT = path.resolve(__dirname, '..');
 const OUT = path.join(ROOT, '_lib', 'quiz', 'banks.json');
 const SKIP = new Set(['Temp', '_Temp', 'temp', '_archive', '_superseded_flat_build', '.git', '_lib',
-  'node_modules', 'supabase', 'New folder']);
+  'node_modules', 'supabase', 'New folder', 'dist-cloudflare']);
 
 function subjectOf(rel) {
   if (/^Coding\/Python\//i.test(rel)) return 'Python';

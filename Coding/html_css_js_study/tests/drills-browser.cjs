@@ -101,7 +101,7 @@ async function gate() {
     await page.waitForFunction(t => document.getElementById('wb-title').textContent !== t, htmlTitle);
 
     const answers = await page.evaluate(() => window.WebStudioLessons.chapters.html.quiz.map(q => q.correct));
-    await page.evaluate(([k, answers]) => { const s = JSON.parse(localStorage.getItem(k)); Object.assign(s.lessons['html-elements'], { answers, submitted: true }); s.lessons['html-elements'].question = 4; s.language = 'html'; localStorage.setItem(k, JSON.stringify(s)); }, [KEY, answers]);
+    await page.evaluate(([k, answers]) => { const s = JSON.parse(localStorage.getItem(k)); Object.assign(s.lessons['html-elements'], { answers, submitted: true }); s.lessons['html-elements'].question = 4; s.language = 'html'; s.lesson = 'html'; localStorage.setItem(k, JSON.stringify(s)); }, [KEY, answers]);
     await page.reload(); await page.waitForFunction(() => window.WebStudioDrills && document.querySelector('#wb-prose'));
     await toPart(page, 8);
     assert.equal(await page.textContent('#wb-title'), htmlTitle, 'back on the HTML lesson');

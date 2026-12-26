@@ -10,7 +10,7 @@
   if(!$('#wb-exercise-panel')||!catalog||typeof options.preview.check!=='function')return null;
   const records=copy(options.records||{});
   let busy=false,revision=0,notice='',noticeError=false;
-  const exercise=()=>catalog.byLanguage(options.getLanguage());
+  const exercise=()=>catalog.byLesson(options.getLesson());
   function record(ex){
    if(!Object.prototype.hasOwnProperty.call(records,ex.id))records[ex.id]={};
    const r=records[ex.id];
@@ -111,9 +111,9 @@
   root.addEventListener('click',event=>{
    const button=event.target.closest('button');if(!button)return;
    if(button.dataset.restoreAttempt){const attempt=record(exercise()).attempts.find(a=>a.id===button.dataset.restoreAttempt);if(attempt)replace(attempt.files,'Restore this attempt’s three code files? Your current project code will be replaced. Notes, bookmarks, progress and history will stay.');}
-   if(button.dataset.retryExercise){const ex=catalog.get(button.dataset.retryExercise);if(ex){cancel();options.openExercise(ex.language);}}
+   if(button.dataset.retryExercise){const ex=catalog.get(button.dataset.retryExercise);if(ex){cancel();options.openExercise(ex.lessonId);}}
   });
-  return {snapshot:()=>copy(records),refresh,selectLesson,cancel,projectChanged,renderBank,retryCount:()=>catalog.list.filter(unresolved).length,summary:language=>{const a=last(catalog.byLanguage(language));return a?'Last exercise check: '+a.status:'Exercise not checked';}};
+  return {snapshot:()=>copy(records),refresh,selectLesson,cancel,projectChanged,renderBank,retryCount:()=>catalog.list.filter(unresolved).length,summary:lessonId=>{const a=last(catalog.byLesson(lessonId));return a?'Last exercise check: '+a.status:'Exercise not checked';}};
  }
  global.WebStudioPractice={mount};
 })(window);

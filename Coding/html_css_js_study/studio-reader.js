@@ -18,7 +18,7 @@
   function $(sel) { return root.querySelector(sel); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function norm(s) { return String(s).replace(/\s+/g, ' ').trim(); }
-  function lesson() { return ctx.state(ctx.language()); }
+  function lesson() { return ctx.state(ctx.lesson()); }
   function part() { return lesson().part; }
 
   /* ---------- sentences ---------- */
@@ -98,7 +98,7 @@
   /* ---------- Saved ---------- */
   function renderSheet() {
     if (!sheet || sheet.hidden) return;
-    var current = ctx.language(), keys = [current].concat(ctx.lessons().filter(function (k) { return k !== current; }));
+    var current = ctx.lesson(), keys = [current].concat(ctx.lessons().filter(function (k) { return k !== current; }));
     var total = 0, h = '';
     keys.forEach(function (k) {
       var flags = ctx.state(k).flags.slice().sort(function (a, b) { return a.part - b.part || a.at.localeCompare(b.at); });
@@ -160,7 +160,7 @@
   function measureSeen() {
     raf = 0;
     if (!ctx || root.hidden || part() === 8 || !prose.isConnected || !prose.getClientRects().length) return;
-    var key = ctx.language() + ':' + part();
+    var key = ctx.lesson() + ':' + part();
     if (key !== seenKey) { seenKey = key; seenTop = Infinity; seenBottom = -Infinity; }
     var s = lesson(); if (s.seen.has(part())) return;
     var r = prose.getBoundingClientRect(), h = Math.max(r.height, 1);

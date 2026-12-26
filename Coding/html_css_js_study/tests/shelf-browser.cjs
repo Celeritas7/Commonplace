@@ -46,11 +46,12 @@ async function shelf() {
   const { context, page, errors } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true });
   try {
     const total = await page.evaluate(() => window.WEB_STUDIO_BOOK.parts.reduce((n, p) => n + p.chapters.length, 0));
+    const written = await page.evaluate(() => Object.keys(window.WebStudioLessons.chapters).length); assert.equal(written, 6);
     await toLibrary(page); await page.waitForSelector('#wb-shelf .wb-shelf-part');
-    assert.equal(await page.textContent('#wb-shelf-summary'), '3 of ' + total + ' chapters written · 0 read');
+    assert.equal(await page.textContent('#wb-shelf-summary'), written + ' of ' + total + ' chapters written · 0 read');
     assert.equal(await page.locator('#wb-shelf .wb-shelf-ch').count(), total);
-    assert.equal(await page.locator('#wb-shelf .wb-shelf-planned').count(), total - 3);
-    assert.equal(await row(page, 'html-intermediate').textContent().then(t => /Intermediate HTML.*Course section 3/.test(t)), true, 'planned chapters show their course section');
+    assert.equal(await page.locator('#wb-shelf .wb-shelf-planned').count(), total - written);
+    assert.equal(await row(page, 'bootstrap').textContent().then(t => /Bootstrap.*Course section 6/.test(t)), true, 'planned chapters show their course section');
     assert.equal(await row(page, 'html-elements').locator('.wb-shelf-state').textContent(), 'Not started');
 
     // Open from the shelf, read a part and mark the lesson read
@@ -65,7 +66,7 @@ async function shelf() {
     await page.click('#wb-mark-read');
     await toLibrary(page);
     assert.equal(await row(page, 'css-spacing').locator('.wb-shelf-state').textContent(), '✓ Read');
-    assert.equal(await page.textContent('#wb-shelf-summary'), '3 of ' + total + ' chapters written · 1 read');
+    assert.equal(await page.textContent('#wb-shelf-summary'), written + ' of ' + total + ' chapters written · 1 read');
 
     // Hide planned chapters: only parts with written chapters remain
     await page.click('#wb-shelf-planned');

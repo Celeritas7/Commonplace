@@ -1,4 +1,4 @@
-/* Original Commonplace exercises for the three sample lessons.
+/* Original Commonplace exercises, one per lesson. Later lessons add theirs from lessons/<id>.js.
  * These check a small published rubric, not every possible solution or design.
  */
 (function (root, factory) {
@@ -88,6 +88,8 @@
   return {
     list: list,
     get: function (id) { return list.find(function (exercise) { return exercise.id === id; }); },
+    add: function (exercise) { list.push(exercise); },
+    byLesson: function (lessonId) { return list.find(function (exercise) { return exercise.lessonId === lessonId; }); },
     byLanguage: function (language) { return list.find(function (exercise) { return exercise.language === language; }); }
   };
 });

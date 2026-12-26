@@ -29,7 +29,7 @@
     {q:'Which language usually controls spacing and colours?',a:['HTML','CSS','JavaScript only'],correct:1,why:'CSS controls presentation, including spacing, colour and layout.'},
     {q:'Why would a button outside a form do nothing on a page with no click handler?',a:['HTML cannot create buttons','It needs a bigger heading','No action has been attached to it'],correct:2,why:'A button outside a form needs a click handler to perform this custom action. Inspect script.js in the shared project.'}
    ]},
-  css:{name:'CSS',sampleTitle:'Style the card',sourceNote:'Based on the Section 4 study-book topics on CSS syntax, selectors and classes/IDs, plus the Section 5 box model topic. The card and exercises are original examples.',sources:[{label:'Section 4 · Introduction to CSS (Drive PDF)',url:'https://drive.google.com/file/d/1xNj7_wJc8Oicp_pVQMNdmzWV7uQB_jkb/view'},{label:'Section 5 · Intermediate CSS (Drive PDF)',url:'https://drive.google.com/file/d/1vYBOPzwt8vdS_6pDgK_2ALA1Hq83sEOQ/view'}],label:'02 / CSS FOUNDATIONS',title:'Give your content room to breathe.',objective:'Connect a CSS rule to an HTML element and use padding to control the space inside it.',practiceTitle:'CSS · A readable card',starter:{html:cardHTML,css:cardCSS,js:''},
+  css:{name:'CSS',sampleTitle:'Style the card',sourceNote:'Based on the Section 4 study-book topics on CSS syntax, selectors and classes/IDs, plus the Section 5 box model topic. The card and exercises are original examples.',sources:[{label:'Section 4 · Introduction to CSS (Drive PDF)',url:'https://drive.google.com/file/d/1xNj7_wJc8Oicp_pVQMNdmzWV7uQB_jkb/view'},{label:'Section 5 · Intermediate CSS (Drive PDF)',url:'https://drive.google.com/file/d/1vYBOPzwt8vdS_6pDgK_2ALA1Hq83sEOQ/view'}],label:'03 / CSS FOUNDATIONS',title:'Give your content room to breathe.',objective:'Connect a CSS rule to an HTML element and use padding to control the space inside it.',practiceTitle:'CSS · A readable card',starter:{html:cardHTML,css:cardCSS,js:''},
    taskTitle:'Compare two amounts of padding.',taskText:'In style.css, change padding from 24px to 8px. Run it, then try 32px. Watch the space between the card edge and its content.',challengeTitle:'Style your reading card.',challengeText:'Give .card 32px of padding and a 12px border radius. Run it and compare the inside spacing with the starter example.',
    parts:[
     '<p>The same words can feel crowded or comfortable. CSS lets you change their presentation while keeping the HTML meaning intact.</p><p>Start with one visible difference: <strong>space inside a card.</strong></p>'+codeBlock('.card {\n  padding: 24px;\n}','style.css')+'<div class="wb-principle"><p>Padding separates the content from the edge of its own box.</p></div><p>You will style the same HTML page you used in the previous chapter. There is no need to rewrite the heading or paragraph.</p>',
@@ -48,7 +48,7 @@
     {q:'Which property controls corner rounding?',a:['color','border-radius','padding'],correct:1,why:'border-radius controls corner rounding. Padding controls inner space.'},
     {q:'Does styling a paragraph turn it into a heading element?',a:['Yes, if the text becomes larger','No, its HTML role stays the same','Yes, if the colour changes'],correct:1,why:'CSS changes presentation. The underlying element is still a paragraph.'}
    ]},
-  js:{name:'JavaScript',sampleTitle:'Make the button count',sourceNote:'An original bridge lesson mapped to the course outline: variables (Section 9), DOM selection and text (Section 11), and events (Section 13). Detailed JavaScript transcripts have not been reviewed for this sample; the browser APIs were checked against MDN.',sources:[{label:'Full study book · course outline (Drive PDF)',url:'https://drive.google.com/file/d/1NOtYJLB9afRUUYKo7Vn905Szrgzq2Gm4/view'},{label:'MDN · querySelector',url:'https://developer.mozilla.org/en-US/docs/Web/API/Document/querySelector'},{label:'MDN · addEventListener',url:'https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener'},{label:'MDN · textContent',url:'https://developer.mozilla.org/en-US/docs/Web/API/Node/textContent'}],label:'03 / JAVASCRIPT FOUNDATIONS',title:'Make your page respond.',objective:'Listen for a click, update a value and show that change on the page.',practiceTitle:'JavaScript · A click counter',starter:{html:cardHTML,css:cardCSS,js:counterJS},
+  js:{name:'JavaScript',sampleTitle:'Make the button count',sourceNote:'An original bridge lesson mapped to the course outline: variables (Section 9), DOM selection and text (Section 11), and events (Section 13). Detailed JavaScript transcripts have not been reviewed for this sample; the browser APIs were checked against MDN.',sources:[{label:'Full study book · course outline (Drive PDF)',url:'https://drive.google.com/file/d/1NOtYJLB9afRUUYKo7Vn905Szrgzq2Gm4/view'},{label:'MDN · querySelector',url:'https://developer.mozilla.org/en-US/docs/Web/API/Document/querySelector'},{label:'MDN · addEventListener',url:'https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener'},{label:'MDN · textContent',url:'https://developer.mozilla.org/en-US/docs/Web/API/Node/textContent'}],label:'10 / JAVASCRIPT EVENTS',title:'Make your page respond.',objective:'Listen for a click, update a value and show that change on the page.',practiceTitle:'JavaScript · A click counter',starter:{html:cardHTML,css:cardCSS,js:counterJS},
    taskTitle:'Change what each click adds.',taskText:'In script.js, change count += 1 to count += 2. Run the preview, click twice and compare the displayed count with your prediction.',challengeTitle:'Count in twos.',challengeText:'Make each click add 2. Start a fresh preview, click twice and check for Clicks: 4. Running again restarts the counter at 0.',
    parts:[
     '<p>A page can explain something. It can also respond to what a person does.</p><p>JavaScript connects an <strong>event</strong>, such as a click, to a small piece of behaviour. In this chapter, each click changes a visible counter.</p>'+codeBlock('let count = 0;\n\n// Inside the click handler:\ncount += 1;\nbutton.textContent = "Clicks: " + count;','script.js')+'<div class="wb-principle"><p>Change the value, then update what the reader sees.</p></div><p>This example runs entirely in the browser. It does not need a server or an external service.</p>',
@@ -69,5 +69,21 @@
    ]}
  };
 
- window.WebStudioLessons={names,fileNames,chapters,initialProject:{html:cardHTML,css:cardCSS,js:counterJS}};
+ // Every lesson has a stable `id` (saved records use it), the `file` it teaches, a `short` name for the lesson
+ // list, and the files its practice works on. The first three lessons share one study card.
+ const first={html:['html-elements','Elements'],css:['css-spacing','Spacing'],js:['js-events','Click events']};
+ for(const [key,[id,short]]of Object.entries(first))Object.assign(chapters[key],{id,short,file:key,work:'card',marker:'id="counter"'});
+ // Later lessons live in lessons/<id>.js, one file each: the chapter, its drills and its checked exercise.
+ // Their key is their id, and practice starts from the exercise's own files.
+ function add(id,{chapter,drills,exercise}){
+  chapters[id]={...chapter,id,work:id,starter:exercise.starter};
+  (window.WEB_STUDIO_DRILLS=window.WEB_STUDIO_DRILLS||{})[id]=drills;
+  // A cached older page may load without the exercise files: its lessons still open.
+  window.WebStudioExercises?.add?.({version:1,...exercise,language:chapter.file,lessonId:id});
+ }
+ window.WebStudioLessons={names,fileNames,chapters,initialProject:{html:cardHTML,css:cardCSS,js:counterJS},add,codeBlock,task,
+  keyFor:id=>Object.keys(chapters).find(key=>chapters[key].id===id),
+  hint:(summary,html)=>'<details class="wb-hint"><summary class="cursor-interaction">'+summary+'</summary>'+html+'</details>',
+  principle:html=>'<div class="wb-principle"><p>'+html+'</p></div>',
+  model:rows=>'<div class="wb-model">'+rows.map(([code,text])=>'<div><code>'+escape(code)+'</code><small>'+text+'</small></div>').join('')+'</div>'};
 })();
