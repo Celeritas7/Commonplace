@@ -61,10 +61,19 @@
     if (n) bits.push(n + ' to review');
     if (retry) bits.push(retry + ' exercise' + (retry === 1 ? '' : 's') + ' to retry');
     if (!bits.length) bits.push('Nothing due. Next review ' + shortDate(later));
-    card.hidden = false;
+    card.hidden = false; card.dataset.due = String(n + retry);
     var html = '<div class="wb-today-copy"><span class="wb-eyebrow">TODAY</span><strong id="wb-today-summary">' + esc(bits.join(' · ')) + '</strong></div>' +
       '<div class="wb-today-acts">' + (n ? '<button type="button" class="wb-primary" data-today="review">Review now</button>' : '') + '<button type="button" class="wb-quiet" data-today="bank">Mistake Bank</button></div>';
     if (card.innerHTML !== html) card.innerHTML = html;   // a save on every click redraws this: keep the same buttons
+  }
+
+  /* ---------- My learning: the Mistake Bank card ---------- */
+  function renderCard() {
+    var out = ctx && root.querySelector('#wb-bank-state'); if (!out) return;
+    var n = due().length, retry = ctx.exercisesToRetry(), bits = [];
+    if (n) bits.push(n + ' to review today');
+    if (retry) bits.push(retry + ' exercise' + (retry === 1 ? '' : 's') + ' to retry');
+    out.textContent = bits.length ? bits.join(' · ') : items().length ? 'Nothing due today.' : 'Empty for now. Questions, drills and exercises you get wrong appear here.';
   }
 
   /* ---------- Mistake Bank: review section ---------- */
@@ -133,5 +142,5 @@
     root.addEventListener('click', function (e) { var t = e.target.closest && e.target.closest('[data-today], [data-review], [data-review-one]'); if (t) click(e); });
   }
   function leave() { if (session) { session = null; var m = root.querySelector('[data-screen="mistakes"]'); if (m) m.classList.remove('wb-reviewing'); } }
-  window.WebStudioReview = { mount: mount, render: render, renderBank: renderBank, leave: leave, items: function () { return items(); }, due: function () { return due().length; } };
+  window.WebStudioReview = { mount: mount, render: render, renderBank: renderBank, renderCard: renderCard, leave: leave, items: function () { return items(); }, due: function () { return due().length; } };
 })();

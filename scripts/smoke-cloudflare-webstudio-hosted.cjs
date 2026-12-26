@@ -17,7 +17,7 @@ const offlineUrl = BASE + 'offline.html?cp-pilot-offline-smoke=1';
 const origin = stagingOrigin(process.env.CLOUDFLARE_STAGING_URL || process.argv[2]);
 const manifest = JSON.parse(fs.readFileSync(
   path.resolve(__dirname, '../dist-cloudflare/Commonplace/Coding/html_css_js_study/offline-assets.json'), 'utf8'));
-assert.equal(manifest.files.length, 71, 'Review the expected asset count if the pilot changes');
+assert.equal(manifest.files.length, 72, 'Review the expected asset count if the pilot changes');
 
 let browserContext = null, currentPage = null;
 const errors = [], externalHosts = [];
@@ -143,7 +143,7 @@ async function test() {
     !!document.documentElement.classList.contains('cp-locked')), true,
     'Downloading public assets must not unlock the Commonplace gate');
   assert.equal(await browser.evaluate(pack => caches.keys().then(keys => keys.includes(pack)), PACK), true);
-  console.log('PASS ' + engine + ': hosted worker downloaded and verified all 71 public staging files');
+  console.log('PASS ' + engine + ': hosted worker downloaded and verified all 72 public staging files');
 
   // Close the ENTIRE browser and reopen its exact disposable profile with no
   // connection. A page that merely stays open does not prove offline startup.

@@ -179,7 +179,7 @@ async function eventual(fn,label,ms=30000){
 }
 async function run() {
   assert(['chromium','webkit'].includes(engine));
-  assert.equal(manifest.files.length,71);
+  assert.equal(manifest.files.length,72);
   assert.equal(manifest.revision,digest(Buffer.from(JSON.stringify(manifest.files))));
   const proxyAddress=await servers();
   const folder=await launch(proxyAddress,null,{approved:true});
@@ -205,10 +205,10 @@ async function run() {
   assert.equal(pack.completeRevision,manifest.revision);
   assert.equal(pack.remainingBytes,0);
   assert.equal(await page.evaluate(()=>window.__stagingAccountTransportCalls),0);
-  console.log('PASS '+engine+': real worker verifies all 71 STAGED SHA-256 files, no account sync');
+  console.log('PASS '+engine+': real worker verifies all 72 STAGED SHA-256 files, no account sync');
 
   await page.locator('#wb-offline-close').click();
-  await page.locator('#wb-bookmark').click();
+  await page.locator('#wb-bar [data-bar="bookmark"]').click();
   await page.locator('.wb-app-tabs [data-view="notes"]').click();
   await page.locator('#wb-note-editor').fill(noteText);
   await page.locator('.wb-app-tabs [data-view="practice"]').click();

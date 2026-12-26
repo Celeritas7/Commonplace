@@ -106,12 +106,12 @@ async function quizIsSeparate() {
   const { context, page, errors } = await open({ width: 390, height: 844 });
   try {
     const before = await page.evaluate(() => localStorage.getItem('commonplace_web_studio_v1'));
-    await page.click('#cpq-pill');
+    await page.click('#wb-bar [data-bar="quiz"]');   // on a phone the toolbar stands in for the pill
     await page.waitForSelector('#cpq-root');
     await page.keyboard.press('Escape');
     await page.evaluate(() => localStorage.setItem('cpq:best:' + location.pathname + '#web-html', JSON.stringify({ score: 9, pct: 90 })));
     assert.equal(await page.evaluate(() => localStorage.getItem('commonplace_web_studio_v1')), before, 'the quiz writes no Web Studio record');
-    assert.ok(await shown(page, '#cpq-pill'), 'quiz pill shows on a phone');
+    assert.ok(!(await shown(page, '#cpq-pill')) && await shown(page, '#wb-bar [data-bar="quiz"]'), 'Quiz is in the phone toolbar, not floating');
     assert.deepEqual(errors, []);
     console.log('PASS ' + engine + ': the quiz layer keeps its own keys and leaves study records alone (physical iPad NOT TESTED)');
   } finally { await context.close(); }
