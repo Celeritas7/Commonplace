@@ -9,7 +9,8 @@
        lifts floating buttons clear of the phone's home bar.
    (4) Phase 1 — loads lib/drills/<lessonId>.js if it exists and appends a Drills
        section to the lesson. No change needed in the lesson HTML or build.py.
-   (5) Loads lib/lesson-audio.js: ▶ Listen reads the lesson aloud (built-in voice). */
+   (5) Loads lib/lesson-audio.js: ▶ Listen reads the lesson aloud (built-in voice).
+   (6) Loads lib/lesson-run.js: a Run box (real Python) under the "Your turn" exercises. */
 (function () {
   var FILE = location.pathname.split('/').pop();
   var KEY = 'lr:flags:' + FILE;
@@ -453,6 +454,7 @@
   /* ▶ Listen (lib/lesson-audio.js) adds its toolbar button through this */
   window.LR_UI = { ui: ui, btn: btn, setLabel: setLabel, setGlyph: setGlyph, after: readBtn };
   if (window.speechSynthesis) load(LIB + 'lesson-audio.js', function () {});
+  load(LIB + 'lesson-run.js', function () {});
 
   setSize(size); if (pref.reader) toggleReader(true); paint(); bootDrills();
 })();

@@ -9,6 +9,7 @@ LESSONS = [
 # ───────────────────────────────────────────────────────────── 5.1
 dict(
  id="5.1", short="try / except",
+ notebook=("../fundamentals/07_exceptions.html","Open the Exceptions notebook"),
  title="try / except / else / finally",
  sub="C returns an error code you can ignore. Python raises an exception you cannot. Catching it well means catching narrowly — and the four clauses each have a job worth knowing.",
  mins="12", meta3="Links to a live notebook",
@@ -135,6 +136,7 @@ dict(
 # ───────────────────────────────────────────────────────────── 5.2
 dict(
  id="5.2", short="Raising exceptions",
+ notebook=("../fundamentals/07_exceptions.html","Open the Exceptions notebook"),
  title="Raising, custom exceptions, the hierarchy",
  sub="Failing loudly at the moment something is wrong beats returning a sentinel value nobody checks. Raising is how you do that — and the hierarchy is why catching one name can catch several errors.",
  mins="11", meta3="Links to a live notebook",

@@ -9,6 +9,7 @@ LESSONS = [
 # ───────────────────────────────────────────────────────────── 3.1
 dict(
  id="3.1", short="Lists",
+ notebook=("../fundamentals/05_lists_tuples_dicts.html","Open the Lists, Tuples &amp; Dicts notebook"),
  title="Lists — building, mutating, growing",
  sub="A list is a growable array that holds anything. No size to declare, no realloc, no element type — and one consequence about copying that you met in 1.1 and will meet again here.",
  mins="12", meta3="Links to a live notebook",
@@ -229,6 +230,7 @@ dict(
 # ───────────────────────────────────────────────────────────── 3.3
 dict(
  id="3.3", short="Tuples and unpacking",
+ notebook=("../fundamentals/05_lists_tuples_dicts.html","Open the Lists, Tuples &amp; Dicts notebook"),
  title="Tuples and unpacking",
  sub="A tuple is a list that cannot change. That sounds like a limitation until you see what it buys: dict keys, multiple return values, and the swap that needs no temporary.",
  mins="11", meta3="Links to a live notebook",
@@ -340,6 +342,7 @@ dict(
 # ───────────────────────────────────────────────────────────── 3.4
 dict(
  id="3.4", short="Dictionaries",
+ notebook=("../fundamentals/05_lists_tuples_dicts.html","Open the Lists, Tuples &amp; Dicts notebook"),
  title="Dictionaries — keys, lookup, iteration",
  sub="Look something up by name instead of by position. This is the collection you will reach for most, and it is the shape of every JSON file, every CSV row, and every configuration you will ever read.",
  mins="13", meta3="Links to a live notebook",
