@@ -16,7 +16,7 @@ const manifest=fs.readFileSync(path.join(root,'Coding/sql/offline-assets.js'),'u
 (async()=>{
  let w=boot(assets);let p;w.listeners.install({waitUntil:v=>p=v});await p;assert.equal(requests.length,0);
  fail='sql-wasm.wasm';await assert.rejects(vm.runInContext('download({postMessage(){}})',w.ctx),/Paused at/);let st=await vm.runInContext('status()',w.ctx);assert(!st.ready&&st.done>0);const count=requests.length;
- fail='';await vm.runInContext('download({postMessage(){}})',w.ctx);st=await vm.runInContext('status()',w.ctx);assert(st.ready);assert(requests.length-count<5);
+ fail='';await vm.runInContext('download({postMessage(){}})',w.ctx);st=await vm.runInContext('status()',w.ctx);assert(st.ready);assert.equal(requests.length-count,assets.length-assets.findIndex(a=>a.url.endsWith('sql-wasm.wasm'))); // only the failed file and those after it
  console.log('PASS install has no pack fetch; interrupted download resumes without refetching completed files');
  const pack=await caches.open('cp-sql-downloads-v1');const runtime=(await pack.keys()).find(k=>k.url.includes('sql-wasm.wasm'));await pack.put(runtime,new Response('corrupt'));assert(!(await vm.runInContext('status()',w.ctx)).ready);await vm.runInContext('download({postMessage(){}})',w.ctx);
  offline=true;w=boot(assets);for(const a of assets){let response;w.listeners.fetch({request:new Request(new URL(a.url,scope)),respondWith:p=>response=p});assert(response);const r=await response;assert.equal(r.status,200);assert.equal((await r.arrayBuffer()).byteLength,a.bytes);}

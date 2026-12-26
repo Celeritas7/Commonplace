@@ -1,9 +1,11 @@
 /* Commonplace study layer — injected by serve.py into every page. Nothing on disk is modified.
    Features: saved pages (★), reading bookmarks (🔖, multiple per page, coloured ribbons in the
-   margin), text highlights, "unclear" marks, annotations. All data in localStorage; export/import. */
+   margin), text highlights, "unclear" marks, annotations. All data in localStorage; export/import.
+   _lib/study-sync.js (loaded at the bottom) copies marks and reading bookmarks to the account. */
 (function () {
   'use strict';
   if (window.__cpx) return; window.__cpx = 1;
+  var SRC = (document.currentScript && document.currentScript.src) || '';
   /* Marks are PAINTED, never inserted: every highlight/bookmark is an absolutely-positioned box in
      #cpx-layer, placed over the text with Range.getClientRects(). The page's own DOM is untouched,
      so React-rendered pages (the .dc.html modules) can re-render freely without crashing. */
@@ -13,6 +15,11 @@
   var RS_COLORS = { green: '#10b981', blue: '#3b82f6', red: '#ef4444', purple: '#8b5cf6', amber: '#f59e0b' };
   function load(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }
   function save(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
+  function syncSoon() { if (window.__cpStudySync) window.__cpStudySync.poke(); }
+  /* only a removal the reader asked for is recorded; sync never treats anything else as a deletion */
+  function forget(kind, id) {
+    try { var s = load('cpx.sync', {}); s.del = s.del || {}; s.del[kind + ':' + id] = Date.now(); save('cpx.sync', s); } catch (e) {}
+  }
   function pageTitle() { return (document.title || PAGE).replace(/\s*·\s*Commonplace\s*$/, ''); }
   function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
   function hexA(h, a) { return 'rgba(' + parseInt(h.slice(1, 3), 16) + ',' + parseInt(h.slice(3, 5), 16) + ',' + parseInt(h.slice(5, 7), 16) + ',' + a + ')'; }
@@ -246,7 +253,7 @@
   /* ---------- marks store ---------- */
   var allMarks = load(LSM, {});
   function pageMarks() { return allMarks[PAGE] || []; }
-  function setPageMarks(arr) { if (arr.length) allMarks[PAGE] = arr; else delete allMarks[PAGE]; save(LSM, allMarks); }
+  function setPageMarks(arr) { if (arr.length) allMarks[PAGE] = arr; else delete allMarks[PAGE]; save(LSM, allMarks); syncSoon(); }
   function addMark(kind, text, occ) { // -> the mark, or null when it could not be anchored (nothing saved)
     var dup = pageMarks().find(function (x) { return x.kind === kind && x.text === text && (x.occ || 0) === (occ || 0); });
     if (dup) { if (!painted[dup.id]) paintMark(dup); flash(dup.id); cpxNote(kind === 'unclear' ? 'Already marked unclear.' : 'Already highlighted.'); return dup; }
@@ -260,7 +267,7 @@
     for (var i = 0; i < arr.length; i++) if (arr[i].id === id) { Object.assign(arr[i], patch); break; }
     setPageMarks(arr);
   }
-  function removeMark(id) { clearDrawn(id); setPageMarks(pageMarks().filter(function (m) { return m.id !== id; })); refreshPanel(); }
+  function removeMark(id) { forget('mark', id); clearDrawn(id); setPageMarks(pageMarks().filter(function (m) { return m.id !== id; })); refreshPanel(); }
   function restoreMarks() { // repaint every highlight; returns how many found no text
     var missing = 0;
     pageMarks().forEach(function (m) { if (!paintMark(m)) missing++; });
@@ -268,13 +275,17 @@
   }
 
   /* ---------- reading bookmarks (multiple per page, coloured) ---------- */
-  var allResume = load(LSR, {});
-  Object.keys(allResume).forEach(function (p) { // migrate old single-object form
-    var v = allResume[p];
-    if (v && !Array.isArray(v)) allResume[p] = [Object.assign({ id: 'r' + v.ts, color: 'green', label: '' }, v)];
-  });
+  function loadResume() {
+    var all = load(LSR, {});
+    Object.keys(all).forEach(function (p) { // migrate old single-object form
+      var v = all[p];
+      if (v && !Array.isArray(v)) all[p] = [Object.assign({ id: 'r' + v.ts, color: 'green', label: '' }, v)];
+    });
+    return all;
+  }
+  var allResume = loadResume();
   function pageResume() { return allResume[PAGE] || []; }
-  function setPageResume(arr) { if (arr.length) allResume[PAGE] = arr; else delete allResume[PAGE]; save(LSR, allResume); }
+  function setPageResume(arr) { if (arr.length) allResume[PAGE] = arr; else delete allResume[PAGE]; save(LSR, allResume); syncSoon(); }
   function rsColor(r) { return RS_COLORS[r.color] || RS_COLORS.green; }
   function rsById(id) { return pageResume().find(function (r) { return r.id === id; }); }
   function occOfNodeText(node, text) {
@@ -374,11 +385,12 @@
   function resumeList(path) { return (path && path !== PAGE) ? (allResume[path] || []) : pageResume(); }
   function updateResume(id, patch, path) {
     var arr = resumeList(path); arr.forEach(function (r) { if (r.id === id) Object.assign(r, patch); });
-    if (path && path !== PAGE) save(LSR, allResume); else setPageResume(arr);
+    if (path && path !== PAGE) { save(LSR, allResume); syncSoon(); } else setPageResume(arr);
     afterResumeChange();
   }
   function removeResume(id, path) {
-    if (path && path !== PAGE) { allResume[path] = (allResume[path] || []).filter(function (r) { return r.id !== id; }); if (!allResume[path].length) delete allResume[path]; save(LSR, allResume); }
+    forget('resume', id);
+    if (path && path !== PAGE) { allResume[path] = (allResume[path] || []).filter(function (r) { return r.id !== id; }); if (!allResume[path].length) delete allResume[path]; save(LSR, allResume); syncSoon(); }
     else setPageResume(pageResume().filter(function (r) { return r.id !== id; }));
     afterResumeChange();
   }
@@ -685,6 +697,7 @@
       (unclear.length ? unclear.map(markItem).join('') : empty('Select text → “? Unclear”.')) +
       head('#eab308', 'Highlights &amp; notes', hls.length) +
       (hls.length ? hls.map(markItem).join('') : empty('Select text → “Highlight” or “Note”.')) +
+      '<small class="cpx-sync" style="display:block;margin-top:14px;color:#9ca3af">' + syncText() + '</small>' +
       '<div class="cpx-btnrow"><button id="cpx-exp">Export backup</button><button id="cpx-imp">Import</button></div>' +
       '<input type="file" id="cpx-file" accept=".json" style="display:none">';
     panel.querySelector('#cpx-close').onclick = togglePanel;
@@ -717,6 +730,29 @@
     };
   }
 
+  /* ---------- account sync ---------- */
+  function syncText() {
+    var s = window.__cpStudySync ? window.__cpStudySync.status() : 'off';
+    return { syncing: 'Syncing highlights and bookmarks…', ok: '✓ Highlights and bookmarks synced to your account', setup: 'Account sync is not set up yet — saved on this device',
+      error: 'Could not sync just now — saved on this device' }[s] || 'Saved on this device';
+  }
+  document.addEventListener('cpx-sync-status', function () { var el = panel && panel.querySelector('.cpx-sync'); if (el) el.textContent = syncText(); });
+  /* marks changed underneath us (account sync, or another tab): read them again and repaint */
+  function reloadMarks() {
+    allMarks = load(LSM, {}); allResume = loadResume();
+    var here = {}; pageMarks().concat(pageResume()).forEach(function (m) { here[m.id] = 1; });
+    Object.keys(painted).forEach(function (id) { if (!here[id]) clearDrawn(id); });
+    repaintAll(); syncFab(); refreshPanel(); refreshRsMenu(); if (IS_HOME) renderHomeSection();
+  }
+  window.__cpxReload = reloadMarks;
+  window.addEventListener('storage', function (e) { if (e.key === LSM || e.key === LSR || e.key === LSB) reloadMarks(); });
+  function loadSync() {
+    if (!SRC || window.CP_SYNC_OFF) return;
+    var s = document.createElement('script');
+    s.src = new URL('_lib/study-sync.js', SRC.replace(/__cp\/extras\.js.*$/, 'extras.js')).href; // serve.py serves us from /__cp/
+    s.defer = true; document.head.appendChild(s);
+  }
+
   /* ---------- home screen: continue reading + saved pages (self-styled; works on any home layout) ---------- */
   function renderHomeSection() {
     var old = document.getElementById('cpx-home'); if (old) old.remove();
@@ -745,6 +781,7 @@
   /* ---------- boot ---------- */
   function boot() {
     if (IS_HOME) renderHomeSection();
+    loadSync();
     // Wait a beat so KaTeX finishes rewriting the DOM before we anchor marks to text.
     setTimeout(function () {
       ensureLayer(); repaintAll(); syncFab();

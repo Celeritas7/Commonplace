@@ -28,7 +28,7 @@ class OfflineManifestTests(unittest.TestCase):
         self.write("pwa/icon.png", b"fixture-png")
         self.write("../../_lib/fonts/site.css", '@font-face{src:url("f/study.woff2?font=1")}')
         self.write("../../_lib/fonts/f/study.woff2", b"fixture-font")
-        for path in ["../../_lib/gate.js", "../../_lib/supabase.js", "../../extras.js", "../../_lib/quiz/quiz.js", "../../_lib/autoscroll.js"]:
+        for path in ["../../_lib/gate.js", "../../_lib/supabase.js", "../../extras.js", "../../_lib/study-sync.js", "../../_lib/quiz/quiz.js", "../../_lib/autoscroll.js"]:
             self.write(path, "/* local fixture */")
 
     def tearDown(self):

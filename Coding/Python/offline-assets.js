@@ -1232,14 +1232,19 @@ self.CP_OFFLINE_ASSETS = {
       "revision": "0dc43babd9224ede63d17954df839861f6cbe5895c57053fa557ac70d58e9b64"
     },
     {
+      "url": "../../_lib/study-sync.js",
+      "bytes": 12856,
+      "revision": "fb133ebcf5c7457e20b541334c9d99725987e340e78a6a99b98f6d2ad5b257b9"
+    },
+    {
       "url": "../../_lib/supabase.js",
       "bytes": 210839,
       "revision": "0c2562701c7ac6da5f79607f1e001c5d7fa1a56a591cf383996c4212267a925d"
     },
     {
       "url": "../../extras.js",
-      "bytes": 55402,
-      "revision": "dd0f2418e0559176ca391a57dee5db98154de90ad4b56a579d4d1dd3d6587299"
+      "bytes": 57714,
+      "revision": "76b629631734f22c4f17813ca3574871a87b47f2c3f4d0411d5e9562d5135b68"
     },
     {
       "url": "../../reading-sync.js",
