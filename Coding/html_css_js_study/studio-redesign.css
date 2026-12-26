@@ -3,7 +3,7 @@
 :root{color-scheme:light}
 body{background:#f4f2ec}
 #web-book{--wb-bg:#f4f2ec;--wb-paper:#fffdf8;--wb-ink:#16222b;--wb-muted:#5b6870;--wb-line:#e3e0d6;--wb-soft:#eeebe3;--wb-brand:#1f5b4a;--wb-on:#fff;
-  --wb-html:#c2410c;--wb-html-soft:#fff1e8;--wb-css:#1d5fbf;--wb-css-soft:#eaf2ff;--wb-js:#9a6b00;--wb-js-soft:#fff6d9;
+  --wb-html:#c2410c;--wb-html-soft:#fff1e8;--wb-css:#1d5fbf;--wb-css-soft:#eaf2ff;--wb-js:#9a6b00;--wb-js-soft:#fff6d9;--wb-server:#5b4a9c;--wb-server-soft:#f0ecfa;
   --wb-code:#18202b;--rd-code-ink:#e6edf3;--rd-shadow:0 1px 2px rgba(22,34,43,.05),0 8px 24px -12px rgba(22,34,43,.18);
   font-size:15px}
 #web-book .wb-shell{background:transparent;border:0;border-radius:0;overflow:visible}
@@ -44,15 +44,17 @@ body{background:#f4f2ec}
 #web-book .wb-resume #wb-resume-action{border-radius:999px;padding:12px 22px;font-weight:600;background:var(--wb-accent);border-color:var(--wb-accent)}
 #web-book .wb-chapter-picker{display:block}
 #web-book .wb-chapter-picker .wb-eyebrow{display:block;margin-bottom:10px}
-#web-book .wb-language-tabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#web-book .wb-language-tabs{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 #web-book .wb-language-tabs button{flex-direction:column;align-items:flex-start;gap:4px;min-height:76px;padding:12px 14px!important;border:1.5px solid var(--wb-line)!important;border-radius:14px!important;background:#fff!important;color:var(--wb-ink)!important;font:600 15px/1.2 system-ui,sans-serif!important;text-align:left}
 #web-book .wb-language-tabs button::before{font:700 16px/1 ui-monospace,Consolas,monospace}
 #web-book .wb-language-tabs button[data-language=html]::before{content:"</>";color:var(--wb-html)}
 #web-book .wb-language-tabs button[data-language=css]::before{content:"{ }";color:var(--wb-css)}
 #web-book .wb-language-tabs button[data-language=js]::before{content:"( )";color:var(--wb-js)}
+#web-book .wb-language-tabs button[data-language=server]::before{content:">_";color:var(--wb-server)}
 #web-book .wb-language-tabs button[data-language=html][aria-pressed=true]{border-color:var(--wb-html)!important;background:var(--wb-html-soft)!important}
 #web-book .wb-language-tabs button[data-language=css][aria-pressed=true]{border-color:var(--wb-css)!important;background:var(--wb-css-soft)!important}
 #web-book .wb-language-tabs button[data-language=js][aria-pressed=true]{border-color:var(--wb-js)!important;background:var(--wb-js-soft)!important}
+#web-book .wb-language-tabs button[data-language=server][aria-pressed=true]{border-color:var(--wb-server)!important;background:var(--wb-server-soft)!important}
 #web-book .wb-samples-link{margin:6px 0 14px;padding:6px 0!important;color:var(--wb-brand)!important;font-weight:600;font-size:14px}
 #web-book .wb-chapter-label{margin-top:8px}
 #web-book h1{font:600 42px/1.08 Georgia,serif!important;letter-spacing:-1px;margin:10px 0 12px}
@@ -186,7 +188,7 @@ body{background:#f4f2ec}
 html[data-wb-dark=true]{color-scheme:dark}
 html[data-wb-dark=true] body{background:#151d24}
 html[data-wb-dark=true] #web-book{--wb-bg:#151d24;--wb-paper:#1d272f;--wb-ink:#e1e9ec;--wb-muted:#acbbc2;--wb-line:#3b484e;--wb-soft:#29363b;--wb-brand:#abcfba;--wb-on:#19362a;
-  --wb-html:#ffb08f;--wb-html-soft:#3c2c27;--wb-css:#a0c8fa;--wb-css-soft:#24364d;--wb-js:#ead07b;--wb-js-soft:#3b3526;--wb-bad:#ffafa6;--wb-code:#11181e;
+  --wb-html:#ffb08f;--wb-html-soft:#3c2c27;--wb-css:#a0c8fa;--wb-css-soft:#24364d;--wb-js:#ead07b;--wb-js-soft:#3b3526;--wb-server:#c3b5f5;--wb-server-soft:#312c45;--wb-bad:#ffafa6;--wb-code:#11181e;
   --rd-shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px -12px rgba(0,0,0,.6)}
 html[data-wb-dark=true] #web-book .wb-app-tabs,html[data-wb-dark=true] #web-book .wb-save-row .wb-app-tabs{background:#232e36!important}
 html[data-wb-dark=true] #web-book .wb-app-tabs>button[aria-pressed=true]{background:var(--wb-paper)!important;box-shadow:0 1px 3px rgba(0,0,0,.4)}
@@ -349,6 +351,14 @@ html.wb-phone #web-book .wb-samples-link span,html.wb-phone #web-book .wb-chapte
 html.wb-phone #web-book .wb-language-tabs{display:flex!important;gap:6px}
 html.wb-phone #web-book .wb-language-tabs button{flex:1 1 auto;min-height:44px;padding:4px 6px!important;align-items:center;justify-content:center;font-size:13px!important;border-radius:10px!important}
 html.wb-phone #web-book .wb-language-tabs button::before{content:none!important}
+#web-book .wb-tab-short{display:none}
+/* Four tabs stay on one row on the narrowest phones, so the lesson text still starts on the first screen. */
+@media(max-width:380px){
+ html.wb-phone #web-book .wb-language-tabs{gap:4px;flex-wrap:nowrap}
+ html.wb-phone #web-book .wb-language-tabs button{padding:4px!important;font-size:12px!important;white-space:nowrap}
+ html.wb-phone #web-book .wb-tab-long{display:none}
+ html.wb-phone #web-book .wb-tab-short{display:inline}
+}
 html.wb-phone #web-book .wb-book-head>.wb-chapter-label{margin-top:12px}
 html.wb-phone #web-book h1{font-size:28px!important;margin:4px 0 0!important;letter-spacing:-.5px}
 html.wb-phone #web-book .wb-book-head>.wb-objective{margin-top:6px;font-size:15px!important}
