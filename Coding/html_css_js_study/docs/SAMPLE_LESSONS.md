@@ -36,3 +36,13 @@ Each sample retains eight reading parts, a prediction, a practice challenge with
 The stable lesson IDs are `html-elements`, `css-spacing` and `js-events`. Their reading-part order, quiz choice order, answers and prediction choices remain unchanged so existing records keep their meaning. Existing code wins over starter defaults on load.
 
 The three sample lessons are bundled with the app and included in its verified [offline study pack](OFFLINE_STUDY.md). Native learning records participate in [account sync](CLOUD_SYNC.md); shared highlights and downloaded packs remain local. Drive source links and external course resources require internet. The original course index is included offline, but its 453 entries are not 453 downloaded lessons. Physical-device acceptance remains in [Phase 7](PHASE7_VALIDATION.md).
+
+## Later lessons
+
+From 1.17.0 the book grows in batches. Each lesson is original text in `lessons/<id>.js`. This table records what was consulted.
+
+| Lesson | Material consulted | Not covered |
+| --- | --- | --- |
+| Tables and forms (`html-intermediate`) | Section 3 study book, lessons 21–27; MDN on `table`, `th`, `label`, `form` and `input type="email"` | Publishing a site, emoji keyboards, sending mail with `mailto:` |
+| Boxes and position (`css-intermediate`) | Section 5 study book: lesson 45 on display and parts of the box model, centring and font passages. The rest of that book was **not** read in full. MDN on `display`, `position`, `box-sizing`, `margin` and `float` | Favicons, fonts, the personal site project |
+| Variables and functions (`js-basics`) | The Section 9 topic list in `data/course-index.js`; MDN on `let`, `const`, `return`, addition, remainder, `Number`, `slice` and functions. There is no Section 9 study book, and its transcript has **not** been reviewed | Alerts and prompts, `++`, the Karel exercises, the BMI and life-in-weeks challenges |

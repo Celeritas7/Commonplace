@@ -11,7 +11,7 @@
 (function () {
   'use strict';
   var BANKS = window.WEB_STUDIO_QUIZ || {};
-  var NAMES = { html: 'HTML', css: 'CSS', js: 'JavaScript' };
+  var LESSONS = (window.WebStudioLessons || {}).chapters || {};
   var BASE = 'Coding/html_css_js_study/quiz/';
 
   window.CP_QUIZ_ON = true;   // this app page is served as index.html, which the quiz otherwise skips
@@ -21,7 +21,7 @@
     window.CP_QUIZ_BANK = BANKS[lang] || [];
     window.CP_QUIZ_SCOPE = 'web-' + lang;                       // a separate best score per lesson
     window.CP_QUIZ_BANK_PATH = BASE + 'web-' + lang + '.js';    // ⚑ Report and the review page use this
-    window.CP_QUIZ_TITLE = 'Web Studio · ' + (NAMES[lang] || lang);
+    window.CP_QUIZ_TITLE = 'Web Studio · ' + (LESSONS[lang] ? LESSONS[lang].id === lang ? LESSONS[lang].short : LESSONS[lang].name : lang);
   }
   chooseBank('html');   // set before the quiz loads, so it never looks for quiz/index.js
 
@@ -33,7 +33,7 @@
     var lastLang = null, lastKey = null;
 
     function update() {
-      var lang = root.dataset.language || 'html';
+      var lang = root.dataset.lesson || 'html';
       if (lang !== lastLang) { lastLang = lang; chooseBank(lang); }
       var studio = document.body.dataset.webView === 'book' && !root.hidden;
       var reading = studio && (root.dataset.view || 'book') === 'book' && !(offline && !offline.hidden);
@@ -49,7 +49,7 @@
     }
 
     var mo = new MutationObserver(update);
-    mo.observe(root, { attributes: true, attributeFilter: ['data-language', 'data-view', 'hidden'] });
+    mo.observe(root, { attributes: true, attributeFilter: ['data-lesson', 'data-view', 'hidden'] });
     mo.observe(document.body, { attributes: true, attributeFilter: ['data-web-view'] });
     if (offline) mo.observe(offline, { attributes: true, attributeFilter: ['hidden'] });
     var label = document.getElementById('wb-part-label');

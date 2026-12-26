@@ -6,11 +6,10 @@
  *                 moves the item up a box (next review in 1, 3, 7, 14, then 30 days); box 5 means learned.
  *                 A wrong answer sends it back to box 0, due tomorrow. Only the first answer to a card counts.
  *   Today card    under Continue learning: how many items are due, exercises to retry, and Review now.
- * Ids: check:<lang>:<question index>, drill:<lang>:<idea name>:d1|d2. studio.js calls mount(ctx) once,
+ * Ids: check:<lesson>:<question index>, drill:<lesson>:<idea name>:d1|d2. studio.js calls mount(ctx) once,
  * render() whenever the book redraws, and renderBank() when the Mistake Bank opens. */
 (function () {
   'use strict';
-  var LANGS = ['html', 'css', 'js'], NAMES = { html: 'HTML', css: 'CSS', js: 'JavaScript' };
   var GAPS = [1, 3, 7, 14, 30], LEARNED = 5;
   var ctx = null, root = null, session = null;
 
@@ -25,7 +24,7 @@
   function items() {
     var list = [], have = {}, rec = record(), drills = window.WEB_STUDIO_DRILLS || {};
     function add(item) { if (have[item.id]) return; have[item.id] = 1; item.rec = rec[item.id] || null; list.push(item); }
-    LANGS.forEach(function (lang) {
+    Object.keys(ctx.chapters).forEach(function (lang) {
       var s = ctx.state(lang), quiz = ctx.chapters[lang].quiz, ideas = (drills[lang] && drills[lang].drills) || [];
       function check(i) { var q = quiz[i]; return { id: 'check:' + lang + ':' + i, lang: lang, kind: 'Check question', title: q.q, card: { ask: q.q, options: q.a, answer: q.correct, why: esc(q.why) } }; }
       function drill(f, slot) { return { id: 'drill:' + lang + ':' + f.name + ':' + slot, lang: lang, kind: slot === 'd1' ? 'Fill the blank' : 'Spot the bug', title: f.title, card: f[slot], fill: slot === 'd1' }; }
@@ -90,7 +89,7 @@
       if (!group.length) return;
       h += '<h3>' + g[0] + '</h3><ul class="wb-review-list">' + group.map(function (i) {
         var st = state(i), label = st === 'learned' ? '✓ Learned' : st === 'due' ? 'Due today' : 'Next ' + shortDate(i.rec.due);
-        return '<li class="wb-review-item wb-review-' + st + '"><div><p class="wb-eyebrow">' + NAMES[i.lang] + ' · ' + esc(i.kind) + '</p><p class="wb-review-title">' + esc(i.title) + '</p></div>' +
+        return '<li class="wb-review-item wb-review-' + st + '"><div><p class="wb-eyebrow">' + esc(ctx.lessonName(i.lang)) + ' · ' + esc(i.kind) + '</p><p class="wb-review-title">' + esc(i.title) + '</p></div>' +
           '<span class="wb-review-when">' + label + '</span><button type="button" class="wb-quiet" data-review-one="' + esc(i.id) + '">Practise</button></li>';
       }).join('') + '</ul>';
     });
@@ -113,7 +112,7 @@
       return;
     }
     var item = s.list[s.at];
-    box.innerHTML = '<div class="wb-review-card"><div class="wb-practice-head"><span>' + NAMES[item.lang] + ' · ' + esc(item.kind) + '</span><small>' + (s.at + 1) + ' of ' + s.list.length + '</small></div>' +
+    box.innerHTML = '<div class="wb-review-card"><div class="wb-practice-head"><span>' + esc(ctx.lessonName(item.lang)) + ' · ' + esc(item.kind) + '</span><small>' + (s.at + 1) + ' of ' + s.list.length + '</small></div>' +
       '<div data-host="card"></div><div class="wb-drill-nav"><button type="button" class="wb-quiet" data-review="stop">Stop review</button>' +
       '<button type="button" class="wb-primary" data-review="next" hidden>' + (s.at + 1 < s.list.length ? 'Next →' : 'Finish') + '</button></div></div>';
     var host = box.querySelector('[data-host="card"]'), first = true;

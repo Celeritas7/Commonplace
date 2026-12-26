@@ -8,6 +8,9 @@ const APP = path.resolve(__dirname, '..');
 global.window = {};
 for (const file of ['data/course-index.js', 'studio-lessons.js', 'studio-drills-data.js', 'studio-book-plan.js']) require(path.join(APP, file));
 const exercises = require(path.join(APP, 'studio-exercises.js'));   // UMD: module.exports under Node
+window.WebStudioExercises = exercises;
+for (const file of fs.readdirSync(path.join(APP, 'lessons')).sort()) require(path.join(APP, 'lessons', file));
+const store = require(path.join(APP, 'studio-store.js'));
 const { chapters, names } = window.WebStudioLessons;
 const drills = window.WEB_STUDIO_DRILLS, book = window.WEB_STUDIO_BOOK, course = window.BOOTCAMP;
 const errors = [];
@@ -19,16 +22,27 @@ const NAME = /^[a-z0-9][a-z0-9-]{0,39}$/;
 if (names.length !== 9) fail('studio-lessons.js', 'part names must be 8 reading parts plus Before you go');
 for (const [key, c] of Object.entries(chapters)) {
   const at = 'lesson ' + key;
-  for (const field of ['name', 'label', 'title', 'objective', 'taskTitle', 'taskText', 'challengeTitle', 'challengeText']) if (!text(c[field])) fail(at, 'missing ' + field);
+  for (const field of ['name', 'short', 'label', 'title', 'objective', 'taskTitle', 'taskText', 'challengeTitle', 'challengeText']) if (!text(c[field])) fail(at, 'missing ' + field);
   if (!Array.isArray(c.parts) || c.parts.length !== 8 || !c.parts.every(text)) fail(at, 'needs exactly 8 reading parts');
   if (!Array.isArray(c.quiz) || c.quiz.length !== 5) fail(at, 'the check needs exactly 5 questions');
   (c.quiz || []).forEach((q, i) => {
-    if (!text(q.q) || !text(q.why) || !Array.isArray(q.a) || q.a.length < 2 || !q.a.every(text) || !index(q.correct, q.a || [])) fail(at, 'check question ' + (i + 1) + ' needs q, at least 2 answers, a correct index and why');
+    if (!text(q.q) || !text(q.why) || !Array.isArray(q.a) || q.a.length < 2 || q.a.length > 3 || !q.a.every(text) || !index(q.correct, q.a || [])) fail(at, 'check question ' + (i + 1) + ' needs q, 2 or 3 answers, a correct index and why');
   });
   const p = c.prediction || {};
-  if (!Array.isArray(p.options) || p.options.length < 2 || !index(p.answer, p.options || []) || !text(p.correct) || !text(p.wrong)) fail(at, 'the prediction needs options, an answer index, and correct/wrong feedback');
+  if (!Array.isArray(p.options) || p.options.length < 2 || p.options.length > 3 || !index(p.answer, p.options || []) || !text(p.correct) || !text(p.wrong)) fail(at, 'the prediction needs 2 or 3 options, an answer index, and correct/wrong feedback');
   if (!Array.isArray(c.sources) || !c.sources.length || !c.sources.every(s => text(s.label) && /^https:\/\//.test(s.url))) fail(at, 'needs at least one source with a label and an https link');
-  if (!exercises.byLanguage(key)) fail(at, 'has no checked exercise in studio-exercises.js');
+  const ex = exercises.byLesson(c.id);
+  if (!ex) fail(at, 'has no checked exercise');
+  else {
+    if (!store.LESSONS.includes(c.id) || !store.EXERCISES.includes(ex.id)) fail(at, 'its lesson and exercise IDs must be listed in studio-store.js, or progress is not validated');
+    if (!text(ex.title) || !text(ex.goal) || !text(ex.visualReview) || !Array.isArray(ex.hints) || ex.hints.length < 2 || !ex.checks.length) fail(at, 'the exercise needs a title, goal, visualReview, hints and checks');
+    if (c.id === key && !ex.checks.every(k => text(k.id) && text(k.label) && text(k.why) && text(k.op) && text(k.sel) && text(k.expect))) fail(at, 'every exercise check needs id, label, why, op, sel and expect');
+    for (const files of [ex.starter, ex.solution]) {
+      if (!files || !['html', 'css', 'js'].every(f => typeof files[f] === 'string')) fail(at, 'starter and solution need html, css and js');
+      else if (c.id === key && !files.html.includes(c.marker)) fail(at, 'starter and solution must contain the marker ' + c.marker);
+    }
+  }
+  if (!['html', 'css', 'js'].includes(c.file) || !text(c.marker)) fail(at, 'needs the file it teaches (html, css or js) and a marker found only in its own page');
 
   // drills (studio-drills-data.js)
   const d = drills[key];

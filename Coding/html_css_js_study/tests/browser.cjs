@@ -174,8 +174,8 @@ async function preserved() {
 
   const beforeSamples = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), KEY);
   await page.locator('.wb-samples-link').click();
-  assert.equal(await page.locator('#wb-library-list .wb-library-entry').count(), 3);
-  const htmlSample = page.locator('#wb-library-list .wb-library-entry').filter({ has: page.locator('[data-language="html"]') });
+  assert.equal(await page.locator('#wb-library-list .wb-library-entry').count(), 6);
+  const htmlSample = page.locator('#wb-library-list .wb-library-entry').filter({ has: page.locator('[data-lesson="html"]') });
   assert.match(await htmlSample.textContent(), /Reading marked done.*Check passed · 4 \/ 5.*Practice not marked tested/s);
   assert.match(await htmlSample.textContent(), /Saved place: Walk-through/);
   for (const width of [320, 390, 810]) {
@@ -184,7 +184,7 @@ async function preserved() {
   }
   await page.setViewportSize({ width: 1024, height: 1000 });
   for (const language of ['html', 'css', 'js']) {
-    await page.locator('#wb-library-list [data-language="' + language + '"]').click();
+    await page.locator('#wb-library-list [data-lesson="' + language + '"]').click();
     const lessonId = { html: 'html-elements', css: 'css-spacing', js: 'js-events' }[language];
     const expectedPart = beforeSamples.lessons[lessonId].part;
     assert.equal(await page.locator('.wb-toc [aria-current="step"]').getAttribute('data-part'), String(expectedPart));

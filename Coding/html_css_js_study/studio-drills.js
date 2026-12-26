@@ -12,7 +12,7 @@
   var at = {}, allOpen = {};   // which idea is open per lesson, and whether Skip ahead was used, this visit
 
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
-  function lang() { return ctx.language(); }
+  function lang() { return ctx.lesson(); }
   function lesson() { return ctx.state(lang()); }
   function seeded(a, seed) {   // the same chip order every time for one drill, as in fd.js
     var h = 0, i; for (i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) & 0x7fffffff;

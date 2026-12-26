@@ -9,17 +9,17 @@ window.WEB_STUDIO_BOOK = {
   parts: [
     { id: 'structure', title: 'Structure', subtitle: 'HTML', chapters: [
       { id: 'html-elements', section: 2, lesson: 'html' },
-      { id: 'html-intermediate', section: 3 }
+      { id: 'html-intermediate', section: 3, lesson: 'html-intermediate' }
     ] },
     { id: 'presentation', title: 'Presentation', subtitle: 'CSS', chapters: [
       { id: 'css-spacing', section: 4, lesson: 'css' },
-      { id: 'css-intermediate', section: 5 },
+      { id: 'css-intermediate', section: 5, lesson: 'css-intermediate' },
       { id: 'bootstrap', section: 6 },
       { id: 'bootstrap-intermediate', section: 7 },
       { id: 'web-design', section: 8 }
     ] },
     { id: 'behaviour', title: 'Behaviour', subtitle: 'JavaScript', chapters: [
-      { id: 'js-basics', section: 9 },
+      { id: 'js-basics', section: 9, lesson: 'js-basics' },
       { id: 'js-intermediate', section: 10 },
       { id: 'js-events', section: 11, lesson: 'js' },
       { id: 'js-dom-advanced', section: 13 },

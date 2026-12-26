@@ -1,14 +1,19 @@
 # Exercises and feedback
 
-Phase 4 adds one checked exercise to each of the three sample lessons. The tasks, code, hints and feedback are original Commonplace material using the topics documented in [sample sources and scope](SAMPLE_LESSONS.md). They are not copied paid-course exercises, and they are separate from the five-question lesson checks and Commonplace’s shared generated quizzes.
+Every lesson has one checked exercise. The tasks, code, hints and feedback are original Commonplace material using the topics documented in [sample sources and scope](SAMPLE_LESSONS.md). They are not copied paid-course exercises, and they are separate from the five-question lesson checks and Commonplace’s shared generated quizzes.
 
 | Exercise | Stable ID | Browser checks |
 | --- | --- | --- |
 | Build a reading card | `html-reading-card` | A `main.card` containing a nonempty `h1`, a nonempty `p`, and a real `button#counter` labelled `Start reading`. |
 | Give the card room | `css-card-spacing` | An existing `main.card`, computed padding of 32px on all four sides, and computed corner radii of 12px. |
 | Count in twos | `js-count-twos` | An enabled `button#counter`, starting label `Clicks: 0`, then labels `Clicks: 2`, `Clicks: 4` and `Clicks: 6` after three real programmatic clicks. |
+| Finish the reading log | `html-reading-log` | Two scoped column headings, two filled book rows of two cells, and a form with a label tied to a required, named email field and a button. |
+| Lay out the reader card | `css-reader-card` | Computed width of 260px, equal room on both sides, `inline-block` tags, and a badge placed 12px from the card's top right corner. |
+| Plan in whole days | `js-reading-plan` | The page waits, then shows the right full days and pages left for three different pairs of numbers. |
 
-The 18 **practice sets** and **My Pages** are separate from these three; see [More practice](../README.md#more-practice).
+The last three are written as data in `lessons/<id>.js` and run by the same checks as the practice sets, plus `centred` (equal room on both sides).
+
+The 18 **practice sets** and **My Pages** are separate from these; see [More practice](../README.md#more-practice).
 
 ## Learning flow
 

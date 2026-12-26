@@ -39,7 +39,7 @@
           : c.name + (st.seen ? ' · ' + st.seen + ' of 8 parts read' : '') + (set && set.total ? ' · practice ' + set.done + ' of ' + set.total : '');
         return '<li class="wb-shelf-ch wb-shelf-' + st.key + '" data-chapter="' + esc(ch.id) + '"><div class="wb-shelf-copy"><span class="wb-shelf-title">' + esc(title) + '</span>' +
           '<span class="wb-shelf-meta">' + esc(meta) + '</span></div><span class="wb-shelf-state">' + LABEL[st.key] + '</span>' +
-          (ACTION[st.key] ? '<button type="button" class="cursor-interaction" data-language="' + esc(ch.lesson) + '">' + ACTION[st.key] + '</button>' : '') + '</li>';
+          (ACTION[st.key] ? '<button type="button" class="cursor-interaction" data-lesson="' + esc(ch.lesson) + '">' + ACTION[st.key] + '</button>' : '') + '</li>';
       }).join('');
       h += '<section class="wb-shelf-part" aria-labelledby="wb-shelf-part-' + p + '"><h3 id="wb-shelf-part-' + p + '"><span>Part ' + ROMAN[p] + '</span> ' + esc(part.title) +
         (part.subtitle ? ' <small>' + esc(part.subtitle) + '</small>' : '') + '</h3><ol class="wb-shelf-list">' + rows + '</ol></section>';

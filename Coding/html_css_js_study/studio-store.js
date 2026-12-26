@@ -10,8 +10,11 @@
   var LEGACY_KEY = 'commonplace_wdb_v1';
   var JOURNAL_KEY = 'commonplace_web_studio_import_v1';
   var MAX_BACKUP = 12 * 1024 * 1024;
-  var LESSONS = ['html-elements', 'css-spacing', 'js-events'];
-  var EXERCISES = ['html-reading-card', 'css-card-spacing', 'js-count-twos'];
+  // Stable IDs of the written lessons and their checked exercises. Add to both when a lesson ships.
+  var LESSONS = ['html-elements', 'css-spacing', 'js-events',
+    'html-intermediate', 'css-intermediate', 'js-basics'];
+  var EXERCISES = ['html-reading-card', 'css-card-spacing', 'js-count-twos',
+    'html-reading-log', 'css-reader-card', 'js-reading-plan'];
   var own = function (value, key) { return Object.prototype.hasOwnProperty.call(value, key); };
   var record = function (value) {
     return value !== null && Object.prototype.toString.call(value) === '[object Object]';
@@ -55,6 +58,8 @@
     if (own(value, 'readerMode') && typeof value.readerMode !== 'boolean') return 'The saved reader mode is invalid.';
     if (own(value, 'review') && !validReview(value.review)) return 'The saved review schedule is invalid.';
     if (own(value, 'sets') && !validSets(value.sets)) return 'The saved practice sets are invalid.';
+    if (own(value, 'lesson') && !text(value.lesson, 40)) return 'The saved lesson is invalid.';
+    if (own(value, 'work') && !validWork(value.work)) return 'The saved lesson files are invalid.';
     if (own(value, 'pages') && !validPages(value.pages)) return 'The saved My Pages results are invalid.';
     if (own(value, 'project')) {
       if (!record(value.project)) return 'The saved project is invalid.';
@@ -232,7 +237,7 @@
     return Array.from(byKey.values()).sort(function (x, y) { return x.at.localeCompare(y.at) || x.part - y.part; }).slice(-200);
   }
   // Spaced review: { <item id>: { box 0-5, due YYYY-MM-DD, at ISO time, n reviews } }, ids from studio-review.js.
-  var REVIEW_ID = /^(?:check:(?:html|css|js):\d{1,2}|drill:(?:html|css|js):[a-z0-9][a-z0-9-]{0,39}:d[12])$/;
+  var REVIEW_ID = /^(?:check:[a-z0-9][a-z0-9-]{0,39}:\d{1,2}|drill:[a-z0-9][a-z0-9-]{0,39}:[a-z0-9][a-z0-9-]{0,39}:d[12])$/;
   function validReview(review) {
     if (!record(review)) return false;
     var ids = Object.keys(review);
@@ -316,6 +321,16 @@
     if (x.sig === y.sig) ['order', 'gaps', 'blank'].forEach(function (step) { if (x[step] || y[step]) r[step] = Math.max(x[step] || 0, y[step] || 0); });
     return r;
   }
+  // Lesson files set aside when practice moves to a lesson with its own page: { <project id>:<work>: { at, files } }.
+  function validWork(work) {
+    if (!record(work)) return false;
+    var ids = Object.keys(work);
+    return ids.length <= 1000 && ids.every(function (id) {
+      var r = work[id];
+      return id.length <= 160 && record(r) && timestamp(r.at) && record(r.files) && ['html', 'css', 'js'].every(function (file) { return typeof r.files[file] === 'string'; });
+    });
+  }
+  function unionWork(x, y) { return copy(y.at > x.at ? y : x); }
   function unionEntries(a, b, join) {
     var out = copy(a || {});
     Object.keys(b || {}).forEach(function (id) { set(out, id, own(out, id) ? join(out[id], b[id]) : copy(b[id])); });
@@ -342,6 +357,7 @@
       }
     }
     if (local.sets || incoming.sets) result.sets = unionEntries(local.sets, incoming.sets, unionSet);
+    if (local.work || incoming.work) result.work = unionEntries(local.work, incoming.work, unionWork);
     if (local.pages || incoming.pages) result.pages = unionEntries(local.pages, incoming.pages, function (x, y) { return unionEntries(x, y, unionPage); });
     if (local.review || incoming.review) result.review = unionReview(local.review, incoming.review);
     if (incoming.exercises) {
@@ -657,8 +673,8 @@
       return result;
     }
 
-    return { key: KEY, load: load, save: save, exportData: exportData, validate: validate, unionSet: unionSet, unionPage: unionPage, inspectBackup: inspectBackup, planImport: planImport, applyImport: applyImport, getImportRecovery: getImportRecovery, recoverImport: recoverImport, keepCurrentImport: keepCurrentImport };
+    return { key: KEY, load: load, save: save, exportData: exportData, validate: validate, unionSet: unionSet, unionPage: unionPage, unionWork: unionWork, LESSONS: LESSONS, EXERCISES: EXERCISES, inspectBackup: inspectBackup, planImport: planImport, applyImport: applyImport, getImportRecovery: getImportRecovery, recoverImport: recoverImport, keepCurrentImport: keepCurrentImport };
   }
 
-  return { KEY: KEY, LEGACY_KEY: LEGACY_KEY, JOURNAL_KEY: JOURNAL_KEY, createStore: createStore, validate: validate, unionSet: unionSet, unionPage: unionPage, validateLegacy: validateLegacy, inspectBackup: inspectBackup };
+  return { KEY: KEY, LEGACY_KEY: LEGACY_KEY, JOURNAL_KEY: JOURNAL_KEY, createStore: createStore, validate: validate, unionSet: unionSet, unionPage: unionPage, unionWork: unionWork, LESSONS: LESSONS, EXERCISES: EXERCISES, validateLegacy: validateLegacy, inspectBackup: inspectBackup };
 });

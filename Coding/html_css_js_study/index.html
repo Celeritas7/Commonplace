@@ -112,8 +112,8 @@
     .sprog { grid-column: 1 / 3; }
   }
 </style>
-<link rel="stylesheet" href="studio.css?v=1.16.1">
-<link rel="stylesheet" href="studio-redesign.css?v=1.16.1">
+<link rel="stylesheet" href="studio.css?v=1.17.0">
+<link rel="stylesheet" href="studio-redesign.css?v=1.17.0">
 <style id="web-navigation-critical">
 /* Keep the small way-home row usable even with a stale external stylesheet. */
 body{display:flex;flex-direction:column}
@@ -253,6 +253,7 @@ body{display:flex;flex-direction:column}
          <button type="button" class="cursor-interaction" data-language="css" aria-pressed="false">CSS</button>
          <button type="button" class="cursor-interaction" data-language="js" aria-pressed="false">JavaScript</button>
         </div>
+        <div class="wb-lesson-list" id="wb-lesson-list" role="group" aria-label="Lessons in this part" hidden></div>
        </div>
        <button type="button" class="wb-quiet wb-samples-link" data-view="library" aria-label="See all lessons">See all<span>&nbsp;lessons</span>&nbsp;→</button>
        <div class="wb-chapter-label"><span class="wb-chapter-dot" aria-hidden="true"></span><span id="wb-chapter-label">01 / HTML FOUNDATIONS</span></div>
@@ -280,6 +281,7 @@ body{display:flex;flex-direction:column}
       <div class="wb-workspace-head"><button class="wb-backlink wb-quiet cursor-interaction" id="wb-return"><span id="wb-return-label">Return to Why this matters</span></button><div class="wb-eyebrow">PRACTICE NOTEBOOK</div><h2 id="wb-practice-title">HTML · Your first page</h2><p>Make a small change. Run it. Compare the result with your prediction.</p></div>
       <div class="wb-project-bar"><span id="wb-project-current">Study project</span><button type="button" data-view="projects">Projects &amp; backup</button></div>
       <div class="wb-work-task"><strong id="wb-task-title">Try a different heading.</strong><p id="wb-task-detail">Change the words inside h1, then run the preview.</p></div>
+      <div class="wb-starter-note" id="wb-starter-note" role="status" hidden><p id="wb-starter-text"></p><button type="button" id="wb-starter-load">Open this lesson’s page</button></div>
       <div class="wb-work-actions"><button class="wb-primary cursor-interaction" id="wb-run">Run preview</button><button type="button" id="wb-check-exercise" hidden>Check exercise</button><button type="button" id="wb-check-cancel" hidden>Cancel check</button><button class="wb-quiet cursor-interaction" id="wb-reset">Restore example</button><button type="button" id="wb-stop">Stop preview</button><button type="button" id="wb-split" aria-pressed="false">All three editors</button><span class="wb-small" id="wb-editor-state">One shared project</span></div>
       <p class="wb-run-status" id="wb-run-status" role="status" aria-live="polite">Runs real HTML, CSS and JavaScript. External assets and network requests are blocked in this workspace.</p>
       <div id="wb-exercise-feedback" data-state="new"><p id="wb-exercise-message" role="status" aria-live="polite"></p><p id="wb-exercise-previous" class="wb-small"></p><p id="wb-exercise-error" hidden></p><ul class="wb-check-results" id="wb-exercise-results"></ul></div>
@@ -344,10 +346,10 @@ body{display:flex;flex-direction:column}
       <p id="wb-backup-status" class="wb-project-status" role="status" aria-live="polite"></p>
      </section>
     </div></section>
-    <section data-screen="library" hidden><div class="wb-notes"><div class="wb-eyebrow">ALL LESSONS</div><h2>Build one small webpage.</h2><p>Three short lessons to review the app: give a reading card its structure, style it, then make its button count.</p><p class="wb-small">Start with HTML, then CSS, then JavaScript. Each lesson has eight reading parts, editable practice, a prediction and one five-question check. Your saved place and edits stay when switching lessons.</p><details class="wb-sources"><summary>A quick way to review the app</summary><ol><li>Open HTML and read the walk-through. Bookmark a part and add a note in My notes.</li><li>Open practice, change the heading and run the preview. Return to the lesson.</li><li>Finish Before you go: answer the check and mark the lesson read.</li><li>Continue with CSS spacing, then JavaScript: add two per click and check for Clicks: 4 after two clicks.</li><li>Reload while connected and check that your note, edits and reading mark remain.</li></ol><p>These samples run without external services. Use Study offline to download and verify all required files before disconnecting.</p></details><div id="wb-shelf"></div><h3 class="wb-library-heading">Written lessons in detail</h3><div id="wb-library-list"></div><button id="wb-show-course">Original course index · 453 linked entries →</button><p class="wb-small" style="margin-top:20px">The original 35-section tracker keeps its notes, stars and external study-book links. Those entries are not 453 integrated offline lessons.</p></div></section>
+    <section data-screen="library" hidden><div class="wb-notes"><div class="wb-eyebrow">ALL LESSONS</div><h2>One book, chapter by chapter.</h2><p>Each lesson has eight short reading parts, editable practice, a prediction and one five-question check. Your saved place and edits stay when you switch lessons.</p><details class="wb-sources"><summary>How a lesson works</summary><ol><li>Read a part. Tap a sentence to save it, or bookmark the part.</li><li>Open practice, change the code and run the preview. Lessons with their own page open it for you and keep your earlier code.</li><li>Finish Before you go: answer the check and mark the lesson read.</li><li>Missed answers come back for review on the Today card.</li></ol><p>Lessons run without external services. Use Study offline to download and verify all required files before disconnecting.</p></details><div id="wb-shelf"></div><h3 class="wb-library-heading">Written lessons in detail</h3><div id="wb-library-list"></div><button id="wb-show-course">Original course index · 453 linked entries →</button><p class="wb-small" style="margin-top:20px">The original 35-section tracker keeps its notes, stars and external study-book links. Those entries are not 453 integrated offline lessons.</p></div></section>
    </main>
   </div>
-  <footer><span>COMMONPLACE / WEB STUDIO</span><span>Version 1.16.1 · More practice</span></footer>
+  <footer><span>COMMONPLACE / WEB STUDIO</span><span>Version 1.17.0 · More lessons</span></footer>
  </div>
 </div>
 <button type="button" id="legacy-export" hidden>Export this section’s study backup</button>
@@ -467,30 +469,33 @@ body{display:flex;flex-direction:column}
 </script>
 <script src="data/course-index.js"></script>
 <script src="legacy-tracker.js"></script>
-<script src="studio-store.js?v=1.16.1"></script>
-<script src="studio-lessons.js"></script>
+<script src="studio-store.js?v=1.17.0"></script>
+<script src="studio-lessons.js?v=1.17.0"></script>
 <script src="vendor/acorn.js"></script>
-<script src="studio-sets-data.js?v=1.16.1"></script>
-<script src="studio-preview.js?v=1.16.1"></script>
-<script src="studio-exercises.js"></script>
-<script src="studio-practice.js?v=1.16.1"></script>
+<script src="studio-sets-data.js?v=1.17.0"></script>
+<script src="studio-preview.js?v=1.17.0"></script>
+<script src="studio-exercises.js?v=1.17.0"></script>
+<script src="studio-practice.js?v=1.17.0"></script>
 <script src="studio-projects.js"></script>
 <script src="studio-project-ui.js"></script>
-<script src="studio-sync-merge.js?v=1.16.1"></script>
+<script src="studio-sync-merge.js?v=1.17.0"></script>
 <script src="studio-sync.js?v=1.7"></script>
 <script src="studio-cloud.js?v=1.7"></script>
 <script>window.WebStudioStartup.checkDependencies();</script>
-<script src="studio-drills-data.js?v=1.16.1"></script>
-<script src="studio-drills.js?v=1.16.1"></script>
-<script src="studio-review.js?v=1.16.1"></script>
-<script src="studio-book-plan.js?v=1.16.1"></script>
-<script src="studio-shelf.js?v=1.16.1"></script>
-<script src="studio-reader.js?v=1.16.1"></script>
-<script src="studio-keys.js?v=1.16.1"></script>
-<script src="studio-bench.js?v=1.16.1"></script>
-<script src="studio-sets.js?v=1.16.1"></script>
-<script src="studio-pages.js?v=1.16.1"></script>
-<script src="studio.js?v=1.16.1" onerror="window.WebStudioStartup.fail('asset','studio.js')"></script>
+<script src="studio-drills-data.js?v=1.17.0"></script>
+<script src="lessons/html-intermediate.js?v=1.17.0"></script>
+<script src="lessons/css-intermediate.js?v=1.17.0"></script>
+<script src="lessons/js-basics.js?v=1.17.0"></script>
+<script src="studio-drills.js?v=1.17.0"></script>
+<script src="studio-review.js?v=1.17.0"></script>
+<script src="studio-book-plan.js?v=1.17.0"></script>
+<script src="studio-shelf.js?v=1.17.0"></script>
+<script src="studio-reader.js?v=1.17.0"></script>
+<script src="studio-keys.js?v=1.17.0"></script>
+<script src="studio-bench.js?v=1.17.0"></script>
+<script src="studio-sets.js?v=1.17.0"></script>
+<script src="studio-pages.js?v=1.17.0"></script>
+<script src="studio.js?v=1.17.0" onerror="window.WebStudioStartup.fail('asset','studio.js')"></script>
 <script id="wb-offline-watchdog">
 /* Starts before the external module request, including when its body stalls. */
 (()=>{const boot=window.WebStudioOfflineBoot={started:false,ready:false};
@@ -502,8 +507,11 @@ boot.timer=setTimeout(()=>boot.fail('Offline controls did not finish loading.'),
 <script src="quiz/web-html.js"></script>
 <script src="quiz/web-css.js"></script>
 <script src="quiz/web-js.js"></script>
-<script src="studio-layers.js"></script>
-<script src="studio-phone.js?v=1.16.1"></script>
+<script src="quiz/web-html-intermediate.js"></script>
+<script src="quiz/web-css-intermediate.js"></script>
+<script src="quiz/web-js-basics.js"></script>
+<script src="studio-layers.js?v=1.17.0"></script>
+<script src="studio-phone.js?v=1.17.0"></script>
 <script src="../../_lib/progress-backup.js"></script>
 </body>
 </html>

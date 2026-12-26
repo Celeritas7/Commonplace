@@ -12,8 +12,7 @@
   var MISSING = Symbol('missing'), EMPTY = { version: 1, study: null, legacy: null };
   var KEYS = ['html', 'css', 'js'], NOTE_SEPARATOR = '\n\n— Note from another device —\n';
   var EPOCH = '1970-01-01T00:00:00.000Z';
-  var LESSON_IDS = ['html-elements', 'css-spacing', 'js-events'];
-  var EXERCISE_IDS = ['html-reading-card', 'css-card-spacing', 'js-count-twos'];
+  var LESSON_IDS = store.LESSONS, EXERCISE_IDS = store.EXERCISES;
   var own = function (value, key) { return Object.prototype.hasOwnProperty.call(value, key); };
   var object = function (value) { return value !== null && Object.prototype.toString.call(value) === '[object Object]'; };
   function put(target, key, value) { Object.defineProperty(target, key, { value: value, enumerable: true, writable: true, configurable: true }); }
@@ -328,6 +327,7 @@
       exercises: function (b, a, c, messages, name) { return mapMerge(b, a, c, messages, name, function (before, left, right, notes, field) { return (EXERCISE_IDS.includes(field.split('.').pop()) ? exercise : generic)(before, left, right, notes, field); }); },
       review: reviewEntries,
       sets: function (b, a, c, messages, name) { return mapMerge(b, a, c, messages, name, joined(store.unionSet, 'files', 'Practice set code')); },
+      work: function (b, a, c, messages, name) { return mapMerge(b, a, c, messages, name, joined(store.unionWork, 'files', 'Lesson practice files')); },
       pages: function (b, a, c, messages, name) { return mapMerge(b, a, c, messages, name, function (before, left, right, notes, field) { return mapMerge(before, left, right, notes, field, joined(store.unionPage, 'draft', 'A My Pages rewrite')); }); },
       project: skip, projects: skip
     });
