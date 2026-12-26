@@ -1,8 +1,10 @@
-# Web Studio · Commonplace (v1.17.0)
+# Web Studio · Commonplace (v1.18.0)
 
 Web Studio adds an integrated learning book and real HTML/CSS/JavaScript practice to the existing course tracker. Open the [hosted app](https://celeritas7.github.io/Commonplace/Coding/html_css_js_study/index.html) through HTTPS; localhost is for development.
 
-**1.17.0** adds the first three later lessons: **Tables and forms**, **Boxes and position** and **Variables and functions**. The book now has 6 of its 30 chapters. A language can hold several lessons, listed under the language buttons. Each later lesson has its own practice page: opening it keeps the code you had and brings it back with its lesson (`work` in the study record). Tested by `tests/lessons-browser.cjs`.
+**1.18.0** adds **Bootstrap grid**, **Cards and priority** and **Decisions and loops**: 9 of 30 chapters. Lessons about screen size (`widths`) show the result at Phone (360px) or Laptop (900px) width, scaled to fit, and their checks run at both. The preview has no network, so the Bootstrap lessons use a short, labelled practice copy of the class names in `style.css`.
+
+**1.17.0** adds the first three later lessons: **Tables and forms**, **Boxes and position** and **Variables and functions**. That made 6 of the 30 chapters. A language can hold several lessons, listed under the language buttons. Each later lesson has its own practice page: opening it keeps the code you had and brings it back with its lesson (`work` in the study record). Tested by `tests/lessons-browser.cjs`.
 
 **1.16.1** is the iPad check: full-size tap targets and 16px editor text on every screen, tested by `tests/ipad-browser.cjs`, plus corrected documents.
 

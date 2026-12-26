@@ -25,6 +25,7 @@ A later lesson is one file, `lessons/<id>.js`, that calls `WebStudioLessons.add(
 | `name`, `label`, `title`, `objective` | Short language name, eyebrow label (`04 / CSS LAYOUT`, numbered by place in the book), the chapter title as a sentence, one-line objective. |
 | `file`, `short`, `sampleTitle` | The language it teaches (`html`, `css` or `js`), a two or three word name for the lesson list, and the practice title. |
 | `marker`, `focus` | Text found only in this lesson's own HTML (such as `class="log"`), which tells the app whose code is in the project; and the text to select when practice opens. |
+| `edit`, `widths` | Optional. `edit` opens another file in practice than the one the lesson teaches. `widths: true` adds the Phone / Laptop switch to the result. |
 | `parts` | Exactly 8 HTML strings, in this order: Why this matters · The mental model · Walk-through · Try it · Predict the output · Common mistakes · Your turn · Quick recap. Part 9, Before you go, is built by the app. |
 | `prediction` | For part 5: `options`, the `answer` index, and `correct` / `wrong` feedback. |
 | `quiz` | Exactly 5 check questions: `q`, answers `a`, the `correct` index and `why`. 4 / 5 passes. |

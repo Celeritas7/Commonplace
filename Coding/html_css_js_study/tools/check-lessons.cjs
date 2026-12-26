@@ -44,6 +44,8 @@ for (const [key, c] of Object.entries(chapters)) {
   }
   if (!['html', 'css', 'js'].includes(c.file) || !text(c.marker)) fail(at, 'needs the file it teaches (html, css or js) and a marker found only in its own page');
 
+  if (c.edit !== undefined && !['html', 'css', 'js'].includes(c.edit)) fail(at, 'edit must be html, css or js');
+
   // drills (studio-drills-data.js)
   const d = drills[key];
   if (!d) { fail(at, 'has no drills in studio-drills-data.js'); continue; }

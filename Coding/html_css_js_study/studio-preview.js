@@ -133,6 +133,8 @@
     const dispatch = spec && Function.prototype.call.bind(EventTarget.prototype.dispatchEvent), EventType = spec && Event;
     const field = spec && Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
     const box = spec && Function.prototype.call.bind(Element.prototype.getBoundingClientRect);
+    const at = spec && document.elementFromPoint.bind(document), inside = spec && Function.prototype.call.bind(Node.prototype.contains);
+    const into = spec && Function.prototype.call.bind(Element.prototype.scrollIntoView), scrollTo = element => into(element, { block: 'center', behavior: 'instant' });
     const getValue = spec && Function.prototype.call.bind(field.get), setValue = spec && Function.prototype.call.bind(field.set);
     const normal = value => String(value).replace(/\s+/g, ' ').trim().slice(0, 500);
     const label = element => element ? normal(text(element)) : 'Not found';
@@ -148,6 +150,11 @@
           for (const check of spec) {
             for (const [action, target, value] of check.run || []) {
               if (action === 'var') document.documentElement.style.setProperty(target, value);
+              else if (action === 'width') {
+                // The parent page owns the frame, so ask it, then wait until the new width has arrived.
+                send({ source: 'commonplace-web-preview', token, type: 'width', width: target }, '*');
+                for (let wait = 0; wait < 50 && innerWidth !== target; wait++) await pause(20);
+              }
               else {
                 const element = query(target);
                 if (element && action === 'click') click(element);
@@ -177,6 +184,15 @@
             else if (first && check.op === 'centred') {
               const inner = box(first), outer = box(first.parentElement), left = Math.round(inner.left - outer.left), right = Math.round(outer.right - inner.right);
               passed = left > 0 && Math.abs(left - right) <= 1; actual = left + 'px on the left, ' + right + 'px on the right';
+            }
+            else if (first && check.op === 'across') {
+              const top = box(first).top, n = found.filter(element => Math.abs(box(element).top - top) < 1).length;
+              passed = found.length >= check.n && n === check.n; actual = n === 1 ? 'One per line' : n + ' side by side';
+            }
+            else if (first && check.op === 'front') {
+              scrollTo(first);
+              const place = box(first), hit = at(place.left + place.width / 2, place.top + place.height / 2);
+              passed = !!hit && (hit === first || inside(first, hit)); actual = passed ? 'In front' : 'Covered by another box';
             }
             add(check.id, passed, check.expect, actual);
           }
@@ -259,7 +275,17 @@
     var container = options.container, doc = container.ownerDocument || global.document;
     var onStatus = typeof options.onStatus === 'function' ? options.onStatus : function () {};
     var onLog = typeof options.onLog === 'function' ? options.onLog : function () {};
-    var active = null;
+    var active = null, wide = null;
+    // Show the page as if on a screen `width` pixels wide, scaled to fit the panel. Null fills the panel as before.
+    function size(frame, width) {
+      frame.style.width = width ? width + 'px' : '100%'; frame.style.height = frame.style.transform = '';
+      container.style.height = container.style.overflow = '';
+      if (!width || !container.clientWidth) return;
+      var tall = frame.offsetHeight, scale = Math.min(1, container.clientWidth / width);
+      frame.style.height = Math.round(tall / scale) + 'px'; frame.style.transformOrigin = '0 0'; frame.style.transform = 'scale(' + scale + ')';
+      container.style.height = tall + 'px'; container.style.overflow = 'hidden';
+    }
+    function setWidth(width) { wide = width || null; if (active && active.frame && !active.exerciseId) size(active.frame, wide); }
     function settle(session, result) {
       if (!session.resolve || session.settled) return;
       session.settled = true;
@@ -274,7 +300,7 @@
       if (old.frame) old.frame.remove();
       settle(old, { status: 'cancelled', checks: [], error: 'Check cancelled. Your code is kept.' });
     }
-    function stop() { dispose(); container.replaceChildren(); onStatus('Preview stopped. Your code and study data are kept.', false); }
+    function stop() { dispose(); container.replaceChildren(); if (container.style) container.style.height = ''; onStatus('Preview stopped. Your code and study data are kept.', false); }
     function fail(session, message) {
       if (active !== session) return;
       session.failed = true;
@@ -319,6 +345,7 @@
             dispose();
             return;
           }
+          if (data.type === 'width' && exerciseId) { if (data.width >= 200 && data.width <= 1600) size(frame, Math.round(data.width)); return; }
           if (typeof data.message !== 'string') return;
           if (data.type === 'log') { onLog(data.message.slice(0,3000)); return; }
           if (data.type !== 'ready' && data.type !== 'error') return;
@@ -329,6 +356,7 @@
         global.addEventListener('message', session.listener);
         frame.srcdoc = source;
         container.replaceChildren(frame);
+        if (container.style) size(frame, exerciseId ? null : wide);
       } catch (error) {
         fail(session, error && error.message || 'The preview could not start.');
       }
@@ -343,7 +371,7 @@
       }
       return new Promise(function (resolve) { launch(files, exerciseId, resolve); });
     }
-    return { run: run, check: check, stop: stop };
+    return { run: run, check: check, stop: stop, setWidth: setWidth };
   }
   return { create: create, _test: { instrument: instrument, inspectMarkup: inspectMarkup, guardCode: guardCode, buildDocument: buildDocument, validateChecks: validateChecks, exerciseChecks: EXERCISE_CHECKS } };
 });
