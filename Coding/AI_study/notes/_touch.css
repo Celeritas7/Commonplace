@@ -42,9 +42,10 @@ code { font-size: max(12px, .88em); }
   #pageInput { width: 2.6rem; }
 }
 
-/* Room under the last line on phones, so the site's floating buttons
-   (bookmarks on the right, backup / quiz / scroll along the bottom) never cover it. */
-@media (max-width: 760px) { body { padding-bottom: 170px; } }
+/* Text size (the Text button in book/js/bar.js sets --ts; without it nothing changes).
+   Both rules: some sizes on these pages are in rem, the running text is 17px on body. */
+html[style*="--ts"] { font-size: calc(100% * var(--ts)); }
+html[style*="--ts"] body { font-size: calc(17px * var(--ts)); }
 
 /* Theme button: a drawn half-circle (the ◐ character renders as half a shape in
    some fonts), kept on the same row as "Mark reviewed". */

@@ -47,6 +47,8 @@ Items are ordered by how much they hurt studying, worst first.
 >    - ✅ The other Géron notes (1–3, 5–9) and the gradient descent note: 62 more boxes, and the note template
 >    - Next: Stop and readable errors in the notebooks
 > 4. **Shared controls** — labelled bottom bar instead of floating buttons, one light / dark / system setting
+>    - ✅ Bottom bar: Text, Saved, Quiz, Scroll, More on every chapter, note and hub page
+>    - Next, after the landing page: the one light / dark / system setting
 > 5. **Clean-up** — search, flowcharts on phones, dark-on-dark code on the Coding page
 
 ---
