@@ -60,6 +60,10 @@ node tests/quiz-bank-lint.cjs
 node scripts/quiz-banks-index.cjs
 ```
 
+## The Run box (`studio-run.js`)
+
+Give part 3 at least one Run box: add the lesson to `RUNS`, with the number of the code block (from 0). If the example is only a piece of a program, put a complete small one in `code`. Then add what the learner should see to `SEE` in `tests/run-browser.cjs`.
+
 ## Putting it on the shelf
 
 Set `lesson: '<key>'` on the chapter in `studio-book-plan.js`. The shelf then shows it as written. Add the lesson and quiz files to `index.html`, run `python3 Coding/html_css_js_study/tools/build-offline.py` to refresh the offline pack, and extend the browser tests if the lesson adds new behaviour.

@@ -1,6 +1,8 @@
-# Web Studio · Commonplace (v1.22.0)
+# Web Studio · Commonplace (v1.23.0)
 
 Web Studio adds an integrated learning book and real HTML/CSS/JavaScript practice to the existing course tracker. Open the [hosted app](https://celeritas7.github.io/Commonplace/Coding/html_css_js_study/index.html) through HTTPS; localhost is for development.
+
+**1.23.0** adds **Run boxes**: under the worked examples in part 3 of all 21 lessons, **Run and change it here** opens the example in a small editor and shows its result in the lesson. See [Run boxes](#run-boxes).
 
 **1.22.0** adds **SQL**, **MongoDB** and **Mongoose**: 21 of 30 chapters. The practice pages use small stand-ins for the databases. The model answers were also run with the real SQLite 3.53.1, MongoDB 8.0.40 and Mongoose 9.13.6, with the same results.
 
@@ -66,6 +68,16 @@ Below 820px wide (phones, and an iPad held upright up to that width) and on phon
 - **Lesson sources** are at the end of the lesson, at every size.
 
 `studio-phone.js` builds the toolbar. Its buttons press the existing controls, so nothing is saved twice; `tests/phone-browser.cjs` checks it in a real browser.
+
+## Run boxes
+
+Part 3 of every lesson has a **Run and change it here** button under its examples (42 in all). It opens the example in a small editor inside the lesson; **Run** shows the page, or what `console.log` says.
+
+- The code runs in the same closed-off preview as Practice: no network, and endless loops are stopped. Terminal, Git, Node, Express, database and template examples use the lesson's own stand-ins.
+- Changed code is kept **on this device only** (`commonplace_web_studio_runs`). It is not part of the study record, the practice project, sync or backups. **Reset** brings the example back, and can be undone.
+- Only one box runs at a time. Leaving the lesson part stops it.
+
+`studio-run.js` holds the list of boxes and runs them; `tests/run-browser.cjs` runs every box. A new lesson needs an entry in both: the test fails without one.
 
 ## Practice inside lessons
 
@@ -171,6 +183,7 @@ See [Phase 7 validation](docs/PHASE7_VALIDATION.md) for the exact evidence, addi
 - `studio-exercises.js`, `studio-practice.js`: exercise definitions, feedback, hints and local attempt/Mistake Bank UI.
 - `studio-reader.js`: saved sentences, parts read, theme and reader mode.
 - `studio-layers.js`, `quiz/`: shared quiz, auto-scroll and highlight layers, and the per-lesson question banks.
+- `studio-run.js`: the Run boxes in part 3 of the lessons.
 - `studio-sets.js`, `studio-sets-data.js`, `studio-pages.js`: practice sets and My Pages; `studio-bench.js` is their editor, `studio-keys.js` the key palette.
 - `studio-store.js`: scoped local records, reviewed import and recovery journal.
 - `studio-projects.js`, `studio-project-ui.js`: named projects, embedded images, website export and backup controls.
