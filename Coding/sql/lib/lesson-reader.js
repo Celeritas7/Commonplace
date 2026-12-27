@@ -2,19 +2,21 @@
    <script src="../lib/lesson-reader.js" defer></script>, placed before progress-backup.js: _lib/autoscroll.js looks for a
    script of this name and then puts ▶ Scroll and Pace inside .lr-ui instead of floating them over the text.
    Same bar as Coding/Python/lib/lesson-reader.js, in this book's colours (tokens.css, so dark follows):
-   - under 1100px: a labelled bar along the bottom — Reader, Sections, Saved, Quiz, Scroll, Sign in, More. More opens a
-     second row (text size, theme, pace) and shows the backup ⇅ and 🔖 ★ ☰ buttons. Previous / next module are the
+   - under 1100px: a labelled bar along the bottom — Reader, Listen, Sections, Saved, Quiz, Scroll, Sign in, More. More opens
+     a second row (text size, theme, pace; on phones also Sign in) and shows the backup ⇅ and 🔖 ★ ☰ buttons. Previous / next module are the
      arrows in the top bar.
    - from 1100px: a labelled pill bottom-right that also holds previous / next.
+   Sentences are wrapped in spans (.lr-s) for 🔊 Listen (lesson-audio.js) and for tapping: a tap on a sentence offers
+   "Save this sentence", which opens the study layer's own 🔖 colours for it. A tap alone never saves anything.
    It replaces .bk-dock, .bk-pager and the bar's Aa button, which stay in the page, hidden (html.lr-on), and come back if
    this file does not load.
    Saved highlights are found by counting through the page's text (extras.js), so nothing here may add text before or
-   inside the lesson: the toolbar goes last in <body>, and the top bar's arrows are drawn with CSS, not text. */
+   inside the lesson, and the sentence spans split it without changing it: the toolbar goes last in <body>, and the top bar's arrows are drawn with CSS, not text. */
 (function () {
   'use strict';
   var D = document, H = D.documentElement, B = window.SQLBook;
   if (!B || !D.querySelector('.bk-dock') || D.querySelector('.lr-ui')) return;
-  var READER = 'cp_sql_reader', SIZES = ['s', 'm', 'l', 'xl'], THEMES = ['light', 'dark', 'auto'];
+  var ME = D.currentScript && D.currentScript.src, READER = 'cp_sql_reader', SIZES = ['s', 'm', 'l', 'xl'], THEMES = ['light', 'dark', 'auto'];
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
 
   var css = D.createElement('style');
@@ -32,7 +34,7 @@
     '.lr-ui .lr-authchip .lr-g{box-sizing:border-box;width:20px;height:20px;margin:-1px 0;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-size:12px;justify-content:center}',
     '.lr-ui .lr-authchip.off .lr-g{background:transparent;color:var(--ink-2);border:1.5px solid var(--ink-2)}',
     /* a fixed order: Scroll, Quiz and Sign in arrive whenever their own scripts load */
-    '.lr-ui .lr-read{order:1}.lr-ui .lr-sections{order:2}.lr-ui .lr-saved{order:5}.lr-ui .lr-quiz{order:6}.lr-ui .cpa-btn{order:7}.lr-ui .lr-authchip{order:9}.lr-ui .lr-more{order:30}.lr-ui .lr-break{order:40}',
+    '.lr-ui .lr-read{order:1}.lr-ui .lr-listen{order:2}.lr-ui .lr-sections{order:3}.lr-ui .lr-saved{order:5}.lr-ui .lr-quiz{order:6}.lr-ui .cpa-btn{order:7}.lr-ui .lr-authchip{order:9}.lr-ui .lr-more{order:30}.lr-ui .lr-break{order:40}',
     /* the account panel (reading-sync.js) waits behind its button */
     'html.lr-on body .rs-bar.rs-float.lr-auth-dock{top:auto!important;bottom:calc(var(--lr-h) + 10px + env(safe-area-inset-bottom,0px))!important;left:auto!important;right:10px!important;visibility:hidden}',
     'html.lr-on.lr-auth-open body .rs-bar.rs-float.lr-auth-dock{visibility:visible}',
@@ -50,6 +52,8 @@
     ' html.lr-on body>:is(#cpa-strip,#cpx-toast){bottom:calc(var(--lr-h) + 14px + env(safe-area-inset-bottom,0px))!important}',
     ' .lr-step{display:flex!important}',
     '}',
+    /* phones: eight buttons do not fit one row, so Sign in moves behind More */
+    '@media (max-width:599px){.lr-ui :is(.lr-sec,.cpa-hbtn,.lr-authchip){flex:1 1 17%;order:50}.lr-ui .lr-authchip{order:51}html:not(.lr-more-open) .lr-ui .lr-authchip{display:none}}',
     '@media (max-width:600px){html.lr-on body .rs-bar.rs-float.lr-auth-dock{left:8px!important;right:8px!important}}',
     '@media (max-width:389px){.lr-ui{gap:0;padding-left:2px;padding-right:2px}.lr-ui .lr-l{font-size:11px;letter-spacing:-.3px}}',
     /* ---- wide screens ---- */
@@ -58,7 +62,7 @@
     ' .lr-ui{right:18px;bottom:18px;padding:4px;border-width:1px;border-radius:var(--r-3);box-shadow:var(--pop)}',
     ' .lr-ui :is(button,a){min-width:62px;padding:0 6px}',
     ' .lr-ui :is(.lr-sections,.lr-more,.lr-break){display:none}',
-    ' .lr-ui .lr-sec{order:3}.lr-ui .lr-prev{order:60;margin-left:4px}.lr-ui .lr-next{order:61}',
+    ' .lr-ui .lr-sec{order:4}.lr-ui .lr-prev{order:60;margin-left:4px}.lr-ui .lr-next{order:61}',
     ' html.lr-on body{padding-bottom:96px}',
     ' html.lr-on body>#cpx-fab{bottom:94px!important}',
     ' html.lr-on body>.bk-toast{bottom:96px}',
@@ -71,6 +75,9 @@
     '.lr-step::before{content:"\\2190"}.lr-step.lr-n{color:var(--accent)}.lr-step.lr-n::before{content:"\\2192"}',
     '.lr-step:hover{background:var(--paper-3)}',
     '@media (max-width:359px){.lr-step{width:38px}}',
+    /* ---- tap a sentence ---- */
+    '.lr-s.lr-pick{background:var(--accent-wash);box-shadow:0 0 0 2px var(--accent-wash);border-radius:2px}',
+    '.lr-pop::before{content:attr(data-l)}.lr-pop{position:absolute;z-index:54;min-height:44px;padding:0 16px;border:0;border-radius:var(--r-pill);background:var(--accent);color:var(--accent-ink);box-shadow:var(--pop);font:600 14px/1 var(--f-mono);white-space:nowrap;cursor:pointer;-webkit-user-select:none;user-select:none}',
     /* ---- Reader: only the lesson, one centred column, slightly larger ---- */
     'html.lr-reader :is(#sql-study-offline,.bk-tabs,.bk-side,.bk-mhead__meta){display:none!important}',
     'html.lr-reader .bk-layout{display:block;max-width:calc(720px + 2*var(--gut))}',
@@ -112,10 +119,8 @@
   D.addEventListener('sqlbook:theme', paintTheme);
 
   /* the study layer's 🔖 list. After this tap, whose outside-click close would shut it again */
-  btn('lr-saved', '⚑', 'Saved', function () {
-    if (D.getElementById('cpx-rsmenu')) return;   // open: that same outside-click close is all this tap should do
-    setTimeout(function () { var b = D.getElementById('cpx-rs'); if (b) b.click(); }, 0);
-  });
+  function bookmarks() { setTimeout(function () { var b = D.getElementById('cpx-rs'); if (b) b.click(); }, 0); }
+  btn('lr-saved', '⚑', 'Saved', function () { if (!D.getElementById('cpx-rsmenu')) bookmarks(); });   // if open, that outside-click close is all this tap should do
 
   var moreBtn = btn('lr-more', '⋯', 'More', function () {
     var on = H.classList.toggle('lr-more-open');
@@ -161,7 +166,67 @@
   }, true);
   D.addEventListener('keydown', function (e) { if (e.key === 'Escape' && chip) account(false); });
 
+  /* ---------- sentences ---------- */
+  var SKIP = 'pre,nav,button,.playground,.highlight,.funnel-wrap,.ch-hints,.ch-guard,.ch-verdict,.ch-text,.bk-check,.mcheck', S = [];
+  function wrap(b) {
+    var w = D.createTreeWalker(b, NodeFilter.SHOW_TEXT), nodes = [], full = '', m, from = 0, cuts = [], END = /[.!?…]["”’)]*(?=\s+(\S))/g;
+    while (w.nextNode()) { nodes.push({ n: w.currentNode, at: full.length, code: !!w.currentNode.parentElement.closest('code') }); full += w.currentNode.nodeValue; }
+    function code(i) { return nodes.some(function (x) { return x.code && i >= x.at && i < x.at + x.n.nodeValue.length; }); }
+    while ((m = END.exec(full))) {
+      var e = m.index + m[0].length, next = e + full.slice(e).search(/\S/);
+      if (code(m.index) || (/[a-z]/.test(m[1]) && !code(next))) continue;   // a dot in code, or "e.g. this"
+      cuts.push([from, e]); from = next;
+    }
+    cuts.push([from, full.length]);
+    cuts = cuts.map(function (c) { var t = full.slice(c[0], c[1]), lead = t.search(/\S/); return lead < 0 ? null : { a: c[0] + lead, z: c[0] + t.replace(/\s+$/, '').length, id: S.push({ els: [], text: t.trim() }) - 1 }; }).filter(Boolean);
+    nodes.forEach(function (x) {
+      var v = x.n.nodeValue, frag = D.createDocumentFragment(), at = 0;
+      cuts.forEach(function (c) {
+        var a = Math.max(0, c.a - x.at), z = Math.min(v.length, c.z - x.at); if (a >= z) return;
+        if (a > at) frag.appendChild(D.createTextNode(v.slice(at, a)));
+        var s = D.createElement('span'); s.className = 'lr-s'; s.dataset.id = c.id; s.textContent = v.slice(a, z);
+        S[c.id].els.push(s); frag.appendChild(s); at = z;
+      });
+      if (!at) return;
+      if (at < v.length) frag.appendChild(D.createTextNode(v.slice(at)));
+      x.n.parentNode.replaceChild(frag, x.n);
+    });
+  }
+  D.querySelectorAll('.bk-main :is(p,li)').forEach(function (b) { if (!b.closest(SKIP) && !b.querySelector('p,li,pre')) wrap(b); });
+
+  /* ---------- tap a sentence → "Save this sentence" → the 🔖 colours, for exactly that sentence ---------- */
+  var pop = null, pick = null;
+  function unpick() { if (pop) pop.remove(); if (pick) pick.els.forEach(function (s) { s.classList.remove('lr-pick'); }); pop = pick = null; }
+  function offer(u) {
+    unpick(); pick = u; u.els.forEach(function (s) { s.classList.add('lr-pick'); });
+    pop = D.createElement('button'); pop.type = 'button'; pop.className = 'lr-pop'; pop.setAttribute('aria-label', 'Save this sentence');
+    pop.dataset.l = '🔖 Save this sentence'; D.body.appendChild(pop);
+    var a = u.els[0].getBoundingClientRect(), z = u.els[u.els.length - 1].getBoundingClientRect(), bar = ui.getBoundingClientRect().top, h = pop.offsetHeight;
+    var y = z.bottom + 8; if (y + h > bar - 8) y = Math.max(56, a.top - h - 8);
+    pop.style.top = (y + scrollY) + 'px'; pop.style.left = Math.max(8, Math.min(innerWidth - pop.offsetWidth - 8, (z.left + z.right - pop.offsetWidth) / 2)) + 'px';
+    pop.onclick = function () {
+      var r = D.createRange(), sel = getSelection(), els = u.els; unpick();
+      r.setStart(els[0].firstChild, 0); var l = els[els.length - 1].firstChild; r.setEnd(l, l.nodeValue.length);
+      sel.removeAllRanges(); sel.addRange(r); bookmarks();
+    };
+  }
+  D.addEventListener('click', function (e) {
+    if (pop && pop.contains(e.target)) return;
+    var s = e.target.closest && e.target.closest('.lr-s'), was = pick, strip = D.getElementById('cpa-strip'), busy = D.getElementById('cpx-pop') || D.getElementById('cpx-rsmenu');
+    unpick();
+    if (!s || busy || e.target.closest('a,button') || !D.getElementById('cpx-rs') || S[s.dataset.id] === was) return;
+    if ((window.SQLListen && window.SQLListen.active()) || (strip && strip.classList.contains('show'))) return;   // there a tap means "read from here" or "pause"
+    setTimeout(function () {   // after extras.js: a tap on a saved mark opens that mark, a double-click selects a word
+      var sel = getSelection(); if (!D.getElementById('cpx-pop') && (!sel || sel.isCollapsed)) offer(S[s.dataset.id]);
+    }, 0);
+  });
+  D.addEventListener('selectionchange', function () { var sel = getSelection(); if (pop && sel && !sel.isCollapsed) unpick(); });
+  D.addEventListener('keydown', function (e) { if (e.key === 'Escape') unpick(); });
+
   D.body.appendChild(ui); H.classList.add('lr-on');
   paintSize(); paintTheme(); if (store(READER) === '1') reader(true); else readBtn.setAttribute('aria-pressed', 'false');
   var seen = new MutationObserver(collect); seen.observe(D.body, { childList: true }); collect();
+
+  window.LR_UI = { ui: ui, btn: btn, face: face, sentences: S, skip: SKIP };
+  if (ME && window.speechSynthesis) { var la = D.createElement('script'); la.src = new URL('lesson-audio.js', ME).href; D.body.appendChild(la); }
 })();
