@@ -859,6 +859,8 @@ class Component extends DCLogic {
   state = (function () {
     const solved = lsGet(P + "_solved", {});
     let active = lsGet(P + "_active", null);
+    const asked = /^#(B\d\d)$/.exec(location.hash);   // a link to one problem, from the home page
+    if (asked) { active = asked[1]; lsSet(P + "_active", active); }
     if (!PROBS.some(function (p) { return p.id === active; })) active = firstUnsolved(solved);
     return {
       active: active, solved: solved,
