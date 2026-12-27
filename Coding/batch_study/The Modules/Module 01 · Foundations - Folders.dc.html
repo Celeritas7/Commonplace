@@ -378,6 +378,7 @@ if (/\/batch_study\//.test(location.pathname)) {
       <div>
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px">
         <button style="{{ backStyle }}" onClick="{{ back }}">&lt;&lt; CD ..</button>
+        <sc-if value="{{ fromBank }}"><a href="../index.html#bank" style="{{ bankStyle }}">&lt;&lt; MISTAKE BANK</a></sc-if>
         <span style="font-size:12px;color:#8592a6">C:\...\module01\<span style="color:#f5cd77">practice.bat</span></span>
       </div>
       <div id="sec-practice" style="margin:14px 0 14px;border-top:1px solid #1b2230;padding-top:20px;scroll-margin-top:44px">
@@ -631,6 +632,7 @@ Press any key to continue...</pre>
       <div>
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px">
         <button style="{{ backStyle }}" onClick="{{ back }}">&lt;&lt; CD ..</button>
+        <sc-if value="{{ fromBank }}"><a href="../index.html#bank" style="{{ bankStyle }}">&lt;&lt; MISTAKE BANK</a></sc-if>
         <span style="font-size:12px;color:#8592a6">C:\...\module01\<span style="color:#f5cd77">test.bat</span></span>
       </div>
       <div id="sec-test" style="margin:14px 0 14px;border-top:1px solid #1b2230;padding-top:20px;scroll-margin-top:44px">
@@ -794,6 +796,7 @@ const CLOUD_SET = "bat_module_01";
 const CLOUD_URL = "https://wylxvmkcrexwfpjpbhyy.supabase.co";
 const CLOUD_KEY = "sb_publishable_e3pDOuxIdstaC7s0a680kQ_R10TrAyv";
 const MARK_KEY = KEY + "_mark";
+const MISS_KEY = KEY + "_miss";
 const MARK_FIELDS = ["view", "brief", "step", "card", "prac", "test"];
 // bookmark: remember where the reader was, so a reload does not land on the tree
 function readMark() {
@@ -802,8 +805,11 @@ function readMark() {
     const out = {};
     MARK_FIELDS.forEach(function (f) { if (raw[f] !== undefined && raw[f] !== null) out[f] = raw[f]; });
     // #map = "open the module at its folder grid" (homepage row); the bookmark card resumes instead
-    if (/^#map\b/.test(location.hash)) {
-      out.view = "tree";
+    // #open-step = that folder; #redo-p2 = one drill from the Mistake Bank, asked again as if unanswered
+    const go = /^#(?:map|open-(start|brief|step|card|prac|test)|redo-(p[1-9]|t[1-5]))$/.exec(location.hash);
+    if (go) {
+      out.view = go[2] ? (go[2][0] === "p" ? "prac" : "test") : go[1] || "tree";
+      if (go[2]) { out[out.view] = Number(go[2].slice(1)) - 1; out.redo = go[2]; out.fromBank = true; }
       try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
     }
     return out;
@@ -1131,15 +1137,25 @@ class Component extends DCLogic {
     });
   }
 
+  // the drill being asked again shows as unanswered until it is answered
+  shownProg() {
+    const s = this.state; if (!s.redo) return s.prog;
+    const p = Object.assign({}, s.prog); delete p[s.redo]; return p;
+  }
+
   setProg(id, val) {
+    const again = this.state.redo === id;
+    if (val === "miss") {   // when, for the Mistake Bank
+      try { const m = JSON.parse(localStorage.getItem(MISS_KEY) || "{}") || {}; m[id] = Date.now(); localStorage.setItem(MISS_KEY, JSON.stringify(m)); } catch (e) {}
+    }
     this.setState(function (s) {
       const p = Object.assign({}, s.prog);
       if (val === null) { delete p[id]; } else { p[id] = val; }
       try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (e) {}
-      return { prog: p };
+      return { prog: p, redo: s.redo === id ? null : s.redo };
     });
     this.cloudPush(id, val);
-    if (val === "got" || val === "miss") this.queueAdvance(id);
+    if (!again && (val === "got" || val === "miss")) this.queueAdvance(id);
   }
 
   // the Run box for the open step; React calls this when the box element appears
@@ -1172,7 +1188,7 @@ class Component extends DCLogic {
   }
 
   optStyle(qid, idx) {
-    const ans = this.state.prog[qid];
+    const ans = this.shownProg()[qid];
     if (!ans) return OPT;
     const base = OPT.replace("cursor:pointer", "cursor:default");
     const OK = ";border-color:#6ee29a;background:rgba(110,226,154,0.11);color:#6ee29a";
@@ -1197,7 +1213,7 @@ class Component extends DCLogic {
   };
 
   renderVals() {
-    const self = this, st = this.state, prog = st.prog;
+    const self = this, st = this.state, prog = this.shownProg();
     const count = function (ids) {
       let n = 0;
       ids.forEach(function (id) { const v = prog[id]; if (v === "read" || v === "done" || v === "got") n++; });
@@ -1232,13 +1248,14 @@ class Component extends DCLogic {
       vPrac: st.view === "prac",
       vTest: st.view === "test",
       backStyle: B,
+      fromBank: !!st.fromBank, bankStyle: B_AMBER + ";text-decoration:none",
       back: function () { self.setState({ view: "tree" }); window.scrollTo({ top: 0 }); },
       resetStyle: st.confirmReset ? (B + ";border-color:#e5674b;color:#e5674b") : B,
       resetLabel: st.confirmReset ? "[ CONFIRM RESET ]" : "[ RESET PROGRESS ]",
       resetNote: st.confirmReset ? "click again to erase every tick on this module" : "",
       reset: function () {
         if (!st.confirmReset) { self.setState({ confirmReset: true }); return; }
-        try { localStorage.removeItem(KEY); } catch (e) {}
+        try { localStorage.removeItem(KEY); localStorage.removeItem(MISS_KEY); } catch (e) {}
         self.setState({ prog: {}, picked: {}, revealed: {}, confirmReset: false });
       },
       treeFoot: "1 readme · 3 lesson folder(s) · 2 challenge set(s) · " + (bDone + sDone + qDone) + " of " + total + " items complete",

@@ -119,10 +119,7 @@ if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
   .row.locked .sub{color:var(--txt-mute)}
 
   /* source card */
-  .srcbox{border:1px solid var(--edge);border-left:2px solid var(--amber);border-radius:6px;
-    background:var(--panel);padding:18px 22px;margin-top:18px}
-  .srcbox .k{font-family:var(--mono);font-size:10px;letter-spacing:1.6px;text-transform:uppercase;
-    color:var(--amber);margin-bottom:9px}
+  .srcbox{border:1px solid var(--edge)!important;border-radius:8px;background:var(--panel);margin-top:18px}
   .srcbox p{margin:0 0 12px;font-size:16.5px;color:var(--txt-soft)}
   .srcbox p:last-child{margin-bottom:0}
   .files{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
@@ -140,18 +137,71 @@ if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
   .mode.on .k{color:rgba(13,16,23,.6)}
   .pane[hidden]{display:none}
 
-  .resume{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:20px;
-    background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:16px 20px 16px 14px;text-decoration:none;color:inherit}
-  .resume:hover{border-color:#3b465a}
-  .resume .vk{writing-mode:vertical-rl;transform:rotate(180deg);font-family:var(--mono);font-size:9.5px;letter-spacing:2.4px;
-    color:var(--amber);padding-left:14px;border-left:1px solid var(--edge)}
-  .resume h3{font-family:var(--display);font-weight:600;font-size:26px;line-height:1.15;margin:0;color:#eef3f9}
-  .resume .meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px;font-family:var(--mono);font-size:11px;color:var(--txt-mute)}
-  .pbar{display:inline-block;width:120px;height:3px;background:var(--panel-3);position:relative;overflow:hidden;vertical-align:middle}
-  .pbar i{position:absolute;left:0;top:0;bottom:0;background:var(--amber)}
-  .resume .btn{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:1.2px;background:var(--amber);color:#0d1017;
-    padding:11px 16px;border-radius:5px;white-space:nowrap}
-  @media(max-width:640px){.resume{grid-template-columns:auto minmax(0,1fr)}.resume .btn{grid-column:1 / -1;text-align:center}}
+  /* Today */
+  .today{border:1px solid var(--edge);border-radius:10px;overflow:hidden;background:var(--panel)}
+  .td-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:13px 16px 11px;font-family:var(--mono);font-size:13px;color:var(--txt-soft)}
+  .td-h b{font-size:12.5px;letter-spacing:1.5px;text-transform:uppercase;color:var(--amber)}
+  .td-rows{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--edge);border-top:1px solid var(--edge)}
+  .td-r{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:13px 16px;min-height:70px;background:var(--panel);color:inherit;text-decoration:none}
+  .td-r:hover{background:var(--panel-2)}.td-r.lead{grid-column:1/-1;background:#1c1b1c}.td-r.lead:hover{background:#242120}
+  .td-r:last-child:nth-child(even){grid-column:1/-1}
+  .td-r>span:first-child>span{display:block}
+  .td-l{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--txt-soft)}.lead .td-l{color:var(--amber)}
+  .td-t{font-family:var(--display);font-variant-numeric:lining-nums;font-weight:600;font-size:22px;line-height:1.2;color:#eef3f9;margin:2px 0;overflow-wrap:anywhere}.lead .td-t{font-size:26px}
+  .td-m{font-family:var(--mono);font-size:13px;line-height:1.5;color:var(--txt-soft)}
+  .td-bar{height:4px;max-width:260px;margin-top:8px;border-radius:2px;background:var(--panel-3);overflow:hidden}.td-bar i{display:block;height:100%;background:var(--amber)}
+  .td-go{font-family:var(--mono);font-size:18px;color:var(--amber)}
+  .td-n,.chip{font-family:var(--mono);font-size:13px;font-weight:700;line-height:1.5;color:#1c0906;background:#f08d78;border-radius:12px;padding:2px 9px}
+  .chip{font-size:12px;padding:0 7px}.chip[hidden]{display:none}
+
+  /* foldable parts */
+  .part{border-bottom:1px solid var(--edge-soft)}.part:last-child{border-bottom:none}
+  .part>summary{display:grid;grid-template-columns:44px minmax(0,1fr) auto 14px;gap:12px;align-items:center;min-height:56px;padding:10px 18px;cursor:pointer;list-style:none}
+  .part>summary::-webkit-details-marker{display:none}.part>summary:hover{background:var(--panel-2)}
+  .part>summary:focus-visible{outline:2px solid var(--amber);outline-offset:-2px}
+  .part .idx{font-family:var(--mono);font-size:13px;color:var(--amber)}
+  .part h3{font-family:var(--mono);font-size:15px;font-weight:600;line-height:1.4;margin:0;color:#eaf0f7}
+  .part .cnt{font-family:var(--mono);font-size:13px;color:var(--txt-soft);white-space:nowrap}
+  .part .caret{font-family:var(--mono);font-size:16px;color:var(--txt-soft);transition:transform .15s}.part[open] .caret{transform:rotate(90deg)}
+  .part.locked .idx,.part.locked h3{color:var(--txt-soft)}
+  .part .in{padding:0 18px 18px 74px}
+  .part .sub{font-size:16px;line-height:1.5;color:var(--txt-soft)}
+  .part .src{font-family:var(--mono);font-size:12.5px;line-height:1.6;color:var(--txt-soft);margin-top:6px}
+  .fold{list-style:none;margin:12px 0 0;padding:0;border-top:1px solid var(--edge-soft)}
+  .fold a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;border-bottom:1px solid var(--edge-soft);font-family:var(--mono);font-size:13.5px;color:var(--txt);text-decoration:none}
+  .fold a:hover{color:var(--amber-2)}.fold span{color:var(--txt-soft);font-size:13px;white-space:nowrap}
+
+  /* Mistake Bank */
+  #bank h2{font-family:var(--display);font-weight:600;font-size:32px;line-height:1.1;margin:6px 0 6px;color:#eef3f9}
+  .mb-sub{margin:0 0 16px;font-size:17px;line-height:1.5;color:var(--txt-soft)}
+  .mb-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}
+  .mb-stats div{background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:12px 14px}
+  .mb-stats b{display:block;font-family:var(--mono);font-size:22px;line-height:1.2;color:var(--amber)}.mb-stats span{font-family:var(--mono);font-size:13px;color:var(--txt-soft)}
+  .mb-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px;align-items:start}
+  .mb-card{background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:15px 16px}
+  .mb-top{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:13px;line-height:1.4;color:var(--txt-soft)}
+  .mb-tag{font-size:12px;font-weight:700;color:#f08d78;background:rgba(240,141,120,.13);border-radius:4px;padding:2px 8px}
+  .mb-card h3{font-family:var(--display);font-variant-numeric:lining-nums;font-weight:600;font-size:23px;line-height:1.2;margin:8px 0 0;color:#eef3f9}
+  .mb-card pre{margin:10px 0 0;padding:9px 11px;border-radius:6px;background:#050709;color:#e8eef7;font-family:var(--mono);font-size:13px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+  .mb-card summary{display:flex;align-items:center;min-height:44px;font-family:var(--mono);font-size:13px;color:var(--amber-2);cursor:pointer}
+  .mb-card details p{margin:0 0 4px;font-size:16.5px;line-height:1.45;color:var(--txt)}
+  .mb-btn{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:12px;padding:0 18px;border-radius:8px;border:1px solid var(--amber);background:var(--amber);color:#0d1017;font-family:var(--mono);font-size:13.5px;font-weight:700;text-decoration:none;cursor:pointer}
+  .mb-btn:hover{background:var(--amber-2)}.mb-btn.ghost{display:inline-flex;background:transparent;color:var(--amber-2);border-color:var(--edge)}
+  .mode .s{display:none}
+  .nb{white-space:nowrap}
+
+  @media(max-width:640px){
+    .wrap{padding:16px 16px 90px}.crumb{margin-bottom:14px}
+    .cmd .screen{padding:14px 16px 16px}.cmd .line,.tagline,.stats{display:none}.banner{margin:0}
+    .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:14px 0 16px;padding:4px;border:1px solid var(--edge);border-radius:10px;background:var(--panel)}
+    .mode{justify-content:center;gap:6px;padding:8px 4px;border-color:transparent;font-size:13px}.mode .k,.mode .f{display:none}.mode .s{display:inline}
+    .td-rows{grid-template-columns:1fr}
+    .shead{margin:36px 0 14px;gap:10px}.shead h2{font-size:28px}
+    #bank h2{font-size:28px}.mb-stats div{padding:11px 10px}.mb-stats div>span{display:block;line-height:1.35}
+    .part>summary{grid-template-columns:24px minmax(0,1fr) 14px;padding:10px 14px}.part .cnt{grid-column:2;grid-row:2;margin-top:-6px}.part .caret{grid-column:3;grid-row:1/3}
+    .part .in{padding:0 14px 16px 50px}
+    .row{grid-template-columns:24px minmax(0,1fr);gap:4px 12px;padding:14px}.row .rt{grid-column:2;display:flex;align-items:center;justify-content:space-between}.row .arr{margin:0}
+  }
 
   .lab{display:flex;align-items:baseline;gap:12px;margin:46px 0 16px}
   .lab b{font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:2.2px;color:var(--txt-soft);white-space:nowrap}
@@ -232,21 +282,14 @@ if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
   </div>
 
   <nav class="modes" role="tablist" aria-label="Batch Scripts sections">
-    <button class="mode on" role="tab" data-mode="learn" aria-selected="true"><span class="k">01</span>Learn the commands</button>
+    <button class="mode on" role="tab" data-mode="learn" aria-selected="true"><span class="k">01</span><span class="f">Learn the commands</span><span class="s">Learn</span></button>
     <button class="mode" role="tab" data-mode="practice" aria-selected="false"><span class="k">02</span>Practice</button>
-    <button class="mode" role="tab" data-mode="bank" aria-selected="false"><span class="k">03</span>Mistake Bank</button>
+    <button class="mode" role="tab" data-mode="bank" aria-selected="false"><span class="k">03</span><span class="f">Mistake Bank</span><span class="s">Mistakes</span><span class="chip" id="bank-n" hidden>0</span></button>
   </nav>
 
   <!-- ===================== 01 · LEARN ===================== -->
   <section class="pane" data-pane="learn">
-    <a class="resume" id="resume" href="The%20Modules/Module%2001%20%C2%B7%20Foundations%20-%20Folders.dc.html">
-      <span class="vk">BOOKMARK</span>
-      <div>
-        <h3>Foundations — Your First Commands</h3>
-        <div class="meta"><span id="rs-where">Module 01 · not started</span><span class="pbar"><i id="rs-bar" style="width:0%"></i></span><span id="rs-pct">0% read</span></div>
-      </div>
-      <span class="btn" id="rs-btn">BEGIN →</span>
-    </a>
+    <div class="today" id="today"></div>
 
   <div class="shead">
     <span class="n">§</span>
@@ -258,73 +301,63 @@ if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
   <div class="dir">
     <div class="head">Directory of C:\Commonplace\Coding\batch_study\The Modules</div>
 
-    <a class="row live" href="The%20Modules/Module%2001%20%C2%B7%20Foundations%20-%20Folders.dc.html#map">
-      <span class="idx">01</span>
-      <div>
-        <h3>Foundations — Your First Commands</h3>
+    <details class="part" id="mod-01" open>
+      <summary><span class="idx">01</span><h3>Foundations — Your First Commands</h3><span class="cnt" id="m01-sum">0 / 20 read</span><span class="caret" aria-hidden="true">›</span></summary>
+      <div class="in">
         <div class="sub">@ECHO OFF, ECHO, REM, PAUSE, CD, CLS, COPY, DEL, MOVE, ATTRIB, FIND, REN. Everything a batch file does to files, and the four lines that appear in every one of them.</div>
         <div class="src">source · 8 lecturer scripts (files 6–23) · <span id="m01-read">0 / 20 read</span></div>
+        <ul class="fold">
+          <li><a href="The%20Modules/Module%2001%20%C2%B7%20Foundations%20-%20Folders.dc.html#map">Module map<span>Open →</span></a></li>
+          <li><a href="The%20Modules/Module%2001%20%C2%B7%20Foundations%20-%20Folders.dc.html#open-brief">01_BRIEFING<span id="f-brief">0 / 12 read</span></a></li>
+          <li><a href="The%20Modules/Module%2001%20%C2%B7%20Foundations%20-%20Folders.dc.html#open-step">02_WALKTHROUGH<span id="f-step">0 / 8 done</span></a></li>
+          <li><a href="The%20Modules/Module%2001%20%C2%B7%20Foundations%20-%20Folders.dc.html#open-card">03_COMMAND_CARD<span>reference</span></a></li>
+          <li><a href="The%20Modules/Module%2001%20%C2%B7%20Foundations%20-%20Folders.dc.html#open-prac">practice.bat<span id="f-prac">0 / 9 got</span></a></li>
+          <li><a href="The%20Modules/Module%2001%20%C2%B7%20Foundations%20-%20Folders.dc.html#open-test">test.bat<span id="f-test">0 / 5 got</span></a></li>
+        </ul>
       </div>
-      <div class="rt">
-        <span class="badge live">● Live</span>
-        <span class="arr">Open →</span>
-      </div>
-    </a>
-
-    <div class="row locked">
-      <span class="idx">02</span>
-      <div>
-        <h3>Variables &amp; Arguments</h3>
+    </details>
+    <details class="part locked" id="mod-02">
+      <summary><span class="idx">02</span><h3>Variables &amp; Arguments</h3><span class="cnt">Planned</span><span class="caret" aria-hidden="true">›</span></summary>
+      <div class="in">
         <div class="sub">SET, %1 %2 command-line arguments, SETLOCAL, environment variables.</div>
         <div class="src">source · files 30–37 · not authored yet</div>
       </div>
-      <div class="rt"><span class="badge soon">Planned</span></div>
-    </div>
-    <div class="row locked">
-      <span class="idx">03</span>
-      <div>
-        <h3>Decision Making</h3>
+    </details>
+    <details class="part locked" id="mod-03">
+      <summary><span class="idx">03</span><h3>Decision Making</h3><span class="cnt">Planned</span><span class="caret" aria-hidden="true">›</span></summary>
+      <div class="in">
         <div class="sub">IF, IF/ELSE, nested IF, DEFINED, EXIST.</div>
         <div class="src">source · files 44–58 · not authored yet</div>
       </div>
-      <div class="rt"><span class="badge soon">Planned</span></div>
-    </div>
-    <div class="row locked">
-      <span class="idx">04</span>
-      <div>
-        <h3>Strings</h3>
+    </details>
+    <details class="part locked" id="mod-04">
+      <summary><span class="idx">04</span><h3>Strings</h3><span class="cnt">Planned</span><span class="caret" aria-hidden="true">›</span></summary>
+      <div class="in">
         <div class="sub">Create, concatenate, extract, remove, replace.</div>
         <div class="src">source · files 65–75, 80 · not authored yet</div>
       </div>
-      <div class="rt"><span class="badge soon">Planned</span></div>
-    </div>
-    <div class="row locked">
-      <span class="idx">05</span>
-      <div>
-        <h3>Arrays</h3>
+    </details>
+    <details class="part locked" id="mod-05">
+      <summary><span class="idx">05</span><h3>Arrays</h3><span class="cnt">Planned</span><span class="caret" aria-hidden="true">›</span></summary>
+      <div class="in">
         <div class="sub">Create, access, modify, iterate, length.</div>
         <div class="src">source · files 81–94 · not authored yet</div>
       </div>
-      <div class="rt"><span class="badge soon">Planned</span></div>
-    </div>
-    <div class="row locked">
-      <span class="idx">06</span>
-      <div>
-        <h3>Operators</h3>
+    </details>
+    <details class="part locked" id="mod-06">
+      <summary><span class="idx">06</span><h3>Operators</h3><span class="cnt">Planned</span><span class="caret" aria-hidden="true">›</span></summary>
+      <div class="in">
         <div class="sub">Arithmetic, relational, assignment, bitwise.</div>
         <div class="src">source · files 96–113 · not authored yet</div>
       </div>
-      <div class="rt"><span class="badge soon">Planned</span></div>
-    </div>
-    <div class="row locked">
-      <span class="idx">07</span>
-      <div>
-        <h3>Real Projects</h3>
+    </details>
+    <details class="part locked" id="mod-07">
+      <summary><span class="idx">07</span><h3>Real Projects</h3><span class="cnt">Planned</span><span class="caret" aria-hidden="true">›</span></summary>
+      <div class="in">
         <div class="sub">Calculator, guess game, services manager.</div>
         <div class="src">source · files 120–162 · not authored yet</div>
       </div>
-      <div class="rt"><span class="badge soon">Planned</span></div>
-    </div>
+    </details>
   </div>
 
   <div class="shead">
@@ -388,14 +421,16 @@ if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
     </a>
   </div>
 
-    <div class="srcbox">
-      <div class="k">Where this comes from</div>
+    <details class="part srcbox" id="mod-src">
+      <summary><span class="idx">i</span><h3>Where this comes from</h3><span class="cnt">8 files</span><span class="caret" aria-hidden="true">›</span></summary>
+      <div class="in">
       <p>Module 01 is built from eight of your lecturer's own <code style="font-family:var(--mono);font-size:14px;color:var(--cyan)">.bat</code> files — not from a generic tutorial. Every command it teaches was read out of these eight, and the walkthrough follows them in order:</p>
       <div class="files">
         <code>6_BASICCOMMAND.bat</code><code>11_COPY.bat</code><code>13_DELETE.bat</code><code>15_MOVE.bat</code>
         <code>16_MOVE-DIR.bat</code><code>20_ATTRIB.bat</code><code>22_TEST.bat</code><code>23_TESTER.bat</code>
       </div>
-    </div>
+      </div>
+    </details>
   </section>
 
   <!-- ===================== 02 · PRACTICE ===================== -->
@@ -423,7 +458,7 @@ if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
         </div>
       </a>
 
-      <a class="row live" id="drills" href="The%20Modules/Module%2001%20%C2%B7%20Foundations%20-%20Folders.dc.html">
+      <a class="row live" id="drills" href="The%20Modules/Module%2001%20%C2%B7%20Foundations%20-%20Folders.dc.html#open-prac">
         <span class="idx">?!</span>
         <div>
           <h3>Module 01 · drills</h3>
@@ -453,10 +488,7 @@ if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
 
   <!-- ===================== 03 · MISTAKE BANK ===================== -->
   <section class="pane" data-pane="bank" hidden>
-    <div class="empty">
-      <div class="k">NOTHING BANKED YET</div>
-      <p>Misses you save from Practice will collect here, grouped by module, to re-solve until they stick. The bank is wired up in the next phase — until then every attempt is still logged on its problem card.</p>
-    </div>
+    <div id="bank"></div>
   </section>
 
   <footer class="colophon">
@@ -465,10 +497,10 @@ if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
   </footer>
 
 </div>
+<script src="home.js"></script>
 <script>
 (function () {
   function ls(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } }
-  function set(id, t) { var el = document.getElementById(id); if (el) el.textContent = t; }
 
   /* The shared gate consumes OAuth credentials after DOMContentLoaded.
      Keep that callback URL intact while rendering the initial tab. */
@@ -489,46 +521,7 @@ if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
   Array.prototype.forEach.call(modes, function (b) { b.addEventListener("click", function () { show(b.getAttribute("data-mode")); }); });
   show(authReturn ? ls("bat_home_tab", "learn") : (location.hash || "").slice(1) || ls("bat_home_tab", "learn"));
 
-  /* module 01 progress + bookmark */
-  var prog = ls("commonplace_bat_m01", {}), mark = ls("commonplace_bat_m01_mark", null);
-  var read = 0, steps = 0, got = 0;
-  Object.keys(prog).forEach(function (k) {
-    var v = prog[k];
-    if (/^[pt]\d/.test(k)) { if (v === "got") got++; }
-    else if (k.indexOf("step") === 0) { if (v === "done") steps++; }
-    else if (v === "read") read++;
-  });
-  var total = 20, pct = Math.min(100, Math.round((Math.min(read, 12) + Math.min(steps, 8)) / total * 100));
-  set("m01-read", (Math.min(read, 12) + Math.min(steps, 8)) + " / " + total + " read");
-  set("dr-got", got + " / 14 got");
-  var WHERE = {
-    start: function () { return "00_START_HERE"; },
-    brief: function (m) { return "01_BRIEFING · card " + ((m.brief || 0) + 1); },
-    step:  function (m) { return "02_WALKTHROUGH · script " + (m.step || 1); },
-    card:  function (m) { return "03_COMMAND_CARD · card " + ((m.card || 0) + 1); },
-    prac:  function (m) { return "practice.bat · challenge " + ((m.prac || 0) + 1); },
-    test:  function (m) { return "test.bat · challenge " + ((m.test || 0) + 1); }
-  };
-  var started = pct > 0 || got > 0 || (mark && mark.view && mark.view !== "tree");
-  if (started) {
-    var w = mark && WHERE[mark.view] ? WHERE[mark.view](mark) : "module map";
-    set("rs-where", "Module 01 · " + w);
-    set("rs-btn", "CONTINUE READING →");
-  }
-  var bar = document.getElementById("rs-bar"); if (bar) bar.style.width = pct + "%";
-  set("rs-pct", pct + "% read");
-
-  /* drills card opens the module straight on practice.bat */
-  var dr = document.getElementById("drills");
-  if (dr) dr.addEventListener("click", function () {
-    var m = ls("commonplace_bat_m01_mark", {}) || {}; m.view = "prac";
-    try { localStorage.setItem("commonplace_bat_m01_mark", JSON.stringify(m)); } catch (e) {}
-  });
-
-  /* practice + sandbox + reference */
-  var solved = ls("commonplace_practice_bat01_solved", {});
-  set("pr-solved", Object.keys(solved).filter(function (k) { return solved[k]; }).length + " / 6 solved");
-  var sb = ls("bat_sandbox_v1", {}); set("sb-done", Object.keys((sb && sb.done) || {}).length + " / 10 done");
+  BAT_HOME.start(show);
 })();
 </script>
 <script src="../../_lib/progress-backup.js"></script>
