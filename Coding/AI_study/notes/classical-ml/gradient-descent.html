@@ -87,7 +87,20 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);font-
 
   $$\hat y = wx+b \qquad L=\tfrac{1}{n}\sum_{i=1}^{n}(\hat y_i-y_i)^2$$
   $$w \leftarrow w-\eta\,\frac{\partial L}{\partial w}, \qquad
-    b \leftarrow b-\eta\,\frac{\partial L}{\partial b}$$
+    b \leftarrow b-\eta\,\frac{\partial L}{\partial b}$$<div class="nrun" data-id="one-step" data-title="One step by hand" data-try="Change lr to 0.3. The step jumps over the best value (2) and the loss goes up."><script type="text/x-python">
+import numpy as np
+
+x = np.array([1., 2., 3.])
+y = 2 * x        # the answer is w = 2
+w = 0.0
+lr = 0.05
+
+for step in range(5):
+    loss = np.mean((w * x - y)**2)
+    grad = 2 * np.mean((w * x - y) * x)
+    print(f"w={w:7.3f} loss={loss:8.3f} slope={grad:8.3f}")
+    w = w - lr * grad
+</script></div>
 
   <h2>Derivation, step by step</h2>
   <details open>
@@ -120,7 +133,22 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);font-
     <p>$\dfrac{\partial L}{\partial w}=\dfrac2n\sum(\hat y_i-y_i)x_i,
        \quad \dfrac{\partial L}{\partial b}=\dfrac2n\sum(\hat y_i-y_i)$. Plug into the
        update rule and loop.</p>
-  </details>
+  </details><div class="nrun" data-id="check-gradient" data-title="Check the formula with a tiny nudge" data-try="Change the 2 in dw to 1. The two numbers no longer match, so the check catches the mistake."><script type="text/x-python">
+import numpy as np
+
+x = np.array([1., 2., 3., 4.])
+y = np.array([3., 5., 6., 9.])
+w, b = 0.5, 0.0
+
+def loss(w, b):
+    return np.mean((w * x + b - y)**2)
+
+dw = 2 * np.mean((w * x + b - y) * x)
+h = 1e-5   # nudge w and see how the loss moves
+nudge = (loss(w + h, b) - loss(w - h, b)) / (2 * h)
+print("formula:", round(dw, 4))
+print("nudge:  ", round(nudge, 4))
+</script></div>
 
   <h2>Play with it</h2>
   <p>Step through training, or hit run. Then push the learning rate to the top and
@@ -148,8 +176,8 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);font-
 
   <h2>Run the code</h2>
   <p>From-scratch gradient descent — no scikit-learn. Edit η or the data and run.</p>
-  <div class="code-cell">
-    <textarea id="code" spellcheck="false">import numpy as np
+  <div class="nrun" data-id="all" data-title="Gradient descent from scratch"><script type="text/x-python">
+import numpy as np
 
 x = np.array([0.5,1.2,2.0,2.8,3.5,4.3,5.0,5.9,6.7,7.4,8.2,9.0])
 y = 2.0*x + 1.0 + np.sin(x*12.9)*1.7   # noisy line
@@ -166,13 +194,8 @@ for epoch in range(1, 401):
         loss = np.mean(err**2)
         print(f"epoch {epoch:3d}  w={w:.3f}  b={b:.3f}  loss={loss:.3f}")
 
-print("learned:  y =", round(w,2), "x +", round(b,2))</textarea>
-    <div class="code-bar">
-      <button class="btn" id="runBtn">▶ Run</button>
-      <span class="meta" id="runStatus"></span>
-    </div>
-    <div class="code-out" id="out"></div>
-  </div>
+print("learned:  y =", round(w,2), "x +", round(b,2))
+</script></div>
 
   <h2>Test yourself</h2>
   <p>Recall before flipping.</p>
@@ -250,16 +273,8 @@ $('#reset').onclick=reset;
 lr.oninput=()=>$('#lro').textContent=(+lr.value).toFixed(3);
 addEventListener('resize',render);reset();
 
-let pyodide=null;
-$('#runBtn').onclick=async()=>{const st=$('#runStatus'),out=$('#out');
-  try{
-    if(!pyodide){st.textContent='loading Python… (first run only, ~10s)';
-      await new Promise((res,rej)=>{const s=document.createElement('script');s.src='../../../../_lib/pyodide/pyodide.js';s.onload=res;s.onerror=()=>rej(new Error('could not load Python — it needs an internet connection'));document.head.appendChild(s);});
-      pyodide=await loadPyodide();await pyodide.loadPackage('numpy');st.textContent='';}
-    out.textContent='';pyodide.setStdout({batched:t=>out.textContent+=t+"\n"});
-    await pyodide.runPythonAsync($('#code').value);
-  }catch(e){out.textContent+="\n"+(e.message||e);st.textContent='error';}};
 </script>
+<script src="../_run.js"></script>
 <script src="../../../../_lib/progress-backup.js"></script>
 <script src="../../book/js/sw-register.js"></script>
 </body>

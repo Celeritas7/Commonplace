@@ -189,7 +189,19 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);font-
   <details><summary>Writing cross-validation yourself</summary>
     <p>When you need more control than <code>cross_val_score</code> gives, loop over <code>StratifiedKFold(...).split(X, y)</code>. In each fold, <code>clone()</code> the model, fit it on the training folds and score it on the held-out fold. <span class="def">Stratified</span> folds keep the class ratio the same in every fold.</p>
     <p class="tip">Since scikit-learn 0.24, <code>StratifiedKFold(random_state=42)</code> raises an error unless you also pass <code>shuffle=True</code>.</p>
-  </details>
+  </details><div class="nrun" data-id="accuracy-trap" data-title="A model that always says no" data-try="Change 5 to 0 and run again. Any single digit gives the same trap."><script type="text/x-python">
+from sklearn.datasets import load_digits
+from sklearn.dummy import DummyClassifier
+
+X, y = load_digits(return_X_y=True)
+target = (y == 5)
+
+lazy = DummyClassifier(strategy="most_frequent")
+lazy.fit(X, target)
+print(f"accuracy: {lazy.score(X, target):.1%}")
+print("digits it found:", lazy.predict(X).sum(),
+      "of", target.sum())
+</script></div>
 
   <h3>3.2 The confusion matrix <a class="book" href="../geron/reader.html#p=120">book p. 90 ↗</a></h3>
   <p>A <span class="def">confusion matrix</span> counts how often instances of each actual class were predicted as each class. <b>Rows are actual classes, columns are predicted classes.</b></p>
@@ -202,7 +214,19 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);font-
     <li>To get honest predictions for every training row, use <code>cross_val_predict(model, X, y, cv=3)</code>. Each prediction comes from a model that never saw that row. Then call <code>confusion_matrix(y_true, y_pred)</code>.</li>
     <li class="imp">Keep the test set untouched until the very end. Do this kind of analysis on out-of-fold predictions.</li>
     <li class="exp">A perfect classifier has non-zero counts only on the main diagonal.</li>
-  </ul>
+  </ul><div class="nrun" data-id="confusion" data-title="Count the four outcomes" data-try="Change the last prediction to 1. One missed positive becomes a true positive."><script type="text/x-python">
+from sklearn.metrics import confusion_matrix
+
+real = [0, 0, 0, 0, 0, 1, 1, 1, 1]
+pred = [0, 0, 0, 0, 1, 1, 1, 1, 0]   # model
+
+print(confusion_matrix(real, pred))
+tn, fp, fn, tp = confusion_matrix(real, pred).ravel()
+print("true negatives :", tn)
+print("false positives:", fp)
+print("false negatives:", fn)
+print("true positives :", tp)
+</script></div>
 
   <h3>3.3 Precision, recall, F1 <a class="book" href="../geron/reader.html#p=122">book p. 92 ↗</a></h3>
   <div class="math">$$\text{precision}=\frac{TP}{TP+FP}\qquad \text{recall}=\frac{TP}{TP+FN}\qquad F_1=\frac{2}{\frac{1}{\text{precision}}+\frac{1}{\text{recall}}}=\frac{TP}{TP+\frac{FN+FP}{2}}$$</div>
@@ -220,7 +244,18 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);font-
     <tr><td>Flag shoplifters on camera</td><td class="tip">high recall</td><td>Guards can dismiss false alarms. Missing a thief is the costly error.</td></tr>
     <tr><td>Comparing two models quickly</td><td>F1</td><td>One number that rewards balance.</td></tr>
   </table></div>
-  <span class="k i" data-l="Important">The <span class="def">precision/recall trade-off</span>: for a given model you can raise one only by lowering the other.</span>
+  <span class="k i" data-l="Important">The <span class="def">precision/recall trade-off</span>: for a given model you can raise one only by lowering the other.</span><div class="nrun" data-id="prf" data-title="Precision, recall and F1 by hand" data-try="Use tp, fp, fn = 30, 4, 70. Precision stays about the same, but recall and F1 collapse."><script type="text/x-python">
+tp, fp, fn = 80, 10, 20
+
+precision = tp / (tp + fp)   # how often "yes" is right
+recall = tp / (tp + fn)      # how many it finds
+f1 = 2 / (1 / precision + 1 / recall)
+
+print(f"precision {precision:.2f}")
+print(f"recall    {recall:.2f}")
+print(f"F1        {f1:.2f}")
+print(f"plain average {(precision + recall) / 2:.2f}")
+</script></div>
 
   <h3>3.4 The trade-off and the decision threshold <a class="book" href="../geron/reader.html#p=123">book p. 93 ↗</a></h3>
   <p>The classifier computes a score for each instance with its <span class="def">decision function</span>. If the score is above the <span class="def">decision threshold</span>, the instance is labelled positive. <code>SGDClassifier</code> uses a threshold of 0.</p>
@@ -238,7 +273,24 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);font-
   </ol>
   <p>In the book, reaching 90% precision this way costs a lot: recall drops to about 44%.</p>
   <span class="k i" data-l="Important">Almost any precision is easy to reach: just raise the threshold. So when someone quotes a precision figure, ask what recall came with it.</span>
-  <span class="k t" data-l="Changed since the book">scikit-learn 1.5 added <code>FixedThresholdClassifier</code> (wrap a model and set its threshold) and <code>TunedThresholdClassifierCV</code> (choose the threshold by cross-validation to maximise a metric). You no longer have to apply the threshold to raw scores by hand. <code>PrecisionRecallDisplay.from_predictions(y, scores)</code> draws the PR curve in one line.</span>
+  <span class="k t" data-l="Changed since the book">scikit-learn 1.5 added <code>FixedThresholdClassifier</code> (wrap a model and set its threshold) and <code>TunedThresholdClassifierCV</code> (choose the threshold by cross-validation to maximise a metric). You no longer have to apply the threshold to raw scores by hand. <code>PrecisionRecallDisplay.from_predictions(y, scores)</code> draws the PR curve in one line.</span><div class="nrun" data-id="threshold" data-title="Move the decision threshold" data-try="Add 1500 to the list. Precision climbs to 1, but the model now finds almost none of the 8s."><script type="text/x-python">
+from sklearn.datasets import load_digits
+from sklearn.linear_model import SGDClassifier
+from sklearn.metrics import precision_score, recall_score
+from sklearn.model_selection import cross_val_predict
+
+X, y = load_digits(return_X_y=True)
+eight = (y == 8)   # a hard one to spot
+scores = cross_val_predict(
+    SGDClassifier(random_state=42), X, eight, cv=3,
+    method="decision_function")
+
+for t in (-500, 0, 500):
+    pred = scores > t
+    print(f"threshold {t:>4}:",
+          f"precision {precision_score(eight, pred):.2f}",
+          f"recall {recall_score(eight, pred):.2f}")
+</script></div>
 
   <div class="panel" id="thPanel">
     <b>Play: move the decision threshold</b>
@@ -280,7 +332,34 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);font-
     <li>In the book the random forest clearly beats SGD: ROC AUC ≈ 0.998 vs 0.96, about 99% precision at 87% recall.</li>
   </ul>
   <span class="k i" data-l="Important"><b>ROC or PR curve?</b> Prefer the <b>PR curve</b> when the positive class is rare, or when false positives matter more to you than false negatives. With few positives, FPR stays small even when there are many false alarms, so the ROC curve looks flattering. Otherwise the ROC curve is fine.</span>
-  <span class="k t" data-l="Changed since the book"><code>RocCurveDisplay.from_predictions(y, scores)</code> and <code>RocCurveDisplay.from_estimator(clf, X, y)</code> replace the hand-written plotting helper. The old <code>plot_roc_curve</code> and <code>plot_precision_recall_curve</code> functions were removed in 1.2. For a single-number PR summary, use <code>average_precision_score</code>.</span>
+  <span class="k t" data-l="Changed since the book"><code>RocCurveDisplay.from_predictions(y, scores)</code> and <code>RocCurveDisplay.from_estimator(clf, X, y)</code> replace the hand-written plotting helper. The old <code>plot_roc_curve</code> and <code>plot_precision_recall_curve</code> functions were removed in 1.2. For a single-number PR summary, use <code>average_precision_score</code>.</span><div class="nrun" data-id="roc" data-title="Compare two models with ROC curves" data-try="Give the forest n_estimators=5. With so few trees its curve drops."><script type="text/x-python">
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.linear_model import SGDClassifier
+from sklearn.metrics import roc_auc_score, roc_curve
+from sklearn.model_selection import cross_val_predict
+
+X, y = load_digits(return_X_y=True)
+eight = (y == 8)
+sgd = cross_val_predict(
+    SGDClassifier(random_state=42), X, eight, cv=3,
+    method="decision_function")
+forest = cross_val_predict(
+    RandomForestClassifier(n_estimators=100,
+                           random_state=42),
+    X, eight, cv=3, method="predict_proba")[:, 1]
+
+for name, s in (("SGD", sgd), ("forest", forest)):
+    fpr, tpr, _ = roc_curve(eight, s)
+    auc = roc_auc_score(eight, s)
+    print(f"{name}: AUC {auc:.3f}")
+    plt.plot(fpr, tpr, label=f"{name} ({auc:.3f})")
+plt.plot([0, 1], [0, 1], "--", color="gray")
+plt.xlabel("false positive rate")
+plt.ylabel("recall")
+plt.legend()
+</script></div>
 
   <div class="panel" id="imPanel">
     <b>Play: why accuracy and ROC flatter a rare class</b>
@@ -317,7 +396,20 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);font-
     <li class="imp">The labels live in <code>clf.classes_</code>, sorted. Map an argmax index back through <code>classes_[i]</code>. It equals the class itself only when the labels happen to be 0…N−1.</li>
     <li class="tip">Scaling the inputs with <code>StandardScaler</code> moved the book's 10-class SGD accuracy from about 87% to about 90%. Random guessing would get 10%.</li>
   </ul>
-  <span class="k t" data-l="Changed since the book"><code>SVC(decision_function_shape="ovr")</code> is the default. It trains OvO but reshapes the pairwise votes into one score per class, which is why you see 10 scores rather than 45. The <code>SGDClassifier</code> loss names changed as well: <code>"log"</code> is now <code>"log_loss"</code> (the old name was removed in 1.3), and <code>"squared_loss"</code> is now <code>"squared_error"</code>.</span>
+  <span class="k t" data-l="Changed since the book"><code>SVC(decision_function_shape="ovr")</code> is the default. It trains OvO but reshapes the pairwise votes into one score per class, which is why you see 10 scores rather than 45. The <code>SGDClassifier</code> loss names changed as well: <code>"log"</code> is now <code>"log_loss"</code> (the old name was removed in 1.3), and <code>"squared_loss"</code> is now <code>"squared_error"</code>.</span><div class="nrun" data-id="multiclass" data-title="Ten scores, one winner" data-try="Change i to 5. That one fools the model: it says 9, but the digit is a 5."><script type="text/x-python">
+from sklearn.datasets import load_digits
+from sklearn.svm import SVC
+
+X, y = load_digits(return_X_y=True)
+svm = SVC().fit(X[100:], y[100:])
+
+i = 0
+scores = svm.decision_function(X[i:i + 1])[0]
+for digit, s in zip(svm.classes_, scores):
+    print(digit, f"{s:6.2f}", "#" * int(max(s, 0) * 2))
+print("predicted", svm.predict(X[i:i + 1])[0],
+      "| really", y[i])
+</script></div>
 
   <!-- ===================================================== 5 -->
   <h2>5 · Error analysis <a class="book" href="../geron/reader.html#p=132">book p. 102 ↗</a></h2>
@@ -335,7 +427,27 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);font-
     <li class="tip">Centring and deskewing the images would reduce this error and others like it.</li>
     <li class="skip">Looking at the individual misclassified images tells you more, but it takes time. Some are messy enough to fool a human.</li>
   </ul>
-  <span class="k t" data-l="Changed since the book"><code>confusion_matrix(y, y_pred, normalize="true")</code> does the row division for you. <code>ConfusionMatrixDisplay.from_predictions(y, y_pred, normalize="true")</code> draws the heatmap with labelled axes in one line. <code>sample_weight=(y_pred != y)</code> keeps only the errors.</span>
+  <span class="k t" data-l="Changed since the book"><code>confusion_matrix(y, y_pred, normalize="true")</code> does the row division for you. <code>ConfusionMatrixDisplay.from_predictions(y, y_pred, normalize="true")</code> draws the heatmap with labelled axes in one line. <code>sample_weight=(y_pred != y)</code> keeps only the errors.</span><div class="nrun" data-id="errors" data-title="Which digits get mixed up?" data-try="Change max_iter=3 to max_iter=1000. A better-trained model makes fewer mix-ups."><script type="text/x-python">
+import warnings
+import numpy as np
+from sklearn.datasets import load_digits
+from sklearn.linear_model import SGDClassifier
+from sklearn.metrics import confusion_matrix
+from sklearn.model_selection import cross_val_predict
+
+warnings.filterwarnings("ignore")
+X, y = load_digits(return_X_y=True)
+model = SGDClassifier(max_iter=3, random_state=1)
+pred = cross_val_predict(model, X, y, cv=3)
+
+cm = confusion_matrix(y, pred)
+rate = cm / cm.sum(axis=1, keepdims=True)
+np.fill_diagonal(rate, 0)   # keep only the errors
+print("wrong:", int((pred != y).sum()), "of", len(y))
+for k in np.argsort(rate.ravel())[::-1][:4]:
+    a, b = divmod(int(k), 10)
+    print(f"{rate[a, b]:.1%} of the {a}s were called {b}")
+</script></div>
 
   <!-- ===================================================== 6 -->
   <h2>6 · Multilabel classification <a class="book" href="../geron/reader.html#p=136">book p. 106 ↗</a></h2>
@@ -345,7 +457,20 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);font-
     <li>Evaluation: compute a binary metric per label, then average it. <code>f1_score(Y, Y_pred, average="macro")</code> weights every label equally.</li>
     <li class="tip">If some labels are much more common, use <code>average="weighted"</code>, which weights each label by its <span class="def">support</span> (the number of instances that have that label).</li>
   </ul>
-  <span class="k t" data-l="Tip">If a model can't do multilabel, wrap it: <code>MultiOutputClassifier(est)</code> trains one model per label. <code>ClassifierChain</code> also feeds earlier predictions into later models, so it can use correlations between labels.</span>
+  <span class="k t" data-l="Tip">If a model can't do multilabel, wrap it: <code>MultiOutputClassifier(est)</code> trains one model per label. <code>ClassifierChain</code> also feeds earlier predictions into later models, so it can use correlations between labels.</span><div class="nrun" data-id="multilabel" data-title="Two yes/no answers per digit" data-try="Change i to 3. A 3 is small and odd."><script type="text/x-python">
+from sklearn.datasets import load_digits
+from sklearn.neighbors import KNeighborsClassifier
+
+X, y = load_digits(return_X_y=True)
+labels = [[digit >= 7, digit % 2 == 1] for digit in y]
+knn = KNeighborsClassifier().fit(X[100:], labels[100:])
+
+i = 8
+large, odd = knn.predict(X[i:i + 1])[0]
+print("digit:", y[i])
+print("large (7 or more)?", bool(large))
+print("odd?", bool(odd))
+</script></div>
 
   <!-- ===================================================== 7 -->
   <h2>7 · Multioutput classification <a class="book" href="../geron/reader.html#p=137">book p. 107 ↗</a></h2>
@@ -355,7 +480,30 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);font-
     <li>Recipe: add random integer noise to the pixels to make the inputs, use the original images as targets, and fit a <code>KNeighborsClassifier</code> on (noisy → clean).</li>
     <li class="exp">The boundary between classification and regression is blurry here. Predicting pixel intensities is arguably regression, and a multioutput system can mix class outputs with numeric ones.</li>
     <li class="skip">The book peeks at a test image for the demo and admits it is cheating a little.</li>
-  </ul>
+  </ul><div class="nrun" data-id="multioutput" data-title="Clean a noisy image" data-try="Change noise to 12. The model guesses from much less, so its picture gets worse."><script type="text/x-python">
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+from sklearn.neighbors import KNeighborsRegressor
+
+noise = 5
+rng = np.random.default_rng(0)
+clean = load_digits().data
+noisy = clean + rng.normal(0, noise, clean.shape)
+
+# 64 outputs: one value for every pixel
+knn = KNeighborsRegressor(n_neighbors=5)
+knn.fit(noisy[50:], clean[50:])
+fixed = knn.predict(noisy[:1])
+
+fig, axes = plt.subplots(1, 3)
+for ax, img, name in zip(axes,
+        (noisy[0], fixed[0], clean[0]),
+        ("noisy input", "cleaned", "original")):
+    ax.imshow(img.reshape(8, 8), cmap="gray_r")
+    ax.set_title(name)
+    ax.axis("off")
+</script></div>
 
   <!-- ===================================================== 8 -->
   <h2>8 · Exercises <a class="book" href="../geron/reader.html#p=138">book p. 108 ↗</a></h2>
@@ -370,8 +518,8 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);font-
   <!-- ===================================================== code -->
   <h2>Run it — all of chapter 3 in one cell</h2>
   <p class="hint" style="margin-top:0">Real Python in your browser. scikit-learn loads on the first run (≈ 15 s) and works offline after that. It uses the built-in 8 × 8 <code>load_digits</code> images instead of MNIST, because MNIST has to be downloaded.</p>
-  <div class="code-cell">
-    <textarea id="code" spellcheck="false" style="min-height:420px">import numpy as np
+  <div class="nrun" data-id="all" data-title="All of chapter 3"><script type="text/x-python">
+import numpy as np
 from sklearn.datasets import load_digits
 from sklearn.model_selection import train_test_split, cross_val_score, cross_val_predict
 from sklearn.linear_model import SGDClassifier
@@ -404,8 +552,8 @@ print(f"P={precision_score(y5, pred):.3f} R={recall_score(y5, pred):.3f} F1={f1_
 # 3) Moving the threshold on decision scores
 scores = cross_val_predict(sgd, X_tr, y5, cv=3, method="decision_function")
 prec, rec, thr = precision_recall_curve(y5, scores)
-t99 = thr[np.argmax(prec[:-1] &gt;= 0.99)]          # lowest threshold with &gt;= 99% precision
-p99 = scores &gt;= t99
+t99 = thr[np.argmax(prec[:-1] >= 0.99)]          # lowest threshold with >= 99% precision
+p99 = scores >= t99
 print(f"threshold {t99:.1f}: P={precision_score(y5, p99):.3f} R={recall_score(y5, p99):.3f}")
 
 # 4) ROC AUC vs PR AUC (average precision), SGD vs Random Forest
@@ -429,10 +577,10 @@ cm = confusion_matrix(y_tr, y_pred, normalize="true")
 np.fill_diagonal(cm, 0)
 for k in np.argsort(cm, axis=None)[::-1][:3]:
     a, b = divmod(k, 10)
-    print(f"  true {a} -&gt; predicted {b}: {cm[a, b]:.1%}")
+    print(f"  true {a} -> predicted {b}: {cm[a, b]:.1%}")
 
-# 7) Multilabel: [is large (&gt;=7), is odd]
-y_ml = np.c_[y_tr &gt;= 7, y_tr % 2 == 1]
+# 7) Multilabel: [is large (>=7), is odd]
+y_ml = np.c_[y_tr >= 7, y_tr % 2 == 1]
 knn = KNeighborsClassifier().fit(X_tr, y_ml)
 print("multilabel for a 5:", knn.predict(X_te[y_te == 5][:1]))
 print("macro F1:", round(f1_score(y_ml, cross_val_predict(knn, X_tr, y_ml, cv=3), average="macro"), 3))
@@ -443,13 +591,8 @@ noisy_tr = X_tr + rng.integers(0, 8, X_tr.shape)
 noisy_te = X_te + rng.integers(0, 8, X_te.shape)
 clean = KNeighborsClassifier().fit(noisy_tr, X_tr).predict(noisy_te[:1])
 print("pixel error before:", np.abs(noisy_te[0] - X_te[0]).mean().round(2),
-      "after:", np.abs(clean[0] - X_te[0]).mean().round(2))</textarea>
-    <div class="code-bar">
-      <button class="btn on" id="runBtn">▶ Run</button>
-      <span class="meta" id="runStatus"></span>
-    </div>
-    <div class="code-out" id="out"></div>
-  </div>
+      "after:", np.abs(clean[0] - X_te[0]).mean().round(2))
+</script></div>
 
   <!-- ===================================================== recall -->
   <h2>Test yourself</h2>
@@ -624,20 +767,8 @@ function redrawAll(){drawTH();drawIM();}
 let rzT;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(redrawAll,120);});
 redrawAll();
 
-/* ================= Python runner ================= */
-let pyodide=null;
-$('#runBtn').onclick=async()=>{
-  const st=$('#runStatus'),out=$('#out');
-  try{
-    if(!pyodide){st.textContent='loading Python + scikit-learn… (first run only)';
-      await new Promise((res,rej)=>{const s=document.createElement('script');s.src='../../../../_lib/pyodide/pyodide.js';s.onload=res;s.onerror=()=>rej(new Error('could not load Pyodide — are you online?'));document.head.appendChild(s);});
-      pyodide=await loadPyodide();await pyodide.loadPackage(['numpy','scikit-learn']);}
-    st.textContent='running…';out.textContent='';
-    pyodide.setStdout({batched:t=>out.textContent+=t+"\n"});pyodide.setStderr({batched:t=>out.textContent+=t+"\n"});
-    await pyodide.runPythonAsync($('#code').value);st.textContent='done';
-  }catch(e){out.textContent+="\n"+e;st.textContent='error';}
-};
 </script>
+<script src="../_run.js"></script>
 <script src="../../../../_lib/progress-backup.js"></script>
 <script src="../../book/js/sw-register.js"></script>
 </body>

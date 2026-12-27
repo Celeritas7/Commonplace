@@ -44,7 +44,8 @@ Items are ordered by how much they hurt studying, worst first.
 > 2. **Landing page** — continue card, chapter folders, working progress bar on phones
 > 3. **Running code** — small Run boxes inside the lessons, readable errors, a Stop button, missing data files
 >    - ✅ Géron ch 4 note: eight Run boxes, plus the all-in-one cell. ✅ Notebook 04 runs from top to bottom
->    - Next: the other notes, then Stop and readable errors in the notebooks
+>    - ✅ The other Géron notes (1–3, 5–9) and the gradient descent note: 62 more boxes, and the note template
+>    - Next: Stop and readable errors in the notebooks
 > 4. **Shared controls** — labelled bottom bar instead of floating buttons, one light / dark / system setting
 > 5. **Clean-up** — search, flowcharts on phones, dark-on-dark code on the Coding page
 

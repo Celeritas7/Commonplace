@@ -98,7 +98,8 @@ AI_study/
 - Cells that read a dataset from a URL (`pd.read_csv('https://…')`, sklearn `fetch_*`)
   fail in the reader even online — Python in the browser can't open URLs itself. A few
   original notebooks also load local files that were never in the source folder.
-- **Run boxes in the study notes** (`notes/_run.js`, so far in the Géron ch 4 note): a small program next to
+- **Run boxes in the study notes** (`notes/_run.js`, in every Géron chapter note, the gradient descent note
+  and `_template.html`): a small program next to
   the idea it shows, with Stop, plots and short error messages. Each box runs on its own. The markup is
   explained at the top of the file. Changes are kept on the device (`aistudy.run.v1:<note file>`). The boxes sit
   in a shadow root so saved highlights, which are found by the page's text, stay where they were.

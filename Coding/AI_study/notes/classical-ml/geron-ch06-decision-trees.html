@@ -170,7 +170,20 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);font-
     <tr><td><code>plot_tree(tree, filled=True)</code></td><td>a matplotlib figure</td><td class="tip">easiest in a notebook, nothing extra to install</td></tr>
     <tr><td><code>export_text(tree, feature_names=…)</code></td><td>indented text rules</td><td class="tip">quick look in a terminal (used in the code cell below)</td></tr>
   </table></div>
-  <span class="k t" data-l="Tip">Trees need almost no data preparation: <b>no feature scaling or centring</b>. Each split compares one feature with a threshold, so the units don't matter.</span>
+  <span class="k t" data-l="Tip">Trees need almost no data preparation: <b>no feature scaling or centring</b>. Each split compares one feature with a threshold, so the units don't matter.</span><div class="nrun" data-id="rules" data-title="Print a tree as rules" data-try="Change max_depth to 3. The tree adds rules for the few flowers it still gets wrong."><script type="text/x-python">
+from sklearn.datasets import load_iris
+from sklearn.tree import DecisionTreeClassifier, export_text
+
+iris = load_iris()
+X = iris.data[:, 2:]
+tree = DecisionTreeClassifier(max_depth=2, random_state=42)
+tree.fit(X, iris.target)
+
+print(export_text(tree,
+      feature_names=["length", "width"]))
+print("classes:", list(iris.target_names))
+print("accuracy:", round(tree.score(X, iris.target), 3))
+</script></div>
 
   <!-- ===================================================== 2 -->
   <h2>2 · Making predictions <a class="book" href="../geron/reader.html#p=206">book p. 176 ↗</a></h2>
@@ -201,7 +214,20 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);font-
   <ul class="tight">
     <li class="exp">For the 0/49/5 leaf above, the output is roughly [0, 0.907, 0.093], so the prediction is versicolor.</li>
     <li class="imp">Every point in the same leaf region gets exactly the same probabilities, even a point far from the training data that "looks" like another class. The probabilities are piecewise constant and often poorly calibrated.</li>
-  </ul>
+  </ul><div class="nrun" data-id="leaf-proba" data-title="Probabilities come from the leaf" data-try="Change the flower to [50, 1.5]. It is absurdly long, and the answer is exactly the same."><script type="text/x-python">
+from sklearn.datasets import load_iris
+from sklearn.tree import DecisionTreeClassifier
+
+iris = load_iris()
+tree = DecisionTreeClassifier(max_depth=2, random_state=42)
+tree.fit(iris.data[:, 2:], iris.target)
+
+flower = [5.0, 1.5]
+p = tree.predict_proba([flower])[0]
+for name, value in zip(iris.target_names, p):
+    print(f"{name:<11}{value:.3f}")
+print("leaf number:", tree.apply([flower])[0])
+</script></div>
 
   <!-- ===================================================== 4 -->
   <h2>4 · The CART training algorithm <a class="book" href="../geron/reader.html#p=209">book p. 179 ↗</a></h2>
@@ -213,7 +239,28 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);font-
     <li>It stops when it hits <code>max_depth</code>, when no split lowers impurity, or when a limit such as <code>min_samples_split</code>, <code>min_samples_leaf</code>, <code>min_weight_fraction_leaf</code> or <code>max_leaf_nodes</code> blocks it.</li>
   </ul>
   <span class="k i" data-l="Important">CART is a <b>greedy algorithm</b>: it picks the best split at the current level without looking ahead. The result is usually good but not guaranteed optimal. A slightly worse split now could allow much better splits later.</span>
-  <span class="k s" data-l="Skip on review">Why not search for the best tree directly? Finding the optimal tree is NP-complete, which takes roughly $O(\exp(m))$ time and is hopeless even for small datasets. That is why a good-enough greedy tree is accepted.</span>
+  <span class="k s" data-l="Skip on review">Why not search for the best tree directly? Finding the optimal tree is NP-complete, which takes roughly $O(\exp(m))$ time and is hopeless even for small datasets. That is why a good-enough greedy tree is accepted.</span><div class="nrun" data-id="cart" data-title="Find the best first split yourself" data-try="Use iris.data[:, 1] (sepal width) instead. Its best split is much less pure."><script type="text/x-python">
+import numpy as np
+from sklearn.datasets import load_iris
+
+iris = load_iris()
+x, y = iris.data[:, 2], iris.target   # petal length
+
+def gini(labels):
+    p = np.bincount(labels) / len(labels)
+    return 1 - np.sum(p**2)
+
+best = (9, 0)
+values = np.unique(x)
+for t in (values[:-1] + values[1:]) / 2:
+    left, right = y[x <= t], y[x > t]
+    cost = (len(left) * gini(left)
+            + len(right) * gini(right)) / len(y)
+    best = min(best, (cost, t))
+
+print("gini before the split:", round(gini(y), 3))
+print(f"best: x <= {best[1]:.2f}, cost {best[0]:.3f}")
+</script></div>
 
   <div class="panel" id="dtPanel">
     <b>Play: grow a CART tree on 2-D data</b>
@@ -278,7 +325,18 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);font-
     <tr><td>When they differ</td><td>tends to isolate the most common class in its own branch</td><td>tends to give slightly more balanced trees</td></tr>
   </table></div>
   <span class="k t" data-l="Tip">Keep the default <code>gini</code>. Tuning the criterion rarely pays off compared with tuning the regularisation hyperparameters.</span>
-  <span class="k t" data-l="Changed since the book">Current scikit-learn accepts <code>criterion="gini"</code>, <code>"entropy"</code> or <code>"log_loss"</code> for classifiers. <code>"log_loss"</code> (added in 1.1) is simply another name for entropy.</span>
+  <span class="k t" data-l="Changed since the book">Current scikit-learn accepts <code>criterion="gini"</code>, <code>"entropy"</code> or <code>"log_loss"</code> for classifiers. <code>"log_loss"</code> (added in 1.1) is simply another name for entropy.</span><div class="nrun" data-id="impurity" data-title="Gini and entropy side by side" data-try="Change [0, 50, 50] to [1, 98, 1]. An almost pure node scores close to 0 on both."><script type="text/x-python">
+import numpy as np
+
+for counts in ([50, 0, 0], [0, 49, 5],
+               [0, 50, 50], [50, 50, 50]):
+    p = np.array(counts) / sum(counts)
+    gini = 1 - np.sum(p**2)
+    q = p[p > 0]
+    entropy = -np.sum(q * np.log2(q)) + 0
+    print(f"{str(counts):<14}",
+          f"gini {gini:.3f}  entropy {entropy:.3f}")
+</script></div>
 
   <!-- ===================================================== 7 -->
   <h2>7 · Regularisation hyperparameters <a class="book" href="../geron/reader.html#p=211">book p. 181 ↗</a></h2>
@@ -299,7 +357,24 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);font-
     <tr><td><code>min_impurity_decrease</code> (0.0)</td><td>a split must reduce weighted impurity by at least this much</td><td>increase</td></tr>
     <tr><td><code>ccp_alpha</code> (0.0)</td><td>cost-complexity pruning strength (see below)</td><td>increase</td></tr>
   </table></div>
-  <span class="k i" data-l="Important">Rule of thumb: <b>raise the <code>min_*</code> ones, lower the <code>max_*</code> ones</b>. Both make the tree simpler.</span>
+  <span class="k i" data-l="Important">Rule of thumb: <b>raise the <code>min_*</code> ones, lower the <code>max_*</code> ones</b>. Both make the tree simpler.</span><div class="nrun" data-id="regularise" data-title="Stop a tree from memorising" data-try="Add dict(max_depth=1) to the list. One question is not enough: both scores drop."><script type="text/x-python">
+from sklearn.datasets import make_moons
+from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeClassifier
+
+X, y = make_moons(1000, noise=0.4, random_state=42)
+A, B, ya, yb = train_test_split(X, y, random_state=42)
+
+options = [dict(), dict(max_depth=4),
+           dict(min_samples_leaf=10)]
+for o in options:
+    t = DecisionTreeClassifier(random_state=42, **o)
+    t.fit(A, ya)
+    print(o or "no limits")
+    print(f"  leaves {t.get_n_leaves()},",
+          f"train {t.score(A, ya):.3f},",
+          f"test {t.score(B, yb):.3f}")
+</script></div>
 
   <h3>Pruning</h3>
   <p><span class="def">Pruning</span> means growing the full tree first and then deleting branches that don't earn their place.</p>
@@ -321,7 +396,25 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);font-
     <li class="imp">Regression trees overfit just as badly. With the defaults, every training point ends up in its own leaf and the curve zig-zags through the noise. Something like <code>min_samples_leaf=10</code> fixes most of that.</li>
     <li class="imp">A tree can't extrapolate. Outside the training range, it predicts the value of the nearest edge leaf.</li>
   </ul>
-  <span class="k t" data-l="Changed since the book">Regressor criterion names changed in scikit-learn 1.0: <code>"mse"</code> → <code>"squared_error"</code> (the default) and <code>"mae"</code> → <code>"absolute_error"</code>. The old names were removed in 1.2. <code>"friedman_mse"</code> and <code>"poisson"</code> are also available.</span>
+  <span class="k t" data-l="Changed since the book">Regressor criterion names changed in scikit-learn 1.0: <code>"mse"</code> → <code>"squared_error"</code> (the default) and <code>"mae"</code> → <code>"absolute_error"</code>. The old names were removed in 1.2. <code>"friedman_mse"</code> and <code>"poisson"</code> are also available.</span><div class="nrun" data-id="tree-regression" data-title="A regression tree draws steps" data-try="Change the depths to (2, None). With no limit, the line runs through every noisy point."><script type="text/x-python">
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.tree import DecisionTreeRegressor
+
+rng = np.random.default_rng(42)
+X = rng.random((120, 1)) - 0.5
+y = 4 * X[:, 0]**2 + rng.normal(0, .1, 120)
+line = np.linspace(-.7, .7, 500).reshape(-1, 1)
+
+plt.scatter(X, y, s=10, color="gray")
+for depth in (2, 4):
+    tree = DecisionTreeRegressor(max_depth=depth)
+    tree.fit(X, y)
+    print("depth", depth, "leaves", tree.get_n_leaves())
+    plt.plot(line, tree.predict(line),
+             label=f"depth {depth}")
+plt.legend()
+</script></div>
 
   <div class="panel">
     <b>Play: a regression tree fitting a noisy curve</b>
@@ -348,14 +441,50 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);font-
     <li class="exp">Every split is perpendicular to an axis, so a diagonal boundary has to be approximated by a staircase.</li>
     <li class="imp">That makes trees <b>sensitive to rotation</b>. The same data rotated by 45° can go from needing a single split to needing a convoluted tree that generalises worse. (The "Straight split" data in the playground shows this.)</li>
     <li class="tip">Fix: rotate the data first, for example with PCA (chapter 8), which often lines the important directions up with the axes.</li>
-  </ul>
+  </ul><div class="nrun" data-id="rotation" data-title="Rotate the data, confuse the tree" data-try="Change 45 to 90. A quarter turn lines up with the axes again, so one split is enough."><script type="text/x-python">
+import numpy as np
+from sklearn.tree import DecisionTreeClassifier
+
+angle = 45
+rng = np.random.default_rng(6)
+X = rng.random((200, 2)) - 0.5
+y = X[:, 0] > 0   # a straight vertical border
+
+a = np.radians(angle)
+turn = np.array([[np.cos(a), -np.sin(a)],
+                 [np.sin(a), np.cos(a)]])
+for name, data in (("original", X), ("rotated", X @ turn.T)):
+    tree = DecisionTreeClassifier(random_state=0)
+    tree.fit(data, y)
+    print(name, "needs", tree.get_n_leaves(), "leaves")
+</script></div>
   <h3>2. High variance</h3>
   <ul class="tight">
     <li class="imp">Small changes in the training data can produce a very different tree. Removing a single iris flower can change which feature the root splits on.</li>
     <li class="exp">Even the same data can give different trees. scikit-learn shuffles the features it considers at each split, so when two splits tie, the choice depends on <code>random_state</code>. Set it if you need reproducible results.</li>
     <li class="tip">Fix: average many trees. That is exactly what a <b>Random Forest</b> does (chapter 7).</li>
   </ul>
-  <span class="k t" data-l="Changed since the book">Newer tree features not in the book: since scikit-learn 1.3, trees can handle missing values (<code>NaN</code>) natively with the default splitter, and since 1.4 you can force monotonic relationships with <code>monotonic_cst</code>.</span>
+  <span class="k t" data-l="Changed since the book">Newer tree features not in the book: since scikit-learn 1.3, trees can handle missing values (<code>NaN</code>) natively with the default splitter, and since 1.4 you can force monotonic relationships with <code>monotonic_cst</code>.</span><div class="nrun" data-id="variance" data-title="Drop a few points, get a new tree" data-try="Change 270 to 100. The trees see less shared data and disagree far more."><script type="text/x-python">
+import numpy as np
+from sklearn.datasets import make_moons
+from sklearn.tree import DecisionTreeClassifier
+
+X, y = make_moons(300, noise=0.35, random_state=0)
+rng = np.random.default_rng(0)
+grid = rng.uniform([-1.5, -1], [2.5, 1.5], (2000, 2))
+
+answers = []
+for trial in range(5):
+    keep = rng.permutation(300)[:270]   # drop 10 %
+    tree = DecisionTreeClassifier(random_state=0)
+    tree.fit(X[keep], y[keep])
+    answers.append(tree.predict(grid))
+
+for trial in range(1, 5):
+    diff = np.mean(answers[0] != answers[trial])
+    print(f"tree 1 and tree {trial + 1} disagree",
+          f"on {diff:.0%} of the map")
+</script></div>
 
   <!-- ===================================================== 10 -->
   <h2>10 · Exercises <a class="book" href="../geron/reader.html#p=216">book p. 186 ↗</a></h2>
@@ -374,8 +503,8 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);font-
   <!-- ===================================================== code -->
   <h2>Run it — all of chapter 6 in one cell</h2>
   <p class="hint" style="margin-top:0">Real Python in your browser. scikit-learn loads on the first run (≈ 15 s) and works offline after that.</p>
-  <div class="code-cell">
-    <textarea id="code" spellcheck="false">import numpy as np
+  <div class="nrun" data-id="all" data-title="All of chapter 6"><script type="text/x-python">
+import numpy as np
 from sklearn.datasets import load_iris, make_moons
 from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor, export_text
 from sklearn.model_selection import train_test_split, GridSearchCV
@@ -391,7 +520,7 @@ print("proba [5, 1.5]:", clf.predict_proba([[5, 1.5]]).round(3))
 leaf = clf.apply([[5, 1.5]])[0]
 counts = clf.tree_.value[leaf][0]
 p = counts / counts.sum()
-print(f"leaf {leaf}: gini={1 - (p**2).sum():.3f}  entropy={-(p[p&gt;0]*np.log2(p[p&gt;0])).sum():.3f}")
+print(f"leaf {leaf}: gini={1 - (p**2).sum():.3f}  entropy={-(p[p>0]*np.log2(p[p>0])).sum():.3f}")
 
 # 3) Regularisation on noisy moons: train vs test accuracy
 Xm, ym = make_moons(n_samples=1000, noise=0.3, random_state=42)
@@ -418,18 +547,13 @@ for kw in [{"max_depth": 2}, {"max_depth": 3}, {}, {"min_samples_leaf": 10}]:
 
 # 6) Instability: rotate a linearly separable set by 45 degrees
 Xs = rng.random((200, 2)) - 0.5
-ys = (Xs[:, 0] &gt; 0).astype(int)
+ys = (Xs[:, 0] > 0).astype(int)
 th = np.pi / 4
 R = np.array([[np.cos(th), -np.sin(th)], [np.sin(th), np.cos(th)]])
 for name, data in [("axis-aligned", Xs), ("rotated 45", Xs @ R.T)]:
     t = DecisionTreeClassifier(random_state=42).fit(data, ys)
-    print(f"{name:13} leaves needed for a perfect fit: {t.get_n_leaves()}")</textarea>
-    <div class="code-bar">
-      <button class="btn on" id="runBtn">▶ Run</button>
-      <span class="meta" id="runStatus"></span>
-    </div>
-    <div class="code-out" id="out"></div>
-  </div>
+    print(f"{name:13} leaves needed for a perfect fit: {t.get_n_leaves()}")
+</script></div>
 
   <!-- ===================================================== recall -->
   <h2>Test yourself</h2>
@@ -636,20 +760,8 @@ function redrawAll(){drawDT();drawRT();}
 let rzT;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(redrawAll,120);});
 redrawAll();
 
-/* ================= Python runner ================= */
-let pyodide=null;
-$('#runBtn').onclick=async()=>{
-  const st=$('#runStatus'),out=$('#out');
-  try{
-    if(!pyodide){st.textContent='loading Python + scikit-learn… (first run only)';
-      await new Promise((res,rej)=>{const s=document.createElement('script');s.src='../../../../_lib/pyodide/pyodide.js';s.onload=res;s.onerror=()=>rej(new Error('could not load Pyodide — are you online?'));document.head.appendChild(s);});
-      pyodide=await loadPyodide();await pyodide.loadPackage(['numpy','scikit-learn']);}
-    st.textContent='running…';out.textContent='';
-    pyodide.setStdout({batched:t=>out.textContent+=t+"\n"});pyodide.setStderr({batched:t=>out.textContent+=t+"\n"});
-    await pyodide.runPythonAsync($('#code').value);st.textContent='done';
-  }catch(e){out.textContent+="\n"+e;st.textContent='error';}
-};
 </script>
+<script src="../_run.js"></script>
 <script src="../../../../_lib/progress-backup.js"></script>
 <script src="../../book/js/sw-register.js"></script>
 </body>

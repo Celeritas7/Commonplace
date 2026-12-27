@@ -236,7 +236,18 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);font-
     <tr><td>Support Vector Machines</td><td><code>SVC</code>, <code>LinearSVC</code>, <code>SVR</code></td><td>5</td></tr>
     <tr><td>Decision Trees &amp; Random Forests</td><td><code>DecisionTreeClassifier</code>, <code>RandomForestClassifier</code></td><td>6, 7</td></tr>
     <tr><td>Neural networks</td><td><code>MLPClassifier</code> (Keras in the book)</td><td>10+</td></tr>
-  </table></div>
+  </table></div><div class="nrun" data-id="supervised" data-title="Learn from labelled emails" data-try="Change the new email to [0, 1]. Few links and few exclamation marks: ham."><script type="text/x-python">
+from sklearn.neighbors import KNeighborsClassifier
+
+# each email: [links, exclamation marks]
+X = [[0, 0], [1, 0], [0, 1], [1, 2],
+     [5, 6], [7, 3], [4, 8], [8, 7]]
+y = ["ham"] * 4 + ["spam"] * 4   # the labels
+
+model = KNeighborsClassifier(n_neighbors=3)
+model.fit(X, y)
+print(model.predict([[6, 4]])[0])
+</script></div>
 
   <h3>4b · Unsupervised learning</h3>
   <p>In <span class="def">unsupervised learning</span> the data has <b>no labels</b>. The system has to find structure on its own.</p>
@@ -253,7 +264,21 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);font-
     <li><span class="def">Feature extraction</span>: combining correlated features into one, for example mileage + age → "wear and tear".</li>
     <li class="tip">Reducing dimensions before a supervised model often makes training faster, uses less memory and disk, and sometimes improves results.</li>
     <li class="exp">Anomaly vs novelty: if 1 % of your dog photos are Chihuahuas, a novelty detector should <i>not</i> flag a new Chihuahua, because it has seen some. An anomaly detector might, because they are rare.</li>
-  </ul>
+  </ul><div class="nrun" data-id="unsupervised" data-title="Find groups without labels" data-try="Change n_clusters to 2. The algorithm always gives as many groups as you ask for."><script type="text/x-python">
+import matplotlib.pyplot as plt
+from sklearn.cluster import KMeans
+from sklearn.datasets import make_blobs
+
+# nobody tells the model which group is which
+X, _ = make_blobs(150, centers=3, random_state=8)
+km = KMeans(n_clusters=3, n_init=10, random_state=0)
+groups = km.fit_predict(X)
+
+print("points per group:",
+      [int(sum(groups == g)) for g in set(groups)])
+plt.scatter(X[:, 0], X[:, 1], c=groups, s=16)
+plt.title("colour = group it found")
+</script></div>
 
   <h3>4c · Semi-supervised learning</h3>
   <p><span class="def">Semi-supervised learning</span> handles data where only a few instances are labelled and many aren't, which is common because labelling is slow and expensive.</p>
@@ -283,7 +308,21 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);font-
     <li><span class="def">Out-of-core learning</span>: using an online algorithm to train on data too big for memory, one chunk at a time. <span class="tip">It usually runs offline, so think "incremental" rather than "online".</span></li>
     <li>The <span class="def">learning rate</span> sets how quickly an online system adapts. <span class="exp">High</span>: it adapts fast but forgets old data quickly. <span class="exp">Low</span>: it has more inertia and is less thrown off by noise or unrepresentative data points.</li>
   </ul>
-  <span class="k i" data-l="Important">With online learning, bad input (a broken sensor, spam aimed at a search engine) slowly degrades a live system. Monitor performance, be ready to switch learning off and roll back to an earlier version, and consider running anomaly detection on the incoming data.</span>
+  <span class="k i" data-l="Important">With online learning, bad input (a broken sensor, spam aimed at a search engine) slowly degrades a live system. Monitor performance, be ready to switch learning off and roll back to an earlier version, and consider running anomaly detection on the incoming data.</span><div class="nrun" data-id="online" data-title="Online learning, one batch at a time" data-try="Change eta0 to 0.001. The model learns too slowly and is still far from 3 at the end."><script type="text/x-python">
+import numpy as np
+from sklearn.linear_model import SGDRegressor
+
+rng = np.random.default_rng(0)
+model = SGDRegressor(learning_rate="constant",
+                     eta0=0.5, random_state=0)
+
+# the true rule is y = 3x
+for day in range(1, 9):
+    x = rng.random((20, 1))
+    y = 3 * x[:, 0] + rng.normal(0, .1, 20)
+    model.partial_fit(x, y)   # learn, then forget x
+    print("day", day, "slope", model.coef_.round(2))
+</script></div>
 
   <h3>4f · Instance-based vs model-based learning <a class="book" href="../geron/reader.html#p=47">book p. 17 ↗</a></h3>
   <p>The real goal is to <span class="def">generalise</span>: to make good predictions on examples the system has <b>never seen</b>. Doing well on the training data is not enough.</p>
@@ -312,7 +351,23 @@ model = LinearRegression()                   # model-based
 # model = KNeighborsRegressor(n_neighbors=3) # instance-based: swap one line
 model.fit(X_train, y_train)                  # X is 2-D: (n_samples, n_features)
 model.predict([[25_000]])</code></pre>
-  <p class="tip">If the predictions are poor: add more informative attributes, get more or cleaner data, or choose a more powerful model (e.g. polynomial).</p>
+  <p class="tip">If the predictions are poor: add more informative attributes, get more or cleaner data, or choose a more powerful model (e.g. polynomial).</p><div class="nrun" data-id="instance-model" data-title="Same question, two ways to answer" data-try="Ask for x = 200, far outside the data. The line keeps climbing, while 3-NN repeats its nearest neighbours."><script type="text/x-python">
+import numpy as np
+from sklearn.linear_model import LinearRegression
+from sklearn.neighbors import KNeighborsRegressor
+
+rng = np.random.default_rng(0)
+X = rng.uniform(5, 80, (60, 1))
+y = 4 + 0.04 * X[:, 0] + rng.normal(0, .3, 60)
+
+new = 25
+line = LinearRegression().fit(X, y)
+knn = KNeighborsRegressor(n_neighbors=3).fit(X, y)
+print("model-based (line)  :",
+      line.predict([[new]]).round(2))
+print("instance-based (3-NN):",
+      knn.predict([[new]]).round(2))
+</script></div>
 
   <div class="panel" id="mbPanel">
     <b>Play: a line vs k nearest neighbours</b>
@@ -391,7 +446,28 @@ model.predict([[25_000]])</code></pre>
     <tr><td>Belongs to</td><td>the model</td><td>the learning algorithm</td></tr>
     <tr><td>Set by</td><td>training (learned from data)</td><td>you, before training</td></tr>
     <tr><td>Examples</td><td><code>coef_</code>, <code>intercept_</code> (θ₀, θ₁)</td><td><code>alpha</code> in <code>Ridge</code>, <code>n_neighbors</code> in k-NN, polynomial <code>degree</code></td></tr>
-  </table></div>
+  </table></div><div class="nrun" data-id="overfit" data-title="See overfitting in two numbers" data-try="Change 30 to 3000. With enough data, even degree 15 has a small gap."><script type="text/x-python">
+import numpy as np
+from sklearn.linear_model import LinearRegression
+from sklearn.model_selection import train_test_split
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import (
+    PolynomialFeatures, StandardScaler)
+
+n = 30
+rng = np.random.default_rng(0)
+X = rng.uniform(-3, 3, (n, 1))
+y = np.sin(X[:, 0]) + rng.normal(0, .3, n)
+A, B, ya, yb = train_test_split(X, y, random_state=0)
+
+for d in (1, 3, 15):
+    m = make_pipeline(PolynomialFeatures(d),
+                      StandardScaler(), LinearRegression())
+    m.fit(A, ya)
+    print(f"degree {d:2}",
+          f"train {np.mean((m.predict(A) - ya)**2):.3f}",
+          f"test {np.mean((m.predict(B) - yb)**2):.3f}")
+</script></div>
 
   <h3>Bad algorithm: underfitting <a class="book" href="../geron/reader.html#p=59">p. 29 ↗</a></h3>
   <p><span class="def">Underfitting</span> is the opposite: the model is <b>too simple</b> for the structure in the data, so it is inaccurate even on the training set. A straight line for life satisfaction is an example.</p>
@@ -450,7 +526,30 @@ model.predict([[25_000]])</code></pre>
     <li><span class="exp">Validation set too small</span>: noisy scores, so you may pick a worse model by chance.</li>
     <li><span class="exp">Validation set too large</span>: candidates are trained on much less data than the final model, so you are comparing them in the wrong setting (like choosing a marathon runner from a sprint race).</li>
     <li><span class="def">Repeated cross-validation</span> uses many small validation sets. Train on the rest, score on each one, then average. <span class="tip">The estimate is more reliable</span>, <span class="imp">but training time is multiplied by the number of folds</span>. In scikit-learn: <code>cross_val_score</code>, <code>GridSearchCV</code>.</li>
-  </ul>
+  </ul><div class="nrun" data-id="tune" data-title="Choose a hyperparameter without the test set" data-try="Add 10000 to the list. Too much regularisation is worse again."><script type="text/x-python">
+import numpy as np
+from sklearn.linear_model import Ridge
+from sklearn.model_selection import (
+    cross_val_score, train_test_split)
+
+rng = np.random.default_rng(1)
+X = rng.normal(size=(60, 30))
+y = X[:, 0] + 2 * X[:, 1] + rng.normal(size=60)
+A, test, ya, ytest = train_test_split(X, y, random_state=0)
+
+best = None
+for alpha in (0.001, 0.1, 10):
+    cv = cross_val_score(Ridge(alpha=alpha), A, ya, cv=5,
+             scoring="neg_mean_squared_error")
+    print("alpha", alpha, "CV error", -cv.mean().round(2))
+    if best is None or cv.mean() > best[0]:
+        best = (cv.mean(), alpha)
+
+# the test set is used once, at the very end
+final = Ridge(alpha=best[1]).fit(A, ya)
+print("best alpha:", best[1], "test error:",
+      np.mean((final.predict(test) - ytest)**2).round(2))
+</script></div>
 
   <h3>Data mismatch <a class="book" href="../geron/reader.html#p=62">p. 32 ↗</a></h3>
   <p>Sometimes plenty of training data is available, but it doesn't match production data. Example: millions of flower photos from the web, but only about 10k photos actually taken with your mobile app.</p>
@@ -483,8 +582,8 @@ model.predict([[25_000]])</code></pre>
   <!-- ===================================================== code -->
   <h2>Run it — chapter 1 in one cell</h2>
   <p class="hint" style="margin-top:0">Real Python in your browser. scikit-learn loads on the first run (≈ 15 s) and works offline after that. All data is synthetic, so nothing else is downloaded.</p>
-  <div class="code-cell">
-    <textarea id="code" spellcheck="false" style="min-height:420px">import numpy as np
+  <div class="nrun" data-id="all" data-title="All of chapter 1"><script type="text/x-python">
+import numpy as np
 from sklearn.linear_model import LinearRegression, Ridge, SGDRegressor
 from sklearn.neighbors import KNeighborsRegressor
 from sklearn.preprocessing import PolynomialFeatures, StandardScaler
@@ -542,13 +641,8 @@ km = KMeans(n_clusters=3, n_init=10, random_state=0).fit(Xb)
 print("cluster sizes:", np.bincount(km.labels_))
 iso = IsolationForest(random_state=0).fit(Xb)
 odd = np.vstack([km.cluster_centers_[0], [20.0, 20.0]])
-print("anomaly flags (1 normal, -1 anomaly):", iso.predict(odd))</textarea>
-    <div class="code-bar">
-      <button class="btn on" id="runBtn">▶ Run</button>
-      <span class="meta" id="runStatus"></span>
-    </div>
-    <div class="code-out" id="out"></div>
-  </div>
+print("anomaly flags (1 normal, -1 anomaly):", iso.predict(odd))
+</script></div>
 
   <!-- ===================================================== recall -->
   <h2>Test yourself</h2>
@@ -752,20 +846,8 @@ function redrawAll(){drawMB();drawOF();}
 let rzT;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(redrawAll,120);});
 redrawAll();
 
-/* ================= Python runner ================= */
-let pyodide=null;
-$('#runBtn').onclick=async()=>{
-  const st=$('#runStatus'),out=$('#out');
-  try{
-    if(!pyodide){st.textContent='loading Python + scikit-learn… (first run only)';
-      await new Promise((res,rej)=>{const s=document.createElement('script');s.src='../../../../_lib/pyodide/pyodide.js';s.onload=res;s.onerror=()=>rej(new Error('could not load Pyodide — are you online?'));document.head.appendChild(s);});
-      pyodide=await loadPyodide();await pyodide.loadPackage(['numpy','scikit-learn']);}
-    st.textContent='running…';out.textContent='';
-    pyodide.setStdout({batched:t=>out.textContent+=t+"\n"});pyodide.setStderr({batched:t=>out.textContent+=t+"\n"});
-    await pyodide.runPythonAsync($('#code').value);st.textContent='done';
-  }catch(e){out.textContent+="\n"+e;st.textContent='error';}
-};
 </script>
+<script src="../_run.js"></script>
 <script src="../../../../_lib/progress-backup.js"></script>
 <script src="../../book/js/sw-register.js"></script>
 </body>

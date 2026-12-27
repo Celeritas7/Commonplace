@@ -78,14 +78,6 @@ canvas{width:100%;border:1px solid var(--border);border-radius:10px;background:v
 .stat{background:var(--code-bg);border-radius:8px;padding:.6rem .8rem}
 .stat .k{font-size:.78rem;color:var(--muted)}
 .stat .v{font-size:1.4rem;font-weight:650;font-variant-numeric:tabular-nums}
-/* runnable code cell */
-.code-cell{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin:1rem 0}
-.code-cell textarea{width:100%;border:0;background:transparent;color:var(--text);
-  font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem;line-height:1.6;
-  padding:.9rem 1rem;resize:vertical;min-height:120px;outline:none}
-.code-bar{display:flex;align-items:center;gap:.6rem;padding:.5rem .8rem;border-top:1px solid var(--border)}
-.code-out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.82rem;
-  white-space:pre-wrap;padding:0 1rem 1rem;color:var(--muted)}
 /* flip cards */
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.8rem;margin:1rem 0}
 .card{perspective:1000px;height:140px;cursor:pointer}
@@ -169,19 +161,15 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);
   <!-- ============ RUNNABLE PYTHON ============ -->
   <h2>Run the code</h2>
   <p>Edit and press Run — real Python (NumPy works) executes in your browser.</p>
-  <div class="code-cell">
-    <textarea id="code" spellcheck="false">import numpy as np
+  <!-- ADAPT: one small box per idea is better than one big one. Give each its own data-id. See ../_run.js. -->
+  <div class="nrun" data-id="first" data-title="ADAPT: what this shows" data-try="ADAPT: one change worth making."><script type="text/x-python">
+import numpy as np
 # ADAPT: put a small, runnable example for this topic here
 x = np.array([1,2,3,4])
 y = 2*x + 1
 print("y =", y)
-print("mean:", y.mean())</textarea>
-    <div class="code-bar">
-      <button class="btn" id="runBtn">▶ Run</button>
-      <span class="meta" id="runStatus"></span>
-    </div>
-    <div class="code-out" id="out"></div>
-  </div>
+print("mean:", y.mean())
+</script></div>
 
   <!-- ============ ACTIVE RECALL ============ -->
   <h2>Test yourself</h2>
@@ -262,21 +250,8 @@ function draw(){
 }
 $('#pa').oninput=draw; $('#pb').oninput=draw; addEventListener('resize',draw); draw();
 
-/* ---------- Python runner (Pyodide, lazy-loads on first Run) ---------- */
-let pyodide=null;
-$('#runBtn').onclick=async()=>{
-  const st=$('#runStatus'), out=$('#out');
-  try{
-    if(!pyodide){st.textContent='loading Python… (first run only)';
-      await new Promise((res,rej)=>{const s=document.createElement('script');
-        s.src='../../../../_lib/pyodide/pyodide.js';s.onload=res;s.onerror=()=>rej(new Error('could not load Python'));document.head.appendChild(s);});
-      pyodide=await loadPyodide();await pyodide.loadPackage('numpy');st.textContent='';}
-    out.textContent='';
-    pyodide.setStdout({batched:t=>out.textContent+=t+"\n"});
-    await pyodide.runPythonAsync($('#code').value);
-  }catch(e){out.textContent+="\n"+(e.message||e);st.textContent='error';}
-};
 </script>
+<script src="../_run.js"></script>
 <script src="../../../../_lib/progress-backup.js"></script>
 <script src="../../book/js/sw-register.js"></script>
 </body>

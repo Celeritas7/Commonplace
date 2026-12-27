@@ -58,7 +58,7 @@
   var CSS = [
     ":host{display:block;margin:1rem 0 1.4rem;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:var(--text)}",
     "*{box-sizing:border-box}[hidden]{display:none!important}",
-    ".box{border:1px solid var(--border);border-left:4px solid var(--code);border-radius:10px;overflow:hidden;background:var(--code-bg)}",
+    ".box{border:1px solid var(--border);border-left:4px solid var(--code,var(--accent));border-radius:10px;overflow:hidden;background:var(--code-bg)}",
     ".top{padding:.6rem .9rem .5rem;background:var(--surface);border-bottom:1px solid var(--border);font-size:.95rem;font-weight:600;line-height:1.4}",
     "textarea{display:block;width:100%;margin:0;padding:.7rem .9rem;border:0;resize:none;overflow:auto hidden;white-space:pre;background:transparent;color:var(--text);caret-color:var(--accent);font:400 " + (coarse ? "16px" : "14px") + "/1.55 " + MONO + ";tab-size:4}",
     "textarea:focus{outline:2px solid var(--accent);outline-offset:-2px}",
@@ -69,12 +69,12 @@
     ".say{flex:1 1 auto;min-width:0;font-size:.85rem;line-height:1.35;color:var(--muted)}",
     ".keys{display:flex;gap:6px;overflow-x:auto;padding:0 .9rem .5rem;scrollbar-width:none}.keys::-webkit-scrollbar{display:none}",
     ".keys button{min-width:44px;padding:0 .6rem;font-family:" + MONO + "}",
-    ".try{margin:0;padding:.55rem .9rem .65rem;border-top:1px solid var(--border);background:var(--surface);font-size:.9rem;line-height:1.5}.try b{color:var(--tip)}",
+    ".try{margin:0;padding:.55rem .9rem .65rem;border-top:1px solid var(--border);background:var(--surface);font-size:.9rem;line-height:1.5}.try b{color:var(--tip,#2e8b57)}",
     ".res{border-top:1px solid var(--border);background:var(--surface)}",
     ".out{margin:0;padding:.7rem .9rem;max-height:340px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:400 13.5px/1.55 " + MONO + "}",
     ".out .e{color:var(--muted)}",
     "img{display:block;width:100%;max-width:640px;height:auto;margin:0 auto;padding:.4rem;background:#fff}",
-    ".err{padding:.7rem .9rem;border-left:4px solid var(--imp)}.err b{display:block;color:var(--imp);font-size:.95rem;line-height:1.45;overflow-wrap:anywhere}",
+    ".err{padding:.7rem .9rem;border-left:4px solid var(--imp,#d32f4b)}.err b{display:block;color:var(--imp,#d32f4b);font-size:.95rem;line-height:1.45;overflow-wrap:anywhere}",
     ".err code{display:block;margin:.35rem 0 0;font:400 13.5px/1.5 " + MONO + ";overflow-wrap:anywhere}",
     ".err summary{cursor:pointer;font-size:.85rem;color:var(--muted);padding:.4rem 0;min-height:" + (coarse ? "44px;padding-top:.8rem" : "0") + "}",
     ".err pre{margin:0;overflow-x:auto;font:400 12.5px/1.5 " + MONO + "}"

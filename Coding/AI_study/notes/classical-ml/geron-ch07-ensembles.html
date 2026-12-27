@@ -172,13 +172,44 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);font-
   <ul class="tight">
     <li>A <span class="def">weak learner</span> is only slightly better than random guessing. A <span class="def">strong learner</span> is highly accurate. With enough weak learners that are also <b>diverse</b>, the vote can be a strong learner.</li>
     <li class="imp"><code>SVC</code> has no <code>predict_proba()</code> by default. Set <code>probability=True</code> for soft voting. This makes training slower, because the probabilities are calibrated with an internal cross-validation.</li>
-  </ul>
+  </ul><div class="nrun" data-id="voting" data-title="Three models vote" data-try="Change &quot;soft&quot; to &quot;hard&quot; and compare the last line. Hard voting counts votes and ignores how sure each model is."><script type="text/x-python">
+from sklearn.datasets import make_moons
+from sklearn.ensemble import (
+    RandomForestClassifier, VotingClassifier)
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import train_test_split
+from sklearn.svm import SVC
+
+X, y = make_moons(500, noise=0.3, random_state=42)
+A, B, ya, yb = train_test_split(X, y, random_state=42)
+
+models = [
+    ("logistic", LogisticRegression()),
+    ("forest", RandomForestClassifier(random_state=42)),
+    ("svm", SVC(probability=True, random_state=42))]
+for name, m in models:
+    print(f"{name:<9}{m.fit(A, ya).score(B, yb):.3f}")
+
+vote = VotingClassifier(models, voting="soft")
+print(f"together {vote.fit(A, ya).score(B, yb):.3f}")
+</script></div>
 
   <h3>Why voting works: the law of large numbers</h3>
   <p>Suppose each of $n$ voters is right with probability $p$, independently of the others. The number of correct votes $K$ then follows a binomial distribution, and the ensemble is right when more than half the votes are correct:</p>
   <div class="math">$$P(\text{ensemble correct}) = \sum_{k > n/2} \binom{n}{k} p^k (1-p)^{n-k}$$</div>
   <p class="exp">If $p$ is even slightly above 0.5, the fraction of correct votes $K/n$ settles closer and closer to $p$ as $n$ grows, so it ends up above one half almost every time. A coin that lands heads 51% of the time shows a heads majority in about three quarters of 1,000-toss runs, and in more than 97% of 10,000-toss runs.</p>
-  <span class="k i" data-l="Important">That maths assumes the voters make <b>independent</b> errors. Models trained on the same data tend to make the same mistakes, so the real gain is much smaller. Anything that makes the members more different helps: different algorithms, different data samples, different feature subsets.</span>
+  <span class="k i" data-l="Important">That maths assumes the voters make <b>independent</b> errors. Models trained on the same data tend to make the same mistakes, so the real gain is much smaller. Anything that makes the members more different helps: different algorithms, different data samples, different feature subsets.</span><div class="nrun" data-id="coins" data-title="51 % right, asked 10,000 times" data-try="Change p to 0.5. Voters who only guess never add up to anything."><script type="text/x-python">
+import numpy as np
+
+p = 0.51   # each voter is barely better than a guess
+rng = np.random.default_rng(0)
+
+for voters in (1, 101, 1001, 10001):
+    right = rng.binomial(voters, p, 20000)
+    share = np.mean(right > voters / 2)
+    print(f"{voters:>5} voters: the majority",
+          f"is right {share:.1%} of the time")
+</script></div>
 
   <div class="panel" id="vtPanel">
     <b>Play: how much does a crowd of voters gain?</b>
@@ -238,7 +269,24 @@ bag = BaggingClassifier(
     <li class="tip">Each row can be scored by the members that never saw it, so you get a validation estimate <b>for free</b>, with no hold-out set.</li>
     <li><code>oob_score=True</code> → read <code>oob_score_</code> after <code>fit</code>. <code>oob_decision_function_</code> holds each training row's OOB class probabilities.</li>
     <li class="imp">OOB only exists with <code>bootstrap=True</code>. Pasting leaves nothing "out of bag".</li>
-  </ul>
+  </ul><div class="nrun" data-id="oob" data-title="A free validation score" data-try="Change n_estimators to 15. With few trees, the OOB score and the test score drift apart."><script type="text/x-python">
+from sklearn.datasets import make_moons
+from sklearn.ensemble import BaggingClassifier
+from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeClassifier
+
+X, y = make_moons(500, noise=0.3, random_state=42)
+A, B, ya, yb = train_test_split(X, y, random_state=42)
+
+tree = DecisionTreeClassifier(random_state=42).fit(A, ya)
+bag = BaggingClassifier(DecisionTreeClassifier(),
+        n_estimators=300, oob_score=True,
+        random_state=42).fit(A, ya)
+
+print(f"one tree, test: {tree.score(B, yb):.3f}")
+print(f"bagging, OOB:   {bag.oob_score_:.3f}")
+print(f"bagging, test:  {bag.score(B, yb):.3f}")
+</script></div>
 
   <!-- ===================================================== 3 -->
   <h2>3 · Random patches and random subspaces <a class="book" href="../geron/reader.html#p=226">book p. 196 ↗</a></h2>
@@ -277,7 +325,23 @@ rf = RandomForestClassifier(n_estimators=500, max_leaf_nodes=16, n_jobs=-1, oob_
   <ul class="tight">
     <li class="tip">A quick way to see which features matter, and a handy first step for feature selection. On iris, the two petal measurements carry almost all the importance.</li>
     <li class="imp">MDI is computed on the training data and favours high-cardinality features, such as IDs or continuous noise. For a more reliable ranking, use <code>sklearn.inspection.permutation_importance</code> on a validation set.</li>
-  </ul>
+  </ul><div class="nrun" data-id="importance" data-title="Which features matter?" data-try="Change max_depth=None to max_depth=2. Shallow trees almost ignore the noise column."><script type="text/x-python">
+import numpy as np
+from sklearn.datasets import load_iris
+from sklearn.ensemble import RandomForestClassifier
+
+iris = load_iris()
+rng = np.random.default_rng(0)
+noise = rng.random((150, 1))   # means nothing
+X = np.hstack([iris.data, noise])
+names = iris.feature_names + ["pure noise"]
+
+forest = RandomForestClassifier(200, max_depth=None,
+                                random_state=0)
+forest.fit(X, iris.target)
+for name, s in zip(names, forest.feature_importances_):
+    print(f"{name:<18}{s:.3f}", "#" * int(40 * s))
+</script></div>
 
   <!-- ===================================================== 5 -->
   <h2>5 · Boosting <a class="book" href="../geron/reader.html#p=229">book p. 199 ↗</a></h2>
@@ -306,7 +370,25 @@ rf = RandomForestClassifier(n_estimators=500, max_leaf_nodes=16, n_jobs=-1, oob_
   </ul>
   <pre><code>from sklearn.ensemble import AdaBoostClassifier
 ada = AdaBoostClassifier(estimator=DecisionTreeClassifier(max_depth=1),
-                         n_estimators=200, learning_rate=0.5)</code></pre>
+                         n_estimators=200, learning_rate=0.5)</code></pre><div class="nrun" data-id="adaboost" data-title="Stumps that learn from mistakes" data-try="Change max_depth to 5. Strong trees memorise at once: training reaches 1.000 after five, and the test score ends lower."><script type="text/x-python">
+import warnings
+from sklearn.datasets import make_moons
+from sklearn.ensemble import AdaBoostClassifier
+from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeClassifier
+
+warnings.filterwarnings("ignore")
+X, y = make_moons(600, noise=0.25, random_state=42)
+A, B, ya, yb = train_test_split(X, y, random_state=42)
+
+for n in (1, 5, 30, 100):
+    ada = AdaBoostClassifier(
+        DecisionTreeClassifier(max_depth=1),
+        n_estimators=n, random_state=42)
+    ada.fit(A, ya)
+    print(f"{n:>3} trees: train {ada.score(A, ya):.3f}",
+          f"test {ada.score(B, yb):.3f}")
+</script></div>
 
   <h3>Gradient Boosting — fit the residuals</h3>
   <p><span class="def">Gradient Boosting</span> leaves the row weights alone. Instead, each new predictor is fitted to the <span class="def">residual errors</span> of the ensemble so far. With trees as the base model, this is called <span class="def">Gradient Tree Boosting</span> or <span class="def">GBRT</span> (gradient boosted regression trees).</p>
@@ -324,7 +406,25 @@ ada = AdaBoostClassifier(estimator=DecisionTreeClassifier(max_depth=1),
       </ul></li>
     <li><span class="def">Stochastic Gradient Boosting</span>: <code>subsample=0.25</code> trains each tree on a random 25% of the rows. Training is faster, with a little more bias and less variance.</li>
     <li class="imp">If gradient boosting <b>overfits</b>, <b>lower</b> the learning rate (and use early stopping to find the new number of trees).</li>
-  </ul>
+  </ul><div class="nrun" data-id="boosting" data-title="Gradient boosting by hand" data-try="Change range(3) to range(30). The error keeps falling because the trees start fitting the noise."><script type="text/x-python">
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.tree import DecisionTreeRegressor
+
+rng = np.random.default_rng(42)
+X = np.sort(rng.random((100, 1)) - 0.5, axis=0)
+y = 3 * X[:, 0]**2 + rng.normal(0, .05, 100)
+
+guess = np.zeros(100)
+plt.scatter(X, y, s=10, color="gray")
+for step in range(3):
+    residual = y - guess      # what is still wrong
+    tree = DecisionTreeRegressor(max_depth=2)
+    guess += tree.fit(X, residual).predict(X)
+    print("after tree", step + 1, "MSE",
+          np.mean((y - guess)**2).round(4))
+plt.plot(X, guess)
+</script></div>
 
   <div class="panel" id="gbPanel">
     <b>Play: gradient boosting with decision stumps</b>
@@ -388,7 +488,29 @@ ada = AdaBoostClassifier(estimator=DecisionTreeClassifier(max_depth=1),
   <pre><code>from sklearn.ensemble import StackingClassifier
 stack = StackingClassifier(
     estimators=[("rf", RandomForestClassifier()), ("svc", SVC(probability=True))],
-    final_estimator=LogisticRegression(), cv=5)</code></pre>
+    final_estimator=LogisticRegression(), cv=5)</code></pre><div class="nrun" data-id="stacking" data-title="A model that combines models" data-try="Remove the logistic line (keep the ] below it). Without the strong model, the stack drops too."><script type="text/x-python">
+from sklearn.datasets import load_digits
+from sklearn.ensemble import StackingClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import train_test_split
+from sklearn.naive_bayes import GaussianNB
+from sklearn.tree import DecisionTreeClassifier
+
+X, y = load_digits(return_X_y=True)
+A, B, ya, yb = train_test_split(X, y, random_state=42)
+
+base = [
+    ("bayes", GaussianNB()),
+    ("tree", DecisionTreeClassifier(random_state=0)),
+    ("logistic", LogisticRegression(C=.01, max_iter=3000))
+]
+for name, m in base:
+    print(f"{name:<9}{m.fit(A, ya).score(B, yb):.3f}")
+
+stack = StackingClassifier(base,
+    final_estimator=LogisticRegression(max_iter=2000), cv=3)
+print(f"stacked  {stack.fit(A, ya).score(B, yb):.3f}")
+</script></div>
 
   <!-- ===================================================== 7 -->
   <h2>7 · Exercises <a class="book" href="../geron/reader.html#p=241">book p. 211 ↗</a></h2>
@@ -397,8 +519,8 @@ stack = StackingClassifier(
   <!-- ===================================================== code -->
   <h2>Run it — all of chapter 7 in one cell</h2>
   <p class="hint" style="margin-top:0">Real Python in your browser. scikit-learn loads on the first run (≈ 15 s) and works offline after that. Don't be surprised if voting doesn't beat the best single model: on a small, easy dataset the members make similar mistakes.</p>
-  <div class="code-cell">
-    <textarea id="code" spellcheck="false" style="min-height:420px">import warnings; warnings.filterwarnings("ignore")
+  <div class="nrun" data-id="all" data-title="All of chapter 7"><script type="text/x-python">
+import warnings; warnings.filterwarnings("ignore")
 import numpy as np
 from sklearn.datasets import make_moons, load_iris
 from sklearn.model_selection import train_test_split
@@ -464,13 +586,8 @@ print(f"built-in early stopping kept {es.n_estimators_} trees")
 hgb = HistGradientBoostingClassifier(random_state=42).fit(X_tr, y_tr)
 print(f"\nHistGradientBoosting test={hgb.score(X_te, y_te):.3f}")
 stack = StackingClassifier(base, final_estimator=LogisticRegression(), cv=5).fit(X_tr, y_tr)
-print(f"Stacking (blender=LogReg) test={stack.score(X_te, y_te):.3f}")</textarea>
-    <div class="code-bar">
-      <button class="btn on" id="runBtn">▶ Run</button>
-      <span class="meta" id="runStatus"></span>
-    </div>
-    <div class="code-out" id="out"></div>
-  </div>
+print(f"Stacking (blender=LogReg) test={stack.score(X_te, y_te):.3f}")
+</script></div>
 
   <!-- ===================================================== recall -->
   <h2>Test yourself</h2>
@@ -697,20 +814,8 @@ function redrawAll(){cancelAnimationFrame(GB.anim);drawVT();drawGB();}
 let rzT;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(redrawAll,120);});
 redrawAll();
 
-/* ================= Python runner ================= */
-let pyodide=null;
-$('#runBtn').onclick=async()=>{
-  const st=$('#runStatus'),out=$('#out');
-  try{
-    if(!pyodide){st.textContent='loading Python + scikit-learn… (first run only)';
-      await new Promise((res,rej)=>{const s=document.createElement('script');s.src='../../../../_lib/pyodide/pyodide.js';s.onload=res;s.onerror=()=>rej(new Error('could not load Pyodide — are you online?'));document.head.appendChild(s);});
-      pyodide=await loadPyodide();await pyodide.loadPackage(['numpy','scikit-learn']);}
-    st.textContent='running…';out.textContent='';
-    pyodide.setStdout({batched:t=>out.textContent+=t+"\n"});pyodide.setStderr({batched:t=>out.textContent+=t+"\n"});
-    await pyodide.runPythonAsync($('#code').value);st.textContent='done';
-  }catch(e){out.textContent+="\n"+e;st.textContent='error';}
-};
 </script>
+<script src="../_run.js"></script>
 <script src="../../../../_lib/progress-backup.js"></script>
 <script src="../../book/js/sw-register.js"></script>
 </body>
