@@ -4,10 +4,11 @@
 <script src="../../../_lib/gate.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="./bat-pages.css" />
 <script src="./support.js"></script>
 </head>
 <body>
-<div style="padding:12px 18px;background:#141922;color:#d7dee9;font:15px/1.5 system-ui;border-bottom:1px solid #28313f;display:flex;gap:16px;align-items:center;flex-wrap:wrap"><a href="../offline.html" style="display:inline-block;background:#f5cd77;color:#171c25;border-radius:7px;padding:12px 18px;font-weight:700;text-decoration:none">↓ Study offline</a><span>BAT practice is simulated; real .bat execution requires Windows.</span></div>
+<div data-offline="1" style="padding:12px 18px;background:#141922;color:#d7dee9;font:15px/1.5 system-ui;border-bottom:1px solid #28313f;display:flex;gap:16px;align-items:center;flex-wrap:wrap"><a href="../offline.html" style="display:inline-block;background:#f5cd77;color:#171c25;border-radius:7px;padding:12px 18px;font-weight:700;text-decoration:none">↓ Study offline</a><span>BAT practice is simulated; real .bat execution requires Windows.</span></div>
 <x-dc>
 <helmet>
 <link href="../../../_lib/fonts/gf-135340b0.css" rel="stylesheet" />
@@ -34,15 +35,15 @@
 <div data-shell="1" style="max-width:900px;margin:0 auto;padding:20px 18px 80px">
   <div style="border:1px solid #28313f;border-radius:7px;overflow:hidden;background:#070a0f;box-shadow:0 30px 70px -40px rgba(0,0,0,1)">
 
-    <div style="display:flex;align-items:center;gap:9px;padding:9px 13px;background:#1b2230;border-bottom:1px solid #28313f;height:39px">
+    <div data-title="1" style="display:flex;align-items:center;gap:9px;padding:9px 13px;background:#1b2230;border-bottom:1px solid #28313f;height:39px">
       <span style="width:10px;height:10px;border-radius:50%;background:#e5674b;flex:0 0 auto"></span>
       <span style="width:10px;height:10px;border-radius:50%;background:#e8b64c;flex:0 0 auto"></span>
       <span style="width:10px;height:10px;border-radius:50%;background:#6ee29a;flex:0 0 auto"></span>
-      <span style="margin-left:6px;font-size:11px;color:#8592a6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">{{ filePath }}</span>
-      <span style="margin-left:auto;font-size:11px;color:#e8b64c;white-space:nowrap">{{ meter }}</span>
+      <span style="margin-left:6px;font-size:12px;color:#8592a6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">{{ filePath }}</span>
+      <span style="margin-left:auto;font-size:12px;color:#e8b64c;white-space:nowrap">{{ meter }}</span>
     </div>
 
-    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 14px;background:#0f141c;border-bottom:1px solid #28313f;font-size:11px;letter-spacing:1.1px">
+    <div data-nav="1" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 14px;background:#0f141c;border-bottom:1px solid #28313f;font-size:12px;letter-spacing:1.1px">
       <a href="../index.html" style="color:#8592a6" style-hover="color:#e8b64c">BATCH SCRIPTS</a>
       <span style="color:#28313f">\</span>
       <span style="color:#f5cd77">MY SCRIPTS</span>
@@ -60,21 +61,21 @@
     <div data-pad="1" ref="{{ topRef }}" style="padding:14px 20px 0;display:flex;flex-direction:column;gap:12px">
       <div data-track="1" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px">
         <sc-for list="{{ scriptChips }}" as="c" hint-placeholder-count="5">
-          <button onClick="{{ c.go }}" style="{{ c.style }}"><span style="font-size:10px;color:#6b7788">{{ c.num }}</span><span>{{ c.title }}</span><span style="font-size:9px;letter-spacing:2px;color:#e8b64c">{{ c.prog }}</span></button>
+          <button onClick="{{ c.go }}" style="{{ c.style }}"><span style="font-size:12px;color:#8592a6">{{ c.num }}</span><span>{{ c.title }}</span><span style="font-size:12px;letter-spacing:2px;color:#e8b64c">{{ c.prog }}</span></button>
         </sc-for>
       </div>
 
       <div style="display:flex;flex-direction:column;gap:6px">
         <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
           <span style="color:#f2f6fb;font-size:16px;font-weight:700;overflow-wrap:anywhere">{{ s.title }}</span>
-          <span style="font-size:10.5px;color:#6b7788;letter-spacing:.4px">{{ s.size }}</span>
+          <span style="font-size:12px;color:#8592a6;letter-spacing:.4px">{{ s.size }}</span>
         </div>
-        <div style="font-size:11px;color:#6b7788;overflow-wrap:anywhere">{{ s.source }}</div>
+        <div style="font-size:12px;color:#8592a6;overflow-wrap:anywhere">{{ s.source }}</div>
       </div>
 
       <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid #28313f;background:#0b0f16">
         <sc-for list="{{ stageTabs }}" as="t" hint-placeholder-count="4">
-          <button onClick="{{ t.go }}" style="{{ t.style }}"><span style="{{ t.numStyle }}">{{ t.num }}</span><span style="font-size:10px;letter-spacing:1px">{{ t.label }}</span></button>
+          <button onClick="{{ t.go }}" style="{{ t.style }}"><span style="{{ t.numStyle }}">{{ t.num }}</span><span style="font-size:12px;letter-spacing:1px">{{ t.label }}</span></button>
         </sc-for>
       </div>
     </div>
@@ -83,7 +84,7 @@
 
       <sc-if value="{{ st1 }}" hint-placeholder-val="{{ true }}">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-          <span style="font-size:10.5px;letter-spacing:1.3px;color:#6b7788">PART {{ u.num }} / {{ u.total }}</span>
+          <span style="font-size:12px;letter-spacing:1.3px;color:#8592a6">PART {{ u.num }} / {{ u.total }}</span>
           <span style="color:#f2f6fb;font-weight:700;font-size:14px">{{ u.title }}</span>
           <sc-if value="{{ u.hasRate }}">
             <span style="{{ u.rateStyle }}">{{ u.rateLabel }}</span>
@@ -97,17 +98,17 @@
 
         <div style="margin-top:10px;border:1px solid #28313f;background:#050709;padding:10px 0;overflow-x:auto">
           <sc-for list="{{ u.lines }}" as="l" hint-placeholder-count="2">
-            <div style="display:flex;white-space:pre;font-size:13px;line-height:1.7"><span style="flex:0 0 auto;width:40px;padding-right:12px;text-align:right;color:#3b465a;user-select:none">{{ l.n }}</span><span style="padding-right:14px"><sc-for list="{{ l.segs }}" as="g"><span style="{{ g.style }}">{{ g.t }}</span></sc-for></span></div>
+            <div style="display:flex;white-space:pre;font-size:13px;line-height:1.7"><span style="flex:0 0 auto;width:40px;padding-right:12px;text-align:right;color:#8592a6;user-select:none">{{ l.n }}</span><span style="padding-right:14px"><sc-for list="{{ l.segs }}" as="g"><span style="{{ g.style }}">{{ g.t }}</span></sc-for></span></div>
           </sc-for>
         </div>
 
-        <div style="margin-top:14px;font-size:10.5px;letter-spacing:1.3px;color:#6b7788">IN YOUR WORDS</div>
+        <div style="margin-top:14px;font-size:12px;letter-spacing:1.3px;color:#8592a6">IN YOUR WORDS</div>
         <textarea value="{{ u.note }}" onInput="{{ u.onNote }}" rows="4" placeholder="What does it do? Why is it there? What breaks without it?" style="display:block;width:100%;margin-top:6px;background:#050709;border:1px solid #28313f;color:#e8eef7;font-family:inherit;font-size:14px;line-height:1.6;padding:10px 12px;resize:vertical" style-focus="border-color:#e8b64c"></textarea>
 
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-          <button onClick="{{ u.compare }}" style="background:#e8b64c;border:1px solid #e8b64c;color:#070a0f;font-family:inherit;font-size:11.5px;font-weight:700;letter-spacing:1px;padding:9px 16px;cursor:pointer;min-height:44px">{{ u.compareLabel }}</button>
-          <button onClick="{{ u.prev }}" style="background:transparent;border:1px solid #28313f;color:#9aa7b8;font-family:inherit;font-size:11px;letter-spacing:1px;padding:9px 14px;cursor:pointer;min-height:44px;margin-left:auto">← PREV</button>
-          <button onClick="{{ u.next }}" style="background:transparent;border:1px solid #28313f;color:#9aa7b8;font-family:inherit;font-size:11px;letter-spacing:1px;padding:9px 14px;cursor:pointer;min-height:44px">NEXT →</button>
+          <button onClick="{{ u.compare }}" style="background:#e8b64c;border:1px solid #e8b64c;color:#070a0f;font-family:inherit;font-size:12px;font-weight:700;letter-spacing:1px;padding:9px 16px;cursor:pointer;min-height:44px">{{ u.compareLabel }}</button>
+          <button onClick="{{ u.prev }}" style="background:transparent;border:1px solid #28313f;color:#9aa7b8;font-family:inherit;font-size:12px;letter-spacing:1px;padding:9px 14px;cursor:pointer;min-height:44px;margin-left:auto">← PREV</button>
+          <button onClick="{{ u.next }}" style="background:transparent;border:1px solid #28313f;color:#9aa7b8;font-family:inherit;font-size:12px;letter-spacing:1px;padding:9px 14px;cursor:pointer;min-height:44px">NEXT →</button>
         </div>
         <sc-if value="{{ u.emptyWarn }}">
           <div style="margin-top:10px;padding:10px 13px;border:1px solid #28313f;background:#0b0f16;color:#9aa7b8;font-size:13px">Write something first. A guess counts; that's the point.</div>
@@ -115,10 +116,10 @@
 
         <sc-if value="{{ u.shown }}">
           <div style="margin-top:12px;border:1px solid #3a3120;background:#0d0b06">
-            <div style="padding:8px 13px;border-bottom:1px solid #2a2414;font-size:10px;letter-spacing:1.3px;color:#e8b64c">COMPARE · WHAT IT DOES</div>
+            <div style="padding:8px 13px;border-bottom:1px solid #2a2414;font-size:12px;letter-spacing:1.3px;color:#e8b64c">COMPARE · WHAT IT DOES</div>
             <p style="margin:0;padding:11px 13px 4px;color:#e8eef7;font-size:13.5px;line-height:1.7;text-wrap:pretty"><sc-for list="{{ u.explain }}" as="g"><span style="{{ g.style }}">{{ g.t }}</span></sc-for></p>
             <div style="padding:6px 13px 12px;display:flex;flex-direction:column;gap:5px">
-              <div style="font-size:10px;letter-spacing:1.3px;color:#6b7788;margin-top:4px">DID YOU GET THESE?</div>
+              <div style="font-size:12px;letter-spacing:1.3px;color:#8592a6;margin-top:4px">DID YOU GET THESE?</div>
               <sc-for list="{{ u.points }}" as="p" hint-placeholder-count="3">
                 <div style="display:flex;gap:9px;font-size:13px;line-height:1.55;color:#d7dee9"><span style="color:#e8b64c;flex:0 0 auto">·</span><span style="text-wrap:pretty"><sc-for list="{{ p.segs }}" as="g"><span style="{{ g.style }}">{{ g.t }}</span></sc-for></span></div>
               </sc-for>
@@ -138,14 +139,14 @@
         </sc-if>
 
         <div style="margin-top:18px;padding-top:12px;border-top:1px solid #1b2230;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <span style="font-size:11px;color:#6b7788">{{ ratedText }}</span>
-          <button onClick="{{ copyNotes }}" style="margin-left:auto;background:transparent;border:1px solid #28313f;color:#9aa7b8;font-family:inherit;font-size:10.5px;letter-spacing:1px;padding:7px 11px;cursor:pointer;min-height:36px">{{ copyLabel }}</button>
+          <span style="font-size:12px;color:#8592a6">{{ ratedText }}</span>
+          <button onClick="{{ copyNotes }}" style="margin-left:auto;background:transparent;border:1px solid #28313f;color:#9aa7b8;font-family:inherit;font-size:12px;letter-spacing:1px;padding:7px 11px;cursor:pointer;min-height:40px">{{ copyLabel }}</button>
         </div>
       </sc-if>
 
       <sc-if value="{{ st2 }}">
         <sc-if value="{{ multiPart }}">
-          <div style="font-size:10.5px;letter-spacing:1.3px;color:#6b7788;margin-bottom:6px">PART</div>
+          <div style="font-size:12px;letter-spacing:1.3px;color:#8592a6;margin-bottom:6px">PART</div>
           <div data-track="1" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px">
             <sc-for list="{{ partChips }}" as="p" hint-placeholder-count="3">
               <button onClick="{{ p.go }}" style="{{ p.style }}">{{ p.label }}<span style="color:#6ee29a">{{ p.mark }}</span></button>
@@ -163,10 +164,10 @@
           <p style="margin:12px 0 0;color:#9aa7b8;font-size:13px;text-wrap:pretty">Tap the lines in the order they run. Tap a placed line to take it back.</p>
           <div style="margin-top:10px;border:1px solid #28313f;background:#050709;min-height:52px;padding:6px">
             <sc-if value="{{ ordEmpty }}">
-              <div style="padding:8px;color:#4a5468;font-size:12px">your script builds here ↓</div>
+              <div style="padding:8px;color:#8592a6;font-size:12px">your script builds here ↓</div>
             </sc-if>
             <sc-for list="{{ ordPlaced }}" as="o">
-              <button onClick="{{ o.go }}" style="{{ o.style }}"><span style="color:#3b465a;flex:0 0 auto;width:22px;text-align:right">{{ o.n }}</span><span style="white-space:pre;overflow:hidden;text-overflow:ellipsis">{{ o.t }}</span></button>
+              <button onClick="{{ o.go }}" style="{{ o.style }}"><span style="color:#8592a6;flex:0 0 auto;width:22px;text-align:right">{{ o.n }}</span><span style="white-space:pre;overflow:hidden;text-overflow:ellipsis">{{ o.t }}</span></button>
             </sc-for>
           </div>
           <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px">
@@ -177,7 +178,7 @@
           <sc-if value="{{ ordDone }}">
             <div style="{{ ordMsgStyle }}">{{ ordMsg }}</div>
             <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
-              <button onClick="{{ reshuffle }}" style="background:transparent;border:1px solid #28313f;color:#9aa7b8;font-family:inherit;font-size:11px;letter-spacing:1px;padding:9px 14px;cursor:pointer;min-height:44px">↻ SHUFFLE AGAIN</button>
+              <button onClick="{{ reshuffle }}" style="background:transparent;border:1px solid #28313f;color:#9aa7b8;font-family:inherit;font-size:12px;letter-spacing:1px;padding:9px 14px;cursor:pointer;min-height:44px">↻ SHUFFLE AGAIN</button>
               <sc-if value="{{ ordOk }}">
                 <button onClick="{{ setMem }}" style="margin-left:auto;background:transparent;border:1px solid #6ee29a;color:#6ee29a;font-family:inherit;font-size:12px;font-weight:700;letter-spacing:1px;padding:9px 16px;cursor:pointer;min-height:44px">NOW FROM MEMORY →</button>
               </sc-if>
@@ -187,7 +188,7 @@
 
         <sc-if value="{{ isMem }}">
           <p style="margin:12px 0 0;color:#d7dee9;font-size:13.5px;line-height:1.7;text-wrap:pretty">{{ memCue }}</p>
-          <div style="margin-top:4px;font-size:11.5px;color:#6b7788;text-wrap:pretty">{{ memRule }}</div>
+          <div style="margin-top:4px;font-size:12px;color:#8592a6;text-wrap:pretty">{{ memRule }}</div>
           <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
             <button onClick="{{ tMyNotes }}" style="{{ myNotesBtnStyle }}">{{ myNotesLabel }}</button>
           </div>
@@ -195,7 +196,7 @@
             <div style="margin-top:8px;border:1px solid #28313f;background:#0b0f16">
               <sc-for list="{{ myNotes }}" as="n" hint-placeholder-count="2">
                 <div style="padding:9px 13px;border-bottom:1px solid #141a24">
-                  <div style="font-size:10.5px;letter-spacing:1px;color:#e8b64c">{{ n.title }}</div>
+                  <div style="font-size:12px;letter-spacing:1px;color:#e8b64c">{{ n.title }}</div>
                   <div style="{{ n.style }}">{{ n.note }}</div>
                 </div>
               </sc-for>
@@ -216,44 +217,44 @@
 
       <sc-if value="{{ st4 }}">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-          <span style="font-size:11px;font-weight:700;letter-spacing:1px;padding:3px 8px;border:1px solid #3a3120;color:#e8b64c;background:#1a160b">NEW FILE</span>
+          <span style="font-size:12px;font-weight:700;letter-spacing:1px;padding:3px 8px;border:1px solid #3a3120;color:#e8b64c;background:#1a160b">NEW FILE</span>
           <span style="color:#f2f6fb;font-size:15px;font-weight:700">{{ nw.title }}</span>
         </div>
         <p style="margin:12px 0 0;color:#d7dee9;font-size:13.5px;line-height:1.75;text-wrap:pretty"><sc-for list="{{ nw.brief }}" as="g"><span style="{{ g.style }}">{{ g.t }}</span></sc-for></p>
-        <div style="margin-top:4px;font-size:11.5px;color:#6b7788">Blank file. Nothing to copy from.</div>
+        <div style="margin-top:4px;font-size:12px;color:#8592a6">Blank file. Nothing to copy from.</div>
       </sc-if>
 
       <sc-if value="{{ showEd }}">
         <div style="margin-top:14px;border:1px solid #28313f;background:#050709">
-          <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid #1b2230;background:#0b0f16;font-size:10.5px;letter-spacing:1px">
+          <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid #1b2230;background:#0b0f16;font-size:12px;letter-spacing:1px">
             <span style="color:#f5cd77;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">{{ edLabel }}</span>
-            <span style="margin-left:auto;color:#4a5468;white-space:nowrap">Ctrl + Enter to check</span>
+            <span style="margin-left:auto;color:#8592a6;white-space:nowrap">Ctrl + Enter to check</span>
           </div>
           <div style="display:flex;align-items:flex-start">
-            <div style="padding:10px 0 10px 12px;color:#3b465a;font-size:13px;line-height:1.65;white-space:pre;user-select:none;text-align:right;flex:0 0 auto">{{ gutter }}</div>
+            <div data-gutter="1" style="padding:10px 0 10px 12px;color:#8592a6;font-size:13px;line-height:1.65;white-space:pre;user-select:none;text-align:right;flex:0 0 auto">{{ gutter }}</div>
             <textarea ref="{{ taRef }}" value="{{ edCode }}" onInput="{{ onEd }}" onKeyDown="{{ onEdKey }}" rows="{{ edRows }}" wrap="off" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" placeholder="{{ edPh }}" style="flex:1;min-width:0;background:transparent;border:none;color:#e8eef7;font-family:inherit;font-size:13px;line-height:1.65;padding:10px 12px;resize:none;white-space:pre;overflow-x:auto"></textarea>
           </div>
           <div ref="{{ kbRef }}" style="min-height:198px;background:#0b0f16"></div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;padding:10px;border-top:1px solid #1b2230;background:#0b0f16">
-            <button onClick="{{ check }}" style="background:#e8b64c;border:1px solid #e8b64c;color:#070a0f;font-family:inherit;font-size:11.5px;font-weight:700;letter-spacing:1px;padding:9px 16px;cursor:pointer;min-height:44px">▶ CHECK</button>
+            <button onClick="{{ check }}" style="background:#e8b64c;border:1px solid #e8b64c;color:#070a0f;font-family:inherit;font-size:12px;font-weight:700;letter-spacing:1px;padding:9px 16px;cursor:pointer;min-height:44px">▶ CHECK</button>
             <sc-if value="{{ hasHint }}">
               <button onClick="{{ tHint }}" style="{{ hintBtnStyle }}">HINT</button>
             </sc-if>
             <button onClick="{{ tAns }}" style="{{ ansBtnStyle }}">{{ ansLabel }}</button>
-            <button onClick="{{ resetEd }}" style="margin-left:auto;background:transparent;border:1px solid #28313f;color:#6b7788;font-family:inherit;font-size:10.5px;letter-spacing:1px;padding:9px 12px;cursor:pointer;min-height:44px">{{ resetLabel }}</button>
+            <button onClick="{{ resetEd }}" style="margin-left:auto;background:transparent;border:1px solid #28313f;color:#8592a6;font-family:inherit;font-size:12px;letter-spacing:1px;padding:9px 12px;cursor:pointer;min-height:44px">{{ resetLabel }}</button>
           </div>
         </div>
 
         <sc-if value="{{ showHint }}">
           <div style="margin-top:10px;border:1px solid #28313f;background:#0b0f16;padding:10px 13px">
-            <div style="font-size:10px;letter-spacing:1.3px;color:#6b7788;margin-bottom:4px">HINT</div>
+            <div style="font-size:12px;letter-spacing:1.3px;color:#8592a6;margin-bottom:4px">HINT</div>
             <div style="color:#f5cd77;font-size:13px;line-height:1.6;text-wrap:pretty"><sc-for list="{{ hintSegs }}" as="g"><span style="{{ g.style }}">{{ g.t }}</span></sc-for></div>
           </div>
         </sc-if>
 
         <sc-if value="{{ showAns }}">
           <div style="margin-top:10px;border:1px solid #28313f;background:#0b0f16">
-            <div style="padding:8px 13px;border-bottom:1px solid #1b2230;font-size:10px;letter-spacing:1.3px;color:#6b7788">{{ ansTitle }}</div>
+            <div style="padding:8px 13px;border-bottom:1px solid #1b2230;font-size:12px;letter-spacing:1.3px;color:#8592a6">{{ ansTitle }}</div>
             <pre style="margin:0;padding:10px 13px;color:#e8eef7;font-family:inherit;font-size:12.5px;line-height:1.65;white-space:pre;overflow-x:auto">{{ ansText }}</pre>
           </div>
         </sc-if>
@@ -263,7 +264,7 @@
             <div style="{{ sumStyle }}">{{ sumText }}</div>
           </sc-if>
           <div style="margin-top:10px;border:1px solid #28313f;background:#050709">
-            <div style="padding:7px 12px;border-bottom:1px solid #1b2230;font-size:10px;letter-spacing:1.3px;color:#6b7788">{{ rowsTitle }}</div>
+            <div style="padding:7px 12px;border-bottom:1px solid #1b2230;font-size:12px;letter-spacing:1.3px;color:#8592a6">{{ rowsTitle }}</div>
             <sc-for list="{{ rows }}" as="r" hint-placeholder-count="3">
               <div style="display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;padding:7px 12px;border-bottom:1px solid #10151d;align-items:start">
                 <span style="{{ r.markStyle }}">{{ r.mark }}</span>
@@ -286,7 +287,7 @@
       </sc-if>
     </div>
   </div>
-  <p style="margin:14px 4px 0;color:#4a5468;font-size:11.5px;line-height:1.6;text-wrap:pretty">Saved on this device (commonplace_myscripts_v1). Use COPY NOTES AS MARKDOWN in step 1 to paste your notes into my_scripts\…\notes.md or send them to Claude for a check. Nothing here runs on your computer; checks compare your text with the real file.</p>
+  <p style="margin:14px 4px 0;color:#8592a6;font-size:12px;line-height:1.6;text-wrap:pretty">Saved on this device (commonplace_myscripts_v1). Use COPY NOTES AS MARKDOWN in step 1 to paste your notes into my_scripts\…\notes.md or send them to Claude for a check. Nothing here runs on your computer; checks compare your text with the real file.</p>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;echoLoose&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Checking&quot;},&quot;showMissing&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Checking&quot;}}">
@@ -970,7 +971,7 @@ class Component extends DCLogic {
       const on = stage === sg.k, ok = prog[i];
       return {
         num: ok ? "\u2713" : String(sg.k), label: sg.label,
-        numStyle: "font-size:13px;font-weight:700;color:" + (ok ? "#6ee29a" : on ? "#f5cd77" : "#6b7788"),
+        numStyle: "font-size:13px;font-weight:700;color:" + (ok ? "#6ee29a" : on ? "#f5cd77" : "#8592a6"),
         style: "display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 2px;min-height:52px;font-family:inherit;cursor:pointer;border:none;border-right:" + (i < 3 ? "1px solid #1b2230" : "none") + ";background:" + (on ? "#050709" : "transparent") + ";color:" + (on ? "#f5cd77" : "#9aa7b8") + ";box-shadow:inset 0 -2px 0 " + (on ? "#e8b64c" : "transparent"),
         go: function () { self.ui({ stage: sg.k }); }
       };
@@ -994,10 +995,10 @@ class Component extends DCLogic {
       const lines = [];
       for (let n = u.a; n <= u.b; n++) {
         const t = S.L[n], comment = isSkip(t) && t.trim();
-        let sg = [{ t: t || " ", style: comment ? "color:#6b7788;font-style:italic" : "color:#e8eef7" }];
+        let sg = [{ t: t || " ", style: comment ? "color:#8592a6;font-style:italic" : "color:#e8eef7" }];
         if (u.focus && t.indexOf(u.focus) >= 0) {
           const i = t.indexOf(u.focus);
-          sg = [{ t: t.slice(0, i), style: "color:#6b7788" }, { t: u.focus, style: "color:#f5cd77;background:#2a2210;box-shadow:0 0 0 2px #2a2210" }, { t: t.slice(i + u.focus.length), style: "color:#6b7788" }];
+          sg = [{ t: t.slice(0, i), style: "color:#8592a6" }, { t: u.focus, style: "color:#f5cd77;background:#2a2210;box-shadow:0 0 0 2px #2a2210" }, { t: t.slice(i + u.focus.length), style: "color:#8592a6" }];
         }
         lines.push({ n: String(n + 1), segs: sg });
       }
@@ -1014,12 +1015,12 @@ class Component extends DCLogic {
         },
         emptyWarn: st.emptyWarn, shown: shown,
         explain: segs(u.explain), points: u.points.map(function (p) { return { segs: segs(p) }; }),
-        hasRate: !!rc, rateLabel: rc ? rc.label : "", rateStyle: rc ? "font-size:10px;font-weight:700;letter-spacing:1px;padding:2px 7px;border:1px solid " + rc.bd + ";color:" + rc.col + ";background:" + rc.bg : "",
+        hasRate: !!rc, rateLabel: rc ? rc.label : "", rateStyle: rc ? "font-size:12px;font-weight:700;letter-spacing:1px;padding:2px 7px;border:1px solid " + rc.bd + ";color:" + rc.col + ";background:" + rc.bg : "",
         rateBtns: RATES.map(function (r) {
           const on = rate === r.k;
           return {
             label: r.label,
-            style: "font-family:inherit;font-size:11px;font-weight:700;letter-spacing:1px;padding:10px 4px;cursor:pointer;min-height:44px;border:1px solid " + (on ? r.col : r.bd) + ";background:" + (on ? r.bg : "transparent") + ";color:" + r.col,
+            style: "font-family:inherit;font-size:12px;font-weight:700;letter-spacing:1px;padding:10px 4px;cursor:pointer;min-height:44px;border:1px solid " + (on ? r.col : r.bd) + ";background:" + (on ? r.bg : "transparent") + ";color:" + r.col,
             go: function () {
               const nextU = ui < S.units.length - 1 ? ui + 1 : ui;
               self.upd(function (dd) { (dd.rated[id] = dd.rated[id] || {})[ui] = r.k; if (r.k === "miss") (dd.missAt = dd.missAt || {})[id + "|" + ui] = Date.now(); }, { unit: self.setKey("unit", id, nextU), emptyWarn: false });
@@ -1033,7 +1034,7 @@ class Component extends DCLogic {
         const r = RATES.filter(function (q) { return q.k === rated[i]; })[0], on = i === ui;
         return {
           label: String(i + 1),
-          style: "flex:0 0 auto;width:40px;height:36px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;background:" + (on ? "#1a160b" : r ? r.bg : "#0b0f16") + ";border:1px solid " + (on ? "#e8b64c" : r ? r.bd : "#28313f") + ";color:" + (on ? "#f5cd77" : r ? r.col : "#6b7788"),
+          style: "flex:0 0 auto;width:40px;height:36px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;background:" + (on ? "#1a160b" : r ? r.bg : "#0b0f16") + ";border:1px solid " + (on ? "#e8b64c" : r ? r.bd : "#28313f") + ";color:" + (on ? "#f5cd77" : r ? r.col : "#8592a6"),
           go: function () { go(i); }
         };
       });
@@ -1064,7 +1065,7 @@ class Component extends DCLogic {
         const on = i === pi;
         return {
           label: q.label.toUpperCase() + " ", mark: d.passed[id + "|mem|" + i] ? "\u2713" : "",
-          style: "flex:0 0 auto;display:flex;align-items:center;gap:6px;font-family:inherit;font-size:10.5px;letter-spacing:1px;padding:7px 11px;cursor:pointer;white-space:nowrap;min-height:38px;background:" + (on ? "#1b2230" : "transparent") + ";border:1px solid " + (on ? "#3b465a" : "#1b2230") + ";color:" + (on ? "#f2f6fb" : "#6b7788"),
+          style: "flex:0 0 auto;display:flex;align-items:center;gap:6px;font-family:inherit;font-size:12px;letter-spacing:1px;padding:7px 11px;cursor:pointer;white-space:nowrap;min-height:38px;background:" + (on ? "#1b2230" : "transparent") + ";border:1px solid " + (on ? "#3b465a" : "#1b2230") + ";color:" + (on ? "#f2f6fb" : "#8592a6"),
           go: function () { self.ui({ part: self.setKey("part", id, i) }); }
         };
       });
@@ -1072,8 +1073,8 @@ class Component extends DCLogic {
       const canOrder = E.length >= 3;
       const r2key = id + "|" + pi;
       const mode = canOrder ? (st.r2[r2key] || "order") : "memory";
-      const tabBase = "flex:1;display:flex;justify-content:center;gap:6px;border:none;font-family:inherit;font-size:11px;letter-spacing:1px;padding:10px 8px;cursor:pointer;min-height:44px;";
-      const tOn = "background:#050709;color:#f5cd77;box-shadow:inset 0 -2px 0 #e8b64c", tOff = "background:transparent;color:#6b7788;box-shadow:inset 0 -2px 0 transparent";
+      const tabBase = "flex:1;display:flex;justify-content:center;gap:6px;border:none;font-family:inherit;font-size:12px;letter-spacing:1px;padding:10px 8px;cursor:pointer;min-height:44px;";
+      const tOn = "background:#050709;color:#f5cd77;box-shadow:inset 0 -2px 0 #e8b64c", tOff = "background:transparent;color:#8592a6;box-shadow:inset 0 -2px 0 transparent";
       out.canOrder = canOrder;
       out.ordTabStyle = tabBase + "border-right:1px solid #1b2230;" + (mode === "order" ? tOn : tOff);
       out.memTabStyle = tabBase + (mode === "memory" ? tOn : tOff);
@@ -1093,7 +1094,7 @@ class Component extends DCLogic {
         const bad = done && wrong[pos], good = done && !wrong[pos];
         return {
           n: String(pos + 1), t: E[ix].t.trim(),
-          style: "display:flex;gap:10px;width:100%;text-align:left;background:transparent;border:none;border-left:2px solid " + (bad ? "#e5674b" : good ? "#6ee29a" : "#28313f") + ";font-family:inherit;font-size:13px;padding:6px 8px;cursor:pointer;min-height:36px;align-items:center;overflow:hidden;color:" + (bad ? "#f09a86" : good ? "#b9f0cf" : "#d7dee9"),
+          style: "display:flex;gap:10px;width:100%;text-align:left;background:transparent;border:none;border-left:2px solid " + (bad ? "#e5674b" : good ? "#6ee29a" : "#28313f") + ";font-family:inherit;font-size:13px;padding:6px 8px;cursor:pointer;min-height:40px;align-items:center;overflow:hidden;color:" + (bad ? "#f09a86" : good ? "#b9f0cf" : "#d7dee9"),
           go: function () { if (ordOk) return; self.upd(function (dd) { const a = (dd.ord[okey] || []).slice(); a.splice(pos, 1); dd.ord[okey] = a; }); }
         };
       });
@@ -1116,11 +1117,11 @@ class Component extends DCLogic {
       const nn = d.notes[id] || {};
       out.myNotes = S.units.slice(p.u0, p.u1 + 1).map(function (x, j) {
         const v = (nn[p.u0 + j] || "").trim();
-        return { title: (p.u0 + j + 1) + " \u00B7 " + x.title.toUpperCase(), note: v || "no note yet. Write one in step 1.", style: "margin-top:3px;font-size:12.5px;line-height:1.6;white-space:pre-wrap;color:" + (v ? "#d7dee9" : "#4a5468") };
+        return { title: (p.u0 + j + 1) + " \u00B7 " + x.title.toUpperCase(), note: v || "no note yet. Write one in step 1.", style: "margin-top:3px;font-size:12.5px;line-height:1.6;white-space:pre-wrap;color:" + (v ? "#d7dee9" : "#8592a6") };
       });
       out.showMyNotes = st.myNotes;
       out.myNotesLabel = st.myNotes ? "HIDE MY NOTES" : "SHOW MY NOTES";
-      out.myNotesBtnStyle = "background:transparent;font-family:inherit;font-size:11px;letter-spacing:1px;padding:9px 13px;cursor:pointer;min-height:40px;border:1px solid " + (st.myNotes ? "#e8b64c" : "#28313f") + ";color:" + (st.myNotes ? "#f5cd77" : "#9aa7b8");
+      out.myNotesBtnStyle = "background:transparent;font-family:inherit;font-size:12px;letter-spacing:1px;padding:9px 13px;cursor:pointer;min-height:40px;border:1px solid " + (st.myNotes ? "#e8b64c" : "#28313f") + ";color:" + (st.myNotes ? "#f5cd77" : "#9aa7b8");
       out.tMyNotes = function () { self.setState({ myNotes: !st.myNotes }); };
     }
     if (stage === 3) {
@@ -1129,7 +1130,7 @@ class Component extends DCLogic {
         const on = i === ti;
         return {
           letter: String.fromCharCode(65 + i), title: T.title, mark: d.passed[id + "|chg|" + i] ? "\u2713" : "",
-          letterStyle: "flex:0 0 auto;font-size:11px;font-weight:700;width:22px;color:" + (on ? "#f5cd77" : "#6b7788"),
+          letterStyle: "flex:0 0 auto;font-size:12px;font-weight:700;width:22px;color:" + (on ? "#f5cd77" : "#8592a6"),
           style: "display:flex;gap:10px;align-items:center;width:100%;text-align:left;font-family:inherit;font-size:13px;padding:10px 12px;cursor:pointer;min-height:46px;background:" + (on ? "#1a160b" : "#0b0f16") + ";border:1px solid " + (on ? "#e8b64c" : "#28313f") + ";color:" + (on ? "#f5cd77" : "#d7dee9"),
           go: function () { self.ui({ task: self.setKey("task", id, i) }); }
         };
@@ -1154,7 +1155,7 @@ class Component extends DCLogic {
       out.hasHint = ctx.kind !== "mem";
       out.hintSegs = ctx.T ? segs(ctx.T.hint) : [];
       out.showHint = st.hint && ctx.kind !== "mem";
-      const tog = function (v) { return "background:transparent;font-family:inherit;font-size:11px;letter-spacing:1px;padding:9px 13px;cursor:pointer;min-height:44px;border:1px solid " + (v ? "#e8b64c" : "#28313f") + ";color:" + (v ? "#f5cd77" : "#9aa7b8"); };
+      const tog = function (v) { return "background:transparent;font-family:inherit;font-size:12px;letter-spacing:1px;padding:9px 13px;cursor:pointer;min-height:44px;border:1px solid " + (v ? "#e8b64c" : "#28313f") + ";color:" + (v ? "#f5cd77" : "#9aa7b8"); };
       out.hintBtnStyle = tog(st.hint); out.ansBtnStyle = tog(st.ans);
       out.tHint = function () { self.setState({ hint: !st.hint }); };
       out.tAns = function () { self.setState({ ans: !st.ans }); };
@@ -1170,7 +1171,7 @@ class Component extends DCLogic {
 
       let rows = [], hasRows = false, sumText = "", sumStyle = "", rowsTitle = "";
       const mk = function (mark, col, t, tcol, sub, scol) {
-        return { mark: mark, markStyle: "font-size:12px;font-weight:700;color:" + col, t: t, style: "font-size:12.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word;color:" + tcol, hasSub: !!sub, sub: sub || "", subStyle: "margin-top:2px;font-size:11.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word;color:" + (scol || "#6b7788") };
+        return { mark: mark, markStyle: "font-size:12px;font-weight:700;color:" + col, t: t, style: "font-size:12.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word;color:" + tcol, hasSub: !!sub, sub: sub || "", subStyle: "margin-top:2px;font-size:12px;line-height:1.5;white-space:pre-wrap;word-break:break-word;color:" + (scol || "#8592a6") };
       };
       if (r && r.empty) { hasRows = false; sumText = "Write something first."; }
       if (ctx.kind === "mem" && r && !r.empty) {
@@ -1188,7 +1189,7 @@ class Component extends DCLogic {
         hasRows = true; rowsTitle = r && !r.empty ? "CHECKS" : "IT NEEDS TO\u2026";
         const res2 = r && r.checks ? r.checks : ctx.T.checks.map(function (c) { return { msg: c.msg, pass: null }; });
         rows = res2.map(function (c) {
-          return c.pass == null ? mk("\u25CB", "#4a5468", c.msg, "#9aa7b8") : c.pass ? mk("\u2713", "#6ee29a", c.msg, "#d7dee9") : mk("\u2715", "#e5674b", c.msg, "#f09a86");
+          return c.pass == null ? mk("\u25CB", "#8592a6", c.msg, "#9aa7b8") : c.pass ? mk("\u2713", "#6ee29a", c.msg, "#d7dee9") : mk("\u2715", "#e5674b", c.msg, "#f09a86");
         });
         if (r && r.checks) sumText = r.ok ? "\u2713 All checks pass." : "\u2715 " + r.checks.filter(function (c) { return !c.pass; }).length + " still to do.";
       }
