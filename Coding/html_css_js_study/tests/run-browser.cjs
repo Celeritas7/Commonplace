@@ -133,7 +133,7 @@ async function change() {
   assert.equal(await page.locator('.wb-run iframe').count(), 1, 'the first box stopped'); assert.equal(await a.locator('.wb-run-page').isVisible(), false);
   await b.locator('[data-run-do=stop]').click(); assert.equal(await page.locator('.wb-run iframe').count(), 0); assert.match(await b.locator('.wb-run-say').textContent(), /Stopped/);
   await start(b); await page.click('.wb-app-tabs [data-view="practice"]'); assert.equal(await page.locator('.wb-run iframe').count(), 0, 'leaving the lesson stops it');
-  await go(page, 'express', 1); assert.equal(await page.locator('.wb-run').count(), 0, 'boxes belong to the worked example');
+  await go(page, 'express', 1); assert.equal(await page.locator('[data-read-part]:not([data-read-part="2"]) .wb-run').count(), 0, 'boxes belong to the worked example');
   assert.deepEqual(errors, []); await context.close();
   console.log('PASS ' + engine + ': changed code runs, is kept on the device only, and Reset brings the example back');
 }

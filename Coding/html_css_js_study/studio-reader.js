@@ -3,23 +3,24 @@
  *                         Saved lists them for every lesson: jump back, remove one, or copy them all.
  *   Theme                 Auto (follows the device), Light or Dark.
  *   Reader                hides the sidebar and lesson picker and narrows the column for reading.
- *   Parts seen            a part counts as seen once 55% of it has been on screen; the sidebar shows
- *                         how many of the 8 parts you have seen, and ticks them in the contents.
+ *   Parts seen            a part counts as seen once 55% of it, and two seconds, have been on screen; the sidebar and the
+ *                         top bar show how many of the 8 parts you have seen, and ticks them in the contents.
  * Saved sentences and parts seen are lesson records (flags, seen): they save, sync and back up with the
  * rest of your study. Theme and reader mode save like text size.
- * studio.js calls WebStudioReader.mount(ctx) once and WebStudioReader.render() after each part renders. */
+ * studio.js calls WebStudioReader.mount(ctx) once and WebStudioReader.render() after a lesson renders. */
 (function () {
   'use strict';
-  var SEEN_AT = 0.55, MAX_FLAGS = 200, MAX_TEXT = 600;
+  var SEEN_AT = 0.55, SEEN_MS = 2000, MAX_FLAGS = 200, MAX_TEXT = 600;
   var THEMES = ['auto', 'light', 'dark'], THEME_LABEL = { auto: 'Auto', light: 'Light', dark: 'Dark' };
   var ctx = null, root = null, prose = null, pop = null, sheet = null, popFor = null;
-  var seenTop = Infinity, seenBottom = -Infinity, seenKey = '', raf = 0;
+  var spans = {}, timer = 0, lastY = null;   // how much of each part has been on screen, for the open lesson
 
   function $(sel) { return root.querySelector(sel); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function norm(s) { return String(s).replace(/\s+/g, ' ').trim(); }
   function lesson() { return ctx.state(ctx.lesson()); }
-  function part() { return lesson().part; }
+  function body(p) { return prose.querySelector('[data-read-part="' + p + '"] .wb-part-body'); }
+  function partOf(sid) { var s = prose.querySelector('.wb-s[data-sid="' + sid + '"]'); return s ? Number(s.closest('[data-read-part]').dataset.readPart) : 0; }
 
   /* ---------- sentences ---------- */
   // Wrap each sentence of the part's prose in a span. Code, the prediction buttons and task cards stay as
@@ -51,22 +52,21 @@
     });
   }
   function sentenceText(sid) { return norm(Array.prototype.map.call(prose.querySelectorAll('.wb-s[data-sid="' + sid + '"]'), function (s) { return s.textContent; }).join('')).slice(0, MAX_TEXT); }
-  function flagsHere() { var p = part(); return lesson().flags.filter(function (f) { return f.part === p; }); }
-  function sidFor(text) {
+  function sidFor(text, p) {
     var found = null;
-    Array.prototype.some.call(prose.querySelectorAll('.wb-s'), function (s) { if (sentenceText(s.dataset.sid) === text) { found = s.dataset.sid; return true; } return false; });
+    if (body(p)) Array.prototype.some.call(body(p).querySelectorAll('.wb-s'), function (s) { if (sentenceText(s.dataset.sid) === text) { found = s.dataset.sid; return true; } return false; });
     return found;
   }
   function paintFlags() {
     var on = {};
-    flagsHere().forEach(function (f) { var sid = sidFor(f.text); if (sid) on[sid] = 1; });
+    lesson().flags.forEach(function (f) { var sid = sidFor(f.text, f.part); if (sid) on[sid] = 1; });
     prose.querySelectorAll('.wb-s').forEach(function (s) { s.classList.toggle('wb-flagged', !!on[s.dataset.sid]); });
     var n = 0; ctx.lessons().forEach(function (k) { n += ctx.state(k).flags.length; });
     var count = $('#wb-saved-count'); if (count) count.textContent = n ? String(n) : '';
   }
   function toggleFlag(sid) {
     var text = sentenceText(sid); if (!text) return;
-    var s = lesson(), p = part(), at = -1;
+    var s = lesson(), p = partOf(sid), at = -1;
     s.flags.forEach(function (f, i) { if (f.part === p && f.text === text) at = i; });
     if (at >= 0) s.flags.splice(at, 1);
     else { if (s.flags.length >= MAX_FLAGS) s.flags.shift(); s.flags.push({ part: p, text: text, at: new Date().toISOString() }); }
@@ -120,7 +120,7 @@
     var f = ctx.state(k).flags[i]; if (!f) return;
     openSheet(false);
     ctx.go(k, f.part);
-    var sid = sidFor(f.text);
+    var sid = sidFor(f.text, f.part);
     var span = sid && prose.querySelector('.wb-s[data-sid="' + sid + '"]');
     if (span) {
       span.scrollIntoView({ block: 'center', behavior: 'auto' });
@@ -152,24 +152,31 @@
   function paintSeen() {
     var s = lesson(), n = 0;
     for (var p = 0; p < 8; p++) if (s.seen.has(p)) n++;
-    var bar = $('#wb-seen-bar'); if (bar) bar.style.width = (n / 8 * 100) + '%';
+    [$('#wb-seen-bar'), document.getElementById('wb-place-bar')].forEach(function (bar) { if (bar) bar.style.width = (n / 8 * 100) + '%'; });
     var label = $('#wb-seen-label'); if (label) label.textContent = n + ' of 8 parts read';
     var meter = $('#wb-seen'); if (meter) meter.setAttribute('aria-valuenow', String(n));
     root.querySelectorAll('.wb-toc [data-part]').forEach(function (b) { var p = Number(b.dataset.part); b.classList.toggle('wb-part-seen', p < 8 && s.seen.has(p)); });
   }
   function measureSeen() {
-    raf = 0;
-    if (!ctx || root.hidden || part() === 8 || !prose.isConnected || !prose.getClientRects().length) return;
-    var key = ctx.lesson() + ':' + part();
-    if (key !== seenKey) { seenKey = key; seenTop = Infinity; seenBottom = -Infinity; }
-    var s = lesson(); if (s.seen.has(part())) return;
-    var r = prose.getBoundingClientRect(), h = Math.max(r.height, 1);
-    var top = Math.max(0, -r.top), bottom = Math.min(h, innerHeight - r.top);
-    if (bottom <= top) return;
-    seenTop = Math.min(seenTop, top); seenBottom = Math.max(seenBottom, bottom);
-    if ((seenBottom - seenTop) / h >= SEEN_AT) { s.seen.add(part()); paintSeen(); ctx.save(); }
+    timer = 0;
+    // Passing by is not reading: nothing counts while the page is moving fast, as it does on a jump to a later part.
+    var y = window.scrollY, fast = lastY !== null && Math.abs(y - lastY) > innerHeight * .4;
+    lastY = y; if (fast) { schedule(); return; }
+    if (!ctx || root.hidden || !prose.isConnected || !prose.getClientRects().length) return;
+    var s = lesson(), added = false, wait = false, now = Date.now();
+    for (var p = 0; p < 8; p++) {
+      if (s.seen.has(p) || !body(p)) continue;
+      var r = body(p).getBoundingClientRect(), h = Math.max(r.height, 1);
+      var top = Math.max(0, -r.top), bottom = Math.min(h, innerHeight - r.top);
+      if (bottom <= top) continue;
+      var span = spans[p] = spans[p] ? [Math.min(spans[p][0], top), Math.max(spans[p][1], bottom), spans[p][2]] : [top, bottom, now];
+      if ((span[1] - span[0]) / h < SEEN_AT) continue;
+      if (now - span[2] >= SEEN_MS) { s.seen.add(p); added = true; } else wait = true;
+    }
+    if (added) { paintSeen(); ctx.save(); }
+    if (wait) schedule();
   }
-  function schedule() { if (!raf) raf = requestAnimationFrame(measureSeen); }
+  function schedule() { if (!timer) timer = setTimeout(measureSeen, 200); }
 
   /* ---------- wiring ---------- */
   function mount(context) {
@@ -202,9 +209,9 @@
   function render() {
     if (!ctx) return;
     hidePop();
-    if (part() < 8) { wrapSentences(); paintFlags(); }
+    wrapSentences(); paintFlags();
     paintSeen(); renderSheet();
-    seenKey = ''; setTimeout(schedule, 60);   // after the browser has laid out the new part
+    spans = {}; lastY = null; setTimeout(schedule, 60);   // after the browser has laid out the lesson
   }
   window.WebStudioReader = { mount: mount, render: render, _test: { measureSeen: measureSeen } };
 })();

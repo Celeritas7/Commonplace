@@ -47,7 +47,7 @@ async function review() {
   const { context, page, errors } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true });
   try {
     assert.ok(await page.locator('#wb-today').isHidden(), 'no Today card with nothing to review');
-    await page.click('#wb-next'); await page.click('#wb-prev');   // creates the saved record
+    await page.evaluate(() => document.querySelector('.wb-toc [data-part="1"]').click()); await page.evaluate(() => document.querySelector('.wb-toc [data-part="0"]').click());   // creates the saved record
     // Two wrong check answers and a fill-the-blank drill that needed another try
     await edit(page, "const L = s.lessons['html-elements']; L.answers = quiz.map((q, i) => i < 2 ? (q.correct + 1) % q.a.length : q.correct); L.submitted = true; L.drills = { 'element-anatomy': { d1: 0.5, d2: 1, misses: 1 } };");
     await page.reload(); await page.waitForSelector('#wb-today:not([hidden])');

@@ -105,7 +105,7 @@ async function preserved() {
   assert.match(await page.locator('#wb-resume-chapter').textContent(), /HTML · Give your page meaning/);
   assert.match(await page.locator('#wb-resume-part').textContent(), /Part 1 of 8 · Why this matters/);
   await page.locator('#wb-resume-action').click();
-  assert.equal(await page.evaluate(() => document.activeElement.id), 'wb-part-title', 'Continue focuses the saved reading part');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'wb-part-title-0', 'Continue focuses the saved reading part');
   await page.locator('.wb-more-menu > summary').click();
   assert.equal(await page.locator('.wb-more-menu').evaluate(menu => menu.open), true, 'More opens on demand');
   await page.locator('.wb-app-tabs > button[data-view="practice"]').click();
@@ -127,7 +127,7 @@ async function preserved() {
   console.log('PASS ' + engine + ': fresh sample starter renders its card and runs the click counter');
 
   await part(2); assert.match(await page.locator('#wb-resume-part').textContent(), /Part 3 of 8 · Walk-through/);
-  await page.locator('#wb-bookmark').click();
+  await page.locator('#wb-bar [data-bar=bookmark]').click();
   await view('notes'); await page.locator('#wb-note-editor').fill('A note to keep through updates.');
   await view('book'); await part(8);
   const answers = await page.evaluate(() => window.WebStudioLessons.chapters.html.quiz.map(q => q.correct));
@@ -168,7 +168,7 @@ async function preserved() {
   assert.equal(await preview.locator('#counter').textContent(), 'Clicks: 4');
   assert.equal(await preview.locator('h1').textContent(), 'My saved reading desk');
   assert.equal(await preview.locator('.card').evaluate(el => getComputedStyle(el).padding), '32px');
-  await page.locator('#wb-return').click(); await textHas('#wb-part-title', /Why this matters/);
+  await page.locator('#wb-return').click(); await textHas('#wb-contents-current', /Why this matters/);
   await preserved();
   console.log('PASS ' + engine + ': shared three-file project survives chapter changes/reload and executes real HTML/CSS/JavaScript');
 
@@ -200,6 +200,11 @@ async function preserved() {
   }
   const afterSamples = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), KEY);
   assert.deepEqual(afterSamples.project, beforeSamples.project);
+  // A lesson left on screen may count more of its parts as read; nothing else may change.
+  for (const [id, record] of Object.entries(beforeSamples.lessons)) {
+    for (const p of record.seen || []) assert(afterSamples.lessons[id].seen.includes(p), id + ' keeps the parts already read');
+    afterSamples.lessons[id].seen = record.seen;
+  }
   assert.deepEqual(afterSamples.lessons, beforeSamples.lessons, 'sample navigation must preserve notes, answers, reading marks, bookmarks and saved places');
   await preserved();
   console.log('PASS ' + engine + ': sample library, online source notes and saved-place resume preserve all learning records');
@@ -241,10 +246,9 @@ async function preserved() {
   // Mobile learning flow and real folder navigation, including GitHub Pages' prefix.
   await page.setViewportSize({width:390,height:844});
   await view('book'); await part(0);
-  await page.locator('#wb-next').click();
-  assert.equal(await page.locator('#wb-part-title').textContent(), 'The mental model');
-  await page.waitForFunction(() => { const r=document.querySelector('#wb-part-title').getBoundingClientRect(); return r.top>=52 && r.top<250; });
-  assert.equal(await page.evaluate(() => document.activeElement.id), 'wb-part-title');
+  await part(1);
+  await page.waitForFunction(() => { const r=document.querySelector('#wb-part-title-1').getBoundingClientRect(); return r.top>=52 && r.top<250; });
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'wb-part-title-1');
   await textHas('#wb-contents-current', /2 \/ 8.*mental model/);
   const showOffline = async () => {
     await page.locator('#wb-offline-toggle').click();
@@ -255,11 +259,11 @@ async function preserved() {
     assert.equal(await page.locator('#wb-offline-toggle').getAttribute('aria-expanded'), 'false');
   };
   await showOffline(); await page.locator('#wb-offline-close').click(); await closedOffline();
-  assert.equal(await page.locator('#wb-part-title').textContent(), 'The mental model', 'returning from offline setup must preserve the selected reading part');
-  assert.equal(await page.evaluate(() => document.activeElement.id), 'wb-part-title');
-  await page.waitForFunction(() => { const r=document.querySelector('#wb-part-title').getBoundingClientRect(); return r.top>=0 && r.bottom<innerHeight; });
+  await textHas('#wb-contents-current', /mental model/, 'returning from offline setup must preserve the selected reading part');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'wb-part-title-1');
+  await page.waitForFunction(() => { const r=document.querySelector('#wb-part-title-1').getBoundingClientRect(); return r.top>=0 && r.bottom<innerHeight; });
   await showOffline(); await view('book'); await closedOffline();
-  assert.equal(await page.locator('#wb-part-title').textContent(), 'The mental model');
+  await textHas('#wb-contents-current', /mental model/);
   await showOffline(); await view('notes'); await closedOffline();
   assert.equal(await page.evaluate(() => document.activeElement.closest('[data-screen]')?.dataset.screen), 'notes');
   await showOffline(); await chapter('html'); await closedOffline();
@@ -311,7 +315,7 @@ async function preserved() {
   const badContext = await context({ ...untouched, [KEY]: corrupt });
   const bad = await badContext.newPage(); await bad.goto(origin + SECTION);
   await bad.locator('#wb-save-status[data-error=true]').waitFor();
-  await bad.locator('#wb-next').click(); await bad.locator('.wb-app-tabs [data-view=notes]').click(); await bad.locator('#wb-note-editor').fill('Unsaved draft must not replace damaged data.');
+  await bad.locator('.wb-toc [data-part="1"]').click(); await bad.locator('.wb-app-tabs [data-view=notes]').click(); await bad.locator('#wb-note-editor').fill('Unsaved draft must not replace damaged data.');
   assert.equal(await bad.evaluate(key => localStorage.getItem(key), KEY), corrupt);
   await bad.reload(); assert.equal(await bad.evaluate(key => localStorage.getItem(key), KEY), corrupt);
   const beforeLeave=bad.url();
@@ -347,13 +351,12 @@ async function preserved() {
   await oldContext.route(origin+SECTION, route => route.fulfill({status:200,contentType:'text/html',body:oldMarkup}));
   const old=await oldContext.newPage(), oldErrors=[]; old.on('pageerror',e=>oldErrors.push(e.message));
   await old.goto(origin+SECTION);
-  await old.locator('#wb-next').click();
-  assert.equal(await old.locator('#wb-part-title').textContent(),'The mental model');
+  await old.locator('.wb-toc [data-part="1"]').click();
   await old.locator('#wb-offline-toggle').click();
   assert(await old.locator('#wb-offline').isVisible());
   await old.locator('#wb-offline-close').click();
   assert.equal(await old.locator('#wb-offline').isVisible(),false);
-  assert.equal(await old.evaluate(() => document.activeElement.id),'wb-part-title','cached markup without Start studying must keep its existing return control usable');
+  assert.equal(await old.evaluate(() => document.activeElement.id),'wb-part-title-1','cached markup without Start studying must keep its existing return control usable');
   await old.locator('.wb-more-menu > summary').click();
   await old.locator('.wb-app-tabs [data-view=course]').click();
   assert(await old.locator('#legacy-course > .crumb').isVisible(),'cached documents retain their original folder links');

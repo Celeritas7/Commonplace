@@ -112,8 +112,8 @@
     .sprog { grid-column: 1 / 3; }
   }
 </style>
-<link rel="stylesheet" href="studio.css?v=1.23.0">
-<link rel="stylesheet" href="studio-redesign.css?v=1.23.0">
+<link rel="stylesheet" href="studio.css?v=1.24.0">
+<link rel="stylesheet" href="studio-redesign.css?v=1.24.0">
 <style id="web-navigation-critical">
 /* Keep the small way-home row usable even with a stale external stylesheet. */
 body{display:flex;flex-direction:column}
@@ -170,6 +170,7 @@ body{display:flex;flex-direction:column}
 <!-- Kept after the original tracker in DOM order to preserve saved text anchors. -->
 <nav id="web-site-nav" class="web-site-nav" aria-label="Commonplace folders">
  <div class="web-crumbs"><a href="../../index.html">Commonplace</a><span class="web-sep" aria-hidden="true">/</span><a href="../index.html">Coding</a><span class="web-sep" aria-hidden="true">/</span><span aria-current="page">Web Studio</span></div>
+ <button type="button" id="wb-place" aria-label="Part 1 of 8. Show the contents"><span class="wb-place-track" aria-hidden="true"><span id="wb-place-bar"></span></span><span id="wb-place-text">1 / 8</span></button>
  <button type="button" id="web-return-book" hidden>← Back to Web Studio</button>
 </nav>
 <div id="web-book" data-language="html">
@@ -260,11 +261,11 @@ body{display:flex;flex-direction:column}
        <div class="wb-chapter-label"><span class="wb-chapter-dot" aria-hidden="true"></span><span id="wb-chapter-label">01 / HTML FOUNDATIONS</span></div>
        <h1 id="wb-title">Give your page meaning.</h1><p id="wb-objective" class="wb-objective">Use HTML elements to give a page its structure, one meaningful piece at a time.</p>
        <div class="wb-reading-tools"><div class="wb-tool-group"><span class="wb-font-label">Text</span><button class="wb-quiet cursor-interaction" id="wb-font-smaller" aria-label="Smaller reading text">A−</button><button class="wb-quiet cursor-interaction" id="wb-font-larger" aria-label="Larger reading text">A+</button><button class="wb-quiet wb-bookmark cursor-interaction" id="wb-bookmark" aria-pressed="false"><span id="wb-bookmark-label">Bookmark</span></button><button type="button" class="wb-quiet cursor-interaction" id="wb-saved" aria-expanded="false" aria-controls="wb-saved-sheet">⚑ Saved <span class="wb-saved-count" id="wb-saved-count"></span></button></div><div class="wb-tool-group"><span class="wb-font-label">Theme</span><button type="button" class="wb-quiet cursor-interaction" id="wb-theme" aria-label="Theme: Auto. Change theme"><span>Auto</span></button><button type="button" class="wb-quiet cursor-interaction" id="wb-reader" aria-pressed="false">Reader</button></div><span class="wb-reading-state" id="wb-read-state">Foundation lesson</span></div>
-       <section class="wb-saved-sheet" id="wb-saved-sheet" aria-labelledby="wb-saved-title" hidden><div class="wb-saved-head"><h3 id="wb-saved-title" tabindex="-1">Saved sentences</h3><div><button type="button" class="wb-quiet" id="wb-saved-copy">Copy all</button><button type="button" class="wb-quiet" id="wb-saved-close" aria-label="Close saved sentences">✕</button></div></div><p class="wb-small">Tap any sentence in a lesson part to save it. Saved sentences sync with your study.</p><div id="wb-saved-list"></div></section>
+       <section class="wb-saved-sheet" id="wb-saved-sheet" aria-labelledby="wb-saved-title" hidden><div class="wb-saved-head"><h3 id="wb-saved-title" tabindex="-1">Saved sentences</h3><div><button type="button" class="wb-quiet" id="wb-saved-copy">Copy all</button><button type="button" class="wb-quiet" id="wb-saved-close" aria-label="Close saved sentences">✕</button></div></div><p class="wb-small">Tap any sentence in a lesson to save it. Saved sentences sync with your study.</p><div id="wb-saved-list"></div></section>
       </header>
-      <section class="wb-part" id="wb-reading-part" aria-labelledby="wb-part-title"><div class="wb-part-label" id="wb-part-label">01 / 08</div><h2 id="wb-part-title">Why this matters</h2><div class="wb-prose" id="wb-prose"></div></section>
-      <section class="wb-part" id="wb-finish" aria-labelledby="wb-finish-title" hidden>
-       <div class="wb-part-label">END OF LESSON</div><h2 id="wb-finish-title">Before you go</h2><p class="wb-finish-intro">Check your understanding, test a change, then mark the lesson read.</p>
+      <div class="wb-prose" id="wb-prose"></div>
+      <section class="wb-part" id="wb-finish" aria-labelledby="wb-finish-title" data-autoscroll-stop>
+       <div class="wb-part-head"><span class="wb-part-num" aria-hidden="true">✓</span><h2 id="wb-finish-title">Before you go</h2></div><p class="wb-finish-intro">Check your understanding, test a change, then mark the lesson read.</p>
        <div class="wb-check-step"><span class="wb-circle">1</span><div><strong>Check yourself · 5 questions</strong><small id="wb-check-state">Aim for 4 / 5. You can retry after reviewing.</small></div></div>
        <div class="wb-quiz" id="wb-quiz-question"><div class="wb-eyebrow" id="wb-quiz-count">Question 1 of 5</div><h3 id="wb-quiz-title"></h3><div class="wb-quiz-options" id="wb-quiz-options"></div><p id="wb-quiz-feedback" class="wb-feedback" aria-live="polite"></p><div class="wb-quiz-nav"><button class="wb-quiet cursor-interaction" id="wb-quiz-prev">← Back</button><div class="wb-question-dots" id="wb-quiz-dots" aria-label="Answer progress"></div><button class="wb-primary cursor-interaction" id="wb-quiz-next">Next question →</button></div></div>
        <div class="wb-quiz wb-quiz-result" id="wb-quiz-result" hidden><div class="wb-eyebrow">Your check</div><div class="wb-result-score" id="wb-quiz-score"></div><p id="wb-quiz-summary"></p><details><summary class="cursor-interaction">Review answers and explanations</summary><div id="wb-answer-review"></div></details><button class="cursor-interaction" id="wb-quiz-retry">Try the check again</button></div>
@@ -272,7 +273,6 @@ body{display:flex;flex-direction:column}
        <div class="wb-finish-divider"></div><div class="wb-check-step"><span class="wb-circle">3</span><div><strong>Mark lesson read</strong><small>The quiz and practice are separate from your reading record.</small></div></div>
        <div class="wb-finish-actions"><button class="wb-primary cursor-interaction" id="wb-mark-read" aria-pressed="false">Mark lesson read</button><button class="wb-quiet cursor-interaction" id="wb-next-chapter">Next: CSS →</button><button type="button" class="wb-quiet cursor-interaction" id="wb-finish-sets" data-sets-for="">Practice set</button></div><p class="wb-small" id="wb-mark-note" aria-live="polite">You may mark it read before passing the check.</p>
       </section>
-      <nav class="wb-book-bottom" aria-label="Reading navigation" data-autoscroll-stop><button class="wb-quiet cursor-interaction" id="wb-prev">← Previous</button><span class="wb-page-count" id="wb-page-count">Part 1 of 8</span><button class="wb-primary cursor-interaction" id="wb-next">The mental model →</button></nav>
       <details class="wb-sources" id="wb-sources"><summary>Lesson sources and scope</summary><div id="wb-source-detail"></div></details>
      </article>
      <div class="wb-underbook"><span>Read → predict → practise → review</span><span>8 reading parts · one final check</span></div>
@@ -350,7 +350,7 @@ body{display:flex;flex-direction:column}
     <section data-screen="library" hidden><div class="wb-notes"><div class="wb-eyebrow">ALL LESSONS</div><h2>One book, chapter by chapter.</h2><p>Each lesson has eight short reading parts, editable practice, a prediction and one five-question check. Your saved place and edits stay when you switch lessons.</p><details class="wb-sources"><summary>How a lesson works</summary><ol><li>Read a part. Tap a sentence to save it, or bookmark the part.</li><li>Open practice, change the code and run the preview. Lessons with their own page open it for you and keep your earlier code.</li><li>Finish Before you go: answer the check and mark the lesson read.</li><li>Missed answers come back for review on the Today card.</li></ol><p>Lessons run without external services. Use Study offline to download and verify all required files before disconnecting.</p></details><div id="wb-shelf"></div><h3 class="wb-library-heading">Written lessons in detail</h3><div id="wb-library-list"></div><button id="wb-show-course">Original course index · 453 linked entries →</button><p class="wb-small" style="margin-top:20px">The original 35-section tracker keeps its notes, stars and external study-book links. Those entries are not 453 integrated offline lessons.</p></div></section>
    </main>
   </div>
-  <footer><span>COMMONPLACE / WEB STUDIO</span><span>Version 1.23.0 · Run boxes</span></footer>
+  <footer><span>COMMONPLACE / WEB STUDIO</span><span>Version 1.24.0 · One-page lessons</span></footer>
  </div>
 </div>
 <button type="button" id="legacy-export" hidden>Export this section’s study backup</button>
@@ -470,49 +470,49 @@ body{display:flex;flex-direction:column}
 </script>
 <script src="data/course-index.js"></script>
 <script src="legacy-tracker.js"></script>
-<script src="studio-store.js?v=1.23.0"></script>
-<script src="studio-lessons.js?v=1.23.0"></script>
+<script src="studio-store.js?v=1.24.0"></script>
+<script src="studio-lessons.js?v=1.24.0"></script>
 <script src="vendor/acorn.js"></script>
-<script src="studio-sets-data.js?v=1.23.0"></script>
-<script src="studio-preview.js?v=1.23.0"></script>
-<script src="studio-exercises.js?v=1.23.0"></script>
-<script src="studio-practice.js?v=1.23.0"></script>
+<script src="studio-sets-data.js?v=1.24.0"></script>
+<script src="studio-preview.js?v=1.24.0"></script>
+<script src="studio-exercises.js?v=1.24.0"></script>
+<script src="studio-practice.js?v=1.24.0"></script>
 <script src="studio-projects.js"></script>
 <script src="studio-project-ui.js"></script>
-<script src="studio-sync-merge.js?v=1.23.0"></script>
+<script src="studio-sync-merge.js?v=1.24.0"></script>
 <script src="studio-sync.js?v=1.7"></script>
 <script src="studio-cloud.js?v=1.7"></script>
 <script>window.WebStudioStartup.checkDependencies();</script>
-<script src="studio-drills-data.js?v=1.23.0"></script>
-<script src="lessons/html-intermediate.js?v=1.23.0"></script>
-<script src="lessons/css-intermediate.js?v=1.23.0"></script>
-<script src="lessons/js-basics.js?v=1.23.0"></script>
-<script src="lessons/bootstrap.js?v=1.23.0"></script>
-<script src="lessons/bootstrap-intermediate.js?v=1.23.0"></script>
-<script src="lessons/js-intermediate.js?v=1.23.0"></script>
-<script src="lessons/web-design.js?v=1.23.0"></script>
-<script src="lessons/js-dom-advanced.js?v=1.23.0"></script>
-<script src="lessons/jquery.js?v=1.23.0"></script>
-<script src="lessons/command-line.js?v=1.23.0"></script>
-<script src="lessons/git.js?v=1.23.0"></script>
-<script src="lessons/node.js?v=1.23.0"></script>
-<script src="lessons/express.js?v=1.23.0"></script>
-<script src="lessons/apis.js?v=1.23.0"></script>
-<script src="lessons/ejs.js?v=1.23.0"></script>
-<script src="lessons/sql.js?v=1.23.0"></script>
-<script src="lessons/mongodb.js?v=1.23.0"></script>
-<script src="lessons/mongoose.js?v=1.23.0"></script>
-<script src="studio-drills.js?v=1.23.0"></script>
-<script src="studio-review.js?v=1.23.0"></script>
-<script src="studio-book-plan.js?v=1.23.0"></script>
-<script src="studio-shelf.js?v=1.23.0"></script>
-<script src="studio-reader.js?v=1.23.0"></script>
-<script src="studio-keys.js?v=1.23.0"></script>
-<script src="studio-bench.js?v=1.23.0"></script>
-<script src="studio-run.js?v=1.23.0"></script>
-<script src="studio-sets.js?v=1.23.0"></script>
-<script src="studio-pages.js?v=1.23.0"></script>
-<script src="studio.js?v=1.23.0" onerror="window.WebStudioStartup.fail('asset','studio.js')"></script>
+<script src="studio-drills-data.js?v=1.24.0"></script>
+<script src="lessons/html-intermediate.js?v=1.24.0"></script>
+<script src="lessons/css-intermediate.js?v=1.24.0"></script>
+<script src="lessons/js-basics.js?v=1.24.0"></script>
+<script src="lessons/bootstrap.js?v=1.24.0"></script>
+<script src="lessons/bootstrap-intermediate.js?v=1.24.0"></script>
+<script src="lessons/js-intermediate.js?v=1.24.0"></script>
+<script src="lessons/web-design.js?v=1.24.0"></script>
+<script src="lessons/js-dom-advanced.js?v=1.24.0"></script>
+<script src="lessons/jquery.js?v=1.24.0"></script>
+<script src="lessons/command-line.js?v=1.24.0"></script>
+<script src="lessons/git.js?v=1.24.0"></script>
+<script src="lessons/node.js?v=1.24.0"></script>
+<script src="lessons/express.js?v=1.24.0"></script>
+<script src="lessons/apis.js?v=1.24.0"></script>
+<script src="lessons/ejs.js?v=1.24.0"></script>
+<script src="lessons/sql.js?v=1.24.0"></script>
+<script src="lessons/mongodb.js?v=1.24.0"></script>
+<script src="lessons/mongoose.js?v=1.24.0"></script>
+<script src="studio-drills.js?v=1.24.0"></script>
+<script src="studio-review.js?v=1.24.0"></script>
+<script src="studio-book-plan.js?v=1.24.0"></script>
+<script src="studio-shelf.js?v=1.24.0"></script>
+<script src="studio-reader.js?v=1.24.0"></script>
+<script src="studio-keys.js?v=1.24.0"></script>
+<script src="studio-bench.js?v=1.24.0"></script>
+<script src="studio-run.js?v=1.24.0"></script>
+<script src="studio-sets.js?v=1.24.0"></script>
+<script src="studio-pages.js?v=1.24.0"></script>
+<script src="studio.js?v=1.24.0" onerror="window.WebStudioStartup.fail('asset','studio.js')"></script>
 <script id="wb-offline-watchdog">
 /* Starts before the external module request, including when its body stalls. */
 (()=>{const boot=window.WebStudioOfflineBoot={started:false,ready:false};
@@ -542,8 +542,8 @@ boot.timer=setTimeout(()=>boot.fail('Offline controls did not finish loading.'),
 <script src="quiz/web-sql.js"></script>
 <script src="quiz/web-mongodb.js"></script>
 <script src="quiz/web-mongoose.js"></script>
-<script src="studio-layers.js?v=1.23.0"></script>
-<script src="studio-phone.js?v=1.23.0"></script>
+<script src="studio-layers.js?v=1.24.0"></script>
+<script src="studio-phone.js?v=1.24.0"></script>
 <script src="../../_lib/progress-backup.js"></script>
 </body>
 </html>

@@ -54,8 +54,8 @@ const painted = page => page.evaluate(() => document.querySelectorAll('#cpx-laye
 async function readingView() {
   const { context, page, errors } = await open({ width: 1280, height: 900 });
   try {
-    assert.ok(await shown(page, '#cpq-pill'), 'quiz pill shows while reading');
-    assert.ok(await shown(page, '#cpa-pill'), 'scroll pill shows while reading');
+    assert.ok(await shown(page, '#wb-bar [data-bar="quiz"]'), 'Quiz shows while reading');
+    assert.ok(await shown(page, '#wb-bar [data-bar="scroll"]'), 'Scroll shows while reading');
     assert.ok(await shown(page, '#cpx-fab'), 'study layer shows while reading');
     assert.ok(!requests.some(p => /html_css_js_study\/quiz\/index\.js$/.test(p)), 'the quiz never looks for quiz/index.js');
 
@@ -67,27 +67,30 @@ async function readingView() {
     await page.locator('#web-book [data-language="css"]').first().click();
     const css = await page.evaluate(() => ({ same: window.CP_QUIZ_BANK === window.WEB_STUDIO_QUIZ.css, scope: window.CP_QUIZ_SCOPE, path: window.CP_QUIZ_BANK_PATH }));
     assert.ok(css.same && css.scope === 'web-css' && /quiz\/web-css\.js$/.test(css.path), 'switching lesson swaps the bank');
-    await page.click('#cpq-pill');
+    await page.click('#wb-bar [data-bar="quiz"]');
     await page.waitForSelector('#cpq-root');
     assert.match(await page.textContent('#cpq-root'), /Web Studio · CSS/, 'quiz names the open lesson');
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !document.getElementById('cpq-root'));
 
-    // the saved highlight paints on part 1 of the HTML lesson and clears when that text is not on screen
+    // the saved highlight paints on the HTML lesson and clears when another lesson is open
     await page.locator('#web-book [data-language="html"]').first().click();
     await page.evaluate(() => { const b = [...document.querySelectorAll('#web-book [data-part="0"]')][0]; if (b) b.click(); });
     await page.waitForFunction(() => document.querySelectorAll('#cpx-layer .cpx-r[data-cpx-of="mtest"]').length > 0, null, { timeout: 5000 });
-    await page.click('#wb-next');
+    await page.locator('#web-book [data-language="css"]').first().click();
     await page.waitForFunction(() => !document.querySelectorAll('#cpx-layer .cpx-r[data-cpx-of="mtest"]').length, null, { timeout: 5000 });
-    await page.click('#wb-prev');
+    await page.locator('#web-book [data-language="html"]').first().click();
     await page.waitForFunction(() => document.querySelectorAll('#cpx-layer .cpx-r[data-cpx-of="mtest"]').length > 0, null, { timeout: 5000 });
 
-    // auto-scroll stops at this part's navigation, and a part change ends a run
-    const stop = await page.evaluate(() => document.querySelector('[data-autoscroll-stop]').className);
-    assert.equal(stop, 'wb-book-bottom');
+    // auto-scroll runs on from part to part, stops at the final check, and another lesson ends a run
+    const stop = await page.evaluate(() => document.querySelector('[data-autoscroll-stop]').id);
+    assert.equal(stop, 'wb-finish');
     await page.evaluate(() => window.CPAutoScroll.start());
     assert.notEqual(await page.evaluate(() => window.CPAutoScroll.state), 'off');
-    await page.evaluate(() => document.getElementById('wb-next').click());
+    await page.evaluate(() => scrollTo({ top: document.getElementById('wb-part-title-2').getBoundingClientRect().top + scrollY - 100, behavior: 'instant' }));
+    await page.waitForFunction(() => document.getElementById('wb-place-text').textContent === '3 / 8');
+    assert.notEqual(await page.evaluate(() => window.CPAutoScroll.state), 'off', 'the next part does not end the run');
+    await page.evaluate(() => document.querySelector('#web-book [data-language="js"]').click());
     await page.waitForFunction(() => window.CPAutoScroll.state === 'off', null, { timeout: 3000 });
 
     // hidden outside reading; the course index keeps its marks but has no quiz or scroll
@@ -96,9 +99,9 @@ async function readingView() {
     for (const sel of ['#cpq-pill', '#cpa-pill', '#cpx-fab']) assert.ok(!(await shown(page, sel)), sel + ' hidden in Practice');
     await page.evaluate(() => document.querySelector('#web-book .wb-app-tabs [data-view="book"]').click());
     await page.waitForFunction(() => document.documentElement.classList.contains('wb-reading'));
-    assert.ok(await shown(page, '#cpq-pill'), 'quiz pill returns with the lesson');
+    assert.ok(await shown(page, '#wb-bar [data-bar="quiz"]'), 'Quiz returns with the lesson');
     assert.deepEqual(errors, []);
-    console.log('PASS ' + engine + ': quiz bank per lesson, highlights repaint across parts, auto-scroll stops per part, layers hidden outside reading');
+    console.log('PASS ' + engine + ': quiz bank per lesson, highlights repaint per lesson, auto-scroll runs through the lesson, layers hidden outside reading');
   } finally { await context.close(); }
 }
 

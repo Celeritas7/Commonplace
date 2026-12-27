@@ -1,6 +1,6 @@
 /* studio-layers.js: connects Web Studio to the shared Commonplace reading layers.
  *   🧠 Quiz    (_lib/quiz/quiz.js)      one authored bank per lesson, swapped when the lesson changes
- *   ▶ Scroll   (_lib/autoscroll.js)     stops at the reading navigation of the open part
+ *   ▶ Scroll   (_lib/autoscroll.js)     runs through the lesson and stops at its final check
  *   🔖 / marks (extras.js)              bookmarks, highlights and reading position
  * All three are loaded by _lib/progress-backup.js. This file only says which lesson is open and
  * when the reader is actually reading: the layers are hidden in Practice, Projects, My learning and
@@ -39,8 +39,8 @@
       var reading = studio && (root.dataset.view || 'book') === 'book' && !(offline && !offline.hidden);
       html.classList.toggle('wb-reading', reading);
       html.classList.toggle('wb-studio-other', studio && !reading);
-      /* leaving the reading view, or opening another lesson or part, ends a running auto-scroll */
-      var key = reading ? lang + ':' + (document.getElementById('wb-part-label') || {}).textContent : '';
+      /* leaving the reading view, or opening another lesson, ends a running auto-scroll */
+      var key = reading ? lang : '';
       if (key !== lastKey) {
         if (lastKey !== null && window.CPAutoScroll && window.CPAutoScroll.state !== 'off') window.CPAutoScroll.stop('quiet');
         if (!reading && window.CPQuiz && document.getElementById('cpq-root')) window.CPQuiz.close();
@@ -52,8 +52,6 @@
     mo.observe(root, { attributes: true, attributeFilter: ['data-lesson', 'data-view', 'hidden'] });
     mo.observe(document.body, { attributes: true, attributeFilter: ['data-web-view'] });
     if (offline) mo.observe(offline, { attributes: true, attributeFilter: ['hidden'] });
-    var label = document.getElementById('wb-part-label');
-    if (label) mo.observe(label, { childList: true, characterData: true, subtree: true });
     update();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

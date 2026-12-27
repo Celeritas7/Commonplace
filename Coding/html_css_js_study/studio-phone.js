@@ -1,14 +1,15 @@
-/* studio-phone.js: one toolbar at the bottom of the screen while reading on a phone or small tablet.
+/* studio-phone.js: one labelled toolbar while reading, like the Python lessons: a bar along the bottom of a
+ * phone or small tablet, and a pill at the bottom right of a wide screen, where every button fits in one row.
  * Without it, the shared Quiz, Scroll and study buttons float over the lesson text, and the reading
  * tools push the text down the page. The bar shows Bookmark, Saved, Quiz, Scroll and More; More opens a
  * second row (text size, theme, reader, pace) and brings back the study layer's own buttons above it.
  * The bar owns no state: each button presses the control it stands for, and copies its label back.
- * html.wb-phone turns on the matching layout in studio-redesign.css; html.wb-reading (studio-layers.js)
- * says a lesson is open. If this file does not load, the page keeps the wide layout and its buttons. */
+ * html.wb-phone or html.wb-wide turns on the matching layout in studio-redesign.css; html.wb-reading (studio-layers.js)
+ * says a lesson is open. If this file does not load, the page keeps its own buttons under the title. */
 (function () {
   'use strict';
   var QUERY = '(max-width: 819px), (max-height: 500px) and (pointer: coarse)';
-  var html = document.documentElement, root, bar, mq, sheet, sheetHome;
+  var html = document.documentElement, root, bar, mq, sheet;
 
   function $(id) { return document.getElementById(id); }
   function press(id) { return function () { var e = $(id); if (e) e.click(); }; }
@@ -48,22 +49,23 @@
      placed in the page (like the sentence popover): #web-book is a size container, and some browsers
      would pin a fixed panel to the end of the book instead of the screen. */
   function placeSheet() {
-    if (sheet.hidden || !html.classList.contains('wb-phone')) return;
+    if (sheet.hidden) return;
     sheet.style.top = Math.round(Math.max(8, 56 - root.getBoundingClientRect().top)) + 'px';
   }
   function layout() {
     var phone = mq.matches;
-    html.classList.toggle('wb-phone', phone);
-    bar.hidden = !phone;
-    if (phone && sheet.parentNode !== root) root.appendChild(sheet);
-    if (!phone) { sheetHome.parentNode.insertBefore(sheet, sheetHome); sheet.style.top = ''; more(false); }
+    html.classList.toggle('wb-phone', phone); html.classList.toggle('wb-wide', !phone);
+    if (sheet.parentNode !== root) root.appendChild(sheet);
+    var extra = bar.querySelector('.wb-bar-more'), first = bar.querySelector('.wb-bar-main');
+    bar.insertBefore(phone ? extra : first, phone ? first : extra);   // above on a phone, after on a wide screen: Tab follows what is seen
+    if (!phone) { more(false); extra.hidden = false; }   // one row holds them all
+    else if (!html.classList.contains('wb-bar-open')) more(false);
     placeSheet(); sync();
   }
 
   function boot() {
     root = $('web-book'); sheet = $('wb-saved-sheet');
     if (!root || !sheet || !window.matchMedia || !$('wb-bookmark') || !$('wb-theme')) return;
-    sheetHome = document.createComment('saved sentences'); sheet.parentNode.insertBefore(sheetHome, sheet.nextSibling);
     bar = document.createElement('nav'); bar.id = 'wb-bar'; bar.setAttribute('aria-label', 'Reading tools');
     bar.innerHTML = '<div class="wb-bar-more" id="wb-bar-more" hidden></div><div class="wb-bar-main"></div>';
     button('bookmark', '🔖', 'Bookmark', press('wb-bookmark'));

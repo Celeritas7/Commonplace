@@ -86,9 +86,6 @@ body{background:#f4f2ec}
 #web-book .wb-prose :not(pre)>code{color:var(--wb-accent);background:var(--wb-tint);font-size:.82em!important}
 
 /* Bottom navigation */
-#web-book .wb-book-bottom{padding:16px 24px;background:#faf8f3}
-#web-book .wb-book-bottom button{font-size:14px!important;border-radius:999px!important}
-#web-book .wb-book-bottom .wb-primary{padding:11px 22px;background:var(--wb-accent);border-color:var(--wb-accent)}
 
 /* 6. Practice: a real editor and a browser-window preview */
 #web-book .wb-workspace-head{padding:24px 26px;background:linear-gradient(180deg,var(--wb-tint),var(--wb-paper))}
@@ -196,7 +193,7 @@ html[data-wb-dark=true] #wb-save-status{background:#1f3a2e!important;color:#abcf
 html[data-wb-dark=true] #wb-save-status[data-error=true]{background:#432422!important;color:#ffafa6!important}
 html[data-wb-dark=true] #wb-save-status[data-error=true]::before{color:#ffafa6}
 html[data-wb-dark=true] #web-book .wb-resume,html[data-wb-dark=true] #web-book .wb-language-tabs button,html[data-wb-dark=true] #web-book .wb-work-task{background:var(--wb-paper)!important}
-html[data-wb-dark=true] #web-book .wb-book-bottom,html[data-wb-dark=true] #web-book .wb-work-foot{background:var(--wb-bg)}
+html[data-wb-dark=true] #web-book .wb-work-foot{background:var(--wb-bg)}
 html[data-wb-dark=true] #web-book .wb-preview-head{background:#232e36;color:var(--wb-muted)}
 html[data-wb-dark=true] #web-book .wb-work-actions .wb-primary{background:#2f8f63;border-color:#2f8f63}
 /* the preview keeps a white page: it shows the learner's own site as a browser would */
@@ -323,6 +320,7 @@ html[data-wb-dark=true] #wb-bar button[aria-pressed=true],html[data-wb-dark=true
 html[data-wb-dark=true] #wb-bar button:focus-visible{outline-color:#abcfba}
 /* the bar stands in for these */
 html.wb-phone.wb-reading #cpq-pill,html.wb-phone.wb-reading #cpa-pill,html.wb-phone.wb-reading #cpa-hbtn,html.wb-phone #web-book .wb-reading-tools{display:none!important}
+html.wb-wide.wb-reading #cpq-pill,html.wb-wide.wb-reading #cpa-pill,html.wb-wide.wb-reading #cpa-hbtn,html.wb-wide #web-book .wb-reading-tools{display:none!important}
 html.wb-phone.wb-reading:not(.wb-bar-open) #cpx-fab,html.wb-phone.wb-reading:not(.wb-bar-open) .cpb-pill{display:none!important}
 html.wb-phone.wb-reading #cpx-fab{bottom:calc(132px + env(safe-area-inset-bottom))!important}
 html.wb-phone.wb-reading .cpb-pill{bottom:calc(132px + env(safe-area-inset-bottom))!important}
@@ -344,7 +342,11 @@ html.wb-phone #web-book .wb-sidebar{padding:2px 14px!important;border-radius:12p
 html.wb-phone #web-book .wb-sidebar:not([open])>:not(summary){display:none}
 html.wb-phone #web-book .wb-book-head{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;padding:12px 18px 14px}
 html.wb-phone #web-book .wb-book-head>*{flex:0 0 100%;min-width:0;margin-block:0}
-html.wb-phone #web-book .wb-resume{display:none}
+html.wb-phone #web-book:not([data-place=later]) .wb-resume{display:none}
+html.wb-phone #web-book .wb-resume{flex-wrap:nowrap;padding:8px 8px 8px 14px;margin-bottom:10px}
+html.wb-phone #web-book .wb-resume .wb-eyebrow,html.wb-phone #web-book #wb-resume-chapter{display:none}
+html.wb-phone #web-book .wb-resume-copy{flex:1 1 0}
+html.wb-phone #web-book .wb-resume #wb-resume-action{width:auto;padding:8px 14px}
 html.wb-phone #web-book .wb-book-head>.wb-chapter-picker{flex:1 1 0}
 html.wb-phone #web-book .wb-book-head>.wb-samples-link{flex:0 0 auto;margin:0;font-size:13px!important}
 html.wb-phone #web-book .wb-samples-link span,html.wb-phone #web-book .wb-chapter-picker .wb-eyebrow{display:none}
@@ -362,7 +364,6 @@ html.wb-phone #web-book .wb-language-tabs button::before{content:none!important}
 html.wb-phone #web-book .wb-book-head>.wb-chapter-label{margin-top:12px}
 html.wb-phone #web-book h1{font-size:28px!important;margin:4px 0 0!important;letter-spacing:-.5px}
 html.wb-phone #web-book .wb-book-head>.wb-objective{margin-top:6px;font-size:15px!important}
-html.wb-phone #web-book[data-part-open]:not([data-part-open="0"]) .wb-objective{display:none}
 html.wb-phone #web-book .wb-book-head>.wb-today{flex-wrap:nowrap;margin-bottom:10px;padding:6px 8px 6px 12px}
 html.wb-phone #web-book .wb-today .wb-eyebrow,html.wb-phone #web-book .wb-today[data-due="0"]{display:none}
 html.wb-phone #web-book .wb-today-copy strong{font-size:14px}
@@ -484,3 +485,42 @@ html[data-wb-dark=true] #web-book .wb-preview-pane{background:#17212a}
 #web-book .wb-run-page iframe{min-height:260px!important}
 #web-book .wb-run-unseen{height:1px;overflow:hidden;border:0;opacity:0}   /* a console-only box: the frame must exist, but shows nothing */
 #web-book .wb-run-log{margin:0;padding:12px 14px;border-top:1px solid var(--wb-line);max-height:300px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--wb-code);color:var(--rd-code-ink);font:14px/1.6 ui-monospace,Consolas,monospace}
+
+/* ---------- The whole lesson on one page, as in the Python lessons ---------- */
+/* Each part is a numbered card; the final check is the last one. */
+#web-book .wb-book{border:0!important;border-radius:0;background:none!important;box-shadow:none!important;overflow:visible}
+#web-book .wb-book-head,#web-book .wb-book .wb-part{border:1px solid var(--wb-line);border-radius:18px;background-color:var(--wb-paper);box-shadow:var(--rd-shadow)}
+#web-book .wb-book .wb-part{margin-top:18px;min-height:0;padding:26px 32px 30px}
+#web-book .wb-prose{max-width:none}
+#web-book .wb-part-body,#web-book #wb-finish>*{max-width:36em}
+#web-book .wb-part-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+#web-book .wb-part .wb-part-head h2{margin:0!important;font-size:27px!important;scroll-margin-top:84px}
+#web-book .wb-part-num{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--wb-brand);color:var(--wb-on);font:700 14px/1 ui-monospace,Consolas,monospace}
+#web-book .wb-book>.wb-sources{margin:14px 6px}
+html.wb-phone #web-book .wb-book .wb-part{margin-top:10px;padding:16px 18px 20px;border-radius:14px}
+html.wb-phone #web-book .wb-book-head{border-radius:14px}
+html.wb-phone #web-book .wb-part .wb-part-head h2{font-size:23px!important}
+html.wb-phone #web-book .wb-part-head{margin-bottom:10px;gap:10px}
+html.wb-phone #web-book .wb-part-num{width:28px;height:28px}
+/* Progress in the top bar: the line fills as parts are read, the number is the part on screen. */
+#wb-place{display:none}
+html.wb-reading #wb-place{display:flex;align-items:center;gap:12px;flex:1 1 60px;justify-content:flex-end;min-width:0;min-height:44px;margin:0;padding:0 2px;border:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;cursor:pointer}
+#wb-place:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.wb-place-track{flex:1 1 0;min-width:0;max-width:520px;height:4px;border-radius:4px;background:color-mix(in srgb,currentColor 22%,transparent);overflow:hidden}
+#wb-place-bar{display:block;height:100%;width:0;border-radius:4px;background:#1f8a5b}
+html[data-wb-dark=true] #wb-place-bar{background:#6fce9a}
+#wb-place-text{flex:none;white-space:nowrap}
+html.wb-reading #web-site-nav .web-crumbs{flex:0 1 auto}
+@media(max-width:600px){html.wb-reading #web-site-nav{flex-wrap:nowrap;gap:0 10px}}
+@media(max-width:370px){.wb-place-track{display:none}html.wb-reading #web-site-nav{letter-spacing:.1px;gap:0 6px}html.wb-reading #web-site-nav .web-crumbs{gap:4px}}
+/* The labelled toolbar on a wide screen */
+html.wb-wide.wb-reading #wb-bar{display:flex;gap:2px;position:fixed;right:max(18px,env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));z-index:9990;padding:5px 8px;background:#fffdf8;border:1px solid #e3e0d6;border-radius:16px;box-shadow:0 10px 30px -12px rgba(22,34,43,.45);font-family:system-ui,sans-serif}
+html.wb-wide #wb-bar .wb-bar-main,html.wb-wide #wb-bar .wb-bar-more{max-width:none;margin:0;padding:0;border:0}
+html.wb-wide #wb-bar button{flex:0 0 auto;min-width:64px}
+html.wb-wide #wb-bar [data-bar=more]{display:none}
+html[data-wb-dark=true].wb-wide.wb-reading #wb-bar{background:#1d272f;border-color:#3b484e}
+html.wb-wide.wb-reading #cpx-fab{bottom:calc(92px + env(safe-area-inset-bottom))!important}
+html.wb-wide.wb-reading #cpa-strip{bottom:calc(88px + env(safe-area-inset-bottom))!important}
+html.wb-wide.wb-reading body{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+html.wb-wide #web-book>.wb-saved-sheet{position:absolute;right:18px;width:min(520px,calc(100% - 36px));z-index:30;margin:0;max-height:min(70vh,calc(100vh - 190px));box-shadow:0 12px 40px rgba(0,0,0,.28)}
+@media(max-width:340px){html.wb-phone #wb-bar .wb-bar-main button{padding-inline:0}html.wb-phone #wb-bar .wb-bar-main .wb-bar-label{font-size:11px;letter-spacing:-.2px}}
