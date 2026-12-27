@@ -977,7 +977,7 @@
         gone: Object.keys(last.env).filter(function (k) { return !S.env[k]; }).map(function (k) { return last.env[k].n; }),
         loop: Object.keys(S.loop).map(function (k) { return { name: '%%' + k, value: S.loop[k] }; }),
         args: S.args.slice(1), errorlevel: S.level, cwd: pathOf(S.cwd), title: S.title, depth: S.frames.length,
-        drive: drive.map(function (f) { var o = was[f.path]; f.changed = !o || o.text !== f.text || o.at !== f.at; delete was[f.path]; return f; }), removed: Object.keys(was),
+        drive: drive.map(function (f) { var o = was[f.path]; f.isNew = !o; f.changed = !o || o.text !== f.text || o.at !== f.at; delete was[f.path]; return f; }), removed: Object.keys(was),
         waiting: S.wait && { kind: S.wait.kind, prompt: S.wait.prompt, name: S.wait.name, keys: S.wait.keys }, ended: S.ended, endless: !!limit, steps: log.length
       };
     }
