@@ -31,6 +31,8 @@ var CORE = [
   "book/js/sw-register.js",
   "notes/index.html",
   "notes/_touch.css",
+  "notes/_run.js",
+  "notes/_run-worker.js",
   "notes/geron/index.html",
   "notes/geron/reader.html",
   "notes/geron/vendor/pdfjs/pdf.min.js",
