@@ -58,52 +58,52 @@ self.SQL_OFFLINE_ASSETS = [
   {
     "url": "The Modules/module-01.html",
     "bytes": 82470,
-    "revision": "bf86005897e868f5962a67305c75e44df3b283ef10ac0120dc2252bea4c77e03"
+    "revision": "8e2dc4bdbed12d99f52f98e950a8ae2fc25fe0dff57ec2ff1349990b74530fa2"
   },
   {
     "url": "The Modules/module-02.html",
     "bytes": 87952,
-    "revision": "d79c77313e9649aafae3867b46cef299022f39a5e65c8712afd76d0de2fbdb6b"
+    "revision": "5487d0b256aadfbe901ab7065423d5fb1a9a7acc56e3930c92e4f2df09e74393"
   },
   {
     "url": "The Modules/module-03.html",
     "bytes": 99615,
-    "revision": "07d6b91029f7145f0d1d7bd5fa8e2bc89c60ba7b886f6ee8312bdff5b802dc49"
+    "revision": "a4e05baf7dce5ce8c30e2187514dfa2696031f8a522cc5082773bfae42374988"
   },
   {
     "url": "The Modules/module-04.html",
     "bytes": 115864,
-    "revision": "4c8477a6c0fcb7e967667486566809405dc03b177699f7f28550030ed9d6a805"
+    "revision": "cb561c5dc49fe5e2a8981134bc6217a3fbdebe1a427de02730a2f80afd9cc680"
   },
   {
     "url": "The Modules/module-05.html",
     "bytes": 123415,
-    "revision": "50f88be73c11f7f13ef7c32a6858b80fafc782f9d8006fce37b61763ec5349d3"
+    "revision": "3411bd7488a3e0b69a05fc3c93938fa30b05306bad9fd1c5bc53e52f3eea538a"
   },
   {
     "url": "The Modules/module-06.html",
     "bytes": 112959,
-    "revision": "51b2189e75dfc99ef09624337ff06da49021a3dfd102add28c9895e634979899"
+    "revision": "9dff2c1d01e1142dd86463f66203527886dade9177d131d443f4e009f8bad6ff"
   },
   {
     "url": "The Modules/module-07.html",
     "bytes": 108632,
-    "revision": "407a0bd38456e959bec287fc8f873384e7c255aa0e2ec15865b6288c64392889"
+    "revision": "49afed670bda650df68c77a21d8b104e924e4d382fec4722467b89621b767860"
   },
   {
     "url": "The Modules/module-08.html",
     "bytes": 85616,
-    "revision": "385cd799407805db3581e8f78b445ab233ca6358915204dd6e2992dc88aedced"
+    "revision": "f1ba93689048188f029cf5ff05acafcea9bb5687ae6d325f61355cbd0b8a7e91"
   },
   {
     "url": "The Modules/module-09.html",
     "bytes": 111646,
-    "revision": "d4f015a782b8be98835983f1fb7ea1fc3e9bc5a80a48d209f644ededf2cf4e1e"
+    "revision": "014c59fe463641fdb2229de57822243ea6ee5d414930776204aae0c1a362091a"
   },
   {
     "url": "The Modules/module-10.html",
     "bytes": 108291,
-    "revision": "003fabb47c1822e34be76a7e177cae2ac10612a2513d591cd6c6f50489e8a4f6"
+    "revision": "402e8046a8eef57c9709d8f9b1cfa787ff3f0fff1e127047fc82cc725cccf5f6"
   },
   {
     "url": "The Modules/module-check.js",
@@ -262,8 +262,8 @@ self.SQL_OFFLINE_ASSETS = [
   },
   {
     "url": "lib/lesson-reader.js",
-    "bytes": 18462,
-    "revision": "6cdc5b8da6ddfbb8e1cca8f36da4aa342db3f1b7bb449921c8017867b50507f3"
+    "bytes": 18491,
+    "revision": "066f418f9b8457e4c0ac2f087cf2585fb1a626d613d194890ab286436a28d9e4"
   },
   {
     "url": "lib/offline-entry.js",

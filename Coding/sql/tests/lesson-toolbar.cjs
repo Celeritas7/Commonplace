@@ -26,12 +26,13 @@ const FAKE_SPEECH = () => {
     cancel() { clearTimeout(timer); cur = null; } } });
 };
 
-async function open(browser, BASE, screen, mod, off) {
+async function open(browser, BASE, screen, mod, off, late) {
   const [width, height] = SCREENS[screen], touch = screen !== 'desktop';
   const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch, serviceWorkers: 'block' });
   await context.route(u => !u.href.startsWith(BASE), r => r.abort());
   await context.addInitScript(FAKE_SPEECH);
   if (off) await context.route(/lesson-reader\.js/, r => r.abort());
+  if (late) await context.route(late, async r => { await new Promise(done => setTimeout(done, 1200)); await r.continue(); });
   context.setDefaultTimeout(8000);
   const page = await context.newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -170,6 +171,14 @@ async function tapToSave(browser, BASE, screen) {
   assert.deepEqual(errors, [], tag); await context.close();
 }
 
+/* Scroll, Pace and Sign in come from other scripts: whichever loads last, the buttons keep their places */
+async function lateScript(browser, BASE, screen, late) {
+  const { context, page } = await open(browser, BASE, screen, '04', false, late), more = page.locator('.lr-ui .lr-more');
+  if (screen !== 'desktop') await more.tap();
+  assert.deepEqual((await labels(page)).slice(-2), screen === 'desktop' ? ['Module 3', 'Module 5'] : screen === 'phone' ? ['Pace', 'Sign in'] : ['Auto', 'Pace'], screen + ' with ' + late + ' late');
+  await context.close();
+}
+
 /* a bookmark and a highlight made before this file existed are painted at the same words with it */
 async function olderMarks(browser, BASE) {
   const { context, page, go } = await open(browser, BASE, 'desktop', '05', true), P = 40;
@@ -197,6 +206,7 @@ async function marksDoNotMove(browser, BASE, mod) {
   for (const s of Object.keys(SCREENS)) for (const m of mods) jobs.push(() => everyModule(browser, BASE, s, m));
   for (const s of ['phone', 'tablet', 'desktop']) jobs.push(() => behaviour(browser, BASE, s));
   for (const s of ['phone', 'desktop']) jobs.push(() => listen(browser, BASE, s), () => tapToSave(browser, BASE, s));
+  for (const s of ['phone', 'tablet', 'desktop']) for (const l of [/autoscroll\.js/, /reading-sync\.js/]) jobs.push(() => lateScript(browser, BASE, s, l));
   jobs.push(() => olderMarks(browser, BASE));
   for (const m of mods) jobs.push(() => whatIsRead(browser, BASE, m));
   for (const m of mods) jobs.push(() => marksDoNotMove(browser, BASE, m));

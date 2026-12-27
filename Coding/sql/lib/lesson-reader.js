@@ -53,7 +53,7 @@
     ' .lr-step{display:flex!important}',
     '}',
     /* phones: eight buttons do not fit one row, so Sign in moves behind More */
-    '@media (max-width:599px){.lr-ui :is(.lr-sec,.cpa-hbtn,.lr-authchip){flex:1 1 17%;order:50}html:not(.lr-more-open) .lr-ui .lr-authchip{display:none}}',
+    '@media (max-width:599px){.lr-ui :is(.lr-sec,.cpa-hbtn,.lr-authchip){flex:1 1 17%;order:50}.lr-ui .lr-authchip{order:51}html:not(.lr-more-open) .lr-ui .lr-authchip{display:none}}',
     '@media (max-width:600px){html.lr-on body .rs-bar.rs-float.lr-auth-dock{left:8px!important;right:8px!important}}',
     '@media (max-width:389px){.lr-ui{gap:0;padding-left:2px;padding-right:2px}.lr-ui .lr-l{font-size:11px;letter-spacing:-.3px}}',
     /* ---- wide screens ---- */
