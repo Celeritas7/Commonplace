@@ -202,7 +202,7 @@ async function screenWidths() {
     // The Back end tab, and near misses in the practice terminal, Git and Node
     await book(page); await page.click('.wb-language-tabs [data-language="server"]');
     assert.equal(await page.getAttribute('#web-book', 'data-lesson'), 'command-line', 'a tab opens its first lesson');
-    assert.deepEqual(await page.$$eval('#wb-lesson-list button', list => list.map(b => b.dataset.lesson)), ['command-line', 'git', 'node', 'express', 'apis', 'ejs']);
+    assert.deepEqual(await page.$$eval('#wb-lesson-list button', list => list.map(b => b.dataset.lesson)), ['command-line', 'git', 'node', 'express', 'apis', 'ejs', 'sql', 'mongodb', 'mongoose']);
     const near = async (key, id, file, from, to, expected) => {
       await lesson(page, key); await practice(page);
       const files = await solution(id); assert.ok(files[file].includes(from));
@@ -221,6 +221,12 @@ async function screenWidths() {
     await near('apis', 'api-weather-desk', 'js', 'encodeURIComponent(city)', 'city', ['signs']);
     await near('apis', 'api-weather-desk', 'js', '!response.ok', 'false', ['unknown']);
     await near('ejs', 'ejs-reading-list', 'html', '<%= book.name', '<%- book.name', ['safe']);
+    await near('sql', 'sql-plant-shop', 'html', 'price = 9 WHERE id = 1', 'price = 9', ['others', 'cheap']);
+    await near('sql', 'sql-plant-shop', 'html', 'ON orders.plant_id = plants.id', 'ON orders.id = plants.id', ['joined']);
+    await near('mongodb', 'mongodb-plant-shop', 'js', '{ $set: { price: 9 } }', '{ price: 9 }', ['changed', 'removed', 'rest', 'list']);
+    await near('mongodb', 'mongodb-plant-shop', 'js', '.sort({ price: 1 })', '', ['list']);
+    await near('mongoose', 'mongoose-plant-desk', 'js', 'min: [1, "A plant', 'min: [0, "A plant', ['price', 'only', 'gone']);
+    await near('mongoose', 'mongoose-plant-desk', 'js', 'findByIdAndDelete(id)', 'findById(id)', ['gone']);
     await near('ejs', 'ejs-reading-list', 'html', '<% }) %>', '', ['title', 'books', 'safe', 'footer', 'empty']);
     assert.deepEqual(errors, []);
     console.log('PASS ' + engine + ': Phone and Laptop widths show the right layout, and near-miss answers fail the right check');

@@ -148,7 +148,9 @@
         if (state.error) return;
         if (spec) {
           for (const check of spec) {
-            for (const [action, target, value] of check.run || []) {
+            const steps = check.run || [];
+            for (let step = 0; step < steps.length; step++) {
+              const [action, target, value] = steps[step];
               if (action === 'var') document.documentElement.style.setProperty(target, value);
               else if (action === 'key') dispatch(document.activeElement || document.body, new KeyType('keydown', { key: target, bubbles: true, cancelable: true }));
               else if (action === 'width') {
@@ -161,7 +163,8 @@
                 if (element && action === 'click') click(element);
                 if (element && action === 'type') { setValue(element, value); dispatch(element, new EventType('input', { bubbles: true })); }
               }
-              await pause(40);
+              // Typing needs no wait of its own when another step follows. Safari can stretch each wait to about half a second.
+              await (action === 'type' && step < steps.length - 1 ? PromiseType.resolve() : pause(40));
               if (state.error) return;
             }
             const found = [...queryAll(check.sel)], first = found[0];
@@ -334,9 +337,11 @@
       var session = { frame: null, failed: false, timeout: null, listener: null, exerciseId: exerciseId, resolve: resolve, settled: false };
       active = session;
       // Deadline includes document construction/hash generation, not just loading.
+      // An exercise with more steps gets more time; endless loops are stopped separately, by guardCode.
+      var set = setExercise(exerciseId), steps = set ? set.checks.reduce(function (n, check) { return n + (check.run || []).length; }, 0) : 0;
       session.timeout = global.setTimeout(function () {
         if (active === session) fail(session, exerciseId ? 'Exercise check timed out. Stop, inspect your code and try Check again.' : 'Preview startup did not finish. Press Stop, check the code, then Run again.');
-      }, 5000);
+      }, 5000 + 600 * steps);
       try {
         var crypto = global.crypto;
         if (!crypto || !crypto.subtle || !crypto.getRandomValues) throw new Error('This preview needs HTTPS or localhost for safe execution. Open the Commonplace website and try again.');
