@@ -179,6 +179,10 @@ async function onePage() {
     assert.equal((await lesson(page)).part, 6);
     assert.equal((await lesson(page)).note, 'kept');
 
+    // Scrolling on in the same moment as a jump still counts
+    await page.evaluate(() => { document.querySelector('.wb-toc [data-part="2"]').click(); scrollTo({ top: scrollY + document.getElementById('wb-part-title-6').getBoundingClientRect().top - 100, behavior: 'instant' }); });
+    await place('7 / 8'); await page.waitForFunction(k => JSON.parse(localStorage.getItem(k)).lessons['html-elements'].part === 6, KEY, { timeout: 4000 });
+
     // The place in the top bar opens the contents
     await page.click('#wb-place');
     assert.ok(await page.evaluate(() => { const r = document.getElementById('wb-contents').getBoundingClientRect(); return document.getElementById('wb-contents').open && r.top < innerHeight && r.bottom > 0; }));

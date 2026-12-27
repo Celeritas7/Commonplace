@@ -43,14 +43,12 @@
  let here=0,armed=false,pin=null,trackFrame=0,placeTimer=0;
  const partHead=p=>p===8?$('#wb-finish-title'):$('#wb-part-title-'+p);
  const partBody=p=>$('[data-read-part="'+p+'"] .wb-part-body');
- function focusPart(){const p=current().part;here=p;armed=true;paintPlace();focusContent(partHead(p));pin={y:null,at:Date.now()};}
+ function focusPart(){const p=current().part;here=p;armed=true;paintPlace();focusContent(partHead(p));pin=window.scrollY;}
  function trackPlace(){
   trackFrame=0;const s=current();
   if(view!=='book'||root.hidden||!$('#wb-offline').hidden)return;
-  if(pin){   // a jump to a part keeps that part until the reader moves on, even where the page is too short to put it on top
-   const top=partHead(here).getBoundingClientRect().top;
-   if(pin.y===null&&(top<140&&top>-20||Date.now()-pin.at>1500))pin.y=window.scrollY;
-   if(pin.y===null||Math.abs(window.scrollY-pin.y)<40)return;
+  if(pin!==null){   // a jump to a part keeps that part until the reader moves on, even where the page is too short to put it on top
+   if(Math.abs(window.scrollY-pin)<40)return;
    pin=null;
   }
   const line=window.innerHeight*.35;let p=0;
