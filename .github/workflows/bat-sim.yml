@@ -1,0 +1,26 @@
+name: BAT simulator
+on:
+  pull_request:
+    paths:
+      - 'Coding/batch_study/The Modules/bat-sim.js'
+      - 'Coding/batch_study/tests/bat-sim*.cjs'
+      - '.github/workflows/bat-sim.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  simulator:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            Coding/batch_study
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Simulator checks
+        run: node Coding/batch_study/tests/bat-sim.cjs
+      - name: Same scripts in the real cmd.exe
+        if: always()
+        run: node Coding/batch_study/tests/bat-sim-windows.cjs
