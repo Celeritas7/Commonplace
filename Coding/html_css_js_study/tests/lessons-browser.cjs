@@ -114,7 +114,7 @@ async function filesKept() {
     // Next lesson follows the book, and a bookmark names its lesson
     await lesson(page, 'html'); await page.evaluate(() => document.querySelector('.wb-toc [data-part="8"]').click());
     assert.equal(await page.textContent('#wb-next-chapter'), 'Next: Tables and forms →');
-    await lesson(page, 'js-basics'); await page.click('#wb-bookmark');
+    await lesson(page, 'js-basics'); await page.click('#wb-bar [data-bar="bookmark"]');
     await page.click('.wb-app-tabs [data-view="notes"]');
     assert.match(await page.textContent('#wb-bookmarks-list'), /JavaScript · Variables and functions/);
     assert.deepEqual(errors, []);
@@ -127,7 +127,7 @@ async function layoutAndOldRecord() {
   const { context, page, errors } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true }, old);
   try {
     assert.equal(await page.getAttribute('#web-book', 'data-lesson'), 'css', 'a record from before 1.17 opens its lesson');
-    assert.match(await page.textContent('#wb-part-label'), /03/);
+    assert.match(await page.textContent('#wb-resume-part'), /^Part 3 of 8/);
     for (const width of [320, 390, 820]) for (const key of await page.evaluate(() => Object.entries(WebStudioLessons.chapters).filter(([k, c]) => c.id === k).map(([k]) => k))) {
       await page.setViewportSize({ width, height: 900 }); await lesson(page, key);
       for (let p = 0; p < 9; p++) {

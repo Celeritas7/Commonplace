@@ -187,7 +187,7 @@ async function healthy(f) {
     assert.equal(await p.evaluate(() => window.__authFixture.consumedUrl), APP + suffix);
     assert.equal(p.url(), APP + '?from=study', 'only the mock SDK consumes the callback');
     assert.equal(await p.evaluate(() => localStorage.getItem('cp:gate:ok')), approved.email);
-    assert.equal(await p.locator('#wb-part-title').textContent(), 'Walk-through');
+    assert.match(await p.locator('#wb-resume-part').textContent(), /Walk-through/);
     await p.waitForFunction(() => document.querySelector('#wb-sync-status').dataset.state === 'synced');
     assert.equal(await p.evaluate(key => localStorage.getItem(key), OWNER), approved.id);
     const cloudCalls = await p.evaluate(() => window.__authFixture.cloudCalls);

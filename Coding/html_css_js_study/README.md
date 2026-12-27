@@ -1,6 +1,8 @@
-# Web Studio · Commonplace (v1.23.0)
+# Web Studio · Commonplace (v1.24.0)
 
 Web Studio adds an integrated learning book and real HTML/CSS/JavaScript practice to the existing course tracker. Open the [hosted app](https://celeritas7.github.io/Commonplace/Coding/html_css_js_study/index.html) through HTTPS; localhost is for development.
+
+**1.24.0** puts the **whole lesson on one page**, like the Python lessons: eight numbered sections and the final check, progress in the top bar, and one labelled toolbar on every screen size. Bookmarks, saved sentences, parts read and saved places from earlier versions are kept. See [Reading a lesson](#reading-a-lesson).
 
 **1.23.0** adds **Run boxes**: under the worked examples in part 3 of all 21 lessons, **Run and change it here** opens the example in a small editor and shows its result in the lesson. See [Run boxes](#run-boxes).
 
@@ -52,7 +54,7 @@ The integrated curriculum currently has **three source-aligned sample chapters w
 The toolbar under each lesson title holds the reading tools. All of them save with your study: on this device, in account sync and in the scoped study backup.
 
 - **⚑ Saved sentences:** tap any sentence in a lesson part and choose **⚑ Bookmark sentence**. Tap it again to remove it. **⚑ Saved** lists saved sentences from every lesson: select one to return to its part, ✕ to remove it, or **Copy all**. While ▶ Scroll is running, a tap pauses it instead. Selecting text still belongs to the shared highlight layer. **Bookmark** next to it still bookmarks the whole part.
-- **Parts read:** a part counts as read once about 55% of it has been on screen. The sidebar shows how many of the 8 parts you have read and ticks them in the contents. This is separate from **Mark lesson read**.
+- **Parts read:** a part counts as read once about 55% of it has been on screen, for at least two seconds. The line in the top bar and the sidebar show how many of the 8 parts you have read and ticks them in the contents. This is separate from **Mark lesson read**.
 - **Theme:** Auto follows the device; Light and Dark override it. The shared Quiz, Scroll and highlight controls keep their own light style, and the browser result in Practice stays a white page, as a browser would show it.
 - **Reader:** hides the sidebar, Continue learning card, lesson picker and sources, and centres one narrower column.
 - **A−/A+** change the reading text size, as before.
@@ -95,13 +97,21 @@ The predict-the-output part, the 5-question check and the lesson quiz banks (1.1
 
 The schedule (`review` in the study record) saves on this device, in account sync and in the scoped study backup; when copies differ, each item keeps its most recent review. Exercise mistakes keep their own rule: a passing check resolves them. `studio-review.js` runs this; `tests/review-browser.cjs` checks it in a real browser.
 
+## Reading a lesson
+
+All eight parts are on one page as numbered sections, followed by **Before you go**. The top bar shows how much of the lesson you have read and the part on screen (`3 / 8`); tap it to open the contents.
+
+Your saved place moves after about a second on a part. It does not move when you only look at the top of the lesson, the tabs or the sources, so **Continue reading** still goes to where you left off. **Bookmark** marks the part on screen. The saved record is the same as before (`part` 0–8), so older copies of the app can read it.
+
+The toolbar has the same buttons everywhere: a bar at the bottom of a phone, with the less used ones under **More**, and a pill at the bottom right of a wide screen (`studio-phone.js`). Tested by `tests/reader-browser.cjs` and `tests/phone-browser.cjs`.
+
 ## Quiz, auto-scroll and highlights
 
 While you read a lesson, three shared Commonplace tools sit at the bottom of the screen. They are hidden in Practice, Projects, My learning and the offline panel. Course index keeps the shared marks it always had, without the quiz or auto-scroll.
 
-- **🧠 Quiz** asks about the open lesson: multiple choice, fill in the blanks and match the pairs, with an optional Stress mode. Questions written for each lesson come first (`quiz/web-html.js`, `quiz/web-css.js`, `quiz/web-js.js`); the rest are generated from the part on screen. Switching lesson switches the questions. Each lesson keeps its own best score. Results and misses stay in the quiz layer's own storage (`cpq:best:…`, `cpq:bank`). They are not Web Studio records: they never change the 5-question check, the reading mark or the Mistake Bank, and they are not in account sync or the scoped study backup.
-- **▶ Scroll** scrolls at a steady reading pace and stops at the part's Previous/Next bar. Changing part or lesson, or leaving the lesson, ends the run. Tap the page to pause.
-- **Highlights, bookmarks and reading position** (🔖 and ☰) work on the lesson text. A highlight shows whenever its passage is on screen and comes back when you return to that part. They are stored in the shared `cpx.*` records. When you are signed in, highlights, notes and reading bookmarks are also copied to your account by the shared study layer (`_lib/study-sync.js`), separately from Web Studio's own account sync.
+- **🧠 Quiz** asks about the open lesson: multiple choice, fill in the blanks and match the pairs, with an optional Stress mode. Questions written for each lesson come first (`quiz/web-html.js`, `quiz/web-css.js`, `quiz/web-js.js`); the rest are generated from the lesson on screen. Switching lesson switches the questions. Each lesson keeps its own best score. Results and misses stay in the quiz layer's own storage (`cpq:best:…`, `cpq:bank`). They are not Web Studio records: they never change the 5-question check, the reading mark or the Mistake Bank, and they are not in account sync or the scoped study backup.
+- **▶ Scroll** scrolls at a steady reading pace and runs through the whole lesson and stops at Before you go. Opening another lesson, or leaving the lesson, ends the run. Tap the page to pause.
+- **Highlights, bookmarks and reading position** (🔖 and ☰) work on the lesson text. A highlight shows whenever its lesson is open. They are stored in the shared `cpx.*` records. When you are signed in, highlights, notes and reading bookmarks are also copied to your account by the shared study layer (`_lib/study-sync.js`), separately from Web Studio's own account sync.
 
 `studio-layers.js` connects the app to these layers. Check new questions with `node tests/quiz-bank-lint.cjs` and refresh the review list with `node scripts/quiz-banks-index.cjs` (both from the repository root). `tests/layers-browser.cjs` checks the layers in a real browser.
 
@@ -140,7 +150,7 @@ Open **Projects & backup** from Practice or My notes. Your existing working page
 
 The folder bar links directly to **Commonplace** and **Coding**, including when this section is opened from an installed app without browser history. **Course** has a top **Back to Web Studio** button. Parent links save the current study state before leaving; a failed save lets you cancel departure.
 
-On phones, the primary navigation has four study destinations plus a More menu. Chapter switching sits inside Learn instead of in a second permanent global tab row. Continue learning uses the existing saved chapter and part without creating or resetting progress. The contents summary shows the current part, and Next/Previous bring the new heading into view. Opening Practice does not automatically open the on-screen keyboard. Portrait layouts use Code/Browser result switching. Landscape iPad and desktop place the editor beside the result. Wide desktop adds **All three editors**.
+On phones, the primary navigation has four study destinations plus a More menu. Chapter switching sits inside Learn instead of in a second permanent global tab row. Continue learning uses the existing saved chapter and part without creating or resetting progress. The contents summary shows the part on screen, and choosing a part brings its heading into view. Opening Practice does not automatically open the on-screen keyboard. Portrait layouts use Code/Browser result switching. Landscape iPad and desktop place the editor beside the result. Wide desktop adds **All three editors**.
 
 ## Execution limits
 

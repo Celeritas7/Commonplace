@@ -59,15 +59,17 @@ async function sentences() {
     assert.ok(await page.locator('#wb-prose .wb-s.wb-flagged').count() > 0, 'still marked after a reload');
 
     // Saved jumps back from another part, and removes
-    await page.click('#wb-next'); await page.click('#wb-next');
-    assert.equal(await page.locator('#wb-prose .wb-s.wb-flagged').count(), 0, 'not marked on other parts');
-    await page.click('#wb-saved');
+    assert.equal(await page.locator('[data-read-part]:not([data-read-part="0"]) .wb-s.wb-flagged').count(), 0, 'not marked in other parts');
+    await page.click('.wb-toc [data-part="5"]');
+    await page.waitForFunction(() => document.getElementById('wb-place-text').textContent === '6 / 8');
+    await page.click('[data-bar="saved"]');
     await page.waitForSelector('#wb-saved-sheet:not([hidden]) .wb-saved-go');
     assert.match(await page.textContent('#wb-saved-list'), /Part 1 · Why this matters/);
     await page.click('.wb-saved-go');
-    assert.equal(await page.textContent('#wb-page-count'), 'Part 1 of 8', 'Saved opens the part it came from');
+    await page.waitForFunction(() => document.getElementById('wb-place-text').textContent === '1 / 8');   // Saved opens the part it came from
+    assert.ok(await page.locator('#wb-prose .wb-s.wb-flagged').first().evaluate(e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), 'the sentence is on screen');
     assert.ok(await page.locator('#wb-prose .wb-s.wb-flagged').count() > 0);
-    await page.click('#wb-saved'); await page.click('.wb-saved-rm');
+    await page.click('[data-bar="saved"]'); await page.click('.wb-saved-rm');
     assert.equal(await page.textContent('#wb-saved-count'), '');
     assert.deepEqual((await lesson(page)).flags, []);
     assert.match(await page.textContent('#wb-saved-list'), /Nothing saved yet/);
@@ -96,10 +98,10 @@ async function progressThemeReader() {
     assert.equal(await page.evaluate(() => document.documentElement.dataset.wbDark), 'true', 'Auto is dark on a dark device');
 
     // a part counts as read once most of it has been on screen
-    await page.click('#wb-next');   // part 2 starts unread
-    await page.evaluate(() => { const p = document.getElementById('wb-prose').getBoundingClientRect(); window.scrollTo(0, scrollY + p.top - 40); });
-    await page.waitForTimeout(150);
-    await page.evaluate(() => { const p = document.getElementById('wb-prose').getBoundingClientRect(); window.scrollTo(0, scrollY + p.bottom - innerHeight + 10); });
+    await page.click('#wb-contents > summary'); await page.click('.wb-toc [data-part="1"]');   // part 2 starts unread
+    assert.ok(!((await lesson(page)).seen || []).includes(1));
+    // read down the part a little at a time, as a reader does
+    for (let i = 0; i < 12 && !((await lesson(page)).seen || []).includes(1); i++) { await page.evaluate(() => scrollBy({ top: 150, behavior: 'instant' })); await page.waitForTimeout(260); }
     await page.waitForFunction(() => /parts read/.test(document.getElementById('wb-seen-label').textContent) && JSON.parse(localStorage.getItem('commonplace_web_studio_v1')).lessons['html-elements'].seen.includes(1), null, { timeout: 4000 });
     assert.ok(await page.locator('.wb-toc [data-part="1"].wb-part-seen').count() === 1, 'the contents tick the part');
 
@@ -129,9 +131,75 @@ async function progressThemeReader() {
   } finally { await context.close(); }
 }
 
+// The whole lesson is one page: numbered sections, a place that follows the reader, and nothing lost on the way.
+async function onePage() {
+  const record = { version: 1, language: 'html', view: 'book', textSize: 18, lessons: { 'html-elements': { part: 5, bookmarks: [2], seen: [0, 1], prediction: null, note: 'kept' } } };
+  const { context, page, errors } = await open({ viewport: { width: 1180, height: 820 } });
+  const place = text => page.waitForFunction(t => document.getElementById('wb-place-text').textContent === t, text);
+  try {
+    await page.goto('about:blank'); await context.addInitScript(([k, r]) => { if (!sessionStorage.seeded && location.protocol !== 'about:') { sessionStorage.seeded = 1; localStorage.setItem(k, r); } }, [KEY, JSON.stringify(record)]);
+    await page.goto(origin + APP); await page.waitForSelector('#wb-prose .wb-s');
+    assert.deepEqual(await page.locator('[data-read-part] .wb-part-num').allTextContents(), ['1', '2', '3', '4', '5', '6', '7', '8']);
+    assert.ok(await page.isVisible('#wb-finish'), 'the final check is on the same page');
+    assert.equal(await page.locator('[data-read-part="1"] .wb-match').count(), 1); assert.equal(await page.locator('[data-read-part="7"] .wb-drills').count(), 1);
+    assert.equal(await page.locator('[data-read-part="4"] [data-prediction]').count(), 3);
+    assert.ok(await page.locator('[data-read-part="2"] .wb-run').count() > 0, 'Run boxes stay with the worked example');
+
+    // An older record keeps its place: opening at the top does not overwrite it, and Continue goes there
+    await place('1 / 8');
+    await page.evaluate(() => scrollTo({ top: 700, behavior: 'instant' })); await page.waitForTimeout(1500);
+    assert.equal((await lesson(page)).part, 5, 'looking at the top keeps the saved place');
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+    await page.click('#wb-resume-action'); await place('6 / 8');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'wb-part-title-5');
+    assert.ok(!(await lesson(page)).seen.includes(3), 'jumping past a part does not count it as read');
+
+    // From there the place follows the scrolling, and is saved without a tap
+    await page.evaluate(() => scrollTo({ top: scrollY + document.getElementById('wb-part-title-6').getBoundingClientRect().top - 100, behavior: 'instant' })); await place('7 / 8');
+    await page.waitForFunction(k => JSON.parse(localStorage.getItem(k)).lessons['html-elements'].part === 6, KEY, { timeout: 4000 });
+    assert.equal(await page.getAttribute('.wb-toc [data-part="6"]', 'aria-current'), 'step');
+
+    // Passing through, the tabs at the top and the sources at the end do not move it
+    const y = await page.evaluate(() => scrollY);
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); await page.waitForTimeout(1500);
+    assert.equal((await lesson(page)).part, 6, 'going up to the tabs keeps the place');
+    await page.click('#wb-sources > summary'); await page.waitForTimeout(1500);
+    assert.equal((await lesson(page)).part, 6, 'reading the sources keeps the place');
+    await page.click('#wb-sources > summary');
+    await page.evaluate(y => scrollTo({ top: y, behavior: 'instant' }), y); await place('7 / 8');
+
+    // Bookmark belongs to the part on screen
+    assert.equal(await page.getAttribute('[data-bar="bookmark"]', 'aria-pressed'), 'false');
+    await page.click('[data-bar="bookmark"]');
+    assert.deepEqual((await lesson(page)).bookmarks, [2, 6], 'older bookmarks are kept');
+
+    // Practice and back returns to the same spot, with typed Run box lines still there
+    await page.locator('[data-read-part="6"] [data-open-practice]').first().click(); await page.waitForSelector('#wb-editor');
+    await page.click('#wb-return'); await place('7 / 8');
+    assert.equal((await lesson(page)).part, 6);
+    assert.equal((await lesson(page)).note, 'kept');
+
+    // Scrolling on in the same moment as a jump still counts
+    await page.evaluate(() => { document.querySelector('.wb-toc [data-part="2"]').click(); scrollTo({ top: scrollY + document.getElementById('wb-part-title-6').getBoundingClientRect().top - 100, behavior: 'instant' }); });
+    await place('7 / 8'); await page.waitForFunction(k => JSON.parse(localStorage.getItem(k)).lessons['html-elements'].part === 6, KEY, { timeout: 4000 });
+
+    // The place in the top bar opens the contents
+    await page.click('#wb-place');
+    assert.ok(await page.evaluate(() => { const r = document.getElementById('wb-contents').getBoundingClientRect(); return document.getElementById('wb-contents').open && r.top < innerHeight && r.bottom > 0; }));
+    await page.waitForTimeout(1500); assert.equal((await lesson(page)).part, 6, 'visiting the contents keeps the saved place');
+
+    // Labelled tools at the bottom right, clear of the study buttons
+    assert.deepEqual(await page.locator('#wb-bar button:visible .wb-bar-label').allTextContents(), ['Marked', 'Saved', 'Quiz', 'Scroll', 'Smaller', 'Larger', 'Auto', 'Reader', 'Pace']);
+    const bar = await page.locator('#wb-bar').boundingBox();
+    assert.ok(bar.x > 400 && bar.x + bar.width <= 1180 && bar.y + bar.height <= 820);
+    assert.deepEqual(errors, []);
+    console.log('PASS ' + engine + ': one numbered page keeps older places and bookmarks, follows the reader and saves it (physical iPad NOT TESTED)');
+  } finally { await context.close(); }
+}
+
 (async () => {
   await startServer();
   browser = await playwright[engine].launch();
-  try { await sentences(); await progressThemeReader(); }
+  try { await sentences(); await progressThemeReader(); await onePage(); }
   finally { await browser.close(); server.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

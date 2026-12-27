@@ -57,7 +57,7 @@ async function shelf() {
     // Open from the shelf, read a part and mark the lesson read
     await row(page, 'css-spacing').locator('button').click();
     await page.waitForFunction(() => document.querySelector('#web-book').dataset.view === 'book' && document.querySelector('#web-book').dataset.language === 'css');
-    await page.click('#wb-next');
+    await page.evaluate(() => document.querySelector('.wb-toc [data-part="1"]').click());
     await toLibrary(page);
     assert.equal(await row(page, 'css-spacing').locator('.wb-shelf-state').textContent(), 'Started');
     assert.equal(await row(page, 'css-spacing').locator('button').textContent(), 'Continue');

@@ -14,6 +14,7 @@
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function lang() { return ctx.lesson(); }
   function lesson() { return ctx.state(lang()); }
+  function body(part) { return prose.querySelector('[data-read-part="' + part + '"] .wb-part-body'); }
   function seeded(a, seed) {   // the same chip order every time for one drill, as in fd.js
     var h = 0, i; for (i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) & 0x7fffffff;
     a = a.slice(); for (i = a.length - 1; i > 0; i--) { h = (h * 1103515245 + 12345) & 0x7fffffff; var j = h % (i + 1), t = a[i]; a[i] = a[j]; a[j] = t; }
@@ -39,7 +40,7 @@
         if (box.querySelectorAll('.wb-match-row:not(.wb-done)').length === 0) box.querySelector('.wb-practice-why').hidden = false;
       } else { b.classList.add('wb-wrong'); b.disabled = true; }
     });
-    prose.appendChild(box);
+    body(1).appendChild(box);
   }
 
   /* ---------- Drills ---------- */
@@ -108,7 +109,7 @@
 
   function renderDrills(list) {
     var box = document.createElement('section'); box.className = 'wb-drills'; box.id = 'wb-drills'; box.setAttribute('aria-labelledby', 'wb-drills-title');
-    prose.appendChild(box);
+    body(7).appendChild(box);
     var key = lang();
     if (at[key] == null) { at[key] = 0; for (var i = 0; i < list.length; i++) if (!resolved(list[i])) { at[key] = i; break; } }
     function draw() {
@@ -196,10 +197,10 @@
   function render() {
     if (!ctx) return;
     var g = root.querySelector('#wb-gate'); if (g) g.hidden = true;
-    var data = DATA[lang()], p = lesson().part;
+    var data = DATA[lang()];
     if (!data) return;
-    if (p === 1 && data.match) renderMatch(data.match);
-    if (p === 7 && data.drills && data.drills.length) renderDrills(data.drills);
+    if (data.match) renderMatch(data.match);
+    if (data.drills && data.drills.length) renderDrills(data.drills);
   }
   window.WebStudioDrills = { mount: mount, render: render, gate: gate, cloze: cloze, mcq: mcq };   // cloze and mcq are reused by studio-review.js
 })();

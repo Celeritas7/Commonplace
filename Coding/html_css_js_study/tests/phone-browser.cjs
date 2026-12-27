@@ -118,16 +118,18 @@ async function toolbar() {
     const before = await size(); await bar(page, 'larger'); assert.ok(await size() > before, 'A+ enlarges the text');
     await bar(page, 'pace'); assert.ok(await page.waitForSelector('#cpa-hist'), 'Pace opens'); await page.keyboard.press('Escape');
 
-    // other screens have no bar; wide screens keep the floating buttons and the tools under the title
+    // other screens have no bar; a wide screen has the same tools in one labelled row
     await page.click('.wb-app-tabs [data-view="projects"]');
     assert.equal(await shown(page, '#wb-bar'), false);
     await page.click('.wb-app-tabs [data-view="book"]');
     assert.equal(await page.getAttribute('[data-bar="more"]', 'aria-expanded'), 'false', 'leaving the lesson closes More');
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.waitForFunction(() => !document.documentElement.classList.contains('wb-phone'));
-    assert.equal(await shown(page, '#wb-bar'), false); assert.ok(await shown(page, '#wb-theme')); assert.ok(await shown(page, '#cpq-pill'));
-    await page.click('#wb-saved');
-    assert.ok(await page.evaluate(() => !!document.querySelector('.wb-book-head > #wb-saved-sheet:not([hidden])')), 'Saved returns to its place on wide screens');
+    for (const key of ['bookmark', 'saved', 'quiz', 'scroll', 'smaller', 'larger', 'theme', 'reader', 'pace']) assert.ok(await shown(page, '[data-bar="' + key + '"]'), key + ' is in the wide toolbar');
+    assert.equal(await shown(page, '[data-bar="more"]'), false); assert.equal(await shown(page, '#cpq-pill'), false, 'no second Quiz button');
+    await bar(page, 'saved'); await settled(page);
+    const [wideBox, wideBar] = await boxes(page, '#wb-saved-sheet', '#wb-bar');
+    assert.ok(wideBox.y >= 44 && wideBox.y + wideBox.height <= wideBar.y, 'Saved is fully on screen above the wide toolbar');
     assert.deepEqual(errors, []);
     console.log('PASS ' + engine + ': phone toolbar drives bookmarks, Saved, Quiz, Scroll and More (physical iPhone NOT TESTED)');
   } finally { await context.close(); }

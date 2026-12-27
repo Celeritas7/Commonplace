@@ -235,7 +235,7 @@ function revise(files) {
   await page.locator('#wb-offline-close').click();
   assert.equal(await page.locator('#wb-offline').isVisible(), false);
   assert.equal(await page.locator('#wb-offline-toggle').getAttribute('aria-expanded'), 'false');
-  await requireInViewport('#wb-part-title', 'leaving download controls must reveal the lesson on a phone');
+  await requireInViewport('.wb-part-head h2:focus', 'leaving download controls must reveal the lesson on a phone');
   await openPanel();
   assert(await page.locator('#wb-offline-download').isDisabled(), 'hiding the panel must not cancel or restart its active download');
   assert(await page.locator('#wb-offline-pause').isVisible(), 'the existing transfer can still be paused after reopening its controls');
@@ -256,8 +256,8 @@ function revise(files) {
   assert(await page.locator('#wb-offline-study').isVisible(), 'a verified pack must offer a direct way into the lessons');
   await page.locator('#wb-offline-study').click();
   assert.equal(await page.locator('#wb-offline').isVisible(), false);
-  await requireInViewport('#wb-part-title', 'Start studying must place actual lesson content on the phone screen');
-  assert.equal(await page.evaluate(() => document.activeElement.id), 'wb-part-title');
+  await requireInViewport('.wb-part-head h2:focus', 'Start studying must place actual lesson content on the phone screen');
+  assert.equal(await page.evaluate(() => document.activeElement.id.replace(/-\d$/, '')), 'wb-part-title');
   assert.equal((await rpc('offline-status')).ready, true, 'returning to lessons must retain the verified pack');
   console.log('PASS ' + engine + ': phone download controls have an immediate exit; hiding preserves the transfer and Start studying reveals the lesson');
   await view('book');
