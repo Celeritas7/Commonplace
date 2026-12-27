@@ -57,6 +57,11 @@ for the mock-ups only. Don't deploy them.
 desktop, so nothing moves there. If the right-hand column is wider than 72px, set
 `--fab-col` on `:root` so the pager pill doesn't overlap it.
 
+**Reading toolbar (module pages).** `lib/lesson-reader.js` replaces the dock, the pager pill, the bar's Aa button and
+the 🧠 / ▶ floaters with one labelled toolbar, as in the Python lessons. The old markup stays in the page, hidden, and
+is the fallback if the script does not load. Saved highlights are found by counting through the page's text, so
+don't remove that markup or add text before or inside a lesson. Check with `node Coding/sql/tests/lesson-toolbar.cjs`.
+
 ## 2 · Module head
 
 | Element | Hook |
