@@ -158,7 +158,10 @@ async function selected() {
     await page.click('#cpx-tools [data-c="amber"]');
     await page.waitForFunction(() => document.getElementById('wb-saved-count').textContent === '2');
     // tapping its coloured line opens that bookmark, not a second popover
-    await page.waitForTimeout(400); await tap.click(); await page.waitForSelector('#cpx-pop'); assert.ok(await page.locator('.wb-sentence-pop').evaluate(e => e.hidden));
+    await page.waitForTimeout(400);
+    const both = await tap.evaluate(async e => { const r = e.getClientRects()[0]; e.dispatchEvent(new MouseEvent('click', { view: window, bubbles: true, cancelable: true, clientX: r.left + 20, clientY: r.top + r.height / 2 })); await null;
+      return { colours: !!document.getElementById('cpx-pop'), sentence: !document.querySelector('.wb-sentence-pop').hidden }; });
+    assert.deepEqual(both, { colours: true, sentence: false }, 'only the colour editor opens, at once');
     await page.keyboard.press('Escape'); await page.evaluate(() => document.getElementById('cpx-pop')?.remove());
 
     // From another lesson, Saved opens the right lesson and part

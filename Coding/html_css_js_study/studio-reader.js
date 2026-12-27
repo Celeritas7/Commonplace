@@ -130,7 +130,6 @@
     if (window.CPAutoScroll && window.CPAutoScroll.state !== 'off') return;     // a tap pauses or resumes auto-scroll
     if (popFor === span.dataset.sid && !pop.hidden) { hidePop(); return; }
     showPop(span);
-    setTimeout(function () { if (document.getElementById('cpx-pop')) hidePop(); }, 0);   // the tap was on a coloured bookmark: the shared layer opened that one
   }
 
   /* ---------- Saved ---------- */
@@ -241,7 +240,8 @@
     });
     /* its count changes when a bookmark is added, removed or synced: keep Saved in step */
     var seenCount = null;
-    var hook = function () { var c = document.getElementById('cpx-rs'); if (!c || c === seenCount) return; seenCount = c; new MutationObserver(function () { paintCount(); renderSheet(); }).observe(c, { childList: true, characterData: true, subtree: true }); paintCount(); };
+    var hook = function () { if (document.getElementById('cpx-pop')) hidePop();   // the tap was on a coloured bookmark: the shared layer opened that one
+      var c = document.getElementById('cpx-rs'); if (!c || c === seenCount) return; seenCount = c; new MutationObserver(function () { paintCount(); renderSheet(); }).observe(c, { childList: true, characterData: true, subtree: true }); paintCount(); };
     new MutationObserver(hook).observe(document.body, { childList: true }); hook();
     prose.addEventListener('click', onProseClick);
     document.addEventListener('click', function (e) { if (pop && !pop.hidden && !e.target.closest('.wb-sentence-pop, .wb-s')) hidePop(); }, true);
