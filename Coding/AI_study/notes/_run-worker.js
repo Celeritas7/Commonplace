@@ -11,7 +11,7 @@
 var py = null;
 
 var HELPER = [
-  "import os, sys, io, builtins, traceback, linecache, base64, json, js",
+  "import os, sys, io, builtins, warnings, traceback, linecache, base64, json, js",
   "from pyodide.ffi import to_js",
   "os.environ['MPLBACKEND'] = 'AGG'",
   "NAME, LIMIT = 'your_code.py', 20000",
@@ -65,7 +65,9 @@ var HELPER = [
   "    bad, pics = None, []",
   "    try:",
   "        if 'matplotlib' in src: style()",
-  "        exec(compile(src, NAME, 'exec'), {'__name__': '__main__', '__builtins__': builtins})",
+  "        with warnings.catch_warnings():",   /* so a box's own filters end with its run */
+  "            warnings.filterwarnings('ignore', r'\\s*Pyarrow', DeprecationWarning)",
+  "            exec(compile(src, NAME, 'exec'), {'__name__': '__main__', '__builtins__': builtins})",
   "    except Halt: pass",
   "    except SystemExit: pass",
   "    except BaseException as e: bad = explain(e, src)",

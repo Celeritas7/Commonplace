@@ -170,7 +170,23 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);font-
     <tr><td>One outlier</td><td class="imp">can tilt or shrink the street a lot</td><td class="tip">mostly absorbed as a violation</td></tr>
     <tr><td>In scikit-learn</td><td>approximated by a very large <code>C</code></td><td>any finite <code>C</code> (the default is 1)</td></tr>
   </table></div>
-  <span class="k i" data-l="Important — C"><b>Small C</b> → wider street, more violations, stronger regularisation. <b>Large C</b> → narrower street, fewer violations, and a higher risk of overfitting. If an SVM overfits, <b>lower C</b>. C plays the same role as in <code>LogisticRegression</code>: it is the inverse of the regularisation strength.</span>
+  <span class="k i" data-l="Important — C"><b>Small C</b> → wider street, more violations, stronger regularisation. <b>Large C</b> → narrower street, fewer violations, and a higher risk of overfitting. If an SVM overfits, <b>lower C</b>. C plays the same role as in <code>LogisticRegression</code>: it is the inverse of the regularisation strength.</span><div class="nrun" data-id="street" data-title="C sets the width of the street" data-try="Add 0.01 to the list. The street gets even wider and holds more points."><script type="text/x-python">
+import numpy as np
+from sklearn.datasets import load_iris
+from sklearn.preprocessing import StandardScaler
+from sklearn.svm import SVC
+
+iris = load_iris()
+X = StandardScaler().fit_transform(iris.data[:, 2:])
+y = iris.target == 2   # virginica?
+
+for C in (0.1, 1, 100):
+    svm = SVC(kernel="linear", C=C).fit(X, y)
+    width = 2 / np.linalg.norm(svm.coef_)
+    inside = np.abs(svm.decision_function(X)) < 0.999
+    print(f"C={C:<5} street width {width:.2f},",
+          inside.sum(), "points inside")
+</script></div>
 
   <div class="panel">
     <b>Play: a real soft-margin SVM, trained live</b>
@@ -223,7 +239,19 @@ c = make_pipeline(StandardScaler(),
   <p>A 1-D set that no single threshold can split can become separable once you add $x_2 = x_1^2$. In code this is <code>PolynomialFeatures(d)</code> → <code>StandardScaler</code> → <code>LinearSVC</code>. The book demonstrates it on <code>make_moons</code>.</p>
   <ul class="tight">
     <li class="imp">A low degree can't follow complex shapes, and a high degree makes the feature count explode (see ch 4), so training becomes slow.</li>
-  </ul>
+  </ul><div class="nrun" data-id="poly-features" data-title="Add x² and a line is enough" data-try="Remove [:, None]**2 from the second fit by using X instead of X2. The score falls back."><script type="text/x-python">
+import numpy as np
+from sklearn.svm import SVC
+
+x = np.arange(-4, 5)
+y = np.abs(x) <= 2      # yes in the middle only
+X = x.reshape(-1, 1)
+X2 = np.c_[x, x**2]     # the same points, plus x²
+
+line = SVC(kernel="linear", C=100)
+print("x only  :", round(line.fit(X, y).score(X, y), 2))
+print("x and x²:", round(line.fit(X2, y).score(X2, y), 2))
+</script></div>
 
   <h3>b) Polynomial kernel</h3>
   <p>The <span class="def">kernel trick</span> gives the same result as training on all those polynomial features, without creating them. <code>SVC(kernel="poly", degree=3, coef0=1, C=5)</code>.</p>
@@ -248,7 +276,26 @@ c = make_pipeline(StandardScaler(),
     <tr><td><code>gamma</code> γ</td><td>narrower bells, so each point has a smaller reach and the boundary gets wigglier</td><td class="tip">decrease γ</td><td class="tip">increase γ</td></tr>
     <tr><td><code>C</code></td><td>fewer violations tolerated, so the boundary bends harder around individual points</td><td class="tip">decrease C</td><td class="tip">increase C</td></tr>
   </table></div>
-  <span class="k i" data-l="Important">γ and C <b>interact</b>. Both act as <i>inverse</i> regularisers, so tune them together, for example on a log grid with <code>GridSearchCV</code>.</span>
+  <span class="k i" data-l="Important">γ and C <b>interact</b>. Both act as <i>inverse</i> regularisers, so tune them together, for example on a log grid with <code>GridSearchCV</code>.</span><div class="nrun" data-id="rbf" data-title="What gamma does" data-try="Change the gammas to (0.1, 1, 1000). At 1000 every point gets its own little island."><script type="text/x-python">
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import make_moons
+from sklearn.svm import SVC
+
+X, y = make_moons(200, noise=0.2, random_state=0)
+a, b = np.meshgrid(np.linspace(-2, 3, 120),
+                   np.linspace(-1.5, 2, 120))
+
+fig, axes = plt.subplots(1, 3, sharey=True)
+for ax, gamma in zip(axes, (0.1, 1, 30)):
+    svm = SVC(gamma=gamma).fit(X, y)
+    z = svm.predict(np.c_[a.ravel(), b.ravel()])
+    ax.contourf(a, b, z.reshape(a.shape), alpha=.25)
+    ax.scatter(X[:, 0], X[:, 1], c=y, s=5)
+    ax.set_title(f"gamma = {gamma}")
+    print(f"gamma={gamma}: train accuracy",
+          round(svm.score(X, y), 2))
+</script></div>
 
   <div class="panel">
     <b>Play: γ, C and the kernel on a moons dataset</b>
@@ -314,7 +361,26 @@ c = make_pipeline(StandardScaler(),
     <tr><td><code>SVC</code></td><td><code>SVR(kernel="poly", degree=2, C=…, epsilon=…)</code></td><td>kernels are allowed, but it is slow for large <i>m</i>, just like <code>SVC</code></td></tr>
   </table></div>
   <span class="k t" data-l="Changed since the book / defaults">In <code>LinearSVR</code>, <code>epsilon</code> defaults to <b>0</b>. In <code>SVR</code> it defaults to <b>0.1</b>. ε is measured in target units, so scale <code>y</code> (for example with <code>TransformedTargetRegressor</code>) or choose ε to match your target's range.</span>
-  <p><span class="def">Outlier detection</span> with SVMs: <code>OneClassSVM</code> (kernelised) and <code>SGDOneClassSVM</code> (linear, for large data). The book only mentions these in passing.</p>
+  <p><span class="def">Outlier detection</span> with SVMs: <code>OneClassSVM</code> (kernelised) and <code>SGDOneClassSVM</code> (linear, for large data). The book only mentions these in passing.</p><div class="nrun" data-id="svr" data-title="Points inside the tube don't count" data-try="Change epsilon to 0.05. The tube gets thin and far more points become support vectors."><script type="text/x-python">
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.svm import SVR
+
+epsilon = 0.5
+rng = np.random.default_rng(0)
+X = np.sort(6 * rng.random((60, 1)) - 3, axis=0)
+y = 0.4 * X[:, 0]**2 + rng.normal(0, .3, 60)
+
+svr = SVR(kernel="poly", degree=2, C=10, coef0=1,
+          epsilon=epsilon).fit(X, y)
+p = svr.predict(X)
+print("support vectors:", len(svr.support_), "of 60")
+
+plt.scatter(X, y, s=14, color="gray")
+plt.plot(X, p)
+plt.fill_between(X[:, 0], p - epsilon, p + epsilon,
+                 alpha=.15)
+</script></div>
 
   <!-- ===================================================== 4 -->
   <h2>4 · Under the hood <a class="book" href="../geron/reader.html#p=194">book p. 164 ↗</a></h2>
@@ -325,7 +391,22 @@ c = make_pipeline(StandardScaler(),
   <div class="math">$$\hat y=\begin{cases}0 & \text{if } \mathbf w^\top\mathbf x+b<0\\ 1 & \text{if } \mathbf w^\top\mathbf x+b\ge 0\end{cases}$$</div>
   <ul class="tight">
     <li class="exp">The boundary is the set $f(\mathbf x)=0$, a hyperplane of dimension <i>n</i> − 1. The street edges are $f=\pm1$.</li>
-  </ul>
+  </ul><div class="nrun" data-id="decision" data-title="The decision function by hand" data-try="Change the flower to [4.0, 1.0]. The score turns negative: not virginica."><script type="text/x-python">
+import numpy as np
+from sklearn.datasets import load_iris
+from sklearn.svm import SVC
+
+iris = load_iris()
+X, y = iris.data[:, 2:], iris.target == 2
+svm = SVC(kernel="linear").fit(X, y)
+
+flower = np.array([5.5, 2.0])
+w, b = svm.coef_[0], svm.intercept_[0]
+print("w =", w.round(2), " b =", b.round(2))
+print("w·x + b   =", (w @ flower + b).round(3))
+print("sklearn   =", svm.decision_function([flower])[0].round(3))
+print("virginica?", svm.predict([flower])[0])
+</script></div>
 
   <h3>Training objective — why a small ‖w‖ means a wide street</h3>
   <p>The slope of $f$ is $\lVert\mathbf w\rVert$. If you halve the slope, $f$ needs twice the distance to climb from 0 to 1, so the street is twice as wide. In general the <span class="imp">street width is $2/\lVert\mathbf w\rVert$</span>, so maximising the margin is the same as minimising $\lVert\mathbf w\rVert$.</p>
@@ -382,7 +463,16 @@ c = make_pipeline(StandardScaler(),
 
   <h3>Online SVMs and the hinge loss</h3>
   <p>The soft-margin primal can be written as a single unconstrained cost, which you can minimise with (sub)gradient descent, as <code>SGDClassifier</code> does:</p>
-  <div class="math">$$J(\mathbf w,b)=\tfrac12\mathbf w^\top\mathbf w+C\sum_{i=1}^m\max\!\big(0,\ 1-t^{(i)}(\mathbf w^\top\mathbf x^{(i)}+b)\big)$$</div>
+  <div class="math">$$J(\mathbf w,b)=\tfrac12\mathbf w^\top\mathbf w+C\sum_{i=1}^m\max\!\big(0,\ 1-t^{(i)}(\mathbf w^\top\mathbf x^{(i)}+b)\big)$$</div><div class="nrun" data-id="hinge" data-title="Hinge loss in one line" data-try="Add 5 to the scores. Being even more right earns nothing extra: the loss stays 0."><script type="text/x-python">
+# t = +1: the true class is positive
+for score in (2, 1, 0.5, 0, -1):
+    loss = max(0, 1 - 1 * score)
+    where = ("off the street" if score >= 1 else
+             "on the street" if score > 0 else
+             "on the boundary" if score == 0 else
+             "wrong side")
+    print(f"score {score:>4}: loss {loss:<4} {where}")
+</script></div>
   <div class="panel" style="padding:.7rem">
     <canvas id="hingeCv" height="170" aria-label="Hinge loss vs log loss"></canvas>
     <p class="hint">The <span class="def">hinge loss</span> $\max(0,1-t)$ (solid) against the logistic log loss (dashed), plotted over $t\cdot f(\mathbf x)$. The hinge loss is exactly zero once a point is past the street edge, and that is why SVMs end up sparse, with few support vectors. Its slope is −1 for $t&lt;1$ and 0 for $t&gt;1$. At the kink, any subgradient in [−1, 0] works, just as with Lasso.</p>
@@ -408,8 +498,8 @@ c = make_pipeline(StandardScaler(),
   <!-- ===================================================== code -->
   <h2>Run it — all of chapter 5 in one cell</h2>
   <p class="hint" style="margin-top:0">Real Python in your browser. scikit-learn loads on the first run (≈ 15 s) and works offline after that.</p>
-  <div class="code-cell">
-    <textarea id="code" spellcheck="false" style="min-height:420px">import numpy as np
+  <div class="nrun" data-id="all" data-title="All of chapter 5"><script type="text/x-python">
+import numpy as np
 from sklearn.datasets import load_iris, make_moons
 from sklearn.svm import LinearSVC, SVC, LinearSVR, SVR
 from sklearn.linear_model import SGDClassifier
@@ -469,13 +559,8 @@ for eps in (0.1, 0.5):
 yq = 0.2 + 0.1 * Xr[:, 0] + 0.5 * Xr[:, 0] ** 2 + 0.05 * rng.normal(size=100)
 lin = LinearSVR(epsilon=0.0, dual=True, max_iter=10_000, random_state=0).fit(Xr, yq)
 poly = SVR(kernel="poly", degree=2, C=100, epsilon=0.05).fit(Xr, yq)
-print(f"quadratic data  R^2 LinearSVR={lin.score(Xr, yq):.2f}  SVR(poly2)={poly.score(Xr, yq):.2f}")</textarea>
-    <div class="code-bar">
-      <button class="btn on" id="runBtn">▶ Run</button>
-      <span class="meta" id="runStatus"></span>
-    </div>
-    <div class="code-out" id="out"></div>
-  </div>
+print(f"quadratic data  R^2 LinearSVR={lin.score(Xr, yq):.2f}  SVR(poly2)={poly.score(Xr, yq):.2f}")
+</script></div>
   <details><summary>What you should see (and why)</summary>
     <ul class="tight">
       <li>As C grows, the street width shrinks (about 3.6 → 0.7 → 0.25 in scaled units).</li>
@@ -690,20 +775,8 @@ function redrawAll(){linDraw();rbfDraw();hingeDraw();}
 let rzT;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(redrawAll,120);});
 redrawAll();
 
-/* ================= Python runner ================= */
-let pyodide=null;
-$('#runBtn').onclick=async()=>{
-  const st=$('#runStatus'),out=$('#out');
-  try{
-    if(!pyodide){st.textContent='loading Python + scikit-learn… (first run only)';
-      await new Promise((res,rej)=>{const s=document.createElement('script');s.src='../../../../_lib/pyodide/pyodide.js';s.onload=res;s.onerror=()=>rej(new Error('could not load Pyodide — are you online?'));document.head.appendChild(s);});
-      pyodide=await loadPyodide();await pyodide.loadPackage(['numpy','scikit-learn']);}
-    st.textContent='running…';out.textContent='';
-    pyodide.setStdout({batched:t=>out.textContent+=t+"\n"});pyodide.setStderr({batched:t=>out.textContent+=t+"\n"});
-    await pyodide.runPythonAsync($('#code').value);st.textContent='done';
-  }catch(e){out.textContent+="\n"+e;st.textContent='error';}
-};
 </script>
+<script src="../_run.js"></script>
 <script src="../../../../_lib/progress-backup.js"></script>
 <script src="../../book/js/sw-register.js"></script>
 </body>

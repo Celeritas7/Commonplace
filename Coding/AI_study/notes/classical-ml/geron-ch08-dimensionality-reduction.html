@@ -173,7 +173,18 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);font-
     <li><span class="exp">Distances concentrate.</span> In high dimensions the nearest and farthest neighbours of a point end up at almost the same distance, so "nearest" means less.</li>
   </ul>
   <span class="k i" data-l="Important">Sparse data means a new instance is probably far from every training instance, so predictions become long extrapolations. <b>More dimensions → higher risk of overfitting.</b></span>
-  <p>You could, in principle, add training data until the space is densely covered. But the number of instances needed <span class="imp">grows exponentially with the number of features</span>. With only 100 uniform features you'd need more rows than there are atoms in the observable universe to keep neighbours within 0.1 of each other.</p>
+  <p>You could, in principle, add training data until the space is densely covered. But the number of instances needed <span class="imp">grows exponentially with the number of features</span>. With only 100 uniform features you'd need more rows than there are atoms in the observable universe to keep neighbours within 0.1 of each other.</p><div class="nrun" data-id="curse" data-title="Points drift apart" data-try="Add 1000000 to the list. Two random points are now about 408 apart."><script type="text/x-python">
+import numpy as np
+
+rng = np.random.default_rng(0)
+for d in (2, 3, 100, 10000):
+    # pairs of random points in a unit cube
+    a, b = rng.random((2, 20, d))
+    gap = np.linalg.norm(a - b, axis=1).mean()
+    edge = 1 - 0.998 ** d
+    print(f"{d:>6} dimensions: distance {gap:7.2f},",
+          f"near an edge {edge:.1%}")
+</script></div>
 
   <div class="panel">
     <b>Play: what happens to random points as dimensions grow</b>
@@ -253,7 +264,21 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);font-
   <p><span class="def">Singular Value Decomposition (SVD)</span> factors the centred data matrix as $\mathbf X=\mathbf U\boldsymbol\Sigma\mathbf V^\top$. The columns of $\mathbf V$ are exactly the principal components, sorted by importance:</p>
   <div class="math">$$\mathbf V=\begin{pmatrix}|&|&&|\\\mathbf c_1&\mathbf c_2&\cdots&\mathbf c_n\\|&|&&|\end{pmatrix}
   \qquad \text{variance along } \mathbf c_i=\frac{\sigma_i^2}{m-1}$$</div>
-  <span class="k i" data-l="Important">PCA assumes the data is <b>centred</b> (each feature has mean 0). scikit-learn's PCA classes centre for you. If you call <code>np.linalg.svd</code> yourself, subtract the column means first. PCA does <i>not</i> scale features, so standardise first when the features have different units.</span>
+  <span class="k i" data-l="Important">PCA assumes the data is <b>centred</b> (each feature has mean 0). scikit-learn's PCA classes centre for you. If you call <code>np.linalg.svd</code> yourself, subtract the column means first. PCA does <i>not</i> scale features, so standardise first when the features have different units.</span><div class="nrun" data-id="svd" data-title="PCA is an SVD of centred data" data-try="Remove - X.mean(axis=0). Without centring, the first direction is wrong."><script type="text/x-python">
+import numpy as np
+from sklearn.decomposition import PCA
+
+rng = np.random.default_rng(0)
+t = rng.normal(size=200)
+X = np.c_[5 + 3 * t, 9 - 2 * t + rng.normal(0, .5, 200)]
+
+centred = X - X.mean(axis=0)
+U, s, Vt = np.linalg.svd(centred, full_matrices=False)
+print("SVD, first direction:", Vt[0].round(3))
+print("PCA, first direction:",
+      PCA(1).fit(X).components_[0].round(3))
+print("(a flipped sign is the same direction)")
+</script></div>
 
   <h3>Projecting down to $d$ dimensions</h3>
   <p>Keep the first $d$ columns of $\mathbf V$ as $\mathbf W_d$ and multiply. This keeps as much variance as any $d$-dimensional projection can.</p>
@@ -276,12 +301,48 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);font-
     <li class="tip">The easier way is to pass a float: <code>PCA(n_components=0.95)</code>. The chosen number is then in <code>n_components_</code>.</li>
     <li>You can also plot the cumulative curve and look for the <span class="def">elbow</span>, where adding components stops helping much.</li>
     <li class="exp">For visualisation, just use 2 or 3.</li>
-  </ul>
+  </ul><div class="nrun" data-id="how-many" data-title="How many dimensions to keep?" data-try="Change keep to 0.80. Far fewer components are enough."><script type="text/x-python">
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+from sklearn.decomposition import PCA
+
+keep = 0.95
+X = load_digits().data
+total = np.cumsum(PCA().fit(X).explained_variance_ratio_)
+d = int(np.argmax(total >= keep)) + 1
+print(f"{d} of {X.shape[1]} dimensions keep {keep:.0%}")
+print("PCA(n_components=keep) agrees:",
+      PCA(n_components=keep).fit(X).n_components_)
+
+plt.plot(range(1, 65), total)
+plt.axvline(d, ls="--", color="gray")
+plt.xlabel("dimensions")
+plt.ylabel("variance kept")
+</script></div>
 
   <h3>PCA for compression</h3>
   <p>Keeping 95% of the variance on 28×28 digit images shrinks 784 features to roughly 150, so the data is less than 20% of its original size. Algorithms such as SVMs then train far faster.</p>
   <p><code>inverse_transform</code> maps the reduced data back to the original space. The result is not identical, because the dropped variance is gone. The <span class="def">reconstruction error</span> is the mean squared distance between the original and the reconstruction.</p>
-  <div class="math">$$\mathbf X_{\text{recovered}}=\mathbf X_{d\text{-proj}}\,\mathbf W_d^\top \quad(\text{+ the mean, in scikit-learn})$$</div>
+  <div class="math">$$\mathbf X_{\text{recovered}}=\mathbf X_{d\text{-proj}}\,\mathbf W_d^\top \quad(\text{+ the mean, in scikit-learn})$$</div><div class="nrun" data-id="compress" data-title="Compress a digit and bring it back" data-try="Change the list to (1, 2, 5). With so few numbers you can no longer tell it is a 4."><script type="text/x-python">
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+from sklearn.decomposition import PCA
+
+X = load_digits().data
+fig, axes = plt.subplots(1, 4)
+axes[0].imshow(X[4].reshape(8, 8), cmap="gray_r")
+axes[0].set_title("64 values")
+
+for ax, d in zip(axes[1:], (2, 10, 30)):
+    pca = PCA(d).fit(X)
+    small = pca.transform(X[4:5])
+    back = pca.inverse_transform(small)
+    ax.imshow(back.reshape(8, 8), cmap="gray_r")
+    ax.set_title(f"{d} value{'s' if d > 1 else ''}")
+for ax in axes:
+    ax.axis("off")
+</script></div>
 
   <h3>Randomized PCA</h3>
   <p><code>svd_solver="randomized"</code> uses a stochastic algorithm that quickly approximates only the first $d$ components. Its cost is about $O(m\,d^2)+O(d^3)$, compared with $O(m\,n^2)+O(n^3)$ for the full SVD, so it is much faster when $d \ll n$.</p>
@@ -311,7 +372,22 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);font-
   <ul class="tight">
     <li><code>KernelPCA(n_components=2, kernel="rbf", gamma=0.04)</code>. Common kernels are <code>"linear"</code> (the same as plain PCA), <code>"rbf"</code>, <code>"poly"</code>, <code>"sigmoid"</code> and <code>"cosine"</code>.</li>
     <li class="exp">Its memory use grows with $m^2$ (it builds a kernel matrix between every pair of instances), so it's for small and medium datasets.</li>
-  </ul>
+  </ul><div class="nrun" data-id="kernel-pca" data-title="Unfold two circles" data-try="Change gamma to 0.01. The kernel is nearly flat, so it acts like plain PCA again."><script type="text/x-python">
+import matplotlib.pyplot as plt
+from sklearn.datasets import make_circles
+from sklearn.decomposition import PCA, KernelPCA
+
+X, y = make_circles(300, factor=0.3, noise=0.05,
+                    random_state=0)
+rbf = KernelPCA(2, kernel="rbf", gamma=10)
+
+fig, axes = plt.subplots(1, 2)
+for ax, model, name in zip(axes, (PCA(2), rbf),
+                           ("PCA", "RBF kernel PCA")):
+    Z = model.fit_transform(X)
+    ax.scatter(Z[:, 0], Z[:, 1], c=y, s=8)
+    ax.set_title(name)
+</script></div>
 
   <h3>Selecting a kernel and tuning hyperparameters</h3>
   <p>kPCA is unsupervised, so there is no built-in score to optimise. There are two ways to choose:</p>
@@ -341,7 +417,25 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);font-
     <li class="imp">It preserves distances only <i>locally</i>. On a larger scale, parts of the unrolled result can be stretched or squeezed.</li>
     <li class="imp">Cost: $O(m\log m\;n\log k)$ to find neighbours, $O(m\,n\,k^3)$ for the weights and $O(d\,m^2)$ for the embedding. The $m^2$ term makes it scale poorly to very large datasets.</li>
     <li class="exp">If you see errors or a collapsed result, try changing <code>n_neighbors</code>.</li>
-  </ul>
+  </ul><div class="nrun" data-id="lle" data-title="Unroll the Swiss roll" data-try="Change n_neighbors to 60. Neighbours now jump across layers and the roll no longer opens properly."><script type="text/x-python">
+import matplotlib.pyplot as plt
+from sklearn.datasets import make_swiss_roll
+from sklearn.decomposition import PCA
+from sklearn.manifold import LocallyLinearEmbedding
+
+X, t = make_swiss_roll(800, noise=0.1, random_state=42)
+lle = LocallyLinearEmbedding(
+    n_neighbors=10, n_components=2, random_state=42)
+
+fig, axes = plt.subplots(1, 2)
+for ax, model, name in zip(axes, (PCA(2), lle),
+                           ("PCA squashes it", "LLE unrolls it")):
+    Z = model.fit_transform(X)
+    ax.scatter(Z[:, 0], Z[:, 1], c=t, s=6)
+    ax.set_title(name)
+    ax.set_xticks([])
+    ax.set_yticks([])
+</script></div>
 
   <!-- ===================================================== 6 -->
   <h2>6 · Other techniques <a class="book" href="../geron/reader.html#p=262">book p. 232 ↗</a></h2>
@@ -374,8 +468,8 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);font-
   <!-- ===================================================== code -->
   <h2>Run it — all of chapter 8 in one cell</h2>
   <p class="hint" style="margin-top:0">Real Python in your browser. scikit-learn loads on the first run (≈ 15 s) and works offline after that. It uses the built-in 8×8 digits instead of MNIST.</p>
-  <div class="code-cell">
-    <textarea id="code" spellcheck="false" style="min-height:420px">import numpy as np
+  <div class="nrun" data-id="all" data-title="All of chapter 8"><script type="text/x-python">
+import numpy as np
 from sklearn.datasets import load_digits, make_swiss_roll
 from sklearn.decomposition import PCA, IncrementalPCA, KernelPCA
 from sklearn.manifold import LocallyLinearEmbedding
@@ -432,13 +526,8 @@ embeds = {
 for name, est in embeds.items():
     Z = est.fit_transform(Xs)
     r = max(abs(np.corrcoef(Z[:, j], t)[0, 1]) for j in range(2))
-    print(f"{name:9}: best |corr(z, t)| = {r:.2f}")</textarea>
-    <div class="code-bar">
-      <button class="btn on" id="runBtn">▶ Run</button>
-      <span class="meta" id="runStatus"></span>
-    </div>
-    <div class="code-out" id="out"></div>
-  </div>
+    print(f"{name:9}: best |corr(z, t)| = {r:.2f}")
+</script></div>
   <details><summary>What you should see</summary>
     <ul class="tight">
       <li>The hand-made SVD and <code>PCA</code> agree (up to sign), and about 28 of the 64 pixel features keep 95% of the variance.</li>
@@ -644,20 +733,8 @@ function redrawAll(){drawCD();drawPC();}
 let rzT;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(redrawAll,120);});
 pcData();redrawAll();
 
-/* ================= Python runner ================= */
-let pyodide=null;
-$('#runBtn').onclick=async()=>{
-  const st=$('#runStatus'),out=$('#out');
-  try{
-    if(!pyodide){st.textContent='loading Python + scikit-learn… (first run only)';
-      await new Promise((res,rej)=>{const s=document.createElement('script');s.src='../../../../_lib/pyodide/pyodide.js';s.onload=res;s.onerror=()=>rej(new Error('could not load Pyodide — are you online?'));document.head.appendChild(s);});
-      pyodide=await loadPyodide();await pyodide.loadPackage(['numpy','scikit-learn']);}
-    st.textContent='running…';out.textContent='';
-    pyodide.setStdout({batched:t=>out.textContent+=t+"\n"});pyodide.setStderr({batched:t=>out.textContent+=t+"\n"});
-    await pyodide.runPythonAsync($('#code').value);st.textContent='done';
-  }catch(e){out.textContent+="\n"+e;st.textContent='error';}
-};
 </script>
+<script src="../_run.js"></script>
 <script src="../../../../_lib/progress-backup.js"></script>
 <script src="../../book/js/sw-register.js"></script>
 </body>

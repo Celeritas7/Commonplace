@@ -241,7 +241,28 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);font-
     <li class="imp">Keep the number of strata small, so each stratum has enough instances. Too few rows in a stratum gives a biased estimate of its importance.</li>
     <li>Tools: <code>StratifiedShuffleSplit(n_splits=1, test_size=0.2, random_state=42)</code>, or simply <code>train_test_split(..., stratify=df["income_cat"])</code>.</li>
     <li class="exp">Drop the helper <code>income_cat</code> column after splitting.</li>
-  </ul>
+  </ul><div class="nrun" data-id="stratify" data-title="Random split vs stratified split" data-try="Change n to 100000. With that many rows, a random split is almost as good."><script type="text/x-python">
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split
+
+n = 500
+rng = np.random.default_rng(1)
+group = rng.choice(["low", "mid", "high"], n,
+                   p=[.7, .22, .08])
+df = pd.DataFrame({"group": group})
+
+_, rand = train_test_split(df, test_size=.2,
+                           random_state=1)
+_, strat = train_test_split(df, test_size=.2,
+              stratify=df.group, random_state=1)
+
+print((pd.DataFrame({
+    "all": df.group.value_counts(normalize=True),
+    "random": rand.group.value_counts(normalize=True),
+    "stratified": strat.group.value_counts(normalize=True),
+}) * 100).round(1))
+</script></div>
 
   <div class="panel">
     <b>Play: random vs stratified test sets</b>
@@ -285,7 +306,23 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);font-
     <li><code>bedrooms_per_room</code> = bedrooms / rooms. <span class="tip">Its correlation with price (≈ −0.26) is much stronger than either total alone.</span> Fewer bedrooms per room tends to mean pricier homes.</li>
     <li><code>population_per_household</code> = population / households</li>
   </ul>
-  <p class="exp">Exploration doesn't need to be exhaustive. Build a prototype fast, then come back here with what the model teaches you.</p>
+  <p class="exp">Exploration doesn't need to be exhaustive. Build a prototype fast, then come back here with what the model teaches you.</p><div class="nrun" data-id="ratios" data-title="A ratio can say more than the totals" data-try="Add df[&quot;per_home&quot;] = df.people / df.homes before the last line. It hardly correlates with price, because price does not depend on it here."><script type="text/x-python">
+import numpy as np
+import pandas as pd
+
+rng = np.random.default_rng(0)
+homes = rng.uniform(100, 1000, 400)
+df = pd.DataFrame({
+    "homes": homes,
+    "rooms": homes * rng.uniform(3, 8, 400),
+    "people": homes * rng.uniform(2, 4, 400)})
+# price depends on rooms PER home
+price = 40 * df.rooms / df.homes + rng.normal(0, 30, 400)
+df["price"] = price
+
+df["rooms_per_home"] = df.rooms / df.homes
+print(df.corr()["price"].sort_values().round(2))
+</script></div>
 
   <!-- ===================================================== 5 -->
   <h2>5 · Prepare the data for ML algorithms <a class="book" href="../geron/reader.html#p=92">book p. 62 ↗</a></h2>
@@ -300,7 +337,19 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);font-
     <tr><td>3. Fill with a value (0, mean, median…)</td><td><code>fillna(median)</code></td><td>must reuse the <b>training</b> median on test and live data</td></tr>
   </table></div>
   <p><code>SimpleImputer(strategy="median")</code> does option 3 properly. <code>fit</code> learns each column's median (stored in <code>statistics_</code>), and <code>transform</code> fills the gaps. It only works on numeric columns, so remove the text column first (or use a <code>ColumnTransformer</code>).</p>
-  <span class="k t" data-l="Tip">Fit the imputer on all numeric columns, not just the one with gaps today. New data may have missing values anywhere.</span>
+  <span class="k t" data-l="Tip">Fit the imputer on all numeric columns, not just the one with gaps today. New data may have missing values anywhere.</span><div class="nrun" data-id="impute" data-title="Fill the gaps with the median" data-try="Change &quot;median&quot; to &quot;mean&quot;. The one huge value drags the filled-in numbers up."><script type="text/x-python">
+import numpy as np
+from sklearn.impute import SimpleImputer
+
+train = np.array([[1.], [2.], [np.nan], [3.], [100.]])
+test = np.array([[np.nan], [5.]])
+
+imp = SimpleImputer(strategy="median")
+print("train:", imp.fit_transform(train).ravel())
+print("learned value:", imp.statistics_)
+# the test set reuses the value learned on train
+print("test: ", imp.transform(test).ravel())
+</script></div>
 
   <h3>scikit-learn's design (worth memorising)</h3>
   <div class="tw"><table>
@@ -319,7 +368,18 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);font-
     <li><code>OrdinalEncoder</code> maps each category to an integer (the list is in <code>categories_</code>). <span class="imp">Models then assume that nearby numbers mean similar categories</span>, which only makes sense for ordered categories (bad &lt; average &lt; good).</li>
     <li><span class="def">One-hot encoding</span> creates one 0/1 column per category (<span class="def">dummy attributes</span>). <code>OneHotEncoder</code> returns a <span class="def">sparse matrix</span> by default, which stores only the positions of the 1s. That saves a lot of memory when there are thousands of categories. Use <code>.toarray()</code> to get a dense array.</li>
     <li class="tip">If a category has very many values, one-hot creates too many features. Replace it with meaningful numbers (e.g. distance to the ocean, a country's GDP) or with a learned <span class="def">embedding</span>, an example of <i>representation learning</i>.</li>
-  </ul>
+  </ul><div class="nrun" data-id="one-hot" data-title="Turn categories into columns" data-try="Remove handle_unknown=&quot;ignore&quot; and run. The new category now causes an error."><script type="text/x-python">
+from sklearn.preprocessing import OneHotEncoder
+
+train = [["INLAND"], ["BAY"], ["COAST"], ["BAY"]]
+enc = OneHotEncoder(
+    handle_unknown="ignore",
+    sparse_output=False)
+
+print(enc.fit_transform(train))
+print("columns:", enc.categories_[0])
+print("never seen:", enc.transform([["ISLAND"]]))
+</script></div>
 
   <h3>Custom transformers</h3>
   <p>scikit-learn uses duck typing: a class with <code>fit</code> (which returns <code>self</code>) and <code>transform</code> works in pipelines.</p>
@@ -348,7 +408,17 @@ class RatioAdder(BaseEstimator, TransformerMixin):
     <tr><td>Good for</td><td>inputs that must lie in a fixed range (e.g. many neural nets)</td><td>most other models</td></tr>
     <tr><td>scikit-learn</td><td><code>MinMaxScaler</code></td><td><code>StandardScaler</code></td></tr>
   </table></div>
-  <span class="k i" data-l="Important">Fit scalers (and every other transformer) on the <b>training set only</b>. Then use that fitted transformer on the training set, the test set and new data.</span>
+  <span class="k i" data-l="Important">Fit scalers (and every other transformer) on the <b>training set only</b>. Then use that fitted transformer on the training set, the test set and new data.</span><div class="nrun" data-id="scaling" data-title="Two scalers and one outlier" data-try="Change 1000 to 5. Without the outlier, both scalers spread the values well."><script type="text/x-python">
+import numpy as np
+from sklearn.preprocessing import (
+    MinMaxScaler, StandardScaler)
+
+x = np.array([1., 2., 3., 4., 1000.]).reshape(-1, 1)
+
+for s in (MinMaxScaler(), StandardScaler()):
+    print(type(s).__name__)
+    print("  ", s.fit_transform(x).ravel().round(3))
+</script></div>
 
   <div class="panel">
     <b>Play: one bad value vs. three scalers</b>
@@ -385,7 +455,29 @@ class RatioAdder(BaseEstimator, TransformerMixin):
     • <code>train_test_split(..., stratify=y_cat)</code> is a one-line stratified split.<br>
     • pandas 2: <code>df.corr()</code> no longer skips text columns silently; use <code>df.corr(numeric_only=True)</code>.<br>
     • <code>RandomForestRegressor</code>: <code>criterion="mse"</code> is now <code>"squared_error"</code>, <code>n_estimators</code> now defaults to 100 (it was 10), and the old <code>min_impurity_split</code> was removed.
-  </span>
+  </span><div class="nrun" data-id="pipeline" data-title="One object for all the preparation" data-try="Print prep.transform(df[:1]) as well. A single row goes through exactly the same steps."><script type="text/x-python">
+import numpy as np
+import pandas as pd
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import (
+    OneHotEncoder, StandardScaler)
+
+df = pd.DataFrame({
+    "income": [2., 5., np.nan, 8.],
+    "rooms": [3, 6, 5, 9],
+    "zone": ["BAY", "INLAND", "BAY", "INLAND"]})
+
+numbers = make_pipeline(
+    SimpleImputer(strategy="median"), StandardScaler())
+prep = ColumnTransformer([
+    ("num", numbers, ["income", "rooms"]),
+    ("cat", OneHotEncoder(), ["zone"])])
+
+print(prep.fit_transform(df).round(2))
+print(prep.get_feature_names_out())
+</script></div>
 
   <!-- ===================================================== 6 -->
   <h2>6 · Select and train a model <a class="book" href="../geron/reader.html#p=102">book p. 72 ↗</a></h2>
@@ -408,7 +500,26 @@ rmse = -scores          # scorers follow "greater is better", so errors come bac
     <li>A <code>RandomForestRegressor</code> averages many decision trees trained on random subsets. Building on many models like this is <span class="def">ensemble learning</span> (chapter 7).</li>
     <li class="tip">Try many model families quickly (SVMs with different kernels, a neural net…) without much tuning, and <b>shortlist 2–5</b>.</li>
     <li class="tip">Save every experiment: hyperparameters, learned parameters, CV scores and predictions. Use <code>joblib.dump(model, "m.pkl")</code> / <code>joblib.load</code> (better than pickle for large NumPy arrays).</li>
-  </ul>
+  </ul><div class="nrun" data-id="crossval" data-title="A training error of 0 is a warning" data-try="Give the tree max_depth=3. Its training error goes up, but its cross-validation error goes down."><script type="text/x-python">
+import numpy as np
+from sklearn.linear_model import LinearRegression
+from sklearn.model_selection import cross_val_score
+from sklearn.tree import DecisionTreeRegressor
+
+rng = np.random.default_rng(0)
+X = rng.normal(size=(300, 4))
+y = 10 * X[:, 0] + 5 * X[:, 1] + rng.normal(0, 8, 300)
+
+tree = DecisionTreeRegressor(random_state=0)
+for model in (LinearRegression(), tree):
+    model.fit(X, y)
+    train = np.mean((model.predict(X) - y)**2) ** .5
+    cv = -cross_val_score(model, X, y, cv=10,
+             scoring="neg_root_mean_squared_error")
+    print(type(model).__name__)
+    print(f"  train RMSE {train:.1f}",
+          f"| CV RMSE {cv.mean():.1f} ± {cv.std():.1f}")
+</script></div>
 
   <!-- ===================================================== 7 -->
   <h2>7 · Fine-tune your model <a class="book" href="../geron/reader.html#p=105">book p. 75 ↗</a></h2>
@@ -421,7 +532,27 @@ rmse = -scores          # scorers follow "greater is better", so errors come bac
     <li class="tip">No idea what value to try? Start with consecutive powers of 10, then zoom in.</li>
     <li class="imp">If the best value sits at the edge of the grid (here <code>max_features=8</code>, <code>n_estimators=30</code>), extend the grid in that direction.</li>
     <li class="tip">Preparation options can be hyperparameters too (whether to add a feature, how to impute, how to treat outliers). Put them in one pipeline and search over <code>"step__param"</code>.</li>
-  </ul>
+  </ul><div class="nrun" data-id="grid" data-title="Try every combination" data-try="Change the depths to [1, 2, 3]. The best value now sits at the edge of the grid, which means: extend it."><script type="text/x-python">
+import numpy as np
+from sklearn.model_selection import GridSearchCV
+from sklearn.tree import DecisionTreeRegressor
+
+rng = np.random.default_rng(0)
+X = rng.uniform(-3, 3, (400, 2))
+y = np.sin(X[:, 0]) * X[:, 1] + rng.normal(0, .3, 400)
+
+grid = GridSearchCV(
+    DecisionTreeRegressor(random_state=0),
+    {"max_depth": [2, 6, 20],
+     "min_samples_leaf": [1, 10]},
+    cv=5, scoring="neg_root_mean_squared_error")
+grid.fit(X, y)
+
+r = grid.cv_results_
+for p, s in zip(r["params"], r["mean_test_score"]):
+    print(p, "RMSE", round(-s, 3))
+print("best:", grid.best_params_)
+</script></div>
   <h3>Randomized search</h3>
   <p><code>RandomizedSearchCV(estimator, param_distributions, n_iter=..., cv=...)</code> samples random combinations. It is better when the search space is large:</p>
   <ul class="tight">
@@ -483,8 +614,8 @@ rmse = -scores          # scorers follow "greater is better", so errors come bac
   <!-- ===================================================== code -->
   <h2>Run it — the whole project in one cell</h2>
   <p class="hint" style="margin-top:0">Real Python in your browser. The packages load on the first run (≈ 15 s) and work offline after that. <b>The California housing file needs a download, so this cell builds a synthetic "housing-like" dataset instead</b> (income, rooms, households, a text zone column, missing values and a capped target). The steps are the same as in the book.</p>
-  <div class="code-cell">
-    <textarea id="code" spellcheck="false">import numpy as np, pandas as pd
+  <div class="nrun" data-id="all" data-title="All of chapter 2"><script type="text/x-python">
+import numpy as np, pandas as pd
 from scipy import stats
 from sklearn.model_selection import train_test_split, cross_val_score, RandomizedSearchCV
 from sklearn.pipeline import make_pipeline
@@ -503,10 +634,10 @@ income = rng.lognormal(1.2, 0.45, n)
 rooms = rng.gamma(4, 300, n); households = rooms / rng.normal(5, 1, n).clip(2)
 zone = rng.choice(["COAST", "INLAND", "BAY"], n, p=[.45, .4, .15])
 bonus = np.select([zone == "COAST", zone == "BAY"], [60, 90], 0)
-value = 25 * income + 8 * rooms / households + bonus * (income &gt; 3) + rng.normal(0, 15, n)
+value = 25 * income + 8 * rooms / households + bonus * (income > 3) + rng.normal(0, 15, n)
 value = value.clip(max=300)                              # a capped target, like the book's
 df = pd.DataFrame(dict(income=income, rooms=rooms, households=households, zone=zone, value=value))
-df.loc[rng.random(n) &lt; 0.02, "rooms"] = np.nan          # some missing values
+df.loc[rng.random(n) < 0.02, "rooms"] = np.nan          # some missing values
 
 # 1) Stratified split on an income category
 df["income_cat"] = pd.cut(df.income, [0, 2, 3, 4.5, 6, np.inf], labels=[1, 2, 3, 4, 5])
@@ -516,7 +647,7 @@ print("income_cat share  test:", test.income_cat.value_counts(normalize=True).so
 X, y = train.drop(columns=["value", "income_cat"]), train.value
 X_test, y_test = test.drop(columns=["value", "income_cat"]), test.value
 
-# 2) Preprocessing: impute -&gt; ratio feature -&gt; scale; one-hot the category
+# 2) Preprocessing: impute -> ratio feature -> scale; one-hot the category
 def add_ratio(Z):
     return np.c_[Z, Z[:, 1] / Z[:, 2]]          # rooms per household
 num = make_pipeline(SimpleImputer(strategy="median"),
@@ -550,13 +681,8 @@ print(f"best CV RMSE: {-search.best_score_:.2f}")
 pred = search.best_estimator_.predict(X_test)
 sq = (pred - y_test) ** 2
 lo, hi = np.sqrt(stats.t.interval(0.95, len(sq) - 1, loc=sq.mean(), scale=stats.sem(sq)))
-print(f"test RMSE = {root_mean_squared_error(y_test, pred):.2f}  (95% CI {lo:.2f} – {hi:.2f})")</textarea>
-    <div class="code-bar">
-      <button class="btn on" id="runBtn">▶ Run</button>
-      <span class="meta" id="runStatus"></span>
-    </div>
-    <div class="code-out" id="out"></div>
-  </div>
+print(f"test RMSE = {root_mean_squared_error(y_test, pred):.2f}  (95% CI {lo:.2f} – {hi:.2f})")
+</script></div>
   <details><summary>What to look for in the output</summary>
     <ul class="tight">
       <li>The stratified test set matches the full dataset's income-category shares almost exactly.</li>
@@ -738,20 +864,8 @@ function redrawAll(){drawSP();drawSC();}
 let rzT;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(redrawAll,120);});
 redrawAll();
 
-/* ================= Python runner ================= */
-let pyodide=null;
-$('#runBtn').onclick=async()=>{
-  const st=$('#runStatus'),out=$('#out');
-  try{
-    if(!pyodide){st.textContent='loading Python + scikit-learn + pandas… (first run only)';
-      await new Promise((res,rej)=>{const s=document.createElement('script');s.src='../../../../_lib/pyodide/pyodide.js';s.onload=res;s.onerror=()=>rej(new Error('could not load Pyodide — are you online?'));document.head.appendChild(s);});
-      pyodide=await loadPyodide();await pyodide.loadPackage(['numpy','scikit-learn','pandas']);}
-    st.textContent='running…';out.textContent='';
-    pyodide.setStdout({batched:t=>out.textContent+=t+"\n"});pyodide.setStderr({batched:t=>out.textContent+=t+"\n"});
-    await pyodide.runPythonAsync($('#code').value);st.textContent='done';
-  }catch(e){out.textContent+="\n"+e;st.textContent='error';}
-};
 </script>
+<script src="../_run.js"></script>
 <script src="../../../../_lib/progress-backup.js"></script>
 <script src="../../book/js/sw-register.js"></script>
 </body>

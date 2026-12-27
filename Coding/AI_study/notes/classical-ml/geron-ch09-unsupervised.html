@@ -195,7 +195,21 @@ km.transform(X_new)            # distance to every centroid, shape (m, 5)</code>
     <li class="tip"><code>transform()</code> turns n features into k distances. That makes it a cheap <b>nonlinear dimensionality reduction</b>.</li>
     <li class="imp">K-Means only looks at the distance to each centroid, so it mislabels points when the blobs have very different diameters.</li>
   </ul>
-  <span class="k s" data-l="History">Stuart Lloyd devised the method at Bell Labs in 1957 but only published it in 1982. Edward Forgy published essentially the same algorithm in 1965, so it is sometimes called Lloyd–Forgy.</span>
+  <span class="k s" data-l="History">Stuart Lloyd devised the method at Bell Labs in 1957 but only published it in 1982. Edward Forgy published essentially the same algorithm in 1965, so it is sometimes called Lloyd–Forgy.</span><div class="nrun" data-id="kmeans" data-title="K-Means in five lines" data-try="Change the new point to [[0, 0]]. The distances show which centre is nearest."><script type="text/x-python">
+from sklearn.cluster import KMeans
+from sklearn.datasets import make_blobs
+
+X, _ = make_blobs(300, centers=[[0, 0], [5, 5], [0, 5]],
+                  cluster_std=0.6, random_state=0)
+km = KMeans(n_clusters=3, n_init=10, random_state=0)
+km.fit(X)
+
+print("centres:\n", km.cluster_centers_.round(1))
+new = [[4, 4]]
+print("cluster:", km.predict(new)[0])
+print("distance to each centre:",
+      km.transform(new)[0].round(1))
+</script></div>
 
   <h3>How the algorithm works <a class="book" href="../geron/reader.html#p=271">book p. 241 ↗</a></h3>
   <p>If you knew the centroids, labelling would be easy. If you knew the labels, finding the centroids would be easy. K-Means starts with a guess and alternates between the two:</p>
@@ -226,7 +240,20 @@ km.transform(X_new)            # distance to every centroid, shape (m, 5)</code>
       <div class="math">$$P\big(\mathbf x^{(i)}\big)=\frac{D\big(\mathbf x^{(i)}\big)^2}{\sum_{j=1}^{m}D\big(\mathbf x^{(j)}\big)^2}$$</div></li>
     <li>Repeat until you have k centroids.</li>
   </ol>
-  <span class="k t" data-l="Tip">k-means++ is the default (<code>init="k-means++"</code>). The extra seeding work pays off because far fewer restarts are needed. Use <code>init="random"</code> only for comparison. scikit-learn actually runs a "greedy" version: it draws a few candidates at each step and keeps the one that lowers the total $D^2$ the most.</span>
+  <span class="k t" data-l="Tip">k-means++ is the default (<code>init="k-means++"</code>). The extra seeding work pays off because far fewer restarts are needed. Use <code>init="random"</code> only for comparison. scikit-learn actually runs a "greedy" version: it draws a few candidates at each step and keeps the one that lowers the total $D^2$ the most.</span><div class="nrun" data-id="init" data-title="Lucky and unlucky starts" data-try="Change &quot;random&quot; to &quot;k-means++&quot;. Smarter starting points make bad runs rarer."><script type="text/x-python">
+from sklearn.cluster import KMeans
+from sklearn.datasets import make_blobs
+
+X, _ = make_blobs(500, centers=8, cluster_std=0.6,
+                  random_state=3)
+results = []
+for seed in range(8):
+    km = KMeans(8, init="random", n_init=1,
+                random_state=seed).fit(X)
+    results.append(round(km.inertia_))
+    print("start", seed, "inertia", results[-1])
+print("best", min(results), "| worst", max(results))
+</script></div>
 
   <h3>Accelerated and mini-batch K-Means <a class="book" href="../geron/reader.html#p=274">book p. 244 ↗</a></h3>
   <ul class="tight">
@@ -257,7 +284,29 @@ km.transform(X_new)            # distance to every centroid, shape (m, 5)</code>
     <b><code>algorithm</code></b> is now <code>"lloyd"</code> (the default) or <code>"elkan"</code>. The old <code>"auto"</code> and <code>"full"</code> options were removed (<code>"full"</code> is now called <code>"lloyd"</code>). Elkan is <i>not</i> the default any more.<br>
     <b>HDBSCAN</b> is now built in: <code>sklearn.cluster.HDBSCAN</code> (≥ 1.3), so you no longer need the contrib package.
   </span>
-  <span class="k i" data-l="Watch the definition">scikit-learn's <code>inertia_</code> is the <b>sum</b> of squared distances, not their mean, so its value grows with the size of the dataset.</span>
+  <span class="k i" data-l="Watch the definition">scikit-learn's <code>inertia_</code> is the <b>sum</b> of squared distances, not their mean, so its value grows with the size of the dataset.</span><div class="nrun" data-id="choose-k" data-title="Inertia falls, silhouette peaks" data-try="Change the spread to 2.0. The blobs overlap and the peak moves to the wrong k."><script type="text/x-python">
+import matplotlib.pyplot as plt
+from sklearn.cluster import KMeans
+from sklearn.datasets import make_blobs
+from sklearn.metrics import silhouette_score
+
+spread = 0.8
+X, _ = make_blobs(500, centers=5, cluster_std=spread,
+                  random_state=7)
+ks = range(2, 9)
+inertia, sil = [], []
+for k in ks:
+    km = KMeans(k, n_init=10, random_state=0).fit(X)
+    inertia.append(km.inertia_)
+    sil.append(silhouette_score(X, km.labels_))
+    print(f"k={k} silhouette {sil[-1]:.2f}")
+
+fig, (a, b) = plt.subplots(1, 2)
+a.plot(ks, inertia, "o-")
+a.set_title("inertia")
+b.plot(ks, sil, "o-")
+b.set_title("silhouette")
+</script></div>
 
   <div class="panel" id="kmPanel">
     <b>Play: step through K-Means</b>
@@ -297,7 +346,26 @@ km.transform(X_new)            # distance to every centroid, shape (m, 5)</code>
     <li class="imp">It works poorly on clusters with <b>different sizes, different densities, or non-spherical (elongated) shapes</b>. A wrong solution can even have <i>lower</i> inertia than the right one.</li>
     <li class="tip">Gaussian mixtures handle elliptical clusters much better (section 2).</li>
   </ul>
-  <span class="k i" data-l="Important">Scale the features before running K-Means. Otherwise the clusters get stretched along the large-scale features. Scaling doesn't make clusters round, but it usually helps.</span>
+  <span class="k i" data-l="Important">Scale the features before running K-Means. Otherwise the clusters get stretched along the large-scale features. Scaling doesn't make clusters round, but it usually helps.</span><div class="nrun" data-id="limits" data-title="Stretched clusters fool K-Means" data-try="Change stretch to 1. With round blobs, K-Means does as well as the mixture."><script type="text/x-python">
+import numpy as np
+from sklearn.cluster import KMeans
+from sklearn.metrics import adjusted_rand_score
+from sklearn.mixture import GaussianMixture
+
+stretch = 3
+rng = np.random.default_rng(0)
+top = rng.normal([0, 4], [stretch, .7], (300, 2))
+bottom = rng.normal([0, 0], [stretch, .7], (300, 2))
+X = np.r_[top, bottom]
+real = [0] * 300 + [1] * 300
+
+km = KMeans(2, n_init=10, random_state=0)
+gm = GaussianMixture(2, n_init=10, random_state=0)
+for m in (km, gm):
+    match = adjusted_rand_score(real, m.fit_predict(X))
+    print(f"{type(m).__name__:<16} match {match:.2f}")
+print("(1 = perfect, 0 = random)")
+</script></div>
 
   <h3>Clustering for image segmentation <a class="book" href="../geron/reader.html#p=279">book p. 249 ↗</a></h3>
   <ul class="tight">
@@ -341,7 +409,28 @@ grid = GridSearchCV(pipe, {"kmeans__n_clusters": range(2, 100)}, cv=3)</code></p
     <li>Send the instances with the <b>lowest confidence</b> (lowest top probability) to the expert.</li>
     <li>Repeat until the accuracy gain is no longer worth the labelling effort.</li>
   </ol>
-  <p class="exp">Other strategies: label the points that would change the model most, or reduce validation error most, or that several different models disagree on.</p>
+  <p class="exp">Other strategies: label the points that would change the model most, or reduce validation error most, or that several different models disagree on.</p><div class="nrun" data-id="semi" data-title="Label only 50 images, but the right ones" data-try="Change k to 10. With only ten labels, both models do much worse."><script type="text/x-python">
+import numpy as np
+from sklearn.cluster import KMeans
+from sklearn.datasets import load_digits
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import train_test_split
+
+k = 50
+X, y = load_digits(return_X_y=True)
+X = X / 16
+A, B, ya, yb = train_test_split(X, y, random_state=42)
+
+km = KMeans(k, n_init=3, random_state=42)
+nearest = km.fit_transform(A).argmin(axis=0)
+
+def score(rows):
+    m = LogisticRegression(C=10, max_iter=2000)
+    return m.fit(A[rows], ya[rows]).score(B, yb)
+
+print(f"{k} random labels:        {score(np.arange(k)):.3f}")
+print(f"{k} representative labels: {score(nearest):.3f}")
+</script></div>
 
   <h3>DBSCAN <a class="book" href="../geron/reader.html#p=285">book p. 255 ↗</a></h3>
   <p><span class="def">DBSCAN</span> defines a cluster as a <b>continuous region of high density</b>, so clusters can have any shape.</p>
@@ -361,7 +450,25 @@ db.components_            # the core instances themselves</code></pre>
     <li class="imp">Weakness: if density varies a lot between clusters, a single eps can't capture them all.</li>
     <li><span class="exp">Cost</span>: about $O(m\log m)$ time, but scikit-learn's version can use up to $O(m^2)$ memory when eps is large.</li>
     <li class="tip"><span class="def">HDBSCAN</span> (hierarchical DBSCAN) tries every density level and keeps the most stable clusters, so it copes with varying density and you don't have to set eps. It is now available as <code>sklearn.cluster.HDBSCAN</code>.</li>
-  </ul>
+  </ul><div class="nrun" data-id="dbscan" data-title="DBSCAN and eps" data-try="Change 0.2 to 0.5. The two moons melt into one cluster."><script type="text/x-python">
+import matplotlib.pyplot as plt
+from sklearn.cluster import DBSCAN
+from sklearn.datasets import make_moons
+
+X, _ = make_moons(500, noise=0.05, random_state=42)
+
+fig, axes = plt.subplots(1, 2, sharey=True)
+for ax, eps in zip(axes, (0.05, 0.2)):
+    labels = DBSCAN(eps=eps, min_samples=5).fit_predict(X)
+    noise = labels == -1
+    print(f"eps={eps}: {labels.max() + 1} clusters,",
+          noise.sum(), "noise points")
+    ax.scatter(X[~noise, 0], X[~noise, 1], s=6,
+               c=labels[~noise], cmap="tab10")
+    ax.scatter(X[noise, 0], X[noise, 1], s=14,
+               c="red", marker="x")
+    ax.set_title(f"eps = {eps}")
+</script></div>
 
   <div class="panel" id="dbPanel">
     <b>Play: DBSCAN on two moons</b>
@@ -432,7 +539,22 @@ gm.score_samples(X)    # log of the PDF at each point</code></pre>
     <tr><td><code>"diag"</code></td><td>any ellipsoid, but its axes must be parallel to the feature axes</td><td class="tip">$O(kmn)$</td></tr>
     <tr><td><code>"spherical"</code></td><td>round clusters, each with its own variance</td><td class="tip">$O(kmn)$</td></tr>
   </table></div>
-  <span class="k t" data-l="Tip">With many features, "full" and "tied" become expensive (cubic in n). Use "diag" or "spherical", or reduce the dimensions first (ch 8).</span>
+  <span class="k t" data-l="Tip">With many features, "full" and "tied" become expensive (cubic in n). Use "diag" or "spherical", or reduce the dimensions first (ch 8).</span><div class="nrun" data-id="gmm" data-title="What a Gaussian mixture learns" data-try="Change the sizes to 300 and 300. The learned weights follow."><script type="text/x-python">
+import numpy as np
+from sklearn.mixture import GaussianMixture
+
+sizes = 400, 100
+rng = np.random.default_rng(0)
+X = np.r_[rng.normal([0, 0], 1, (sizes[0], 2)),
+          rng.normal([4, 4], .5, (sizes[1], 2))]
+
+gm = GaussianMixture(2, n_init=5, random_state=0).fit(X)
+print("weights:", gm.weights_.round(2))
+print("means:\n", gm.means_.round(1))
+point = [[2.6, 2.6]]
+print("a point in between belongs to",
+      gm.predict_proba(point)[0].round(2))
+</script></div>
 
   <h3>Anomaly detection with a GMM <a class="book" href="../geron/reader.html#p=296">book p. 266 ↗</a></h3>
   <p><span class="def">Anomaly (outlier) detection</span>: find instances that deviate strongly from the norm. The normal instances are the <span class="def">inliers</span>. With a GMM, <b>a point in a low-density region is an anomaly</b>.</p>
@@ -443,7 +565,23 @@ anomalies = X[dens &lt; threshold]</code></pre>
     <li class="tip">Pick the threshold from the known anomaly rate, then adjust it. Too many false positives → lower it. Too many missed anomalies → raise it. This is the usual precision/recall trade-off (ch 3).</li>
     <li><span class="def">Novelty detection</span> assumes the training set is <b>clean</b> (no outliers) and flags new points that look different. Anomaly detection makes no such assumption, and is often used to clean a dataset.</li>
     <li class="imp">A GMM tries to fit the outliers too. If there are many, they distort what "normal" looks like. Fix: fit, remove the most extreme outliers, then refit. Or use a robust estimator such as <code>EllipticEnvelope</code>.</li>
-  </ul>
+  </ul><div class="nrun" data-id="anomaly" data-title="Low density means suspicious" data-try="Change the share to 10 (percent). You flag more points, and most of the extra ones are normal."><script type="text/x-python">
+import numpy as np
+from sklearn.mixture import GaussianMixture
+
+share = 2   # percent to flag
+rng = np.random.default_rng(1)
+normal = rng.normal(0, 1, (490, 2))
+odd = rng.uniform(5, 9, (10, 2))
+X = np.r_[normal, odd]
+
+gm = GaussianMixture(1, random_state=0).fit(X)
+density = gm.score_samples(X)
+flagged = density < np.percentile(density, share)
+print("flagged:", flagged.sum())
+print("real outliers among them:",
+      flagged[490:].sum(), "of 10")
+</script></div>
 
   <h3>Choosing the number of clusters <a class="book" href="../geron/reader.html#p=297">book p. 267 ↗</a></h3>
   <p>Inertia and silhouette assume round clusters of similar size, so they are unreliable for GMMs. Instead, minimise an <span class="def">information criterion</span>:</p>
@@ -460,7 +598,20 @@ anomalies = X[dens &lt; threshold]</code></pre>
       <li><span class="def">MLE</span> (maximum likelihood estimation): choose the θ that maximises $\mathcal L$. <span class="def">MAP</span> (maximum a-posteriori): maximise $\mathcal L(\theta\mid x)\,g(\theta)$ with a prior g, which acts like regularised MLE.</li>
       <li class="tip">In practice you maximise the <b>log</b>-likelihood: it has the same maximiser, and it turns a product over independent instances into a sum.</li>
     </ul>
-  </details>
+  </details><div class="nrun" data-id="bic" data-title="Let BIC choose k" data-try="Change the number of points to 30. With so little data, BIC picks the wrong k."><script type="text/x-python">
+from sklearn.datasets import make_blobs
+from sklearn.mixture import GaussianMixture
+
+X, _ = make_blobs(600, centers=3, random_state=1)
+best = None
+for k in range(1, 7):
+    gm = GaussianMixture(k, n_init=3, random_state=0)
+    bic = gm.fit(X).bic(X)
+    print(f"k={k} BIC {bic:.0f}")
+    if best is None or bic < best[0]:
+        best = (bic, k)
+print("lowest BIC at k =", best[1])
+</script></div>
 
   <h3>Bayesian Gaussian mixtures <a class="book" href="../geron/reader.html#p=300">book p. 270 ↗</a></h3>
   <p><code>BayesianGaussianMixture</code> removes unneeded clusters for you. Set <code>n_components</code> to a number you are sure is <b>too large</b>, and the weights of the extra clusters shrink to about 0.</p>
@@ -480,7 +631,19 @@ np.round(bgm.weights_, 2)   # most weights end up at 0.0</code></pre>
       <div class="math">$$\text{ELBO}=\mathbb E_q\big[\log p(\mathbf z,\mathbf X)\big]-\mathbb E_q\big[\log q(\mathbf z)\big]$$</div></li>
     <li class="skip"><span class="def">Mean-field VI</span> (what scikit-learn uses) needs carefully chosen q and priors so the ELBO has a usable closed form, which gives EM-like update rules. It is often much slower than <code>GaussianMixture</code>. <span class="def">Black-box stochastic VI</span> instead estimates ELBO gradients from samples of q, which works for any differentiable model (the basis of Bayesian deep learning).</li>
   </ul>
-  <span class="k i" data-l="Important">GMMs only know ellipsoids. On the two-moons data a Bayesian GMM uses many ellipses to tile each moon. The density estimate is fine (so it can still work for anomaly detection), but the clusters don't match the moons. For shapes like these, use DBSCAN or HDBSCAN.</span>
+  <span class="k i" data-l="Important">GMMs only know ellipsoids. On the two-moons data a Bayesian GMM uses many ellipses to tile each moon. The density estimate is fine (so it can still work for anomaly detection), but the clusters don't match the moons. For shapes like these, use DBSCAN or HDBSCAN.</span><div class="nrun" data-id="bayes-gmm" data-title="Ask for 10 clusters, get 3" data-try="Change centers to 5. The model keeps about five clusters without being told."><script type="text/x-python">
+import warnings
+from sklearn.datasets import make_blobs
+from sklearn.mixture import BayesianGaussianMixture
+
+warnings.filterwarnings("ignore")
+X, _ = make_blobs(600, centers=3, random_state=1)
+bgm = BayesianGaussianMixture(n_components=10, n_init=3,
+                              random_state=0).fit(X)
+print("weights:", bgm.weights_.round(2))
+print("clusters really used:",
+      (bgm.weights_ > 0.02).sum())
+</script></div>
 
   <h3>Other anomaly and novelty detectors <a class="book" href="../geron/reader.html#p=304">book p. 274 ↗</a></h3>
   <div class="tw"><table>
@@ -500,8 +663,8 @@ np.round(bgm.weights_, 2)   # most weights end up at 0.0</code></pre>
   <!-- ===================================================== code -->
   <h2>Run it — all of chapter 9 in one cell</h2>
   <p class="hint" style="margin-top:0">Real Python in your browser. scikit-learn loads on the first run (≈ 15 s) and works offline after that.</p>
-  <div class="code-cell">
-    <textarea id="code" spellcheck="false">import numpy as np
+  <div class="nrun" data-id="all" data-title="All of chapter 9"><script type="text/x-python">
+import numpy as np
 from sklearn.datasets import make_blobs, make_moons, load_digits
 from sklearn.cluster import KMeans, MiniBatchKMeans, DBSCAN
 from sklearn.metrics import silhouette_score
@@ -562,13 +725,8 @@ dens = gm.score_samples(Xg)
 flag = dens < np.percentile(dens, 4)
 print(f"flagged {flag.sum()} points; {flag[600:].sum()} of the 20 injected outliers caught")
 bgm = BayesianGaussianMixture(n_components=10, n_init=3, random_state=42).fit(Xg)
-print("Bayesian GMM weights:", np.round(bgm.weights_, 2))</textarea>
-    <div class="code-bar">
-      <button class="btn on" id="runBtn">▶ Run</button>
-      <span class="meta" id="runStatus"></span>
-    </div>
-    <div class="code-out" id="out"></div>
-  </div>
+print("Bayesian GMM weights:", np.round(bgm.weights_, 2))
+</script></div>
   <p class="hint">Things to notice in the output: the silhouette score peaks at k = 5 while inertia keeps falling. Partial propagation labels are about 99% correct. eps = 0.05 breaks the moons into many pieces, while 0.2 finds exactly 2. BIC picks 3 components. The Bayesian GMM leaves most of its 10 weights near 0 (it may keep a small component for the injected outliers).</p>
 
   <!-- ===================================================== recall -->
@@ -836,20 +994,8 @@ function redrawAll(){drawKM();drawDB();}
 let rzT;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(redrawAll,120);});
 kmReset();drawDB();
 
-/* ================= Python runner ================= */
-let pyodide=null;
-$('#runBtn').onclick=async()=>{
-  const st=$('#runStatus'),out=$('#out');
-  try{
-    if(!pyodide){st.textContent='loading Python + scikit-learn… (first run only)';
-      await new Promise((res,rej)=>{const s=document.createElement('script');s.src='../../../../_lib/pyodide/pyodide.js';s.onload=res;s.onerror=()=>rej(new Error('could not load Pyodide — are you online?'));document.head.appendChild(s);});
-      pyodide=await loadPyodide();await pyodide.loadPackage(['numpy','scikit-learn']);}
-    st.textContent='running…';out.textContent='';
-    pyodide.setStdout({batched:t=>out.textContent+=t+"\n"});pyodide.setStderr({batched:t=>out.textContent+=t+"\n"});
-    await pyodide.runPythonAsync($('#code').value);st.textContent='done';
-  }catch(e){out.textContent+="\n"+e;st.textContent='error';}
-};
 </script>
+<script src="../_run.js"></script>
 <script src="../../../../_lib/progress-backup.js"></script>
 <script src="../../book/js/sw-register.js"></script>
 </body>
