@@ -3,7 +3,7 @@
    Every script lives in C:\Work. `drive` is what is in that folder, `input` what the reader types, `after` files to compare. */
 const off = '@echo off\n';
 module.exports = [
-  { name: 'commands are shown until echo off', src: 'echo one\n@echo two\n@echo off\necho three', out: ['', 'C:\\Work>echo one', 'one', 'two', 'three'] },
+  { name: 'commands are shown until echo off', src: 'echo one\n@echo two\n@echo off\necho three', out: ['', 'C:\\Work>echo one ', 'one', 'two', 'three'] },
   { name: 'echo keeps spaces, echo. is an empty line', src: off + 'echo   a  b\necho.\necho.x\necho', out: ['  a  b', '', 'x', 'ECHO is off.'] },
   { name: 'variables, any capitals', src: off + 'set Name=Bob\necho Hi %NAME%, %name%!\necho [%nothing%]', out: ['Hi Bob, Bob!', '[]'] },
   { name: 'spaces round = belong to the name and value', src: off + 'set x = 5\necho [%x%] [%x %]', out: ['[] [ 5]'] },
@@ -42,7 +42,7 @@ module.exports = [
   { name: 'for /f on text and on a command', src: off + 'for /f "tokens=2" %%a in ("one two three") do echo %%a\nfor /f "delims=" %%a in (\'echo big cat\') do echo %%a!', out: ['two', 'big cat!'] },
   { name: 'loops inside loops', src: off + 'for %%a in (1 2) do for %%b in (x y) do echo %%a%%b', out: ['1x', '1y', '2x', '2y'] },
   { name: 'for with one % stops the script', src: off + 'for %i in (1 2) do echo %i', out: ['i was unexpected at this time.'] },
-  { name: 'loops are shown when echo is on', src: 'for %%i in (1 2) do @echo %%i', out: ['', 'C:\\Work>for %i in (1 2) do @echo %i', '1', '2'] },
+  { name: 'loops are shown when echo is on', src: 'for %%i in (1 2) do @echo %%i', out: ['', 'C:\\Work>for %i in (1 2) do @echo %i ', '1', '2'] },
   { name: 'goto, forwards and back', src: off + 'set n=0\n:again\nset /a n+=1\necho %n%\nif %n% LSS 3 goto again\ngoto end\necho never\n:end\necho done', out: ['1', '2', '3', 'done'] },
   { name: 'goto a missing label', src: off + 'goto nowhere\necho never', out: ['The system cannot find the batch label specified - nowhere'] },
   { name: 'call a label', src: off + 'call :add 2 3\necho %sum%\ncall :add 10 "20"\necho %sum% %errorlevel%\ngoto :eof\n:add\nset /a sum=%1+%~2\nexit /b 7', out: ['5', '30 7'] },

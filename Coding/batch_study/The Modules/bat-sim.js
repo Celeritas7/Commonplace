@@ -800,7 +800,8 @@
     S.q.push({ n: tree, ctx: { fv: {}, io: [] }, show: true });
     return true;
   }
-  function prompt(S, n, ctx) { if (S.echo && !n.quiet && !S.sync) loopVars(S, '\n' + pathOf(S.cwd) + '>' + (n.src || ''), ctx.fv).split('\n').forEach(function (l) { screen(S, l, 'echo'); }); }
+  /* the command shown before it runs, with cmd's own space at the end. IF, ( ) and > are shown as written; cmd respaces them. */
+  function prompt(S, n, ctx) { if (S.echo && !n.quiet && !S.sync) loopVars(S, '\n' + pathOf(S.cwd) + '>' + (n.src || '') + ' ', ctx.fv).split('\n').forEach(function (l) { screen(S, l, 'echo'); }); }
   function firstOf(n) { while (n.t === 'seq' || n.t === '&&' || n.t === '||' || n.t === '|') n = n.l ? n.l[0] : n.a; return n; }
 
   /* run something to its end inside one step: the two sides of a |, and the '...' of FOR /F */
