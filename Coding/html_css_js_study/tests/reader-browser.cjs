@@ -189,7 +189,7 @@ async function onePage() {
     await page.waitForTimeout(1500); assert.equal((await lesson(page)).part, 6, 'visiting the contents keeps the saved place');
 
     // Labelled tools at the bottom right, clear of the study buttons
-    assert.deepEqual(await page.locator('#wb-bar button:visible .wb-bar-label').allTextContents(), ['Marked', 'Saved', 'Quiz', 'Scroll', 'Smaller', 'Larger', 'Auto', 'Reader', 'Pace']);
+    assert.deepEqual(await page.locator('#wb-bar button:visible .wb-bar-label').allTextContents(), ['Marked', 'Listen', 'Saved', 'Quiz', 'Scroll', 'Smaller', 'Larger', 'Auto', 'Reader', 'Pace']);
     const bar = await page.locator('#wb-bar').boundingBox();
     assert.ok(bar.x > 400 && bar.x + bar.width <= 1180 && bar.y + bar.height <= 820);
     assert.deepEqual(errors, []);

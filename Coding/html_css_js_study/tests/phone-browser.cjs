@@ -62,7 +62,7 @@ async function reading(width, height) {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'no sideways scroll at ' + width);
     // every button is a comfortable target with a whole label
     const buttons = await page.locator('#wb-bar .wb-bar-main button').evaluateAll(bs => bs.map(b => { const r = b.getBoundingClientRect(), l = b.querySelector('.wb-bar-label'); return { w: r.width, h: r.height, cut: l.scrollWidth > l.clientWidth + 1, text: l.textContent }; }));
-    assert.deepEqual(buttons.map(b => b.text), ['Bookmark', 'Saved', 'Quiz', 'Scroll', 'More']);
+    assert.deepEqual(buttons.map(b => b.text), ['Bookmark', 'Listen', 'Saved', 'Quiz', 'Scroll', 'More']);
     for (const b of buttons) assert.ok(b.w >= 44 && b.h >= 44 && !b.cut, b.text + ' fits at ' + width);
     // the bar never hides the end of the page
     await jump(page, 1e6);
@@ -125,7 +125,7 @@ async function toolbar() {
     assert.equal(await page.getAttribute('[data-bar="more"]', 'aria-expanded'), 'false', 'leaving the lesson closes More');
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.waitForFunction(() => !document.documentElement.classList.contains('wb-phone'));
-    for (const key of ['bookmark', 'saved', 'quiz', 'scroll', 'smaller', 'larger', 'theme', 'reader', 'pace']) assert.ok(await shown(page, '[data-bar="' + key + '"]'), key + ' is in the wide toolbar');
+    for (const key of ['bookmark', 'listen', 'saved', 'quiz', 'scroll', 'smaller', 'larger', 'theme', 'reader', 'pace']) assert.ok(await shown(page, '[data-bar="' + key + '"]'), key + ' is in the wide toolbar');
     assert.equal(await shown(page, '[data-bar="more"]'), false); assert.equal(await shown(page, '#cpq-pill'), false, 'no second Quiz button');
     await bar(page, 'saved'); await settled(page);
     const [wideBox, wideBar] = await boxes(page, '#wb-saved-sheet', '#wb-bar');

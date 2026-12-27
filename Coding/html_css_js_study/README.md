@@ -1,6 +1,8 @@
-# Web Studio · Commonplace (v1.24.0)
+# Web Studio · Commonplace (v1.25.0)
 
 Web Studio adds an integrated learning book and real HTML/CSS/JavaScript practice to the existing course tracker. Open the [hosted app](https://celeritas7.github.io/Commonplace/Coding/html_css_js_study/index.html) through HTTPS; localhost is for development.
+
+**1.25.0** adds **Listen**, which reads a lesson aloud, and shows bookmarks made by selecting text in **Saved**, as in the Python lessons. See [Listen](#listen) and [Reading tools](#reading-tools).
 
 **1.24.0** puts the **whole lesson on one page**, like the Python lessons: eight numbered sections and the final check, progress in the top bar, and one labelled toolbar on every screen size. Bookmarks, saved sentences, parts read and saved places from earlier versions are kept. See [Reading a lesson](#reading-a-lesson).
 
@@ -53,7 +55,7 @@ The integrated curriculum currently has **three source-aligned sample chapters w
 
 The toolbar under each lesson title holds the reading tools. All of them save with your study: on this device, in account sync and in the scoped study backup.
 
-- **⚑ Saved sentences:** tap any sentence in a lesson part and choose **⚑ Bookmark sentence**. Tap it again to remove it. **⚑ Saved** lists saved sentences from every lesson: select one to return to its part, ✕ to remove it, or **Copy all**. While ▶ Scroll is running, a tap pauses it instead. Selecting text still belongs to the shared highlight layer. **Bookmark** next to it still bookmarks the whole part.
+- **⚑ Saved sentences:** tap any sentence in a lesson part and choose **⚑ Bookmark sentence**. Tap it again to remove it. **⚑ Saved** lists saved sentences from every lesson: select one to return to its part, ✕ to remove it, or **Copy all**. While ▶ Scroll is running, a tap pauses it instead. Or select any text and pick a 🔖 colour, as in the Python lessons; **🔖 Colour** beside the tapped sentence does the same for all of it. **Saved** lists these too, with their lesson and part. The shared study layer keeps them (`cpx.resume`), so they are not in the Web Studio backup; tap the coloured line to recolour or remove one. **Bookmark** next to it still bookmarks the whole part.
 - **Parts read:** a part counts as read once about 55% of it has been on screen, for at least two seconds. The line in the top bar and the sidebar show how many of the 8 parts you have read and ticks them in the contents. This is separate from **Mark lesson read**.
 - **Theme:** Auto follows the device; Light and Dark override it. The shared Quiz, Scroll and highlight controls keep their own light style, and the browser result in Practice stays a white page, as a browser would show it.
 - **Reader:** hides the sidebar, Continue learning card, lesson picker and sources, and centres one narrower column.
@@ -104,6 +106,12 @@ All eight parts are on one page as numbered sections, followed by **Before you g
 Your saved place moves after about a second on a part. It does not move when you only look at the top of the lesson, the tabs or the sources, so **Continue reading** still goes to where you left off. **Bookmark** marks the part on screen. The saved record is the same as before (`part` 0–8), so older copies of the app can read it.
 
 The toolbar has the same buttons everywhere: a bar at the bottom of a phone, with the less used ones under **More**, and a pill at the bottom right of a wide screen (`studio-phone.js`). Tested by `tests/reader-browser.cjs` and `tests/phone-browser.cjs`.
+
+## Listen
+
+**🔊 Listen** in the toolbar reads the open lesson aloud with the device's own voice, from the part on screen. It works offline once the device has an English voice. The sentence being read is highlighted. ⏮ and ⏭ move by a sentence, `1×` changes the speed, and tapping a sentence reads on from there. Speed and voice are kept on this device and shared with the Python and SQL lessons.
+
+Code examples, Run boxes, drills and questions are skipped, and tags in the text are said as words (`</p>` is "closing p tag"). Listen and Scroll both move the page, so starting one stops the other. Opening another lesson or leaving it stops Listen. A device with no speech support has no Listen button. The code is `studio-listen.js`, tested by `tests/listen-browser.cjs` with a stand-in voice.
 
 ## Quiz, auto-scroll and highlights
 
@@ -193,6 +201,7 @@ See [Phase 7 validation](docs/PHASE7_VALIDATION.md) for the exact evidence, addi
 - `studio-exercises.js`, `studio-practice.js`: exercise definitions, feedback, hints and local attempt/Mistake Bank UI.
 - `studio-reader.js`: saved sentences, parts read, theme and reader mode.
 - `studio-layers.js`, `quiz/`: shared quiz, auto-scroll and highlight layers, and the per-lesson question banks.
+- `studio-listen.js`: reads a lesson aloud.
 - `studio-run.js`: the Run boxes in part 3 of the lessons.
 - `studio-sets.js`, `studio-sets-data.js`, `studio-pages.js`: practice sets and My Pages; `studio-bench.js` is their editor, `studio-keys.js` the key palette.
 - `studio-store.js`: scoped local records, reviewed import and recovery journal.

@@ -1,7 +1,7 @@
 /* studio-phone.js: one labelled toolbar while reading, like the Python lessons: a bar along the bottom of a
  * phone or small tablet, and a pill at the bottom right of a wide screen, where every button fits in one row.
  * Without it, the shared Quiz, Scroll and study buttons float over the lesson text, and the reading
- * tools push the text down the page. The bar shows Bookmark, Saved, Quiz, Scroll and More; More opens a
+ * tools push the text down the page. The bar shows Bookmark, Listen, Saved, Quiz, Scroll and More; More opens a
  * second row (text size, theme, reader, pace) and brings back the study layer's own buttons above it.
  * The bar owns no state: each button presses the control it stands for, and copies its label back.
  * html.wb-phone or html.wb-wide turns on the matching layout in studio-redesign.css; html.wb-reading (studio-layers.js)
@@ -40,6 +40,8 @@
     label('theme', $('wb-theme').textContent.trim());
     get('theme').setAttribute('aria-label', $('wb-theme').getAttribute('aria-label'));
     get('reader').setAttribute('aria-pressed', $('wb-reader').getAttribute('aria-pressed'));
+    var listening = !!window.WebStudioListen && window.WebStudioListen.active();
+    label('listen', listening ? 'Stop' : 'Listen'); get('listen').setAttribute('aria-pressed', String(listening));
     var pill = $('cpa-pill'), running = !!pill && pill.classList.contains('on');
     get('scroll').hidden = !pill; get('quiz').hidden = !$('cpq-pill'); get('pace').hidden = !$('cpa-hbtn');
     label('scroll', running ? 'Stop' : 'Scroll'); get('scroll').querySelector('.wb-bar-icon').textContent = running ? '■' : '▶';
@@ -69,6 +71,7 @@
     bar = document.createElement('nav'); bar.id = 'wb-bar'; bar.setAttribute('aria-label', 'Reading tools');
     bar.innerHTML = '<div class="wb-bar-more" id="wb-bar-more" hidden></div><div class="wb-bar-main"></div>';
     button('bookmark', '🔖', 'Bookmark', press('wb-bookmark'));
+    button('listen', '🔊', 'Listen', function () { window.WebStudioListen.toggle(); }).hidden = !window.WebStudioListen;   // no voice support: no button
     button('saved', '⚑', 'Saved', press('wb-saved'));
     button('quiz', '🧠', 'Quiz', press('cpq-pill'));
     button('scroll', '▶', 'Scroll', press('cpa-pill'));
@@ -91,8 +94,8 @@
       if (pill && pill !== pillSeen) { pillSeen = pill; watch.observe(pill, { attributes: true, attributeFilter: ['class'] }); }
       sync();
     }).observe(document.body, { childList: true });
-    /* leaving the lesson closes the second row */
-    new MutationObserver(function () { if (!html.classList.contains('wb-reading') && html.classList.contains('wb-bar-open')) more(false); }).observe(html, { attributes: true, attributeFilter: ['class'] });
+    /* leaving the lesson closes the second row; Listen says it is on with a class here */
+    new MutationObserver(function () { sync(); if (!html.classList.contains('wb-reading') && html.classList.contains('wb-bar-open')) more(false); }).observe(html, { attributes: true, attributeFilter: ['class'] });
 
     mq = matchMedia(QUERY);
     if (mq.addEventListener) mq.addEventListener('change', layout); else mq.addListener(layout);

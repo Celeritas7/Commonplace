@@ -1,6 +1,8 @@
 /* studio-reader.js: the Python lessons' reading tools, built for Web Studio.
  *   ⚑ Sentence bookmarks  tap a sentence in a lesson part to save it; tap a saved one to remove it.
  *                         Saved lists them for every lesson: jump back, remove one, or copy them all.
+ *   🔖 Coloured bookmarks select text (or tap a sentence and choose 🔖) and pick a colour, as in the Python lessons. The
+ *                         shared study layer (extras.js) keeps them; Saved lists them too, for every lesson.
  *   Theme                 Auto (follows the device), Light or Dark.
  *   Reader                hides the sidebar and lesson picker and narrows the column for reading.
  *   Parts seen            a part counts as seen once 55% of it, and two seconds, have been on screen; the sidebar and the
@@ -61,8 +63,42 @@
     var on = {};
     lesson().flags.forEach(function (f) { var sid = sidFor(f.text, f.part); if (sid) on[sid] = 1; });
     prose.querySelectorAll('.wb-s').forEach(function (s) { s.classList.toggle('wb-flagged', !!on[s.dataset.sid]); });
-    var n = 0; ctx.lessons().forEach(function (k) { n += ctx.state(k).flags.length; });
-    var count = $('#wb-saved-count'); if (count) count.textContent = n ? String(n) : '';
+    paintCount();
+  }
+  function paintCount() {
+    var n = coloured().length; ctx.lessons().forEach(function (k) { n += ctx.state(k).flags.length; });
+    var count = $('#wb-saved-count'), text = n ? String(n) : ''; if (count && count.textContent !== text) count.textContent = text;
+  }
+
+  /* ---------- coloured bookmarks: read from the shared layer's record, never written here ---------- */
+  var COLOUR = { green: '#10b981', blue: '#3b82f6', red: '#ef4444', purple: '#8b5cf6', amber: '#f59e0b' }, plain = {};
+  function squash(s) { return String(s).replace(/\s+/g, ''); }
+  function coloured() {
+    try { var all = JSON.parse(localStorage.getItem('cpx.resume') || '{}'), list = all[decodeURIComponent(location.pathname)]; return Array.isArray(list) ? list.filter(function (r) { return r && r.text; }) : []; }
+    catch (e) { return []; }
+  }
+  // Every lesson has the same address, so the shared layer cannot say which one a bookmark is in: look for its words.
+  function placeOf(text) {
+    var want = squash(text), current = ctx.lesson(), found = null;
+    [current].concat(ctx.lessons().filter(function (k) { return k !== current; })).some(function (k) {
+      var parts = plain[k] || (plain[k] = ctx.parts(k).map(function (h) { return squash(new DOMParser().parseFromString(h, 'text/html').body.textContent); }));
+      return parts.some(function (t, p) { if (t.indexOf(want) < 0) return false; found = { key: k, part: p }; return true; });
+    });
+    return found;
+  }
+  function goToColoured(id) {
+    var r = coloured().filter(function (x) { return x.id === id; })[0], at = r && placeOf(r.text); if (!at) return;
+    openSheet(false); ctx.go(at.key, at.part);
+    var walker = document.createTreeWalker(body(at.part), NodeFilter.SHOW_TEXT), full = '', map = [], want = squash(r.text);
+    while (walker.nextNode()) { map.push([full.length, walker.currentNode]); full += squash(walker.currentNode.nodeValue); }
+    var i = full.indexOf(want), el = null;
+    if (i >= 0) map.forEach(function (m) { if (m[0] <= i && squash(m[1].nodeValue)) el = m[1].parentElement; });
+    if (el) reveal(el);
+  }
+  /* The jump put the part's heading at the top: move on only for a line further down than that. */
+  function reveal(el) {
+    var r = el.getBoundingClientRect();
+    if (r.top < 60 || r.bottom > innerHeight - 100) el.scrollIntoView({ block: 'center', behavior: 'instant' });
   }
   function toggleFlag(sid) {
     var text = sentenceText(sid); if (!text) return;
@@ -90,9 +126,11 @@
     if (e.target.closest('button, a, input, textarea, code, pre')) return;
     var span = e.target.closest('.wb-s'); if (!span || !prose.contains(span)) return;
     if (window.getSelection && String(getSelection()).trim()) return;           // selecting text: the highlight layer's turn
+    if (window.WebStudioListen && window.WebStudioListen.active()) return;      // a tap reads on from there
     if (window.CPAutoScroll && window.CPAutoScroll.state !== 'off') return;     // a tap pauses or resumes auto-scroll
     if (popFor === span.dataset.sid && !pop.hidden) { hidePop(); return; }
     showPop(span);
+    setTimeout(function () { if (document.getElementById('cpx-pop')) hidePop(); }, 0);   // the tap was on a coloured bookmark: the shared layer opened that one
   }
 
   /* ---------- Saved ---------- */
@@ -109,7 +147,14 @@
           '<button type="button" class="wb-saved-rm" data-saved-rm="' + k + ':' + i + '" aria-label="Remove saved sentence">✕</button></li>';
       }).join('') + '</ul>';
     });
-    $('#wb-saved-list').innerHTML = total ? h : '<p class="wb-small">Nothing saved yet. Tap a sentence in a lesson part, then choose <strong>⚑ Bookmark sentence</strong>.</p>';
+    var marks = coloured().sort(function (a, b) { return b.ts - a.ts; });
+    if (marks.length) h += '<h4>🔖 Coloured bookmarks</h4><ul>' + marks.map(function (r) {
+      var at = placeOf(r.text);
+      return '<li><button type="button" class="wb-saved-go" data-colour-go="' + esc(r.id) + '"' + (at ? '' : ' disabled') + '><small><i style="background:' + (COLOUR[r.color] || COLOUR.green) + '"></i>' +
+        (at ? esc(ctx.chapterName(at.key)) + ' · part ' + (at.part + 1) : 'Not in a lesson') + (r.label ? ' · ' + esc(r.label) : '') + '</small><span>' + esc(r.text) + '</span></button></li>';
+    }).join('') + '</ul><p class="wb-small">To recolour or remove one, tap its coloured line in the lesson.</p>';
+    total += marks.length;
+    $('#wb-saved-list').innerHTML = total ? h : '<p class="wb-small">Nothing saved yet. Tap a sentence in a lesson part, then choose <strong>⚑ Bookmark sentence</strong>, or select any text and pick a 🔖 colour.</p>';
     $('#wb-saved-copy').disabled = !total;
   }
   function openSheet(show) {
@@ -123,13 +168,14 @@
     var sid = sidFor(f.text, f.part);
     var span = sid && prose.querySelector('.wb-s[data-sid="' + sid + '"]');
     if (span) {
-      span.scrollIntoView({ block: 'center', behavior: 'auto' });
+      reveal(span);
       prose.querySelectorAll('.wb-s[data-sid="' + sid + '"]').forEach(function (s) { s.classList.add('wb-flash'); setTimeout(function () { s.classList.remove('wb-flash'); }, 2200); });
     }
   }
   function copyAll() {
     var lines = [];
     ctx.lessons().forEach(function (k) { ctx.state(k).flags.forEach(function (f) { lines.push('• ' + ctx.chapterName(k) + ', part ' + (f.part + 1) + ': ' + f.text); }); });
+    coloured().forEach(function (r) { var at = placeOf(r.text); lines.push('• ' + (at ? ctx.chapterName(at.key) + ', part ' + (at.part + 1) + ': ' : '') + r.text); });
     var done = function () { var b = $('#wb-saved-copy'); b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy all'; }, 1600); };
     if (navigator.clipboard) navigator.clipboard.writeText(lines.join('\n')).then(done, function () {}); else done();
   }
@@ -182,10 +228,21 @@
   function mount(context) {
     ctx = context; root = ctx.root; prose = $('#wb-prose');
     pop = document.createElement('div'); pop.className = 'wb-sentence-pop'; pop.hidden = true;
-    pop.innerHTML = '<button type="button">⚑ Bookmark sentence</button>';
+    pop.innerHTML = '<button type="button">⚑ Bookmark sentence</button><button type="button" data-colour aria-label="Pick a bookmark colour for this sentence">🔖 Colour</button>';
     root.appendChild(pop);
     sheet = $('#wb-saved-sheet');
     pop.querySelector('button').addEventListener('click', function () { var sid = popFor; hidePop(); if (sid) toggleFlag(sid); });
+    /* select the sentence, and the shared layer opens its colours for it, as for any selected text */
+    pop.querySelector('[data-colour]').addEventListener('click', function () {
+      var spans = prose.querySelectorAll('.wb-s[data-sid="' + popFor + '"]'), range = document.createRange(), sel = getSelection(); hidePop();
+      if (!spans.length) return;
+      range.setStart(spans[0].firstChild, 0); var last = spans[spans.length - 1].firstChild; range.setEnd(last, last.nodeValue.length);
+      sel.removeAllRanges(); sel.addRange(range);
+    });
+    /* its count changes when a bookmark is added, removed or synced: keep Saved in step */
+    var seenCount = null;
+    var hook = function () { var c = document.getElementById('cpx-rs'); if (!c || c === seenCount) return; seenCount = c; new MutationObserver(function () { paintCount(); renderSheet(); }).observe(c, { childList: true, characterData: true, subtree: true }); paintCount(); };
+    new MutationObserver(hook).observe(document.body, { childList: true }); hook();
     prose.addEventListener('click', onProseClick);
     document.addEventListener('click', function (e) { if (pop && !pop.hidden && !e.target.closest('.wb-sentence-pop, .wb-s')) hidePop(); }, true);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { hidePop(); if (sheet && !sheet.hidden) { openSheet(false); $('#wb-saved').focus(); } } });
@@ -194,6 +251,7 @@
     $('#wb-saved-copy').addEventListener('click', copyAll);
     sheet.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.colourGo) goToColoured(b.dataset.colourGo);
       if (b.dataset.savedGo) { var g = b.dataset.savedGo.split(':'); goToSaved(g[0], Number(g[1])); }
       if (b.dataset.savedRm) { var m = b.dataset.savedRm.split(':'); ctx.state(m[0]).flags.splice(Number(m[1]), 1); paintFlags(); renderSheet(); ctx.save(); }
     });
