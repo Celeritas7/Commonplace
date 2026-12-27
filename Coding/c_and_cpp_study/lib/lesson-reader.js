@@ -6,8 +6,10 @@
    (2) Comfort (on by default) keeps the page's own colours and fixes only reading; Reader is the paper look.
    (3) Select text to bookmark it. A tap never adds or removes a bookmark by itself. Bookmarks made by tapping, in
        older versions, are { id: 'block:sentence' }; they are still shown, listed and removable, so the sentence
-       numbering below must not change. */
+       numbering below must not change.
+   (4) Loads lib/lesson-run.js: a Run box under the exercises. */
 (function () {
+  var ME = document.currentScript && document.currentScript.src;
   var FILE = location.pathname.split('/').pop();
   var KEY = 'lr:flags:' + FILE;
   var PREF = 'lr:pref';
@@ -534,4 +536,6 @@
   paint();
   var rt; function reflow() { clearTimeout(rt); rt = setTimeout(fitMobile, 200); }
   addEventListener('resize', reflow); addEventListener('orientationchange', reflow);
+  /* after the sentences are numbered, so the boxes cannot change a number */
+  if (ME) { var run = document.createElement('script'); run.src = new URL('lesson-run.js', ME).href; document.body.appendChild(run); }
 })();
