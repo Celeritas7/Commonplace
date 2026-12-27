@@ -126,7 +126,7 @@ const server = http.createServer((req, res) => {
       /* ---- 2. ⚑ Report in a module quiz, with the stress clock running ---- */
       await page.evaluate(() => localStorage.setItem('cpq:prefs', JSON.stringify({ types: ['mcq'], count: 5, stress: true })));
       await page.goto(BASE + enc('Coding/sql/The Modules/module-01.html'));
-      await press(page.locator('#cpq-pill'));
+      await press(page.locator('.lr-ui .lr-quiz'));   // the module toolbar's 🧠 Quiz button
       const link = page.locator('#cpq-card .cpq-qclink');
       assert.ok((await link.getAttribute('href')).endsWith('_lib/quiz/qc.html#' + encodeURIComponent(SQL1)), 'start screen links to this bank');
       await page.screenshot({ path: path.join(SHOTS, tag + '-quiz-start.png') });
