@@ -18,6 +18,8 @@ if (/\/batch_study\//.test(location.pathname)) {
 }
 </script>
 <script src="./support.js"></script>
+<script src="./bat-sim.js"></script>
+<script src="./bat-run.js"></script>
 </head>
 <body>
 <div style="padding:12px 18px;background:#141922;color:#d7dee9;font:15px/1.5 system-ui;border-bottom:1px solid #28313f;display:flex;gap:16px;align-items:center;flex-wrap:wrap"><a href="../offline.html" style="display:inline-block;background:#f5cd77;color:#171c25;border-radius:7px;padding:12px 18px;font-weight:700;text-decoration:none">↓ Study offline</a><span>BAT practice is simulated; real .bat execution requires Windows.</span></div>
@@ -35,7 +37,6 @@ if (/\/batch_study\//.test(location.pathname)) {
   a { color: #e8b64c; }
   a:hover { color: #f5cd77; }
   textarea:focus { outline: none; border-color: #6ee29a !important; }
-  @keyframes bl { 50% { opacity: 0; } }
   @media (max-width: 760px) {
     [data-explorer] { grid-template-columns: 1fr !important; }
     [data-cheatrow] { grid-template-columns: 1fr !important; gap: 8px !important; }
@@ -321,16 +322,9 @@ if (/\/batch_study\//.test(location.pathname)) {
           </div>
           <div style="padding:16px 18px 4px">
             <div style="font-size:12px;color:#9aa7b8;margin-bottom:6px"><span style="color:#6ee29a">C:\&gt;</span> <span style="color:#f5cd77">{{ s.file }}</span></div>
-            <div style="background:#050709;border:1px solid #28313f;padding:14px 16px;min-height:76px;font-size:13px;line-height:1.75">
-              <sc-for list="{{ s.out }}" as="l" hint-placeholder-count="2">
-                <div style="{{ l.style }}">{{ l.t }}</div>
-              </sc-for>
-              <sc-if value="{{ s.idle }}"><div style="color:#8592a6">-- output appears here. press [ RUN ] --</div></sc-if>
-              <sc-if value="{{ s.running }}"><span style="display:inline-block;width:8px;height:13px;background:#6ee29a;animation:bl 1.05s steps(1) infinite"></span></sc-if>
-            </div>
+            {{ s.box }}
           </div>
           <div style="display:flex;align-items:center;gap:9px;padding:16px 18px;flex-wrap:wrap">
-            <button style="{{ s.runStyle }}" onClick="{{ s.run }}">{{ s.runLabel }}</button>
             <button style="{{ s.mkStyle }}" onClick="{{ s.mark }}">{{ s.mkText }}</button>
             <span style="color:#8592a6;font-size:11.5px;margin-left:auto">{{ s.pos }}</span>
             <button style="{{ s.nextStyle }}" onClick="{{ s.next }}">NEXT &gt;</button>
@@ -794,7 +788,7 @@ If CDE already existed, B would move inside it, becoming CDE\B.</pre>
 <div style="max-width:1040px;margin:0 auto;padding:0 18px 44px;font-family:'JetBrains Mono',ui-monospace,Consolas,monospace">
   <span id="rs-module01" data-rs-key="module01" style="font-size:11px;color:#8592a6;letter-spacing:1px">MODULE 01 &middot; FOUNDATIONS</span>
 </div>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1100,&quot;height&quot;:900},&quot;scanlines&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Console feel&quot;},&quot;runSpeed&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:420,&quot;min&quot;:120,&quot;max&quot;:900,&quot;step&quot;:30,&quot;unit&quot;:&quot;ms&quot;,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;Console feel&quot;}}">
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1100,&quot;height&quot;:900},&quot;scanlines&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Console feel&quot;},&quot;runSpeed&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:900,&quot;min&quot;:300,&quot;max&quot;:2100,&quot;step&quot;:100,&quot;unit&quot;:&quot;ms&quot;,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;Console feel&quot;}}">
 const KEY = "commonplace_bat_m01";
 const CLOUD_SET = "bat_module_01";
 const CLOUD_URL = "https://wylxvmkcrexwfpjpbhyy.supabase.co";
@@ -845,7 +839,6 @@ const FREE = ["p1", "p4", "p5", "p6", "p8", "p9", "t3", "t5"];
 const B = "font-size:11px;letter-spacing:1.1px;padding:8px 14px;border:1px solid #28313f;background:#0f141c;color:#9aa7b8;cursor:pointer;font-family:inherit";
 const B_DIS = "font-size:11px;letter-spacing:1.1px;padding:8px 14px;border:1px solid #28313f;background:#0f141c;color:#9aa7b8;cursor:default;font-family:inherit;opacity:0.35";
 const B_OK = "font-size:11px;letter-spacing:1.1px;padding:8px 14px;border:1px solid rgba(110,226,154,0.45);background:rgba(110,226,154,0.12);color:#6ee29a;cursor:pointer;font-family:inherit";
-const B_RUN = "font-size:11px;letter-spacing:1.1px;padding:8px 14px;border:1px solid #6ee29a;background:rgba(110,226,154,0.14);color:#6ee29a;cursor:pointer;font-family:inherit;font-weight:700";
 const B_AMBER = "font-size:11px;letter-spacing:1.1px;padding:8px 14px;border:1px solid #e8b64c;background:#e8b64c;color:#0d1017;font-weight:700;cursor:pointer;font-family:inherit";
 const OPT = "text-align:left;font-family:inherit;font-size:13.5px;color:#9aa7b8;background:#0f141c;border:1px solid #28313f;padding:10px 14px;line-height:1.5;cursor:pointer";
 const Q = "border:1px solid #28313f;background:#0b0f16;padding:18px 20px";
@@ -855,8 +848,7 @@ const PILL = "flex:0 0 auto;white-space:nowrap;display:inline-flex;align-items:c
 const PILL_ON = "flex:0 0 auto;white-space:nowrap;display:inline-flex;align-items:center;gap:8px;padding:8px 13px;border:1px solid #e8b64c;background:#e8b64c;color:#0d1017;cursor:pointer;font-family:inherit;font-size:12px;font-weight:700";
 const FOLDER = "display:flex;flex-direction:column;text-align:left;min-width:0;padding:18px 18px 16px;border:none;background:#0b0f16;color:inherit;cursor:pointer;font-family:inherit";
 
-const AM = "#f5cd77", GR = "#6ee29a", MU = "#8592a6", TX = "#e8eef7", PK = "#e06c9f";
-const c = (t, col) => ({ t: t, style: "color:" + (col || TX) });
+const AM = "#f5cd77", GR = "#6ee29a", MU = "#8592a6", PK = "#e06c9f";
 const bar = (done, total) => {
   const n = 10, f = total ? Math.round((done / total) * n) : 0;
   let s = "";
@@ -915,39 +907,38 @@ const BRIEF = [
     syn: "REN \"C:\\Users\\Desktop\\DC\\HDBD.txt\" \"HD DC.txt\"" }
 ];
 
+// sim: the pretend PC each script runs on (see bat-sim.js); the scripts themselves live in C:\ unless path says otherwise
 const STEPS = [
   { n: 1, file: "step01.bat", title: "Your First Batch File Line",
     prose: "Every batch file starts with @ECHO OFF. This hides the commands themselves from printing on screen — you only see the output. The @ symbol hides even this line itself.",
-    code: [["@ECHO OFF", AM]],
-    out: [c("REM  nothing printed — and that is exactly the point.", MU), c("REM  without @ECHO OFF you would first see the line 'ECHO OFF' itself.", MU)] },
+    code: [["@ECHO OFF", AM]] },
   { n: 2, file: "step02.bat", title: "Printing and Comments",
     prose: "ECHO prints text to the screen — anything you write after it appears exactly as typed. REM creates a comment; the computer ignores everything after it. Use comments to explain your code.",
-    code: [["ECHO", AM], [" HELLO WORLD!!\n", null], ["REM This is a comment - totally ignored", MU]],
-    out: [c("HELLO WORLD!!"), c("REM  the REM line printed nothing at all.", MU)] },
+    code: [["ECHO", AM], [" HELLO WORLD!!\n", null], ["REM This is a comment - totally ignored", MU]] },
   { n: 3, file: "step03.bat", title: "Navigation and Control",
     prose: "CD changes your current directory (folder). Used alone, it shows where you are. cls clears the screen. PAUSE stops and waits for a keypress — keeps the window open so you can read output.",
     code: [["CD", AM], [" C:\\Users\\VaishM\\Desktop\\ac\n", null], ["CD\n", AM], ["cls\n", AM], ["PAUSE", AM]],
-    out: [c("C:\\Users\\VaishM\\Desktop\\ac"), c("-- cls wiped everything above this line --", MU), c("Press any key to continue . . .")] },
+    sim: { drive: { Users: { VaishM: { Desktop: { ac: {} } } } } } },
   { n: 4, file: "step04.bat", title: "Copying Files",
     prose: "COPY source destination copies files. Use * as a wildcard (*.txt = all text files). When paths have spaces, wrap them in \"quotes\" or Windows breaks the command.",
     code: [["COPY", AM], [" ", null], ["\"path\\*.txt\"", GR], [" destination", null]],
-    out: [c("path\\notes.txt"), c("path\\todo.txt"), c("        2 file(s) copied.", GR)] },
+    sim: { drive: { path: { "notes.txt": "buy milk", "todo.txt": "study batch", "photo.jpg": "" }, destination: {} } } },
   { n: 5, file: "step05.bat", title: "Deleting Files Safely",
     prose: "DEL removes files. The /s flag searches subfolders. The /p flag asks for confirmation before each delete — combine them for safe bulk deletion.",
     code: [["DEL", AM], [" ", null], ["/p /s", PK], [" ", null], ["\"path\\*.txt\"", GR]],
-    out: [c("path\\notes.txt, Delete (Y/N)? Y"), c("path\\sub\\todo.txt, Delete (Y/N)? N"), c("REM  /p asked first. that N saved a file.", MU)] },
+    sim: { drive: { path: { "notes.txt": "buy milk", "photo.jpg": "", sub: { "todo.txt": "study batch" } } } } },
   { n: 6, file: "step06.bat", title: "Moving and Renaming",
     prose: "MOVE source destination moves files — the original disappears, unlike COPY. It works on whole folders too. Here B and CDE are folders on the Desktop, and CDE does not exist yet: rather than creating CDE and putting B inside it, Windows simply renames B to CDE. Aim at a folder that already exists and the source moves inside it instead.",
     code: [["MOVE", AM], [" B CDE", null]],
-    out: [c("        1 dir(s) moved.", GR), c("REM  B was renamed to CDE — it was not placed inside it.", MU)] },
+    sim: { path: "C:\\Users\\VaishM\\Desktop\\step06.bat", drive: { Users: { VaishM: { Desktop: { B: { "notes.txt": "buy milk" } } } } } } },
   { n: 7, file: "step07.bat", title: "File Attributes",
     prose: "ATTRIB changes file properties. +r makes read-only, +h hides the file, -r or -h removes them. Combine multiple: ATTRIB -h +r \"file\" unhides and protects in one command.",
     code: [["ATTRIB", AM], [" ", null], ["+r", PK], [" ", null], ["\"filepath\"\n", GR], ["ATTRIB", AM], [" ", null], ["-h +r", PK], [" ", null], ["\"filepath\"", GR]],
-    out: [c("REM  attrib prints nothing on success. run it alone to inspect:", MU), c("A  R      C:\\filepath")] },
+    sim: { drive: { filepath: "MAYANK SHARMA" } } },
   { n: 8, file: "step08.bat", title: "Searching and Renaming",
     prose: "FIND \"text\" filepath searches inside a file and prints the matching lines. The search text always needs quotes; the path needs them only when it contains spaces — 22_TEST.bat shows both forms. REN renames: the first argument is the full path to the existing file, the second is only the new name, with no path.",
     code: [["FIND", AM], [" ", null], ["\"MAYANK\"", GR], [" ", null], ["\"filepath\"\n", GR], ["REN", AM], [" ", null], ["\"full\\path\\oldname.txt\"", GR], [" ", null], ["\"newname.txt\"", GR]],
-    out: [c("---------- FILEPATH", MU), c("MAYANK SHARMA"), c("REM  REN prints nothing when it works.", MU)] }
+    sim: { drive: { filepath: "NAME LIST\nMAYANK SHARMA\nASHA RAO", full: { path: { "oldname.txt": "buy milk" } } } } }
 ];
 
 const CARDS = [
@@ -992,12 +983,12 @@ class Component extends DCLogic {
     view: "tree",
     brief: 0, step: 1, card: 0, prac: 0, test: 0,
     prog: (function () { try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { return {}; } })(),
-    picked: {}, revealed: {}, shown: {}, running: {}, confirmReset: false
+    picked: {}, revealed: {}, confirmReset: false
   }, readMark());
 
   componentDidMount() { this.scrollPanes(); this.scrollStrips(); this.cloudInit(); }
   componentDidUpdate() { this.scrollPanes(); this.scrollStrips(); writeMark(this.state); }
-  componentWillUnmount() { if (this.timer) clearInterval(this.timer); if (this.advTimer) clearTimeout(this.advTimer); if (this.cloudPoll) clearInterval(this.cloudPoll); }
+  componentWillUnmount() { if (this.advTimer) clearTimeout(this.advTimer); if (this.cloudPoll) clearInterval(this.cloudPoll); }
 
   // ---- cloud save ----
   // Do NOT create a second Supabase client. reading-sync.js (loaded at the end of
@@ -1151,26 +1142,16 @@ class Component extends DCLogic {
     if (val === "got" || val === "miss") this.queueAdvance(id);
   }
 
-  run = (n) => {
-    const total = STEPS[n - 1].out.length;
-    const speed = Number(this.props.runSpeed) || 420;
-    if (this.timer) clearInterval(this.timer);
-    this.setState(function (s) {
-      const sh = Object.assign({}, s.shown), r = Object.assign({}, s.running);
-      sh[n] = 0; r[n] = true;
-      return { shown: sh, running: r };
+  // the Run box for the open step; React calls this when the box element appears
+  mountBox = (host) => {
+    if (!host || !window.BAT_RUN) return;
+    const sd = STEPS[this.state.step - 1];
+    window.BAT_RUN.mount(host, {
+      src: sd.code.map(function (seg) { return seg[0]; }).join(""),
+      sim: Object.assign({ path: "C:\\" + sd.file }, sd.sim),
+      code: host.closest("[data-open]").querySelector("pre"),
+      pace: Number(this.props.runSpeed) || 900
     });
-    const self = this;
-    let i = 0;
-    this.timer = setInterval(function () {
-      i++;
-      self.setState(function (s) {
-        const sh = Object.assign({}, s.shown), r = Object.assign({}, s.running);
-        sh[n] = i;
-        if (i >= total) { r[n] = false; clearInterval(self.timer); self.timer = null; }
-        return { shown: sh, running: r };
-      });
-    }, speed);
   };
 
   rows(items, cur, nameOf, idOf, onPick) {
@@ -1258,7 +1239,7 @@ class Component extends DCLogic {
       reset: function () {
         if (!st.confirmReset) { self.setState({ confirmReset: true }); return; }
         try { localStorage.removeItem(KEY); } catch (e) {}
-        self.setState({ prog: {}, picked: {}, revealed: {}, shown: {}, running: {}, confirmReset: false });
+        self.setState({ prog: {}, picked: {}, revealed: {}, confirmReset: false });
       },
       treeFoot: "1 readme · 3 lesson folder(s) · 2 challenge set(s) · " + (bDone + sDone + qDone) + " of " + total + " items complete",
       briefFoot: "12 File(s) · " + bDone + " read",
@@ -1293,19 +1274,14 @@ class Component extends DCLogic {
       next: function () { self.setState({ brief: Math.min(11, st.brief + 1) }); }
     }];
 
-    const sd = STEPS[st.step - 1], shown = st.shown[st.step] || 0, sDoneNow = prog["step" + sd.n] === "done";
+    const sd = STEPS[st.step - 1], sDoneNow = prog["step" + sd.n] === "done";
     v.steps = [{
       badge: "STEP " + String(sd.n).padStart(2, "0") + "/08",
       title: sd.title, file: sd.file, prose: sd.prose,
       code: React.createElement("span", null, sd.code.map(function (seg, i) {
         return React.createElement("span", { key: i, style: seg[1] ? { color: seg[1] } : null }, seg[0]);
       })),
-      out: sd.out.slice(0, shown),
-      idle: shown === 0,
-      running: !!st.running[sd.n],
-      runStyle: B_RUN,
-      runLabel: shown === 0 ? "[ RUN ]" : "[ RUN AGAIN ]",
-      run: function () { self.run(sd.n); },
+      box: React.createElement("div", { key: sd.n, ref: this.mountBox }),
       pos: sd.n + " / 8",
       nextStyle: sd.n >= 8 ? B_DIS : B,
       next: function () { self.setState({ step: Math.min(8, sd.n + 1) }); },
