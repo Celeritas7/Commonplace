@@ -60,7 +60,10 @@ desktop, so nothing moves there. If the right-hand column is wider than 72px, se
 **Reading toolbar (module pages).** `lib/lesson-reader.js` replaces the dock, the pager pill, the bar's Aa button and
 the 🧠 / ▶ floaters with one labelled toolbar, as in the Python lessons. The old markup stays in the page, hidden, and
 is the fallback if the script does not load. Saved highlights are found by counting through the page's text, so
-don't remove that markup or add text before or inside a lesson. Check with `node Coding/sql/tests/lesson-toolbar.cjs`.
+don't remove that markup or add text before or inside a lesson.
+`lib/lesson-audio.js` (🔊 Listen) reads the sentences that file wraps in `.lr-s`, with the device's voice. Tapping a
+sentence offers "Save this sentence", which opens the 🔖 colours of `extras.js`; there is no second bookmark store.
+A new kind of box inside a lesson that should not be read or tapped goes in `SKIP` in `lesson-reader.js`. Check with `node Coding/sql/tests/lesson-toolbar.cjs`.
 
 ## 2 · Module head
 
