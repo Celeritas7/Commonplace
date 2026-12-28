@@ -108,6 +108,83 @@ const rawText = page => page.evaluate(() => { let s = ''; document.querySelector
     await c.close(); console.log('PASS 6.1: its three exercises work in the boxes; files stay between runs');
   }
 
+  /* lessons 6.2 to 6.4: one worked solution for each exercise */
+  async function part6() {
+    const SOL = {
+      '6_2': [[String.raw`from pathlib import Path
+p = Path("reports") / "2026" / "jan.txt"
+p.parent.mkdir(parents=True, exist_ok=True)
+p.write_text("done\n", encoding="utf-8")
+print(p.name, p.stem, p.suffix, p.exists())`, 'jan.txt jan .txt True\n'],
+      [String.raw`from pathlib import Path
+box = Path("inbox"); box.mkdir(exist_ok=True)
+for n in ["a.pdf", "b.PDF", "c.jpg", "d.txt", "e.txt"]:
+    (box / n).touch()
+count = {}
+for p in sorted(box.iterdir()):
+    s = p.suffix.lower(); count[s] = count.get(s, 0) + 1
+print(count)`, "{'.pdf': 2, '.jpg': 1, '.txt': 2}\n"],
+      [String.raw`from pathlib import Path
+for dry_run in (True, False):
+    for p in sorted(Path("inbox").iterdir()):
+        if not p.is_file(): continue
+        to = p.parent / p.suffix.lower()[1:] / p.name
+        print(dry_run, p, "->", to)
+        if not dry_run:
+            to.parent.mkdir(exist_ok=True); p.replace(to)
+print(sorted(str(p) for p in Path("inbox").rglob("*.*")))`, /True inbox\/a\.pdf -> inbox\/pdf\/a\.pdf[\s\S]*False inbox\/e\.txt[\s\S]*\['inbox\/jpg\/c\.jpg', 'inbox\/pdf\/a\.pdf', 'inbox\/pdf\/b\.PDF', 'inbox\/txt\/d\.txt', 'inbox\/txt\/e\.txt'\]\n$/]],
+      '6_3': [[String.raw`import csv
+with open("parts.csv", "w", newline="", encoding="utf-8-sig") as f:
+    csv.writer(f).writerows([["name", "qty"], ["Bolt, M8", 40], ["ナット", 12], ["pin", 5], ["washer", 90]])
+with open("parts.csv", newline="", encoding="utf-8-sig") as f:
+    for row in csv.DictReader(f): print(row["name"], row["qty"])`, 'Bolt, M8 40\nナット 12\npin 5\nwasher 90\n'],
+      [String.raw`import csv
+with open("parts.csv", newline="", encoding="utf-8-sig") as f: rows = list(csv.DictReader(f))
+print(sum(int(r["qty"]) for r in rows))
+with open("low.csv", "w", newline="", encoding="utf-8-sig") as f:
+    w = csv.DictWriter(f, ["name", "qty"]); w.writeheader()
+    w.writerows(r for r in rows if int(r["qty"]) < 20)
+with open("low.csv", encoding="utf-8-sig") as f: print(f.read())`, '147\nname,qty\nナット,12\npin,5\n\n'],
+      [String.raw`import csv
+good, bad = [], []
+for r in csv.DictReader(["name,qty", "bolt,40", "nut,n/a", "pin,"]):
+    try: int(r["qty"]); good.append(r)
+    except ValueError as e: bad.append({**r, "reason": str(e)})
+for name, rows, cols in (("clean.csv", good, ["name", "qty"]), ("rejected.csv", bad, ["name", "qty", "reason"])):
+    with open(name, "w", newline="", encoding="utf-8-sig") as f:
+        w = csv.DictWriter(f, cols); w.writeheader(); w.writerows(rows)
+print(len(good), len(bad))`, '1 2\n']],
+      '6_4': [[String.raw`import json
+with open("me.json", "w", encoding="utf-8") as f: json.dump({"name": "A", "n": 3, "learning": ["files", "paths", "csv"]}, f, indent=2)
+with open("me.json", encoding="utf-8") as f: print(json.load(f)["learning"][1])`, 'paths\n'],
+      [String.raw`import json
+def save(d):
+    with open("p.json", "w", encoding="utf-8") as f: json.dump(d, f, indent=2)
+def load():
+    with open("p.json", encoding="utf-8") as f: return json.load(f)
+save([{"code": c, "qty": 9, "sizes": [6]} for c in "ABC"])
+d = load(); d[0]["sizes"].append(8); d[1]["qty"] -= 1; save(d)
+for p in load(): print(p["code"], p["qty"], len(p["sizes"]))`, 'A 9 2\nB 8 1\nC 9 1\n'],
+      [String.raw`import json
+def load_settings(path):
+    base = {"width": 800, "quality": 85}
+    try:
+        with open(path, encoding="utf-8") as f: return {**base, **json.load(f)}
+    except FileNotFoundError: return base
+    except json.JSONDecodeError as e: print("warning: line", e.lineno); return base
+for name, text in (("good.json", '{"width": 1200}'), ("bad.json", '{"width": 1200,')):
+    with open(name, "w", encoding="utf-8") as f: f.write(text)
+for n in ("none.json", "good.json", "bad.json"): print(load_settings(n))`, "{'width': 800, 'quality': 85}\n{'width': 1200, 'quality': 85}\nwarning: line 1\n{'width': 800, 'quality': 85}\n"]]
+    };
+    const c = await ctx(desk);
+    for (const n of Object.keys(SOL)) {
+      const page = await c.newPage(); await page.goto(BASE + L(n)); await page.locator('.lrun').first().waitFor();
+      for (let i = 0; i < 3; i++) { const r = await boxOf(page, i, false).result(SOL[n][i][0]), want = SOL[n][i][1]; if (want instanceof RegExp) assert.match(r.out, want); else assert.equal(r.out, want, n + ' exercise ' + (i + 1)); }
+      await page.close();
+    }
+    await c.close(); console.log('PASS 6.2, 6.3, 6.4: a solution to every exercise runs in its box');
+  }
+
   /* every lesson: boxes where there is code to run, and the same page text as without them */
   async function pages() {
     const files = fs.readdirSync(path.join(ROOT, 'Coding/Python/lessons')).filter(f => /^Py_Lesson_.*html$/.test(f)), c = await ctx(desk), counts = {}; let i = 0;
@@ -124,9 +201,9 @@ const rawText = page => page.evaluate(() => { let s = ''; document.querySelector
         assert.ok(txt[0].length > 2000 && txt[0] === txt[1], n + ': the page text is the same with and without the boxes');
       }
     }));
-    assert.equal(Object.keys(counts).length, 33); assert.equal(Object.values(counts).reduce((a, b) => a + b), 84);
+    assert.equal(Object.keys(counts).length, 36); assert.equal(Object.values(counts).reduce((a, b) => a + b), 93);
     assert.deepEqual(Object.keys(counts).filter(k => !counts[k]).sort(), ['0_1', '0_2', '5_4']);
-    await c.close(); console.log('PASS 84 boxes in 30 of 33 lessons; page text unchanged, so saved highlights keep their place');
+    await c.close(); console.log('PASS 93 boxes in 33 of 36 lessons; page text unchanged, so saved highlights keep their place');
   }
 
   /* with the service worker on: after one run online, Python also runs offline */
@@ -138,7 +215,7 @@ const rawText = page => page.evaluate(() => { let s = ''; document.querySelector
     assert.equal((await x.result('import math\nprint(math.isclose(0.1 * 3, 0.3))')).out, 'True\n');
     await c.close(); console.log('PASS offline: Python runs without a connection after the first run');
   }
-  try { await Promise.all([python('phone', devices['Pixel 7']), python('desktop', desk)]); await Promise.all([pages(), offline(), files()]); }
+  try { await Promise.all([python('phone', devices['Pixel 7']), python('desktop', desk)]); await Promise.all([pages(), offline(), files(), part6()]); }
   finally { await browser.close(); server.close(); }
   console.log('lesson run box checks passed');
 })().catch(e => { console.error(e); process.exit(1); });
