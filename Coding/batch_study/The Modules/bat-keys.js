@@ -403,18 +403,18 @@
     root.innerHTML = '';
     var wrap = el('div', 'font-family:' + FONT + ';background:#0b0f16;border-top:1px solid #1b2230;color:#d7dee9;user-select:none;-webkit-user-select:none');
     var head = el('div', 'display:flex;align-items:center;gap:8px;height:40px;padding:0 8px 0 12px');
-    var ttl = el('span', 'font-size:10px;letter-spacing:1.4px;color:#6b7788;white-space:nowrap', 'KEY PALETTE');
-    var lab = el('span', 'font-size:10px;letter-spacing:1px;color:#e8b64c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0');
+    var ttl = el('span', 'font-size:12px;letter-spacing:1.4px;color:#8592a6;white-space:nowrap', 'KEY PALETTE');
+    var lab = el('span', 'font-size:12px;letter-spacing:1px;color:#e8b64c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0');
     var seg = el('div', 'margin-left:auto;display:flex;border:1px solid #28313f;flex:0 0 auto');
     var bSmart = el('button', '', 'Smart'), bAll = el('button', '', 'All'), bHide = el('button', '', 'Hide');
-    var segCss = 'font-family:' + FONT + ';font-size:10.5px;letter-spacing:.8px;border:0;padding:0 11px;height:30px;cursor:pointer;';
+    var segCss = 'font-family:' + FONT + ';font-size:12px;letter-spacing:.8px;border:0;padding:0 11px;height:30px;cursor:pointer;';
     seg.appendChild(bSmart); seg.appendChild(bAll);
     bHide.style.cssText = segCss + 'background:transparent;border:1px solid #28313f;color:#9aa7b8;flex:0 0 auto';
     head.appendChild(ttl); head.appendChild(lab); head.appendChild(seg); head.appendChild(bHide);
     var body = el('div', 'height:104px;box-sizing:border-box;padding:0 0 4px 12px');
     var rowN = el('div', 'display:flex;align-items:center;gap:8px'), rowT = el('div', 'display:flex;align-items:center;gap:8px');
-    var tagCss = 'flex:0 0 38px;font-size:9.5px;letter-spacing:1.3px;';
-    rowN.appendChild(el('span', tagCss + 'color:#e8b64c', 'NEXT')); rowT.appendChild(el('span', tagCss + 'color:#6b7788', 'THEN'));
+    var tagCss = 'flex:0 0 38px;font-size:12px;letter-spacing:1.3px;';
+    rowN.appendChild(el('span', tagCss + 'color:#e8b64c', 'NEXT')); rowT.appendChild(el('span', tagCss + 'color:#8592a6', 'THEN'));
     var laneN = el('div', LANE), laneT = el('div', LANE);
     rowN.appendChild(laneN); rowT.appendChild(laneT);
     var allBox = el('div', 'height:100%;overflow-y:auto;overscroll-behavior:contain;padding-right:10px;display:none');
@@ -442,7 +442,7 @@
     function key(name) { return function () { if (!S.ta) return; var s = selOf(S.ta); commit(S.ta, keys[name](S.ta.value, s[0], s[1])); schedule(); }; }
     function fill(lane, chips, onTap, empty) {
       lane.innerHTML = ''; lane.scrollLeft = 0;
-      if (!chips.length && empty) lane.appendChild(el('span', 'font-size:14px;color:#3b465a;padding-left:4px', empty));
+      if (!chips.length && empty) lane.appendChild(el('span', 'font-size:14px;color:#8592a6;padding-left:4px', empty));
       chips.forEach(function (c) { lane.appendChild(cap(c, onTap)); });
     }
     function renderBar(pad) {
@@ -462,7 +462,7 @@
       var mine = sc.vars.map(function (v) { return idp('%' + v + '%'); }).concat(sc.labels.map(function (l) { return idp(':' + l); }));
       if (mine.length) groups = [['YOUR NAMES', mine]].concat(groups);
       groups.forEach(function (g) {
-        allBox.appendChild(el('div', 'font-size:9.5px;letter-spacing:1.3px;color:#6b7788;padding:8px 0 2px', g[0]));
+        allBox.appendChild(el('div', 'font-size:12px;letter-spacing:1.3px;color:#8592a6;padding:8px 0 2px', g[0]));
         var row = el('div', 'display:flex;flex-wrap:wrap;gap:0 6px');
         g[1].forEach(function (c) { row.appendChild(cap(c, tapPlain)); });
         allBox.appendChild(row);
@@ -470,10 +470,11 @@
     }
     function paintChrome() {
       var smart = S.mode !== 'all';
-      bSmart.style.cssText = segCss + (smart ? 'background:#1b2230;color:#f5cd77' : 'background:transparent;color:#6b7788');
-      bAll.style.cssText = segCss + (!smart ? 'background:#1b2230;color:#f5cd77' : 'background:transparent;color:#6b7788');
+      bSmart.style.cssText = segCss + (smart ? 'background:#1b2230;color:#f5cd77' : 'background:transparent;color:#8592a6');
+      bAll.style.cssText = segCss + (!smart ? 'background:#1b2230;color:#f5cd77' : 'background:transparent;color:#8592a6');
       bHide.textContent = S.hidden ? 'Show' : 'Hide';
-      body.style.display = bar.style.display = S.hidden ? 'none' : '';
+      body.style.display = S.hidden ? 'none' : '';
+      bar.style.display = S.hidden ? 'none' : 'flex';   // '' would drop the row layout and stack the keys
       rowN.style.display = rowT.style.display = smart ? 'flex' : 'none';
       allBox.style.display = smart ? 'none' : 'block';
       lab.textContent = S.label || '';
@@ -486,7 +487,7 @@
       var t = S.ta, s = t ? selOf(t) : [0, 0];
       var p = S.pred = predict(t ? t.value.slice(0, s[0]) : '', t ? t.value : '', { words: S.words, scope: S.scope, oneLine: S.oneLine, first: S.first });
       fill(laneN, p.now, tapPredicted, p.hint ? '' : '\u2014');
-      if (p.hint) laneN.insertBefore(el('span', 'flex:0 0 auto;font-size:11.5px;color:#9aa7b8;border:1px dashed #3b465a;border-radius:6px;padding:0 10px;height:34px;display:flex;align-items:center;white-space:nowrap', p.hint), laneN.firstChild);
+      if (p.hint) laneN.insertBefore(el('span', 'flex:0 0 auto;font-size:12px;color:#9aa7b8;border:1px dashed #3b465a;border-radius:6px;padding:0 10px;height:34px;display:flex;align-items:center;white-space:nowrap', p.hint), laneN.firstChild);
       fill(laneT, p.then, tapPredicted, '\u2014');
       renderBar(p.pad);
     }

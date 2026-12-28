@@ -4,10 +4,11 @@
 <script src="../../../_lib/gate.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="./bat-pages.css" />
 <script src="./support.js"></script>
 </head>
 <body>
-<div style="padding:12px 18px;background:#141922;color:#d7dee9;font:15px/1.5 system-ui;border-bottom:1px solid #28313f;display:flex;gap:16px;align-items:center;flex-wrap:wrap"><a href="../offline.html" style="display:inline-block;background:#f5cd77;color:#171c25;border-radius:7px;padding:12px 18px;font-weight:700;text-decoration:none">↓ Study offline</a><span>BAT practice is simulated; real .bat execution requires Windows.</span></div>
+<div data-offline="1" style="padding:12px 18px;background:#141922;color:#d7dee9;font:15px/1.5 system-ui;border-bottom:1px solid #28313f;display:flex;gap:16px;align-items:center;flex-wrap:wrap"><a href="../offline.html" style="display:inline-block;background:#f5cd77;color:#171c25;border-radius:7px;padding:12px 18px;font-weight:700;text-decoration:none">↓ Study offline</a><span>BAT practice is simulated; real .bat execution requires Windows.</span></div>
 <x-dc>
 <helmet>
 <link href="../../../_lib/fonts/gf-135340b0.css" rel="stylesheet" />
@@ -34,15 +35,15 @@
 <div data-shell="1" style="max-width:1040px;margin:0 auto;padding:20px 18px 80px">
   <div style="border:1px solid #28313f;border-radius:7px;overflow:hidden;background:#070a0f;box-shadow:0 30px 70px -40px rgba(0,0,0,1)">
 
-    <div style="position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:9px;padding:9px 13px;background:#1b2230;border-bottom:1px solid #28313f;height:39px">
+    <div data-title="1" style="position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:9px;padding:9px 13px;background:#1b2230;border-bottom:1px solid #28313f;height:39px">
       <span style="width:10px;height:10px;border-radius:50%;background:#e5674b"></span>
       <span style="width:10px;height:10px;border-radius:50%;background:#e8b64c"></span>
       <span style="width:10px;height:10px;border-radius:50%;background:#6ee29a"></span>
-      <span style="margin-left:6px;font-size:11px;color:#8592a6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">C:\WINDOWS\system32\cmd.exe — HELP /ALL</span>
-      <span style="margin-left:auto;font-size:11px;color:#e8b64c;white-space:nowrap">{{ meter }}</span>
+      <span style="margin-left:6px;font-size:12px;color:#8592a6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">C:\WINDOWS\system32\cmd.exe — HELP /ALL</span>
+      <span style="margin-left:auto;font-size:12px;color:#e8b64c;white-space:nowrap">{{ meter }}</span>
     </div>
 
-    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 14px;background:#0f141c;border-bottom:1px solid #28313f;font-size:11px;letter-spacing:1.1px">
+    <div data-nav="1" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 14px;background:#0f141c;border-bottom:1px solid #28313f;font-size:12px;letter-spacing:1.1px">
       <a href="../index.html" style="color:#8592a6" style-hover="color:#e8b64c">BATCH SCRIPTS</a>
       <span style="color:#28313f">\</span>
       <span style="color:#f5cd77">COMMAND REFERENCE</span>
@@ -71,13 +72,13 @@
         </div>
       </div>
 
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 8px;font-size:11px;letter-spacing:1px;color:#8592a6">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 8px;font-size:12px;letter-spacing:1px;color:#8592a6">
         <span>{{ countLine }}</span>
-        <span style="margin-left:auto;color:#3b465a">★ = saved to this device</span>
+        <span style="margin-left:auto;color:#8592a6">★ = saved to this device</span>
       </div>
 
       <div style="border:1px solid #28313f;background:#0b0f16">
-        <div style="display:flex;align-items:center;gap:10px;padding:9px 16px;border-bottom:1px solid #1b2230;background:#0f141c;color:#8592a6;font-size:11px;letter-spacing:1px">
+        <div style="display:flex;align-items:center;gap:10px;padding:9px 16px;border-bottom:1px solid #1b2230;background:#0f141c;color:#8592a6;font-size:12px;letter-spacing:1px">
           <span>📄 COMMANDS.txt</span>
           <span style="margin-left:auto">{{ groupLabel }}</span>
         </div>
@@ -106,7 +107,7 @@
       </div>
 
       <div style="border:1px solid #28313f;border-left:2px solid #56b6c2;background:#0b0f16;padding:15px 18px;margin-top:14px">
-        <div style="color:#56b6c2;font-size:11px;letter-spacing:1.5px;margin-bottom:7px">REM :: HOW TO READ A SYNTAX LINE</div>
+        <div style="color:#56b6c2;font-size:12px;letter-spacing:1.5px;margin-bottom:7px">REM :: HOW TO READ A SYNTAX LINE</div>
         <p style="margin:0;color:#9aa7b8;font-size:13.5px">Words in capitals are the command. Anything after it is what you hand it — a file, a folder, a number. A slash starts a switch (<span style="color:#56b6c2">/S</span>, <span style="color:#56b6c2">/Q</span>) that changes how the command behaves. Square brackets in Windows' own help mean optional; this list writes real examples instead, so you can copy a line and change the names.</p>
       </div>
 
@@ -238,9 +239,9 @@ class Component extends DCLogic {
 
   renderVals() {
     const self = this, st = this.state;
-    const chipOff = "flex:0 0 auto;background:#0b0f16;border:1px solid #28313f;color:#8592a6;font-family:inherit;font-size:10.5px;letter-spacing:1.1px;padding:7px 11px;cursor:pointer;white-space:nowrap";
-    const chipOn = "flex:0 0 auto;background:rgba(232,182,76,0.12);border:1px solid #e8b64c;color:#e8b64c;font-family:inherit;font-size:10.5px;letter-spacing:1.1px;padding:7px 11px;cursor:pointer;white-space:nowrap";
-    const btn = "background:#0b0f16;border:1px solid #28313f;color:#9aa7b8;font-family:inherit;font-size:10.5px;letter-spacing:1.1px;padding:8px 12px;cursor:pointer";
+    const chipOff = "flex:0 0 auto;background:#0b0f16;border:1px solid #28313f;color:#8592a6;font-family:inherit;font-size:12px;letter-spacing:1.1px;padding:7px 11px;cursor:pointer;white-space:nowrap";
+    const chipOn = "flex:0 0 auto;background:rgba(232,182,76,0.12);border:1px solid #e8b64c;color:#e8b64c;font-family:inherit;font-size:12px;letter-spacing:1.1px;padding:7px 11px;cursor:pointer;white-space:nowrap";
+    const btn = "background:#0b0f16;border:1px solid #28313f;color:#9aa7b8;font-family:inherit;font-size:12px;letter-spacing:1.1px;padding:8px 12px;cursor:pointer";
 
     const keys = ["all", "starred"].concat(Object.keys(G));
     const label = function (k) {
@@ -279,13 +280,13 @@ class Component extends DCLogic {
           (i === list.length - 1 ? "" : ";border-bottom:1px solid #1b2230") +
           (i % 2 ? ";background:#0a0e15" : ""),
         tag: G[c.g],
-        tagStyle: "font-size:9.5px;letter-spacing:1.2px;color:#6b7788;border:1px solid #1b2230;padding:2px 7px",
+        tagStyle: "font-size:12px;letter-spacing:1.2px;color:#8592a6;border:1px solid #1b2230;padding:2px 7px",
         m01: c.m01 ? "IN MODULE 01" : "",
         m01Style: c.m01
-          ? "font-size:9.5px;letter-spacing:1.2px;color:#6ee29a;border:1px solid rgba(110,226,154,0.35);padding:2px 7px"
+          ? "font-size:12px;letter-spacing:1.2px;color:#6ee29a;border:1px solid rgba(110,226,154,0.35);padding:2px 7px"
           : "display:none",
         starGlyph: on ? "★" : "☆",
-        starStyle: "background:transparent;border:none;cursor:pointer;font-size:14px;line-height:1;padding:0 2px;color:" + (on ? "#e8b64c" : "#3b465a"),
+        starStyle: "background:transparent;border:none;cursor:pointer;font-size:14px;line-height:1;padding:0 2px;color:" + (on ? "#e8b64c" : "#8592a6"),
         star: function () { self.toggleStar(c.kw); }
       };
     });

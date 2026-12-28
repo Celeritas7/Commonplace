@@ -23,7 +23,7 @@ function titles(home) {   // the copies in home.js against the pages they come f
 }
 async function check(browser, name, opt) {
   const c = await browser.newContext(opt), p = await c.newPage(), errors = [], base = 'http://127.0.0.1:' + server.address().port; c.setDefaultTimeout(8000);
-  await c.route(/^https:/, (r) => r.abort()); p.on('pageerror', (e) => { if (!/reading 'active'/.test(e.message)) errors.push(e.message); });
+  await c.route(/^https:/, (r) => r.abort()); p.on('pageerror', (e) => errors.push(e.message));
   const home = (h) => p.goto('about:blank').then(() => p.goto(base + HOME + (h || ''))), text = (s) => p.locator(s).innerText(), saved = (k) => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), k);
   const shot = (n) => process.env.SHOTS && p.screenshot({ path: path.join(process.env.SHOTS, 'home-' + name + '-' + n + '.png'), fullPage: true });
   const bank = () => p.locator('.mb-card h3').allInnerTexts(), wide = async () => assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);

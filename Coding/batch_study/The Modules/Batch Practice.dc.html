@@ -4,10 +4,11 @@
 <script src="../../../_lib/gate.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="./bat-pages.css" />
 <script src="./support.js"></script>
 </head>
 <body>
-<div style="padding:12px 18px;background:#141922;color:#d7dee9;font:15px/1.5 system-ui;border-bottom:1px solid #28313f;display:flex;gap:16px;align-items:center;flex-wrap:wrap"><a href="../offline.html" style="display:inline-block;background:#f5cd77;color:#171c25;border-radius:7px;padding:12px 18px;font-weight:700;text-decoration:none">↓ Study offline</a><span>BAT practice is simulated; real .bat execution requires Windows.</span></div>
+<div data-offline="1" style="padding:12px 18px;background:#141922;color:#d7dee9;font:15px/1.5 system-ui;border-bottom:1px solid #28313f;display:flex;gap:16px;align-items:center;flex-wrap:wrap"><a href="../offline.html" style="display:inline-block;background:#f5cd77;color:#171c25;border-radius:7px;padding:12px 18px;font-weight:700;text-decoration:none">↓ Study offline</a><span>BAT practice is simulated; real .bat execution requires Windows.</span></div>
 <x-dc>
 <helmet>
 <link href="../../../_lib/fonts/gf-135340b0.css" rel="stylesheet" />
@@ -34,15 +35,15 @@
 <div data-shell="1" style="max-width:1040px;margin:0 auto;padding:20px 18px 80px">
   <div style="border:1px solid #28313f;border-radius:7px;overflow:hidden;background:#070a0f;box-shadow:0 30px 70px -40px rgba(0,0,0,1)">
 
-    <div style="display:flex;align-items:center;gap:9px;padding:9px 13px;background:#1b2230;border-bottom:1px solid #28313f;height:39px">
+    <div data-title="1" style="display:flex;align-items:center;gap:9px;padding:9px 13px;background:#1b2230;border-bottom:1px solid #28313f;height:39px">
       <span style="width:10px;height:10px;border-radius:50%;background:#e5674b;flex:0 0 auto"></span>
       <span style="width:10px;height:10px;border-radius:50%;background:#e8b64c;flex:0 0 auto"></span>
       <span style="width:10px;height:10px;border-radius:50%;background:#6ee29a;flex:0 0 auto"></span>
-      <span style="margin-left:6px;font-size:11px;color:#8592a6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">C:\Commonplace\Coding\batch_study\practice.bat</span>
-      <span style="margin-left:auto;font-size:11px;color:#e8b64c;white-space:nowrap">{{ meter }}</span>
+      <span style="margin-left:6px;font-size:12px;color:#8592a6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">C:\Commonplace\Coding\batch_study\practice.bat</span>
+      <span style="margin-left:auto;font-size:12px;color:#e8b64c;white-space:nowrap">{{ meter }}</span>
     </div>
 
-    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 14px;background:#0f141c;border-bottom:1px solid #28313f;font-size:11px;letter-spacing:1.1px">
+    <div data-nav="1" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 14px;background:#0f141c;border-bottom:1px solid #28313f;font-size:12px;letter-spacing:1.1px">
       <a href="../index.html" style="color:#8592a6" style-hover="color:#e8b64c">BATCH SCRIPTS</a>
       <span style="color:#28313f">\</span>
       <span style="color:#8592a6">MODULE 01</span>
@@ -64,8 +65,8 @@
         <div style="flex:1;height:4px;background:#1b2230;overflow:hidden">
           <div style="height:100%;background:#e8b64c;width:{{ progW }}"></div>
         </div>
-        <span style="font-size:11px;color:#9aa7b8;white-space:nowrap">{{ progText }}</span>
-        <button onClick="{{ resetAll }}" style="background:transparent;border:1px solid #28313f;color:#6b7788;font-family:inherit;font-size:10px;letter-spacing:1px;padding:4px 8px;cursor:pointer;white-space:nowrap">{{ resetLabel }}</button>
+        <span style="font-size:12px;color:#9aa7b8;white-space:nowrap">{{ progText }}</span>
+        <button onClick="{{ resetAll }}" style="background:transparent;border:1px solid #28313f;color:#8592a6;font-family:inherit;font-size:12px;letter-spacing:1px;padding:4px 8px;cursor:pointer;white-space:nowrap">{{ resetLabel }}</button>
       </div>
 
       <div data-track="1" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:2px">
@@ -75,14 +76,14 @@
       </div>
 
       <div style="display:flex;align-items:center;gap:10px;min-width:0">
-        <span style="font-size:10px;letter-spacing:1.3px;color:#4a5468;flex:0 0 auto">{{ trackLabel }}</span>
+        <span style="font-size:12px;letter-spacing:1.3px;color:#8592a6;flex:0 0 auto">{{ trackLabel }}</span>
         <div data-track="1" ref="{{ trackRef }}" style="position:relative;display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;min-width:0;flex:1;align-items:center">
           <sc-for list="{{ track }}" as="c" hint-placeholder-count="6">
             <sc-if value="{{ c.sep }}">
-              <span style="flex:0 0 auto;font-size:10px;letter-spacing:1.2px;color:#4a5468;padding:0 4px 0 6px;white-space:nowrap">{{ c.label }}</span>
+              <span style="flex:0 0 auto;font-size:12px;letter-spacing:1.2px;color:#8592a6;padding:0 4px 0 6px;white-space:nowrap">{{ c.label }}</span>
             </sc-if>
             <sc-if value="{{ c.chip }}">
-              <button data-on="{{ c.on }}" onClick="{{ c.go }}" style="{{ c.style }}"><span style="font-size:10px;color:#6b7788">{{ c.id }}</span><span>{{ c.title }}</span><span style="color:#6ee29a">{{ c.mark }}</span></button>
+              <button data-on="{{ c.on }}" onClick="{{ c.go }}" style="{{ c.style }}"><span style="font-size:12px;color:#8592a6">{{ c.id }}</span><span>{{ c.title }}</span><span style="color:#6ee29a">{{ c.mark }}</span></button>
             </sc-if>
           </sc-for>
         </div>
@@ -92,27 +93,27 @@
     <div ref="{{ fullRef }}" style="{{ fullWrap }}">
       <sc-if value="{{ full }}">
         <div style="position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:9px 14px;background:#1b2230;border-bottom:1px solid #28313f">
-          <span style="font-size:10.5px;letter-spacing:1.4px;color:#9aa7b8">EDITOR · FULLSCREEN</span>
-          <span style="font-size:11px;color:#e8b64c">{{ meter }}</span>
-          <button onClick="{{ tFull }}" style="margin-left:auto;background:transparent;border:1px solid #3b465a;color:#d7dee9;font-family:inherit;font-size:11px;letter-spacing:1px;padding:7px 12px;cursor:pointer;min-height:36px">✕ EXIT (ESC)</button>
+          <span style="font-size:12px;letter-spacing:1.4px;color:#9aa7b8">EDITOR · FULLSCREEN</span>
+          <span style="font-size:12px;color:#e8b64c">{{ meter }}</span>
+          <button onClick="{{ tFull }}" style="margin-left:auto;background:transparent;border:1px solid #3b465a;color:#d7dee9;font-family:inherit;font-size:12px;letter-spacing:1px;padding:7px 12px;cursor:pointer;min-height:40px">✕ EXIT (ESC)</button>
         </div>
       </sc-if>
     <div data-card="1" style="padding:18px 20px 22px;border-top:1px solid #1b2230;max-width:980px;margin:0 auto">
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
         <span style="{{ cur.badgeStyle }}">{{ cur.id }}</span>
         <span style="color:#f2f6fb;font-size:15px;font-weight:700">{{ cur.title }}</span>
-        <span style="font-size:10px;letter-spacing:1px;color:#9aa7b8;border:1px solid #28313f;padding:2px 7px">{{ cur.kindLabel }}</span>
-        <span style="font-size:10.5px;letter-spacing:1px;color:#6b7788">{{ cur.sec }}</span>
-        <span style="margin-left:auto;color:#e8b64c;font-size:11px;letter-spacing:2px">{{ cur.dots }}</span>
+        <span style="font-size:12px;letter-spacing:1px;color:#9aa7b8;border:1px solid #28313f;padding:2px 7px">{{ cur.kindLabel }}</span>
+        <span style="font-size:12px;letter-spacing:1px;color:#8592a6">{{ cur.sec }}</span>
+        <span style="margin-left:auto;color:#e8b64c;font-size:12px;letter-spacing:2px">{{ cur.dots }}</span>
         <sc-if value="{{ cur.solved }}">
-          <span style="color:#6ee29a;font-size:11px;letter-spacing:1px">✓ SOLVED</span>
+          <span style="color:#6ee29a;font-size:12px;letter-spacing:1px">✓ SOLVED</span>
         </sc-if>
       </div>
 
       <p style="margin:12px 0 0;color:#d7dee9;font-size:14px;line-height:1.75;text-wrap:pretty;max-width:78ch">
         <sc-for list="{{ cur.promptSegs }}" as="s" hint-placeholder-count="3"><span style="{{ s.style }}">{{ s.t }}</span></sc-for>
       </p>
-      <div style="margin-top:6px;font-size:11.5px;color:#6b7788">starts in <span style="color:#56b6c2">{{ cur.startPath }}</span> · fresh drive every run</div>
+      <div style="margin-top:6px;font-size:12px;color:#8592a6">starts in <span style="color:#56b6c2">{{ cur.startPath }}</span> · fresh drive every run</div>
 
       <div style="margin-top:16px;border:1px solid #28313f;background:#050709">
         <div style="display:flex;align-items:stretch;border-bottom:1px solid #1b2230;background:#0b0f16">
@@ -120,12 +121,12 @@
           <sc-if value="{{ canBlocks }}" hint-placeholder-val="{{ true }}">
             <button onClick="{{ setBlocks }}" style="{{ modeBlocksStyle }}">▦ BLOCKS</button>
           </sc-if>
-          <span style="margin-left:auto;align-self:center;padding:0 12px;font-size:10.5px;color:#4a5468;letter-spacing:.6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ editorNote }}</span>
+          <span style="margin-left:auto;align-self:center;padding:0 12px;font-size:12px;color:#8592a6;letter-spacing:.6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ editorNote }}</span>
         </div>
 
         <sc-if value="{{ isType }}" hint-placeholder-val="{{ true }}">
           <div style="display:flex;align-items:flex-start">
-            <div style="padding:10px 0 10px 12px;color:#3b465a;font-size:13px;line-height:1.65;white-space:pre;user-select:none;text-align:right;flex:0 0 auto">{{ gutter }}</div>
+            <div data-gutter="1" style="padding:10px 0 10px 12px;color:#8592a6;font-size:13px;line-height:1.65;white-space:pre;user-select:none;text-align:right;flex:0 0 auto">{{ gutter }}</div>
             <textarea ref="{{ taRef }}" value="{{ code }}" onInput="{{ onCode }}" onKeyDown="{{ onKey }}" rows="{{ rows }}" wrap="off" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" placeholder="{{ ph }}" style="flex:1;min-width:0;background:transparent;border:none;color:#e8eef7;font-family:inherit;font-size:13px;line-height:1.65;padding:10px 12px;resize:none;white-space:pre;overflow-x:auto"></textarea>
           </div>
         </sc-if>
@@ -135,48 +136,48 @@
             <sc-for list="{{ blocks }}" as="b" hint-placeholder-count="3">
               <div style="{{ b.cardStyle }}">
                 <div style="display:flex;align-items:center;gap:6px;min-height:40px;padding:0 2px 0 10px;min-width:0">
-                  <span style="color:#3b465a;font-size:10.5px;flex:0 0 auto">{{ b.num }}</span>
+                  <span style="color:#8592a6;font-size:12px;flex:0 0 auto">{{ b.num }}</span>
                   <input value="{{ b.n }}" onInput="{{ b.onName }}" spellcheck="false" autocapitalize="off" style="flex:0 1 auto;min-width:40px;width:{{ b.nameW }};background:transparent;border:none;color:#f5cd77;font-family:inherit;font-size:12px;font-weight:700;letter-spacing:.6px;padding:4px 0" />
-                  <span style="font-size:10.5px;color:#4a5468;white-space:nowrap;flex:0 0 auto">{{ b.lines }}</span>
+                  <span style="font-size:12px;color:#8592a6;white-space:nowrap;flex:0 0 auto">{{ b.lines }}</span>
                   <sc-if value="{{ b.hasStamp }}">
                     <span style="{{ b.stampStyle }}">{{ b.stamp }}</span>
                   </sc-if>
                   <span style="flex:1"></span>
-                  <button onClick="{{ b.up }}" title="Move up" style="flex:0 0 auto;width:32px;height:38px;background:transparent;border:none;color:#6b7788;font-family:inherit;font-size:13px;cursor:pointer">↑</button>
-                  <button onClick="{{ b.down }}" title="Move down" style="flex:0 0 auto;width:32px;height:38px;background:transparent;border:none;color:#6b7788;font-family:inherit;font-size:13px;cursor:pointer">↓</button>
-                  <button onClick="{{ b.toggle }}" title="Fold" style="flex:0 0 auto;width:32px;height:38px;background:transparent;border:none;color:#6b7788;font-family:inherit;font-size:12px;cursor:pointer">{{ b.chev }}</button>
-                  <button onClick="{{ b.del }}" title="Delete block" style="flex:0 0 auto;width:32px;height:38px;background:transparent;border:none;color:#6b7788;font-family:inherit;font-size:16px;cursor:pointer">×</button>
+                  <button onClick="{{ b.up }}" title="Move up" style="flex:0 0 auto;width:32px;height:38px;background:transparent;border:none;color:#8592a6;font-family:inherit;font-size:13px;cursor:pointer">↑</button>
+                  <button onClick="{{ b.down }}" title="Move down" style="flex:0 0 auto;width:32px;height:38px;background:transparent;border:none;color:#8592a6;font-family:inherit;font-size:13px;cursor:pointer">↓</button>
+                  <button onClick="{{ b.toggle }}" title="Fold" style="flex:0 0 auto;width:32px;height:38px;background:transparent;border:none;color:#8592a6;font-family:inherit;font-size:12px;cursor:pointer">{{ b.chev }}</button>
+                  <button onClick="{{ b.del }}" title="Delete block" style="flex:0 0 auto;width:32px;height:38px;background:transparent;border:none;color:#8592a6;font-family:inherit;font-size:16px;cursor:pointer">×</button>
                 </div>
                 <sc-if value="{{ b.open }}">
                   <textarea ref="{{ b.ref }}" value="{{ b.c }}" onInput="{{ b.onInput }}" onFocus="{{ b.onFocus }}" onKeyDown="{{ onKey }}" rows="{{ b.rows }}" wrap="off" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" placeholder="{{ b.ph }}" style="display:block;width:100%;background:transparent;border:none;border-top:1px solid #141a24;color:#e8eef7;font-family:inherit;font-size:13px;line-height:1.65;padding:9px 12px;resize:none;white-space:pre;overflow-x:auto"></textarea>
                 </sc-if>
               </div>
             </sc-for>
-            <button onClick="{{ addBlock }}" style="background:transparent;border:1px dashed #3b465a;color:#6b7788;font-family:inherit;font-size:11.5px;letter-spacing:1px;padding:11px;cursor:pointer;min-height:44px">+ ADD BLOCK</button>
+            <button onClick="{{ addBlock }}" style="background:transparent;border:1px dashed #3b465a;color:#8592a6;font-family:inherit;font-size:12px;letter-spacing:1px;padding:11px;cursor:pointer;min-height:44px">+ ADD BLOCK</button>
           </div>
         </sc-if>
 
         <div ref="{{ kbRef }}" style="min-height:198px;background:#0b0f16"></div>
 
         <div style="display:flex;gap:8px;flex-wrap:wrap;padding:10px;border-top:1px solid #1b2230;background:#0b0f16">
-          <button onClick="{{ check }}" style="background:#e8b64c;border:1px solid #e8b64c;color:#070a0f;font-family:inherit;font-size:11.5px;font-weight:700;letter-spacing:1px;padding:9px 16px;cursor:pointer;min-height:40px">{{ runLabel }}</button>
+          <button onClick="{{ check }}" style="background:#e8b64c;border:1px solid #e8b64c;color:#070a0f;font-family:inherit;font-size:12px;font-weight:700;letter-spacing:1px;padding:9px 16px;cursor:pointer;min-height:40px">{{ runLabel }}</button>
           <button onClick="{{ tHint }}" style="{{ hintBtnStyle }}">HINT</button>
           <button onClick="{{ tSyn }}" style="{{ synBtnStyle }}">SYNTAX</button>
           <button onClick="{{ tSol }}" style="{{ solBtnStyle }}">{{ solLabel }}</button>
-          <button onClick="{{ tFull }}" style="margin-left:auto;background:transparent;border:1px solid #28313f;color:#9aa7b8;font-family:inherit;font-size:11px;letter-spacing:1px;padding:9px 13px;cursor:pointer;min-height:40px">{{ fullLabel }}</button>
+          <button onClick="{{ tFull }}" style="margin-left:auto;background:transparent;border:1px solid #28313f;color:#9aa7b8;font-family:inherit;font-size:12px;letter-spacing:1px;padding:9px 13px;cursor:pointer;min-height:40px">{{ fullLabel }}</button>
         </div>
       </div>
 
       <sc-if value="{{ showHint }}">
         <div style="margin-top:10px;border:1px solid #28313f;background:#0b0f16;padding:10px 13px">
-          <div style="font-size:10px;letter-spacing:1.3px;color:#6b7788;margin-bottom:4px">HINT</div>
+          <div style="font-size:12px;letter-spacing:1.3px;color:#8592a6;margin-bottom:4px">HINT</div>
           <div style="color:#f5cd77;font-size:13px;line-height:1.6">{{ cur.hint }}</div>
         </div>
       </sc-if>
 
       <sc-if value="{{ showSyn }}">
         <div style="margin-top:10px;border:1px solid #28313f;background:#0b0f16">
-          <div style="padding:8px 13px;border-bottom:1px solid #1b2230;font-size:10px;letter-spacing:1.3px;color:#6b7788">SYNTAX · COMMANDS FOR THIS ONE</div>
+          <div style="padding:8px 13px;border-bottom:1px solid #1b2230;font-size:12px;letter-spacing:1.3px;color:#8592a6">SYNTAX · COMMANDS FOR THIS ONE</div>
           <sc-for list="{{ cur.syntax }}" as="y" hint-placeholder-count="2">
             <div style="padding:10px 13px;border-bottom:1px solid #141a24;display:grid;grid-template-columns:minmax(0,1fr);gap:3px">
               <div style="color:#56b6c2;font-size:13px;white-space:pre-wrap">{{ y.syntax }}</div>
@@ -188,7 +189,7 @@
 
       <sc-if value="{{ showSol }}">
         <div style="margin-top:10px;border:1px solid #28313f;background:#0b0f16">
-          <div style="padding:8px 13px;border-bottom:1px solid #1b2230;font-size:10px;letter-spacing:1.3px;color:#6b7788">ANSWER · FOR REFERENCE</div>
+          <div style="padding:8px 13px;border-bottom:1px solid #1b2230;font-size:12px;letter-spacing:1.3px;color:#8592a6">ANSWER · FOR REFERENCE</div>
           <pre style="margin:0;padding:10px 13px;color:#e8eef7;font-family:inherit;font-size:13px;line-height:1.65;white-space:pre-wrap">{{ cur.sol }}</pre>
         </div>
       </sc-if>
@@ -196,7 +197,7 @@
       <sc-if value="{{ hasRes }}">
         <div style="{{ fbStyle }}">{{ fbText }}</div>
         <sc-for list="{{ tips }}" as="t">
-          <div style="margin-top:6px;display:flex;gap:10px;font-size:12.5px;line-height:1.6;color:#e8c77a"><span style="flex:0 0 auto;font-size:10px;letter-spacing:1.2px;color:#8a7440;padding-top:2px">TIP</span><span style="text-wrap:pretty">{{ t.t }}</span></div>
+          <div style="margin-top:6px;display:flex;gap:10px;font-size:12.5px;line-height:1.6;color:#e8c77a"><span style="flex:0 0 auto;font-size:12px;letter-spacing:1.2px;color:#8a7440;padding-top:2px">TIP</span><span style="text-wrap:pretty">{{ t.t }}</span></div>
         </sc-for>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px;margin-top:12px">
           <sc-for list="{{ panes }}" as="p" hint-placeholder-count="2">
@@ -217,13 +218,13 @@
       </sc-if>
 
       <div style="margin-top:16px;border:1px solid #1b2230">
-        <button onClick="{{ tAtt }}" style="width:100%;display:flex;align-items:center;gap:10px;background:#0b0f16;border:none;color:#9aa7b8;font-family:inherit;font-size:11px;letter-spacing:1px;padding:10px 13px;cursor:pointer;text-align:left;min-height:40px">
-          <span>↻ YOUR ATTEMPTS</span><span style="color:#6b7788">{{ attCount }}</span><span style="margin-left:auto;color:#4a5468">{{ attCaret }}</span>
+        <button onClick="{{ tAtt }}" style="width:100%;display:flex;align-items:center;gap:10px;background:#0b0f16;border:none;color:#9aa7b8;font-family:inherit;font-size:12px;letter-spacing:1px;padding:10px 13px;cursor:pointer;text-align:left;min-height:40px">
+          <span>↻ YOUR ATTEMPTS</span><span style="color:#8592a6">{{ attCount }}</span><span style="margin-left:auto;color:#8592a6">{{ attCaret }}</span>
         </button>
         <sc-if value="{{ attOpen }}">
           <div>
             <sc-if value="{{ noAtt }}">
-              <div style="padding:10px 13px;color:#6b7788;font-size:12px">No attempts yet — run &amp; check and your trail builds here.</div>
+              <div style="padding:10px 13px;color:#8592a6;font-size:12px">No attempts yet — run &amp; check and your trail builds here.</div>
             </sc-if>
             <sc-for list="{{ attRows }}" as="a" hint-placeholder-count="2">
               <div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;padding:9px 13px;border-top:1px solid #141a24;align-items:start">
@@ -232,7 +233,7 @@
                   <pre style="margin:0;font-family:inherit;font-size:12px;color:#d7dee9;white-space:pre-wrap;word-break:break-word">{{ a.q }}</pre>
                   <div style="{{ a.reasonStyle }}">{{ a.reason }}</div>
                 </div>
-                <span style="font-size:10.5px;color:#4a5468;white-space:nowrap">{{ a.when }}</span>
+                <span style="font-size:12px;color:#8592a6;white-space:nowrap">{{ a.when }}</span>
               </div>
             </sc-for>
           </div>
@@ -241,7 +242,7 @@
     </div>
     </div>
   </div>
-  <p style="margin:14px 4px 0;color:#4a5468;font-size:11.5px;line-height:1.6;text-wrap:pretty">Simulated cmd.exe — nothing here touches your computer. Solved state, attempts, blocks and your code are saved on this device (commonplace_practice_bat01_*). Cloud sync and the Mistake Bank come with the app wiring.</p>
+  <p style="margin:14px 4px 0;color:#8592a6;font-size:12px;line-height:1.6;text-wrap:pretty">Simulated cmd.exe — nothing here touches your computer. Solved state, attempts, blocks and your code are saved on this device (commonplace_practice_bat01_*). A problem whose last run failed waits in the Mistake Bank on the batch home page.</p>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;inputMode&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;type&quot;,&quot;blocks&quot;],&quot;default&quot;:&quot;type&quot;,&quot;tsType&quot;:&quot;'type' | 'blocks'&quot;,&quot;section&quot;:&quot;Practice&quot;},&quot;strict&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;forgiving&quot;,&quot;exact&quot;],&quot;default&quot;:&quot;forgiving&quot;,&quot;tsType&quot;:&quot;'forgiving' | 'exact'&quot;,&quot;section&quot;:&quot;Practice&quot;},&quot;syntaxOpen&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Practice&quot;}}">
@@ -843,7 +844,7 @@ function relTime(ts) {
   const d = Math.round(h / 24); if (d < 14) return d + "d ago";
   return new Date(ts).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
-const LINE_COL = { cmd: "#6ee29a", echo: "#4a5468", out: "#d7dee9", err: "#e5674b" };
+const LINE_COL = { cmd: "#6ee29a", echo: "#8592a6", out: "#d7dee9", err: "#e5674b" };
 function insertInto(v, s, e, tok) {
   const before = v.slice(0, s);
   let ins;
@@ -893,7 +894,11 @@ class Component extends DCLogic {
     tryKeys();
   }
   componentWillUnmount() { window.removeEventListener("keydown", this.onEsc); document.body.style.overflow = ""; clearTimeout(this.kbT); if (this.kb) this.kb.destroy(); }
-  componentDidUpdate(pp, ps) { if (ps.active !== this.state.active || ps.sec !== this.state.sec) this.centerChip(); this.syncKeys(); }
+  componentDidUpdate() {   // the page runtime passes no previous state, so keep the last chip here
+    const at = this.state.active + "|" + this.state.sec;
+    if (at !== this._at) { this._at = at; this.centerChip(); }
+    this.syncKeys();
+  }
   centerChip() {
     const t = this.track; if (!t) return;
     const el = t.querySelector('[data-on="1"]'); if (!el) return;
@@ -1009,22 +1014,22 @@ class Component extends DCLogic {
         out.push({ t: pad + (n.d ? "\u25AA " + k + "\\" : "  " + k) + note, style: "white-space:pre;color:" + col });
         if (!n.d && marks.differ[p]) {
           n.text.replace(/\r/g, "").split("\n").filter(function (x) { return x !== ""; }).slice(0, 4).forEach(function (l) {
-            out.push({ t: pad + "    \u2502 " + l, style: "white-space:pre;color:#6b7788" });
+            out.push({ t: pad + "    \u2502 " + l, style: "white-space:pre;color:#8592a6" });
           });
-          if (!n.text.replace(/\s/g, "")) out.push({ t: pad + "    \u2502 (empty)", style: "white-space:pre;color:#4a5468" });
+          if (!n.text.replace(/\s/g, "")) out.push({ t: pad + "    \u2502 (empty)", style: "white-space:pre;color:#8592a6" });
         }
         if (n.d) walk(n, s, depth + 1);
       });
     };
     if (d0 && d0.d) walk(d0, root, 0);
-    if (out.length === 1) out.push({ t: "  (empty)", style: "color:#4a5468" });
+    if (out.length === 1) out.push({ t: "  (empty)", style: "color:#8592a6" });
     return out;
   }
   screenLines(S) {
     const rows = S.out.slice(0, 120).map(function (o) {
       return { t: o.t === "" ? "\u00A0" : o.t, style: "white-space:pre-wrap;word-break:break-word;color:" + (LINE_COL[o.k] || "#d7dee9") };
     });
-    return rows.length ? rows : [{ t: "(nothing printed)", style: "color:#4a5468" }];
+    return rows.length ? rows : [{ t: "(nothing printed)", style: "color:#8592a6" }];
   }
 
   renderVals() {
@@ -1046,7 +1051,7 @@ class Component extends DCLogic {
       const on = st.sec === c.key;
       return {
         label: c.label, n: c.n,
-        style: "flex:0 0 auto;font-family:inherit;font-size:10.5px;letter-spacing:1px;padding:5px 10px;cursor:pointer;white-space:nowrap;background:" + (on ? "#1b2230" : "transparent") + ";border:1px solid " + (on ? "#3b465a" : "#1b2230") + ";color:" + (on ? "#f2f6fb" : "#6b7788"),
+        style: "flex:0 0 auto;font-family:inherit;font-size:12px;letter-spacing:1px;padding:5px 10px;cursor:pointer;white-space:nowrap;background:" + (on ? "#1b2230" : "transparent") + ";border:1px solid " + (on ? "#3b465a" : "#1b2230") + ";color:" + (on ? "#f2f6fb" : "#8592a6"),
         go: function () {
           self.setState({ sec: c.key });
           if (c.key !== "all") {
@@ -1096,8 +1101,8 @@ class Component extends DCLogic {
       const cnt = (b.c || "").trim() ? b.c.replace(/\s+$/, "").split("\n").length : 0;
       const focused = st.focus === i, bad = guilty === i;
       let stamp = "", stampStyle = "";
-      if (bad) { stamp = "LINE " + errLine + " \u00B7 ERROR"; stampStyle = "font-size:9.5px;font-weight:700;letter-spacing:1px;color:#e5674b;border:1px solid #5a2a22;padding:2px 6px;white-space:nowrap;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis"; }
-      else if (fresh && r.ok && segOf[i]) { stamp = "\u2713 RAN"; stampStyle = "font-size:9.5px;font-weight:700;letter-spacing:1px;color:#6ee29a;border:1px solid #1f4a33;padding:2px 6px;white-space:nowrap;flex:0 0 auto"; }
+      if (bad) { stamp = "LINE " + errLine + " \u00B7 ERROR"; stampStyle = "font-size:12px;font-weight:700;letter-spacing:1px;color:#e5674b;border:1px solid #5a2a22;padding:2px 6px;white-space:nowrap;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis"; }
+      else if (fresh && r.ok && segOf[i]) { stamp = "\u2713 RAN"; stampStyle = "font-size:12px;font-weight:700;letter-spacing:1px;color:#6ee29a;border:1px solid #1f4a33;padding:2px 6px;white-space:nowrap;flex:0 0 auto"; }
       const mut = function (fn, extra) {
         const arr = self.blocksOf(ex).map(function (x) { return Object.assign({}, x); });
         fn(arr); self.setBlocks(ex.id, arr, extra);
@@ -1122,10 +1127,10 @@ class Component extends DCLogic {
       };
     });
 
-    const modeBase = "border:none;border-right:1px solid #1b2230;font-family:inherit;font-size:11px;letter-spacing:1px;padding:9px 14px;cursor:pointer;min-height:40px;";
+    const modeBase = "border:none;border-right:1px solid #1b2230;font-family:inherit;font-size:12px;letter-spacing:1px;padding:9px 14px;cursor:pointer;min-height:40px;";
     const on = "background:#050709;color:#f5cd77;box-shadow:inset 0 -2px 0 #e8b64c";
-    const off = "background:transparent;color:#6b7788;box-shadow:inset 0 -2px 0 transparent";
-    const togBase = "background:transparent;font-family:inherit;font-size:11px;letter-spacing:1px;padding:9px 13px;cursor:pointer;min-height:40px;";
+    const off = "background:transparent;color:#8592a6;box-shadow:inset 0 -2px 0 transparent";
+    const togBase = "background:transparent;font-family:inherit;font-size:12px;letter-spacing:1px;padding:9px 13px;cursor:pointer;min-height:40px;";
     const tog = function (v) { return togBase + "border:1px solid " + (v ? "#e8b64c" : "#28313f") + ";color:" + (v ? "#f5cd77" : "#9aa7b8"); };
 
     let hasRes = false, fbText = "", fbStyle = "", tips = [], panes = [];
@@ -1137,12 +1142,12 @@ class Component extends DCLogic {
       fbText = r.ok ? "\u2713 Correct — the drive and the screen match." : "\u2715 " + r.reason;
       fbStyle = "margin-top:14px;padding:10px 13px;font-size:13px;line-height:1.55;text-wrap:pretty;" + (r.ok ? "border:1px solid #1f4a33;background:#0a1a12;color:#6ee29a" : "border:1px solid #5a2a22;background:#1a0d0b;color:#f09a86");
       tips = r.tips.map(function (t) { return { t: t }; });
-      const hd = function (amber) { return "padding:7px 11px;border-bottom:1px solid #1b2230;font-size:10px;letter-spacing:1.3px;color:" + (amber ? "#e8b64c" : "#6b7788"); };
+      const hd = function (amber) { return "padding:7px 11px;border-bottom:1px solid #1b2230;font-size:12px;letter-spacing:1.3px;color:" + (amber ? "#e8b64c" : "#8592a6"); };
       if (isBlocks && fresh) {
         const lines = [];
         asm.segs.forEach(function (sg) {
           const g = sg.i === guilty;
-          lines.push({ t: "\u2500\u2500 " + sg.n + (g ? "   \u2190 this block" : ""), style: "white-space:pre;font-size:11px;letter-spacing:.5px;margin-top:" + (lines.length ? "6px" : "0") + ";color:" + (g ? "#e5674b" : "#4a5468") });
+          lines.push({ t: "\u2500\u2500 " + sg.n + (g ? "   \u2190 this block" : ""), style: "white-space:pre;font-size:12px;letter-spacing:.5px;margin-top:" + (lines.length ? "6px" : "0") + ";color:" + (g ? "#e5674b" : "#8592a6") });
           sg.code.split("\n").forEach(function (l, j) {
             const ln = sg.start + j;
             lines.push({ t: padL(ln, 2) + "  " + l, style: "white-space:pre;color:" + (ln === errLine ? "#e5674b" : "#d7dee9") });
@@ -1164,7 +1169,7 @@ class Component extends DCLogic {
         mark: a.ok ? "\u2713" : "\u2715",
         markStyle: "font-size:12px;font-weight:700;padding-top:1px;color:" + (a.ok ? "#6ee29a" : "#e5674b"),
         q: a.q, reason: a.ok ? "solved" : (a.msg || "not quite"),
-        reasonStyle: "margin-top:3px;font-size:11.5px;line-height:1.5;color:" + (a.ok ? "#6ee29a" : "#c98474"),
+        reasonStyle: "margin-top:3px;font-size:12px;line-height:1.5;color:" + (a.ok ? "#6ee29a" : "#c98474"),
         when: relTime(a.t)
       };
     });
@@ -1195,7 +1200,7 @@ class Component extends DCLogic {
         kindLabel: ex.kind === "script" ? "SCRIPT" : "ONE-LINER",
         dots: "\u25CF".repeat(ex.diff) + "\u25CB".repeat(3 - ex.diff),
         solved: solvedHere,
-        badgeStyle: "font-size:11px;font-weight:700;letter-spacing:1px;padding:3px 8px;border:1px solid " + (solvedHere ? "#1f4a33" : "#3a3120") + ";color:" + (solvedHere ? "#6ee29a" : "#e8b64c") + ";background:" + (solvedHere ? "#0a1a12" : "#1a160b"),
+        badgeStyle: "font-size:12px;font-weight:700;letter-spacing:1px;padding:3px 8px;border:1px solid " + (solvedHere ? "#1f4a33" : "#3a3120") + ";color:" + (solvedHere ? "#6ee29a" : "#e8b64c") + ";background:" + (solvedHere ? "#0a1a12" : "#1a160b"),
         promptSegs: ex.prompt.split("`").map(function (t, i) {
           return { t: t, style: i % 2 ? "color:#56b6c2;background:#0b0f16;border:1px solid #1b2230;padding:1px 5px;white-space:nowrap" : "" };
         }),
