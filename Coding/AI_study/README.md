@@ -73,7 +73,9 @@ AI_study/
 ├─ notes/                study notes: hub, Géron hub + PDF reader, chapter notes, flowcharts
 │  ├─ index.html         notes hub (linked from the landing page)
 │  ├─ _template.html     copy into a tag folder to start a note
+│  ├─ math/              vectors, slopes, probability: groundwork for the neural-network chapters
 │  ├─ _run.js            Run boxes inside a note (see Notes); _run-worker.js runs their Python
+│  ├─ _note.css, _note.js   look and behaviour shared by the newer notes (math/ and later)
 │  └─ _touch.css         shared by every note: 44px controls on touch screens, ≥12px labels
 ├─ files/                the 18 source notebooks (.ipynb) — the reader loads these
 ├─ study-sw.js           offline copy of the book + notes (see Offline)
