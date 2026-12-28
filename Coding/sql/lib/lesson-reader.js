@@ -228,5 +228,7 @@
   var seen = new MutationObserver(collect); seen.observe(D.body, { childList: true }); collect();
 
   window.LR_UI = { ui: ui, btn: btn, face: face, sentences: S, skip: SKIP };
-  if (ME && window.speechSynthesis) { var la = D.createElement('script'); la.src = new URL('lesson-audio.js', ME).href; D.body.appendChild(la); }
+  function load(f) { if (ME) { var s = D.createElement('script'); s.src = new URL(f, ME).href; D.body.appendChild(s); } }
+  if (window.speechSynthesis) load('lesson-audio.js');
+  load('lesson-try.js');   // ▶ Try it, under the plain-text examples
 })();

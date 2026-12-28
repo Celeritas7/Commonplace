@@ -64,6 +64,9 @@ don't remove that markup or add text before or inside a lesson.
 `lib/lesson-audio.js` (🔊 Listen) reads the sentences that file wraps in `.lr-s`, with the device's voice. Tapping a
 sentence offers "Save this sentence", which opens the 🔖 colours of `extras.js`; there is no second bookmark store.
 A new kind of box inside a lesson that should not be read or tapped goes in `SKIP` in `lesson-reader.js`. Check with `node Coding/sql/tests/lesson-toolbar.cjs`.
+`lib/lesson-try.js` puts ▶ Try it under the plain-text examples that can run. They are listed there by position in the
+module, so after adding, moving or removing an example, update that list and run `node Coding/sql/tests/lesson-try.cjs`.
+Each run uses its own copy of the data and never touches the playgrounds or progress.
 
 ## 2 · Module head
 
