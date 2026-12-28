@@ -25,6 +25,9 @@ Every lesson has one checked exercise. The tasks, code, hints and feedback are o
 | A day at the shop | `sql-plant-shop` | With a stand-in for a database: add, change one row and leave the others, delete, a sorted choice, and a join. |
 | The same day, another database | `mongodb-plant-shop` | With a stand-in for the Node driver: insert, `$set` that keeps other fields, delete, and a sorted `find`. |
 | A desk with manners | `mongoose-plant-desk` | With a stand-in for Mongoose: a schema with two rules and a default, friendly messages, nothing bad saved, and removing one. |
+| Finish the lists | `full-stack-lists` | With stand-ins for Express, Mongoose, the template and a browser: show one list, add without repeating on reload, ignore an empty item, and remove by id. |
+| Make it ready | `deploy-plant-shop` | With two pretend machines: port and database address from the settings, a start script, and `.env` kept out of the repository. |
+| Finish the API | `rest-book-api` | With a stand-in for Express: one book or 404, 201 or 400 for a new one, a PATCH that keeps other fields, and 204 for a removal. |
 
 These later ones are written as data in `lessons/<id>.js` and run by the same checks as the practice sets, plus `centred` (equal room on both sides), `across` (how many share the first line) `front` (nothing covers it) and `contrast` (the lowest WCAG 2 ratio found; solid backgrounds only). A `['width', 360]` step sets the page width first, and `['key', 'o']` presses a key.
 
