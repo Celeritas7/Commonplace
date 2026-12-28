@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en" data-tag="math">
+<head>
+<script src="../../../../_lib/gate.js"></script>
+<script src="../../book/js/bar.js" data-text></script>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Vectors and matrices — AI study note</title>
+<script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script>
+<script async src="../../../../_lib/mathjax/tex-mml-chtml.js"></script>
+<link rel="stylesheet" href="../_note.css"/>
+<link rel="stylesheet" href="../_touch.css"/>
+</head>
+<body data-note="math-vectors">
+<div class="wrap">
+  <nav class="trail" aria-label="Breadcrumb"><a href="../../../../index.html">Commonplace</a><span class="sep">/</span><a href="../../../index.html">Coding</a><span class="sep">/</span><a href="../../index.html">Classical ML</a><span class="sep">/</span><a href="../index.html">Notes</a><span class="sep">/</span><span aria-current="page">Vectors and matrices</span></nav>
+
+  <div class="topbar">
+    <span class="chip">#math</span>
+    <span class="meta">Groundwork for Géron ch 4, 8 and 10</span>
+    <span class="spacer"></span>
+    <span class="tb-actions"><button class="btn" id="reviewBtn">Mark reviewed</button><button class="btn" id="themeBtn" aria-label="Switch light / dark theme"><svg class="ico-theme" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="6.3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.7a6.3 6.3 0 0 1 0 12.6z" fill="currentColor"/></svg> Theme</button></span>
+  </div>
+
+  <h1>Vectors and matrices</h1>
+  <div class="callout">
+    <div class="lab">In one line</div>
+    A vector is a list of numbers, a matrix is a table of them, and almost every model is
+    "multiply the table by the weights, then add something".
+  </div>
+  <div class="legend">
+    <span class="def">Definition</span><span class="imp">Important</span><span class="tip">Tip</span>
+    <span class="exp">Explains</span><span class="skip">Skip on review</span>
+    <label><input type="checkbox" id="hideSkip"> hide "skip" items</label>
+  </div>
+
+  <h3>On this page</h3>
+  <nav class="toc">
+    <a href="#s1">1 · Vectors</a><a href="#s2">2 · The dot product</a><a href="#s3">3 · Matrices and shapes</a>
+    <a href="#s4">4 · What a matrix does to space</a><a href="#s5">5 · Shape bugs</a><a href="#s6">6 · Eigenvectors and PCA</a>
+  </nav>
+
+  <h2 id="s1">1 · Vectors</h2>
+  <p>A <span class="def">vector</span> is an ordered list of numbers. In machine learning, one row of your data is a vector: a house with 3 rooms, 70 m² and 12 years of age is $\mathbf x = [3,\ 70,\ 12]$. Each number is one <span class="def">feature</span>, and the count of numbers is the vector's <span class="def">dimension</span>.</p>
+  <p>You can picture the same list in two ways: as a <b>point</b> in space, or as an <b>arrow</b> from the origin to that point. Two operations are enough to start:</p>
+  <ul class="tight">
+    <li><span class="exp">Add</span>: number by number. $[1,2]+[3,1]=[4,3]$. Put one arrow at the end of the other.</li>
+    <li><span class="exp">Scale</span>: multiply every number by the same value. $2\cdot[1,2]=[2,4]$. The arrow gets longer, and its direction stays (a negative number flips it).</li>
+  </ul>
+  <h3>How long is a vector?</h3>
+  <p>The length is called the <span class="def">norm</span>. Two norms matter most:</p>
+  <div class="math">$$\lVert\mathbf x\rVert_2=\sqrt{x_1^2+\dots+x_n^2}$$</div>
+  <div class="math">$$\lVert\mathbf x\rVert_1=|x_1|+\dots+|x_n|$$</div>
+  <ul class="tight">
+    <li><span class="def">ℓ2</span> is the straight-line length (Pythagoras). <span class="def">ℓ1</span> is the distance if you may only walk along the axes, like city blocks.</li>
+    <li>The distance between two rows is the norm of their difference, $\lVert\mathbf a-\mathbf b\rVert$. That is all k-nearest neighbours and K-Means use.</li>
+    <li>These are the same ℓ1 and ℓ2 as in Lasso and Ridge: there the norm of the <i>weights</i> is the penalty.</li>
+  </ul>
+  <span class="k i" data-l="Important">A distance mixes all features together. If one feature is in thousands and another is between 0 and 1, the big one decides everything. That is why you scale features before anything that measures distance.</span><div class="nrun" data-id="distance" data-title="Distance, with and without scaling" data-try="Add the line houses = houses * [1, 10000] before a, b, c (size in cm²). The raw distances explode, the scaled ones stay the same."><script type="text/x-python">
+import numpy as np
+
+# rooms, size in m2
+houses = np.array([[3, 70],    # a
+                   [3, 78],    # b: a bit bigger
+                   [6, 71],    # c: twice the rooms
+                   [2, 45], [5, 120], [4, 95]])
+a, b, c = houses[:3]
+
+print("raw distances")
+print("  a to b:", np.linalg.norm(a - b).round(2))
+print("  a to c:", np.linalg.norm(a - c).round(2))
+
+mean = houses.mean(axis=0)
+std = houses.std(axis=0)
+a, b, c = ((houses - mean) / std)[:3]
+
+print("scaled distances")
+print("  a to b:", np.linalg.norm(a - b).round(2))
+print("  a to c:", np.linalg.norm(a - c).round(2))
+</script></div>
+
+  <h2 id="s2">2 · The dot product</h2>
+  <p>Multiply the numbers pair by pair and add up. The result is one number:</p>
+  <div class="math">$$\mathbf a\cdot\mathbf b=a_1b_1+a_2b_2+\dots+a_nb_n$$</div>
+  <div class="ex"><b>By hand</b>$[3,70]\cdot[10,2]$ is $3\cdot10+70\cdot2$, which makes $170$. Read it as a prediction: 3 rooms at 10 each, plus 70 m² at 2 each. <span class="imp">A linear model is one dot product plus a bias.</span></div>
+  <p>The dot product also measures how much two arrows point the same way:</p>
+  <div class="math">$$\mathbf a\cdot\mathbf b=\lVert\mathbf a\rVert\,\lVert\mathbf b\rVert\cos\theta$$</div>
+  <ul class="tight">
+    <li><span class="exp">positive</span>: they point roughly the same way</li>
+    <li><span class="exp">zero</span>: they are at a right angle (<span class="def">orthogonal</span>) and share nothing</li>
+    <li><span class="exp">negative</span>: they point in opposite directions</li>
+  </ul>
+  <p>Divide out the lengths and only the direction is left. That is <span class="def">cosine similarity</span>, $\cos\theta$, always between −1 and 1. Text search and word embeddings use it, because a long document and a short one on the same topic point the same way.</p>
+
+  <div class="panel">
+    <b>Play: two arrows</b>
+    <p class="hint" style="margin-top:.2rem">Drag either arrow by its tip. The thick line on <b>a</b> is the part of <b>b</b> that lies along <b>a</b> (the projection).</p>
+    <canvas id="dotCv" class="h" style="touch-action:none" aria-label="Two draggable arrows and the projection of one onto the other"></canvas>
+    <div class="stats">
+      <div class="stat"><div class="kk">a · b</div><div class="v" id="dD">–</div></div>
+      <div class="stat"><div class="kk">angle</div><div class="v" id="dA">–</div></div>
+      <div class="stat"><div class="kk">cosine similarity</div><div class="v" id="dC">–</div></div>
+    </div>
+    <p class="hint" id="dM"></p>
+  </div><div class="nrun" data-id="cosine" data-title="Which sentence is closest?" data-try="Double the first text to &quot;cat dog cat cat dog cat&quot;. Its dot product doubles, its cosine does not move."><script type="text/x-python">
+import numpy as np
+
+words = ["cat", "dog", "tax", "money"]
+docs = ["cat dog cat", "tax money tax money tax",
+        "dog dog dog cat dog dog dog dog"]
+query = "cat dog"
+
+def count(text):
+    parts = text.split()
+    return np.array([parts.count(w) for w in words])
+
+q = count(query)
+for d in docs:
+    v = count(d)
+    cos = q @ v / (np.linalg.norm(q)
+                   * np.linalg.norm(v))
+    print(f"dot={q @ v:<3} cosine={cos:.2f}  {d}")
+</script></div>
+
+  <h2 id="s3">3 · Matrices and shapes</h2>
+  <p>A <span class="def">matrix</span> is a table of numbers. Its <span class="def">shape</span> is (rows, columns). Your training data $\mathbf X$ has one row per example and one column per feature: shape $(m, n)$.</p>
+  <p>Matrix times vector means: <b>take the dot product of every row with the vector.</b> So $\mathbf X\mathbf w$ predicts for all rows at once. The first result below is the $3\cdot10+70\cdot2$ from before.</p>
+  <div class="math">$$\begin{bmatrix}3&amp;70\\2&amp;50\\5&amp;120\end{bmatrix}\begin{bmatrix}10\\2\end{bmatrix}=\begin{bmatrix}170\\120\\290\end{bmatrix}$$</div>
+  <span class="k i" data-l="Important">The one rule: the <b>inner</b> sizes must match and disappear. $(m,\mathbf n)\cdot(\mathbf n,k)\to(m,k)$. When code fails, write the shapes next to each other first.</span>
+  <div class="tw"><table>
+    <tr><th>Where you meet it</th><th>Formula</th><th>Shapes</th></tr>
+    <tr><td>Linear regression</td><td>$\hat{\mathbf y}=\mathbf X\mathbf w+b$</td><td>(m, n)(n,) → (m,)</td></tr>
+    <tr><td>Its gradient</td><td>$\frac2m\mathbf X^\top(\hat{\mathbf y}-\mathbf y)$</td><td>(n, m)(m,) → (n,)</td></tr>
+    <tr><td>One layer of a neural network</td><td>$\mathbf Z=\mathbf X\mathbf W+\mathbf b$</td><td>(m, n)(n, k) → (m, k)</td></tr>
+  </table></div>
+  <ul class="tight">
+    <li>The <span class="def">transpose</span> $\mathbf X^\top$ swaps rows and columns: $(m,n)$ becomes $(n,m)$.</li>
+    <li class="imp">Order matters: $\mathbf A\mathbf B$ is usually not $\mathbf B\mathbf A$, and one of them may not exist at all.</li>
+    <li>In NumPy, <code>@</code> is the matrix product. <code>*</code> multiplies number by number, which is something else.</li>
+  </ul><div class="nrun" data-id="layer" data-title="One neural-network layer is one matrix product" data-try="Give W 5 columns instead of 3: rng.normal(size=(2, 5)), and make b have 5 numbers. Now the layer has 5 neurons."><script type="text/x-python">
+import numpy as np
+
+X = np.array([[3, 70],
+              [2, 50],
+              [5, 120]]) / 100   # 3 rows, 2 features
+rng = np.random.default_rng(0)
+W = rng.normal(size=(2, 3))      # 2 inputs, 3 neurons
+b = np.zeros(3)
+
+Z = X @ W + b
+print("X", X.shape, "@ W", W.shape, "->", Z.shape)
+print(Z.round(2))
+
+# the same number, one dot product at a time
+print("row 0, neuron 1:", (X[0] @ W[:, 1]).round(2))
+</script></div>
+
+  <h2 id="s4">4 · What a matrix does to space</h2>
+  <p>Multiplying every point by a square matrix moves the whole plane: it can stretch, turn, slant, flip or flatten it. <span class="exp">The columns of the matrix are where the two unit arrows land.</span> If you know that, you know everything it does.</p>
+  <div class="panel">
+    <b>Play: move the plane</b>
+    <p class="hint" style="margin-top:.2rem">The dashed square is the start. The filled shape is where the matrix sends it.</p>
+    <div class="controls">
+      <div class="ctl"><label>Try</label><span class="seg" id="mxP"><button data-m="1.5,0,0,0.6">Stretch</button><button data-m="0.7,-0.7,0.7,0.7">Turn</button><button data-m="1,1,0,1">Slant</button><button data-m="1,0.5,0.8,0.4">Flatten</button></span></div>
+      <div class="ctl"><label for="mA">first column, right</label><input type="range" id="mA" min="-2" max="2" step="0.1" value="1"/><output id="mAo"></output></div>
+      <div class="ctl"><label for="mC">first column, up</label><input type="range" id="mC" min="-2" max="2" step="0.1" value="0"/><output id="mCo"></output></div>
+      <div class="ctl"><label for="mB">second column, right</label><input type="range" id="mB" min="-2" max="2" step="0.1" value="1"/><output id="mBo"></output></div>
+      <div class="ctl"><label for="mD">second column, up</label><input type="range" id="mD" min="-2" max="2" step="0.1" value="1"/><output id="mDo"></output></div>
+    </div>
+    <canvas id="mxCv" class="h pan" aria-label="A square and its image under the matrix"></canvas>
+    <div class="stats">
+      <div class="stat"><div class="kk">determinant</div><div class="v" id="mxDet">–</div></div>
+      <div class="stat"><div class="kk">area is now</div><div class="v" id="mxAr">–</div></div>
+    </div>
+    <p class="hint" id="mxM"></p>
+  </div>
+  <ul class="tight">
+    <li>The <span class="def">determinant</span> tells how much the area grows. Negative means the plane was also flipped over.</li>
+    <li>The <span class="def">inverse</span> $\mathbf A^{-1}$ undoes the move. <span class="imp">If the determinant is 0 the plane was squashed onto a line, and nothing can undo that: there is no inverse.</span></li>
+    <li>That happens in real data when one feature is a copy or a mix of others. Then $\mathbf X^\top\mathbf X$ has no inverse, so the plain Normal Equation breaks. scikit-learn's <code>LinearRegression</code> avoids it by using the pseudoinverse.</li>
+  </ul><div class="nrun" data-id="singular" data-title="When a feature is a copy of another" data-try="Change the 2 * size line to rng.random(20). The columns are independent again and the determinant is far from 0."><script type="text/x-python">
+import numpy as np
+
+rng = np.random.default_rng(1)
+size = rng.random(20)
+copy = 2 * size          # carries nothing new
+X = np.c_[size, copy]
+y = 3 * size
+
+A = X.T @ X
+print("determinant:", abs(np.linalg.det(A)).round(6))
+
+w = np.linalg.pinv(X) @ y     # pseudoinverse
+print("pinv weights:", w.round(2))
+print("predictions right:", np.allclose(X @ w, y))
+</script></div>
+
+  <h2 id="s5">5 · Shape bugs</h2>
+  <p>Most beginner errors in NumPy, Keras and PyTorch are about shapes. Two are worth knowing by heart.</p>
+  <ul class="tight">
+    <li><span class="def">Broadcasting</span>: when shapes differ, NumPy stretches a size of 1 to fit. $(m,n)-(n,)$ subtracts one mean per column, which is what you want when scaling.</li>
+    <li class="imp">A flat vector $(m,)$ and a column $(m,1)$ are different. Subtract one from the other and broadcasting quietly builds an $(m,m)$ table. No error, just a wrong loss.</li>
+    <li class="tip">Fix it with <code>y.reshape(-1, 1)</code> or <code>y.ravel()</code>, and print <code>.shape</code> whenever a loss looks strange.</li>
+  </ul><div class="nrun" data-id="shape-bug" data-title="The silent (m, 1) minus (m,) bug" data-try="Change y_pred to y_pred.ravel() in the wrong line. Both errors are 0 now."><script type="text/x-python">
+import numpy as np
+
+y_true = np.array([1., 2., 3.])         # (3,)
+y_pred = np.array([[1.], [2.], [3.]])   # (3, 1)
+
+wrong = y_pred - y_true
+print("wrong shape:", wrong.shape)
+print("wrong MSE:", np.mean(wrong ** 2).round(2))
+
+right = y_pred.ravel() - y_true
+print("right shape:", right.shape)
+print("right MSE:", np.mean(right ** 2))
+</script></div>
+
+  <h2 id="s6">6 · Eigenvectors and PCA</h2>
+  <p>Most arrows change direction when a matrix moves the plane. A few special ones only get longer or shorter. Those are its <span class="def">eigenvectors</span>, and the stretch factor is the <span class="def">eigenvalue</span> $\lambda$:</p>
+  <div class="math">$$\mathbf A\mathbf v=\lambda\mathbf v$$</div>
+  <p>Why you care: take the <span class="def">covariance matrix</span> of your data, which says how the features vary together. Its eigenvector with the largest eigenvalue is the direction in which the data spreads the most. That is the first principal component of <b>PCA</b>.</p>
+  <span class="k t" data-l="Tip">You will almost never compute these by hand. Know what they mean, and let <code>PCA</code> or <code>np.linalg.svd</code> do the work.</span><div class="nrun" data-id="pca" data-title="PCA is an eigenvector" data-try="Replace a + 0.3 * with 1.0 * so the columns are unrelated. The cloud is round, and the first direction explains only about half."><script type="text/x-python">
+import numpy as np
+from sklearn.decomposition import PCA
+
+rng = np.random.default_rng(0)
+a = rng.normal(size=300)
+noise = rng.normal(size=300)
+X = np.c_[a, a + 0.3 * noise]
+X -= X.mean(axis=0)
+
+values, vectors = np.linalg.eigh(np.cov(X.T))
+v = vectors[:, -1]                 # largest is last
+print("eigenvector:", (v * np.sign(v[0])).round(3))
+print("its share:", (values[-1] / values.sum()).round(3))
+
+pca = PCA(n_components=1).fit(X)
+p = pca.components_[0]
+print("PCA:        ", (p * np.sign(p[0])).round(3))
+share = pca.explained_variance_ratio_[0]
+print("its share:", share.round(3))
+</script></div>
+
+  <h2>Test yourself</h2>
+  <p class="hint" style="margin-top:0">Answer out loud first, then tap the card.</p>
+  <div class="cards">
+    <div class="card"><div class="card-inner"><div class="face q">X is (500, 8) and W is (8, 32). What shape is X @ W?</div><div class="face a">(500, 32). The inner 8s match and disappear: 500 rows, 32 outputs each.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">The dot product of two vectors is 0. What does that say?</div><div class="face a">They are at a right angle (or one of them is all zeros). They have no direction in common.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">Dot product or cosine similarity to compare a tweet with a long article?</div><div class="face a">Cosine similarity. It ignores length and compares only direction.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">Your matrix has determinant 0. What can't you do?</div><div class="face a">Invert it. It squashes space, so information is lost and the move can't be undone.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">What is the difference between * and @ in NumPy?</div><div class="face a">* multiplies number by number. @ is the matrix product: rows times columns, added up.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">Your loss is strangely large and y_pred is (100, 1) while y is (100,). Why?</div><div class="face a">Broadcasting made a (100, 100) table of every prediction minus every target. Reshape one of them.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">What is the first principal component, in vector words?</div><div class="face a">The eigenvector of the covariance matrix with the largest eigenvalue: the direction of most spread.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">Why scale features before K-Means?</div><div class="face a">It uses distances, and a feature with big numbers would decide the distance alone.</div></div></div>
+  </div>
+
+  <h2>Connections</h2>
+  <ul class="tight">
+    <li><b>Next:</b> <a href="slopes.html">Slopes and gradients</a> — how the weights in these matrices get learned</li>
+    <li><b>Practise it in the notebooks:</b> <a href="../../book/reader.html?nb=01_Introduction_to_NumPy.ipynb">01 Introduction to NumPy</a></li>
+    <li><a href="../classical-ml/geron-ch04-training-models.html">Géron ch 4</a> — the Normal Equation and the gradient in matrix form</li>
+    <li><a href="../classical-ml/geron-ch08-dimensionality-reduction.html">Géron ch 8</a> — PCA in full</li>
+  </ul>
+
+  <h2>I can…</h2>
+  <ul class="checklist" id="checklist">
+    <li><label><input type="checkbox"/> compute a dot product by hand and say what its sign means</label></li>
+    <li><label><input type="checkbox"/> predict the shape of a matrix product before running it</label></li>
+    <li><label><input type="checkbox"/> explain why distances need scaled features</label></li>
+    <li><label><input type="checkbox"/> say what a determinant of 0 means for the Normal Equation</label></li>
+    <li><label><input type="checkbox"/> spot and fix the (m, 1) minus (m,) bug</label></li>
+    <li><label><input type="checkbox"/> explain PCA as "the direction of most spread"</label></li>
+  </ul>
+
+  <footer>Study note written for this site. Everything on it works offline once opened.</footer>
+</div>
+
+<script src="../_note.js"></script>
+<script>
+var $ = Note.$;
+/* two arrows */
+(function () {
+  var a = [3, 1], b = [1.5, 2.5], S = 34, cv = $('#dotCv'), grab = null;
+  function draw() {
+    var c = Note.canvas(cv), x = c.x, ox = c.W / 2, oy = c.H / 2 + 20, i;
+    x.strokeStyle = Note.css('--border'); x.lineWidth = 1;
+    for (i = -12; i <= 12; i++) { x.beginPath(); x.moveTo(ox + i * S, 0); x.lineTo(ox + i * S, c.H); x.moveTo(0, oy + i * S); x.lineTo(c.W, oy + i * S); x.stroke(); }
+    var dot = a[0] * b[0] + a[1] * b[1], la = Math.hypot(a[0], a[1]), lb = Math.hypot(b[0], b[1]), cos = dot / (la * lb), k = dot / (la * la), P = [a[0] * k, a[1] * k];
+    x.setLineDash([4, 4]); x.strokeStyle = Note.css('--muted'); x.beginPath(); x.moveTo(ox + b[0] * S, oy - b[1] * S); x.lineTo(ox + P[0] * S, oy - P[1] * S); x.stroke(); x.setLineDash([]);
+    x.globalAlpha = .3; x.strokeStyle = Note.css('--imp'); x.lineWidth = 11; x.beginPath(); x.moveTo(ox, oy); x.lineTo(ox + P[0] * S, oy - P[1] * S); x.stroke(); x.globalAlpha = 1;
+    [[a, '--accent', 'a'], [b, '--imp', 'b']].forEach(function (v) {
+      var X = ox + v[0][0] * S, Y = oy - v[0][1] * S; Note.arrow(x, ox, oy, X, Y, Note.css(v[1]));
+      x.font = '600 16px system-ui'; x.fillText(v[2], X + 10, Y - 8);
+    });
+    var ang = Math.acos(Math.max(-1, Math.min(1, cos))) * 180 / Math.PI;
+    $('#dD').textContent = dot.toFixed(1); $('#dA').textContent = Math.round(ang) + '°'; $('#dC').textContent = cos.toFixed(2);
+    $('#dM').textContent = Math.abs(ang - 90) < 3 ? 'At a right angle: the arrows have nothing in common, so the dot product is about 0.' : ang < 15 ? 'Almost the same direction: cosine is close to 1, whatever the lengths.' : ang < 90 ? 'Less than 90° apart: the dot product is positive.' : 'More than 90° apart: the dot product is negative.';
+  }
+  function at(e) { var r = cv.getBoundingClientRect(); return [(e.clientX - r.left - r.width / 2) / S, -(e.clientY - r.top - r.height / 2 - 20) / S]; }
+  cv.addEventListener('pointerdown', function (e) { var p = at(e), d = function (v) { return Math.hypot(v[0] - p[0], v[1] - p[1]); }; grab = d(a) < d(b) ? a : b; cv.setPointerCapture(e.pointerId); move(e); });
+  function move(e) {
+    if (!grab) return; var p = at(e), mx = cv.clientWidth / 2 / S - .3, my = cv.clientHeight / 2 / S;
+    p = [Math.max(-mx, Math.min(mx, p[0])), Math.max(-my + .8, Math.min(my + .3, p[1]))]; if (Math.hypot(p[0], p[1]) < .4) return;
+    grab[0] = Math.round(p[0] * 10) / 10; grab[1] = Math.round(p[1] * 10) / 10; draw();
+  }
+  cv.addEventListener('pointermove', move); ['pointerup', 'pointercancel'].forEach(function (n) { cv.addEventListener(n, function () { grab = null; }); });
+  Note.draw(draw);
+})();
+/* move the plane */
+(function () {
+  var ids = ['mA', 'mB', 'mC', 'mD'], S = 52;
+  function draw() {
+    var v = ids.map(function (i) { return +$('#' + i).value; }), c = Note.canvas($('#mxCv')), x = c.x, ox = c.W / 2, oy = c.H / 2, i;
+    ids.forEach(function (id, k) { $('#' + id + 'o').textContent = v[k].toFixed(1); });
+    function P(p, q) { return [ox + (v[0] * p + v[1] * q) * S, oy - (v[2] * p + v[3] * q) * S]; }
+    x.strokeStyle = Note.css('--border'); x.lineWidth = 1;
+    for (i = -8; i <= 8; i++) [[P(i, -8), P(i, 8)], [P(-8, i), P(8, i)]].forEach(function (l) { x.beginPath(); x.moveTo(l[0][0], l[0][1]); x.lineTo(l[1][0], l[1][1]); x.stroke(); });
+    x.setLineDash([5, 5]); x.strokeStyle = Note.css('--muted'); x.lineWidth = 1.5; x.strokeRect(ox, oy - S, S, S); x.setLineDash([]);
+    var q = [P(0, 0), P(1, 0), P(1, 1), P(0, 1)]; x.beginPath(); q.forEach(function (p, k) { k ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); }); x.closePath(); x.globalAlpha = .25; x.fillStyle = Note.css('--accent'); x.fill(); x.globalAlpha = 1;
+    Note.arrow(x, ox, oy, q[1][0], q[1][1], Note.css('--accent')); Note.arrow(x, ox, oy, q[3][0], q[3][1], Note.css('--imp'));
+    var det = v[0] * v[3] - v[1] * v[2]; if (Math.abs(det) < .005) det = 0;
+    $('#mxDet').textContent = det.toFixed(2); $('#mxAr').textContent = Math.abs(det).toFixed(2) + '×';
+    $('#mxM').textContent = det === 0 ? 'Squashed flat. Many points landed on the same spot, so there is no inverse.' : det < 0 ? 'Negative: the plane was flipped over, like a page.' : 'The inverse matrix would move every point back.';
+  }
+  ids.forEach(function (i) { $('#' + i).oninput = draw; });
+  Note.all('#mxP button').forEach(function (b) { b.onclick = function () { b.dataset.m.split(',').forEach(function (n, k) { $('#' + ids[k]).value = n; }); draw(); }; });
+  Note.draw(draw);
+})();
+</script>
+<script src="../_run.js"></script>
+<script src="../../../../_lib/progress-backup.js"></script>
+<script src="../../book/js/sw-register.js"></script>
+</body>
+</html>

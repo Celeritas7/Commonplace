@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en" data-tag="math">
+<head>
+<script src="../../../../_lib/gate.js"></script>
+<script src="../../book/js/bar.js" data-text></script>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Probability for machine learning — AI study note</title>
+<script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script>
+<script async src="../../../../_lib/mathjax/tex-mml-chtml.js"></script>
+<link rel="stylesheet" href="../_note.css"/>
+<link rel="stylesheet" href="../_touch.css"/>
+</head>
+<body data-note="math-probability">
+<div class="wrap">
+  <nav class="trail" aria-label="Breadcrumb"><a href="../../../../index.html">Commonplace</a><span class="sep">/</span><a href="../../../index.html">Coding</a><span class="sep">/</span><a href="../../index.html">Classical ML</a><span class="sep">/</span><a href="../index.html">Notes</a><span class="sep">/</span><span aria-current="page">Probability</span></nav>
+
+  <div class="topbar">
+    <span class="chip">#math</span>
+    <span class="meta">Groundwork for Géron ch 3, 4 and 10</span>
+    <span class="spacer"></span>
+    <span class="tb-actions"><button class="btn" id="reviewBtn">Mark reviewed</button><button class="btn" id="themeBtn" aria-label="Switch light / dark theme"><svg class="ico-theme" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="6.3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.7a6.3 6.3 0 0 1 0 12.6z" fill="currentColor"/></svg> Theme</button></span>
+  </div>
+
+  <h1>Probability for machine learning</h1>
+  <div class="callout">
+    <div class="lab">In one line</div>
+    A classifier outputs probabilities, and training it means making the correct answers as probable as possible.
+    Log loss is just that sentence written as a formula.
+  </div>
+  <div class="legend">
+    <span class="def">Definition</span><span class="imp">Important</span><span class="tip">Tip</span>
+    <span class="exp">Explains</span><span class="skip">Skip on review</span>
+    <label><input type="checkbox" id="hideSkip"> hide "skip" items</label>
+  </div>
+
+  <h3>On this page</h3>
+  <nav class="toc">
+    <a href="#s1">1 · Average and spread</a><a href="#s2">2 · Distributions</a><a href="#s3">3 · Conditional probability and Bayes</a>
+    <a href="#s4">4 · Likelihood and log loss</a><a href="#s5">5 · Softmax and cross-entropy</a><a href="#s6">6 · How far to trust a score</a>
+  </nav>
+
+  <h2 id="s1">1 · Average and spread</h2>
+  <p>A probability is a number from 0 (never) to 1 (always). The probabilities of all possible outcomes add up to 1. A <span class="def">random variable</span> is a quantity whose value depends on chance, like a die roll.</p>
+  <ul class="tight">
+    <li><span class="def">Expected value</span> $E[X]$: the long-run average. Multiply each outcome by its probability and add up.</li>
+    <li><span class="def">Variance</span>: the average squared distance from that mean. The <span class="def">standard deviation</span> $\sigma$ is its square root, in the original units.</li>
+  </ul>
+  <div class="math">$$E[X]=\sum_i p_i\,x_i$$</div>
+  <div class="math">$$\text{Var}(X)=E\big[(X-E[X])^2\big]$$</div>
+  <div class="ex"><b>By hand</b>A fair die: $E=\frac{1+2+3+4+5+6}{6}=3.5$. You never roll 3.5, but the average of many rolls gets close to it. That is the <span class="def">law of large numbers</span>, and it is why more data helps.</div><div class="nrun" data-id="dice" data-title="Averages settle down" data-try="Change the seed to 1, 2, 3. The first lines jump around, the last one hardly moves."><script type="text/x-python">
+import numpy as np
+
+rng = np.random.default_rng(0)
+rolls = rng.integers(1, 7, size=100_000)
+
+for n in (10, 100, 1000, 100_000):
+    print(f"{n:>6} rolls: mean {rolls[:n].mean():.3f}")
+
+print("std:", rolls.std().round(3),
+      " exact:", round((35 / 12) ** 0.5, 3))
+</script></div>
+
+  <h2 id="s2">2 · Distributions</h2>
+  <p>A <span class="def">distribution</span> says how probability is shared out over the possible values. Four cover most of machine learning:</p>
+  <div class="tw"><table>
+    <tr><th>Distribution</th><th>Describes</th><th>Where you meet it</th></tr>
+    <tr><td><b>Bernoulli</b></td><td>one yes/no event with probability $p$</td><td>the label in binary classification</td></tr>
+    <tr><td><b>Binomial</b></td><td>how many yeses in $n$ tries</td><td>how many of 100 test rows you get right</td></tr>
+    <tr><td><b>Categorical</b></td><td>one of several classes</td><td>the output of softmax</td></tr>
+    <tr><td><b>Normal</b> (Gaussian)</td><td>values clustered around a mean $\mu$ with spread $\sigma$</td><td>noise, starting weights, Gaussian mixtures</td></tr>
+  </table></div>
+  <span class="k i" data-l="Important">For a normal distribution, about <b>68%</b> of values lie within 1σ of the mean, <b>95%</b> within 2σ and <b>99.7%</b> within 3σ. So a standardised feature (mean 0, σ 1) with a value of 6 deserves a second look.</span>
+  <p>For continuous values the curve shows <b>density</b>, not probability. A single exact value has probability 0. Only an area under the curve is a probability.</p>
+  <div class="panel">
+    <b>Play: area under the normal curve</b>
+    <div class="controls">
+      <div class="ctl"><label for="nM">mean μ</label><input type="range" id="nM" min="-3" max="3" step="0.1" value="0"/><output id="nMo"></output></div>
+      <div class="ctl"><label for="nS">spread σ</label><input type="range" id="nS" min="0.6" max="2.5" step="0.1" value="1"/><output id="nSo"></output></div>
+      <div class="ctl"><label for="nK">within … σ</label><input type="range" id="nK" min="0.1" max="3.5" step="0.1" value="1"/><output id="nKo"></output></div>
+    </div>
+    <canvas id="nCv" class="pan" style="height:240px" aria-label="Normal curve with a shaded area around the mean"></canvas>
+    <div class="stats">
+      <div class="stat"><div class="kk">from</div><div class="v" id="nA">–</div></div>
+      <div class="stat"><div class="kk">to</div><div class="v" id="nB">–</div></div>
+      <div class="stat"><div class="kk">probability</div><div class="v" id="nP">–</div></div>
+    </div>
+    <p class="hint">Move μ and σ: the curve shifts and stretches, but the probability only depends on how many σ you go.</p>
+  </div><div class="nrun" data-id="normal" data-title="Check 68 / 95 / 99.7" data-try="Swap rng.normal(50, 10, …) for rng.uniform(20, 80, …). The rule breaks: it only holds for normal data."><script type="text/x-python">
+import numpy as np
+
+rng = np.random.default_rng(0)
+x = rng.normal(50, 10, size=100_000)
+
+z = (x - x.mean()) / x.std()    # standardise
+for k in (1, 2, 3):
+    share = np.mean(np.abs(z) < k)
+    print(f"within {k} sigma: {share:.1%}")
+</script></div>
+
+  <h2 id="s3">3 · Conditional probability and Bayes</h2>
+  <p>$P(A\mid B)$ is the probability of A <b>once you know B</b>. The order matters: $P(\text{ill}\mid\text{positive})$ and $P(\text{positive}\mid\text{ill})$ are different questions, and mixing them up is one of the most common mistakes in the field.</p>
+  <p><span class="def">Bayes' theorem</span> turns one into the other:</p>
+  <div class="math">$$P(\text{ill}\mid+)=\frac{P(+\mid\text{ill})\;P(\text{ill})}{P(+)}$$</div>
+  <ul class="tight">
+    <li>$P(\text{ill})$ is the <span class="def">prior</span>: what you believed before the test.</li>
+    <li>$P(\text{ill}\mid+)$ is the <span class="def">posterior</span>: what you believe after seeing the result.</li>
+  </ul>
+  <div class="ex"><b>Count people instead</b>1,000 people, 1% are ill, the test finds 90% of ill people and wrongly flags 9% of healthy ones. That is 9 true alarms and about 89 false ones. So a positive result means ill in only 9 of 98 cases: <b>about 9%</b>, not 90%.</div>
+  <div class="panel">
+    <b>Play: 1,000 people take a test</b>
+    <div class="controls">
+      <div class="ctl"><label for="bP">people who are ill</label><input type="range" id="bP" min="1" max="50" step="1" value="1"/><output id="bPo"></output></div>
+      <div class="ctl"><label for="bR">ill people found</label><input type="range" id="bR" min="10" max="100" step="1" value="90"/><output id="bRo"></output></div>
+      <div class="ctl"><label for="bF">false alarms</label><input type="range" id="bF" min="0" max="50" step="1" value="9"/><output id="bFo"></output></div>
+    </div>
+    <canvas id="bCv" class="pan" style="height:230px" aria-label="A grid of 1,000 people coloured by illness and test result"></canvas>
+    <div class="stats">
+      <div class="stat"><div class="kk">ill, found</div><div class="v" id="bT">–</div></div>
+      <div class="stat"><div class="kk">false alarms</div><div class="v" id="bW">–</div></div>
+      <div class="stat"><div class="kk">P(ill | positive)</div><div class="v" id="bQ">–</div></div>
+    </div>
+    <p class="hint" id="bM"></p>
+  </div>
+  <span class="k t" data-l="Same thing, other names">$P(+\mid\text{ill})$ is <b>recall</b>. $P(\text{ill}\mid+)$ is <b>precision</b>. That is why precision collapses when the positive class is rare, however good the recall is.</span><div class="nrun" data-id="bayes" data-title="Bayes as three lines of code" data-try="Run the second test: set prior = 0.092. Two independent positives already make illness the likelier answer."><script type="text/x-python">
+prior = 0.01          # P(ill)
+recall = 0.90         # P(positive | ill)
+false_alarm = 0.09    # P(positive | healthy)
+
+positive = (recall * prior
+            + false_alarm * (1 - prior))
+posterior = recall * prior / positive
+
+print(f"P(positive)       = {positive:.3f}")
+print(f"P(ill | positive) = {posterior:.3f}")
+</script></div>
+  <ul class="tight">
+    <li>Two events are <span class="def">independent</span> if knowing one tells you nothing about the other. Then $P(A\text{ and }B)=P(A)\,P(B)$.</li>
+    <li><span class="exp">Naive Bayes</span> pretends that all features are independent once you know the class. That is rarely true, but it makes the sum easy and often works well for text.</li>
+  </ul>
+
+  <h2 id="s4">4 · Likelihood and log loss</h2>
+  <p><span class="def">Probability</span> asks: given the model, how likely is this data? <span class="def">Likelihood</span> is the same number read the other way: the data is fixed, how well does each possible model explain it? <span class="def">Maximum likelihood</span> picks the model that explains it best.</p>
+  <p>For many independent rows you multiply their probabilities. A thousand small numbers multiplied is too small for a computer, so take the logarithm, which turns the product into a sum. Put a minus in front so that lower is better, take the average, and you have <span class="def">log loss</span>:</p>
+  <div class="math">$$-\frac1m\sum_i\Big[y_i\ln\hat p_i+(1-y_i)\ln(1-\hat p_i)\Big]$$</div>
+  <p>Only one of the two terms counts for each row: it is simply minus the logarithm of <b>the probability you gave to the right answer</b>.</p>
+  <div class="tw fit"><table>
+    <tr><th>You gave the right answer</th><th>Loss for that row</th><th></th></tr>
+    <tr><td>0.99</td><td>0.01</td><td class="tip">confident and right</td></tr>
+    <tr><td>0.5</td><td>0.69</td><td>a coin flip</td></tr>
+    <tr><td>0.1</td><td>2.30</td><td></td></tr>
+    <tr><td>0.01</td><td>4.61</td><td class="imp">confident and wrong: very expensive</td></tr>
+  </table></div>
+  <span class="k t" data-l="Good to know">Squared error comes from the same idea. If you assume the noise around your line is normal, then maximum likelihood gives you exactly the MSE.</span><div class="nrun" data-id="likelihood" data-title="Find the best p for a biased coin" data-try="Change the data to 70 heads and 30 tails. The best p stays 0.7, but the curve gets much sharper."><script type="text/x-python">
+import numpy as np
+import matplotlib.pyplot as plt
+
+heads, tails = 7, 3
+p = np.linspace(0.01, 0.99, 99)
+
+loss = -(heads * np.log(p) + tails * np.log(1 - p))
+best = p[loss.argmin()]
+print("best p:", best.round(2))
+print("share of heads:", heads / (heads + tails))
+
+plt.plot(p, loss)
+plt.axvline(best, ls="--", color="gray")
+plt.xlabel("p (probability of heads)")
+plt.ylabel("minus log likelihood")
+</script></div>
+
+  <h2 id="s5">5 · Softmax and cross-entropy</h2>
+  <p>With several classes, a model first gives each class a raw score, called a <span class="def">logit</span>. <span class="def">Softmax</span> turns the scores into probabilities: make them all positive with $e^x$, then divide by the total.</p>
+  <div class="math">$$\hat p_k=\frac{e^{z_k}}{\sum_j e^{z_j}}$$</div>
+  <div class="math">$$\text{loss}=-\ln\hat p_{\text{correct}}$$</div>
+  <ul class="tight">
+    <li>That loss is <span class="def">cross-entropy</span>. With two classes it is the same thing as log loss.</li>
+    <li><span class="def">Entropy</span> measures how unsure a distribution is. All classes equal: highest. One class certain: zero. Decision trees use it to choose splits.</li>
+    <li class="imp">Only differences between scores matter. Adding 100 to every score changes nothing.</li>
+    <li class="tip">Subtract the largest score before taking $e^x$. The answer is the same and the numbers can't overflow. Keras and PyTorch do this for you if you give them the raw scores.</li>
+  </ul><div class="nrun" data-id="softmax" data-title="Scores to probabilities to loss" data-try="Multiply scores by 10. The same winner, but now the model is almost certain of it."><script type="text/x-python">
+import numpy as np
+
+names = ["cat", "dog", "bird"]
+scores = np.array([2.0, 1.0, 0.1])
+
+def softmax(z):
+    e = np.exp(z - z.max())   # safe for big scores
+    return e / e.sum()
+
+p = softmax(scores)
+for name, prob in zip(names, p):
+    print(f"{name:<5}{prob:.3f}"
+          f"   loss if correct: {-np.log(prob):.3f}")
+
+print("entropy:", -(p * np.log(p)).sum().round(3),
+      "of at most", np.log(3).round(3))
+</script></div>
+
+  <h2 id="s6">6 · How far to trust a score</h2>
+  <p>Your accuracy on 100 test rows is itself a random number. Another 100 rows would give a slightly different one. The typical size of that wobble is the <span class="def">standard error</span>:</p>
+  <div class="math">$$\text{SE}=\sqrt{\frac{\text{acc}\,(1-\text{acc})}{n}}$$</div>
+  <ul class="tight">
+    <li>At 90% accuracy on 100 rows, SE is 3 points. So a rough 95% range is 90 ± 6. <span class="imp">A rival model with 92% is not proven better.</span></li>
+    <li>To halve the wobble you need <b>four times</b> the rows, because of the square root.</li>
+    <li>Averages of many samples follow a normal curve even when the data doesn't. That is the <span class="def">central limit theorem</span>, and it is why this formula works.</li>
+  </ul><div class="nrun" data-id="wobble" data-title="One model, many test sets" data-try="Set n = 1600. The wobble drops to a quarter, because 1600 is 16 times 100."><script type="text/x-python">
+import numpy as np
+
+rng = np.random.default_rng(0)
+true_accuracy = 0.90
+n = 100
+
+# the same model, tested on 10,000 random test sets
+scores = rng.binomial(n, true_accuracy, 10_000) / n
+low, high = np.percentile(scores, [2.5, 97.5])
+
+print(f"95% of scores: {low:.3f} to {high:.3f}")
+print("wobble measured:", scores.std().round(4))
+print("formula:        ",
+      np.sqrt(0.9 * 0.1 / n).round(4))
+</script></div>
+
+  <h2>Test yourself</h2>
+  <p class="hint" style="margin-top:0">Answer out loud first, then tap the card.</p>
+  <div class="cards">
+    <div class="card"><div class="card-inner"><div class="face q">A test finds 90% of ill people. You test positive. Is the chance you are ill 90%?</div><div class="face a">Not necessarily. It also depends on how rare the illness is and on the false alarms. For a rare illness it can be under 10%.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">Which of precision and recall is P(ill given positive)?</div><div class="face a">Precision. Recall is P(positive given ill).</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">Why take the log of the likelihood?</div><div class="face a">It turns a product of many tiny numbers into a sum, which computers can handle. The best model stays the same.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">You gave the correct class a probability of 0.01. What happens to log loss?</div><div class="face a">That row costs 4.6. Confident wrong answers are punished hardest.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">What does softmax guarantee about its outputs?</div><div class="face a">All are above 0 and they add up to 1.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">Your model scores 91%, the old one 90%, on 100 rows. Switch?</div><div class="face a">Not on this evidence. The wobble at n = 100 is about ±6 points. Use more data or cross-validation.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">About how many normal values lie more than 2σ from the mean?</div><div class="face a">About 5%, half on each side.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">What is "naive" in Naive Bayes?</div><div class="face a">It assumes the features are independent of each other once you know the class.</div></div></div>
+  </div>
+
+  <h2>Connections</h2>
+  <ul class="tight">
+    <li><b>Before this:</b> <a href="vectors.html">Vectors and matrices</a> · <a href="slopes.html">Slopes and gradients</a></li>
+    <li><b>Practise it in the notebooks:</b> <a href="../../book/reader.html?nb=07_Naive_Bayes.ipynb">07 Naive Bayes</a></li>
+    <li><b>Work it by hand:</b> <a href="../../../../Maths/Statistics/statistics_practice.html">Statistics practice</a> — 22 problems with Z, t, χ² and F tables</li>
+    <li><a href="../classical-ml/geron-ch03-classification.html">Géron ch 3</a> — precision and recall · <a href="../classical-ml/geron-ch04-training-models.html">ch 4</a> — logistic and softmax regression</li>
+    <li><a href="../classical-ml/geron-ch09-unsupervised.html">Géron ch 9</a> — Gaussian mixtures</li>
+  </ul>
+
+  <h2>I can…</h2>
+  <ul class="checklist" id="checklist">
+    <li><label><input type="checkbox"/> compute an expected value and say what variance measures</label></li>
+    <li><label><input type="checkbox"/> use 68 / 95 / 99.7 to spot an unusual value</label></li>
+    <li><label><input type="checkbox"/> work out P(ill | positive) by counting 1,000 people</label></li>
+    <li><label><input type="checkbox"/> explain log loss as "the probability given to the right answer"</label></li>
+    <li><label><input type="checkbox"/> turn three scores into softmax probabilities</label></li>
+    <li><label><input type="checkbox"/> say whether a 1-point difference in accuracy means anything</label></li>
+  </ul>
+
+  <footer>Study note written for this site. Everything on it works offline once opened.</footer>
+</div>
+
+<script src="../_note.js"></script>
+<script>
+var $ = Note.$;
+/* normal curve */
+(function () {
+  function erf(z) { var t = 1 / (1 + .3275911 * z); return 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - .284496736) * t + .254829592) * t * Math.exp(-z * z); }
+  function draw() {
+    var m = +$('#nM').value, s = +$('#nS').value, k = +$('#nK').value, c = Note.canvas($('#nCv')), x = c.x, base = c.H - 26;
+    var X = function (v) { return (v + 7) / 14 * c.W; }, f = function (v) { return Math.exp(-.5 * Math.pow((v - m) / s, 2)) / s; }, Y = function (v) { return base - v * (base - 14) / 1.67; };
+    x.beginPath(); x.moveTo(X(m - k * s), base); for (var v = m - k * s; v <= m + k * s; v += .02) x.lineTo(X(v), Y(f(v))); x.lineTo(X(m + k * s), base); x.globalAlpha = .28; x.fillStyle = Note.css('--accent'); x.fill(); x.globalAlpha = 1;
+    x.strokeStyle = Note.css('--accent'); x.lineWidth = 2.5; x.beginPath(); for (v = -7; v <= 7; v += .03) v === -7 ? x.moveTo(X(v), Y(f(v))) : x.lineTo(X(v), Y(f(v))); x.stroke();
+    x.strokeStyle = Note.css('--muted'); x.lineWidth = 1; x.beginPath(); x.moveTo(0, base); x.lineTo(c.W, base); x.stroke();
+    x.fillStyle = Note.css('--muted'); x.font = '12px system-ui'; x.textAlign = 'center'; for (v = -6; v <= 6; v += 2) x.fillText(v, X(v), base + 16);
+    $('#nMo').textContent = m.toFixed(1); $('#nSo').textContent = s.toFixed(1); $('#nKo').textContent = k.toFixed(1);
+    $('#nA').textContent = (m - k * s).toFixed(2); $('#nB').textContent = (m + k * s).toFixed(2); $('#nP').textContent = (erf(k / Math.SQRT2) * 100).toFixed(1) + '%';
+  }
+  ['nM', 'nS', 'nK'].forEach(function (i) { $('#' + i).oninput = draw; }); Note.draw(draw);
+})();
+/* 1,000 people */
+(function () {
+  function draw() {
+    var p = +$('#bP').value, r = +$('#bR').value, f = +$('#bF').value, ill = p * 10, tp = Math.round(ill * r / 100), fp = Math.round((1000 - ill) * f / 100), c = Note.canvas($('#bCv')), x = c.x;
+    var cols = c.W > 560 ? 50 : 40, rows = 1000 / cols, w = c.W / cols, h = (c.H - 24) / rows, R = Math.min(w, h) * .36;
+    for (var i = 0; i < 1000; i++) {
+      var sick = i < ill, pos = sick ? i < tp : i < ill + fp;
+      x.fillStyle = Note.css(sick ? '--imp' : pos ? '--accent' : '--border'); x.strokeStyle = x.fillStyle; x.lineWidth = 1.4;
+      x.beginPath(); x.arc((i % cols + .5) * w, (Math.floor(i / cols) + .5) * h, R, 0, 7); sick && !pos ? x.stroke() : x.fill();
+    }
+    x.font = '12px system-ui'; var L = 6, y = c.H - 6;
+    [['--imp', 'ill, found'], ['--imp', 'ill, missed', 1], ['--accent', 'false alarm'], ['--border', 'healthy']].forEach(function (k) {
+      x.fillStyle = x.strokeStyle = Note.css(k[0]); x.beginPath(); x.arc(L + 4, y - 4, 4, 0, 7); k[2] ? x.stroke() : x.fill(); x.fillStyle = Note.css('--muted'); x.fillText(k[1], L + 12, y); L += x.measureText(k[1]).width + 24;
+    });
+    var q = tp + fp ? tp / (tp + fp) : 0;
+    $('#bPo').textContent = p + '%'; $('#bRo').textContent = r + '%'; $('#bFo').textContent = f + '%'; $('#bT').textContent = tp; $('#bW').textContent = fp; $('#bQ').textContent = tp + fp ? Math.round(q * 100) + '%' : 'none';
+    $('#bM').textContent = !(tp + fp) ? 'Nobody tested positive.' : q < .5 ? 'Most positive results are false alarms, because healthy people are so many more.' : 'A positive result now means ill more often than not.';
+  }
+  ['bP', 'bR', 'bF'].forEach(function (i) { $('#' + i).oninput = draw; }); Note.draw(draw);
+})();
+</script>
+<script src="../_run.js"></script>
+<script src="../../../../_lib/progress-backup.js"></script>
+<script src="../../book/js/sw-register.js"></script>
+</body>
+</html>
