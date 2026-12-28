@@ -3,7 +3,7 @@
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), http = require('http'), assert = require('assert/strict');
 const root = path.resolve(__dirname, '../../..'), M = '/Coding/batch_study/The Modules/', MOD = M + 'Module 01 · Foundations - Folders.dc.html';
 const PAGES = { home: '/Coding/batch_study/index.html', practice: M + 'Batch Practice.dc.html', sandbox: M + 'Batch Sandbox.dc.html', reference: M + 'Batch Command Reference.dc.html', scripts: M + 'My Scripts.dc.html', files: '/Coding/batch_study/my_scripts/index.html' };
-['map', 'open-start', 'open-brief', 'open-step', 'open-card', 'open-prac', 'open-test'].forEach((h) => { PAGES[h] = MOD + '#' + h; });
+['map', 'open-start', 'open-brief', 'open-step', 'open-card', 'open-prac', 'open-test'].forEach((h) => { PAGES[h] = MOD + '#' + h; PAGES['m02-' + h] = M + 'Module 02 · Variables and Arguments.dc.html#' + h; });
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.json': 'application/json' };
 const server = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.writeHead(404).end(); r.setHeader('Content-Type', TYPE[path.extname(f)] || 'application/octet-stream'); fs.createReadStream(f).pipe(r); });
 function audit() {   // runs in the page; the floating site tools are not part of these pages

@@ -76,3 +76,15 @@ module.exports = [
   { name: 'an extra ) and a lone else', src: off + ')\necho a', out: ['a'] },
   { name: 'choice', src: off + 'choice /c abc /m "Pick"\necho %errorlevel%', input: ['b'], out: ['Pick [A,B,C]?B', '2'] }
 ];
+/* The Module 02 scripts too. `out` is what the simulator says, module02.cjs checks that against the page, and cmd.exe checks it for real.
+   Left out: envinfo.bat, because names and folders differ on every PC. */
+const fs = require('fs'), M = __dirname + '/../The Modules/', html = fs.readFileSync(M + 'Module 02 · Variables and Arguments.dc.html', 'utf8'); require(M + 'bat-sim.js');
+const { STEPS, PRAC, TEST } = new Function(html.slice(html.indexOf('const BRIEF = ['), html.indexOf('const MC = {}')) + 'return { STEPS, PRAC, TEST };')();
+const add = (name, src, sim, input) => {
+  const c = { name: 'Module 02 ' + name, src, args: (sim || {}).args, drive: ((sim || {}).drive || {}).Work, input: input || [] }, s = BAT_SIM.start(src, { path: 'C:\\Work\\script.bat', drive: { Work: c.drive || {} }, args: c.args, quietKeys: true });
+  let v = s.run(), i = 0; while (!v.ended) { v = s.answer(c.input[i++]); v = s.run(); if (i > 9) throw new Error(name); }
+  c.out = v.out.map((l) => l.t).join('\n').replace(/\n$/, '').split('\n'); module.exports.push(c);
+};
+STEPS.filter((s) => s.file !== 'envinfo.bat').forEach((s) => add(s.file, s.src, s.sim, /set \/p/.test(s.src) ? ['Asha'] : []));
+add('ask.bat, only Enter', STEPS[2].src, null, ['']);
+PRAC.concat(TEST).forEach((q) => [q.code, q.src && q.ans].forEach((src, i) => src && add(q.id + (i ? ' answer' : ''), src, q.sim, /set \/p|pause/.test(src) ? [''] : [])));
