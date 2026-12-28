@@ -98,6 +98,10 @@ AI_study/
 - Cells that read a dataset from a URL (`pd.read_csv('https://…')`, sklearn `fetch_*`)
   fail in the reader even online — Python in the browser can't open URLs itself. A few
   original notebooks also load local files that were never in the source folder.
+- **Bottom bar** (`book/js/bar.js`, on every chapter, note and hub page; not the PDF reader): Text, Saved, Quiz,
+  Scroll and More, in place of the site's floating buttons. Those buttons stay in the page, hidden, and the bar
+  presses them, so `_lib/` and `extras.js` are unchanged. `data-text` on its `<script>` adds the Text button
+  (size kept in `aistudy.text.v1`). It is drawn in a shadow root so saved highlights keep their place.
 - **Run boxes in the study notes** (`notes/_run.js`, in every Géron chapter note, the gradient descent note
   and `_template.html`): a small program next to
   the idea it shows, with Stop, plots and short error messages. Each box runs on its own. The markup is
