@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../../../_lib/gate.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 6.3 — CSV files · The Python Book</title>
+<script src="../lib/theme.js"></script>
+<link rel="stylesheet" href="../lib/tokens.css">
+<link href="../../../_lib/fonts/gf-135340b0.css" rel="stylesheet">
+<script src="../js/progress-adapter.js"></script>
+<style>
+  :root {
+    --bouncy:cubic-bezier(.34,1.56,.64,1);
+    --serif:'EB Garamond',Georgia,serif;
+    --display:'Cormorant Garamond','EB Garamond',Georgia,serif;
+    --mono:'JetBrains Mono',Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:var(--serif); font-size:18px; line-height:1.68; color:var(--ink);
+    background:
+      radial-gradient(at 8% 0%, var(--paper-2) 0%, transparent 55%),
+      radial-gradient(at 92% 100%, var(--line-soft) 0%, transparent 55%),
+      var(--paper);
+    background-attachment:fixed; min-height:100vh;
+  }
+
+  /* ===== top bar ===== */
+  .topbar{
+    position:sticky; top:0; z-index:60; backdrop-filter:blur(9px);
+    background:rgba(var(--paper-rgb),.88); border-bottom:1px solid var(--line);
+  }
+  .topbar-in{max-width:900px;margin:0 auto;padding:11px 22px;display:flex;align-items:center;gap:14px}
+  .crumb{font-family:var(--mono);font-size:13px;letter-spacing:.10em;text-transform:uppercase;color:var(--ink-mute)}
+  .crumb a{color:var(--green);text-decoration:none}
+  .crumb a:hover{text-decoration:underline}
+  .crumb .sep{opacity:.45;margin:0 6px}
+  .progress-bar{flex:1;height:5px;background:var(--line-soft);border-radius:99px;overflow:hidden}
+  .progress-fill{height:100%;width:0;background:linear-gradient(90deg,var(--sage),var(--green));transition:width .45s var(--bouncy)}
+  .pct{font-family:var(--mono);font-size:13px;color:var(--ink-mute);min-width:34px;text-align:right}
+
+  /* ===== page ===== */
+  .page{max-width:900px;margin:0 auto;padding:0 22px 140px}
+  @media(max-width:819px){.page{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}}
+
+  /* ===== hero ===== */
+  .hero{padding:56px 0 30px;border-bottom:1px solid var(--line);margin-bottom:14px;position:relative}
+  .hero-tag{font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--brass-ink);margin-bottom:14px}
+  .hero h1{font-family:var(--display);font-weight:600;font-size:clamp(34px,5.4vw,52px);line-height:1.1;margin:0 0 14px;letter-spacing:-.01em}
+  .hero-sub{font-size:20px;color:var(--ink-soft);max-width:60ch;margin:0}
+  .hero-meta{display:flex;gap:20px;margin-top:24px;font-family:var(--mono);font-size:13px;color:var(--ink-mute);letter-spacing:.06em;text-transform:uppercase;flex-wrap:wrap}
+
+  /* ===== sections ===== */
+  .lesson-section{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:30px 32px;margin:26px 0;box-shadow:var(--shadow-sm);
+    scroll-margin-top:78px;
+  }
+  .lesson-section.done{border-color:var(--sage)}
+  .step-label{display:flex;align-items:center;gap:13px;margin:0 0 20px}
+  .step-num{
+    width:31px;height:31px;flex:0 0 31px;border-radius:9px;
+    background:var(--green-deep);color:var(--on-deep);
+    font-family:var(--mono);font-size:13px;font-weight:600;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .step-label h2{font-family:var(--display);font-size:27px;font-weight:600;margin:0;letter-spacing:-.005em;text-wrap:balance}
+  @media(max-width:640px){.step-label{display:block;margin-bottom:16px}.step-num{margin-bottom:10px}.step-label h2{font-size:25px;line-height:1.1}.lesson-section{padding:22px 18px;border-radius:14px}}
+  .lesson-section p{margin:0 0 15px}
+  .lesson-section p:last-child{margin-bottom:0}
+  .lead{font-size:19.5px;color:var(--ink-soft)}
+  code{font-family:var(--mono);font-size:.87em;background:var(--sage-soft);
+    padding:1.5px 6px;border-radius:5px;color:var(--green-dk)}
+
+  /* ===== source callouts ===== */
+  .src{border-radius:12px;padding:16px 19px;margin:19px 0;border:1px solid;font-size:17px}
+  .src-tag{font-family:var(--mono);font-size:12px;letter-spacing:.13em;text-transform:uppercase;font-weight:600;display:block;margin-bottom:8px}
+  .src p{margin:0}
+  .src.notes{background:var(--note-bg);border-color:var(--note-line)}
+  .src.notes .src-tag{color:var(--note)}
+  .src.nb{background:var(--nb-bg);border-color:var(--nb-line)}
+  .src.nb .src-tag{color:var(--nb)}
+  .src.fresh{background:var(--new-bg);border-color:var(--new-line)}
+  .src.fresh .src-tag{color:var(--new)}
+
+  /* ===== model diagram ===== */
+  .model{background:var(--paper-2);border:1px solid var(--line-soft);border-radius:14px;padding:26px;margin:22px 0}
+  .model svg{width:100%;height:auto;display:block}
+
+  /* ===== code walkthrough ===== */
+  .code{background:var(--code-bg);border-radius:13px;overflow:hidden;margin:20px 0;box-shadow:var(--shadow)}
+  .code-head{display:flex;align-items:center;gap:8px;padding:10px 15px;background:rgba(255,255,255,.05);border-bottom:1px solid rgba(255,255,255,.09)}
+  .code-dot{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.22)}
+  .code-name{font-family:var(--mono);font-size:13px;color:rgba(238,242,234,.6);margin-left:6px}
+  .code pre{margin:0;padding:19px 21px;overflow-x:auto;font-family:var(--mono);font-size:14.5px;line-height:1.85;color:#e5ece3}
+  .k{color:#93d5a8}.s{color:#e8c98a}.c{color:#7f9c88;font-style:italic}.f{color:#a6cfe0}.n{color:#ddb3d8}
+  .ann{display:grid;grid-template-columns:auto 1fr;gap:11px 15px;margin:19px 0 0;font-size:16.5px}
+  .ann .ln{font-family:var(--mono);font-size:12px;color:var(--on-fill);background:var(--sage);
+    border-radius:6px;padding:2px 8px;height:fit-content;white-space:nowrap}
+  .ann .tx{color:var(--ink-soft)}
+
+  /* ===== try it (matcher) ===== */
+  .try-grid{display:grid;gap:12px;margin:20px 0}
+  .try-row{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center}
+  .eng{background:var(--paper-2);border:1px solid var(--line);border-radius:11px;padding:13px 16px;font-size:16.5px}
+  .try-arrow{font-family:var(--mono);color:var(--sage);font-size:16px}
+  .opts{display:flex;flex-direction:column;gap:7px}
+  .opt{
+    font-family:var(--mono);font-size:13.5px;text-align:left;cursor:pointer;
+    background:var(--card);border:1.5px solid var(--line);border-radius:9px;
+    padding:9px 13px;color:var(--ink);transition:all .16s;
+  }
+  .opt:hover{border-color:var(--sage);background:var(--sage-soft)}
+  .opt.right{border-color:var(--green);background:var(--nb-bg);color:var(--green-deep);font-weight:600}
+  .opt.wrong{border-color:var(--warn-line);background:var(--warn-bg);color:var(--warn);opacity:.75}
+  @media(max-width:700px){.try-row{grid-template-columns:1fr}.try-arrow{display:none}}
+
+  /* ===== predict quiz ===== */
+  .quiz{background:var(--paper-2);border:1px solid var(--line);border-radius:14px;padding:23px;margin:20px 0}
+  .quiz-q{font-size:17.5px;margin:0 0 15px;color:var(--ink-soft)}
+  .quiz-opts{display:flex;flex-direction:column;gap:9px}
+  .reveal{margin-top:16px;padding:15px 18px;border-radius:11px;background:var(--nb-bg);
+    border:1px solid var(--nb-line);font-size:16.5px;display:none}
+  .reveal.show{display:block;animation:fade .34s var(--bouncy)}
+  @keyframes fade{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+
+  /* ===== mistakes ===== */
+  .mistake{display:grid;grid-template-columns:auto 1fr;gap:15px;background:var(--warn-bg);
+    border:1px solid var(--warn-line);border-radius:12px;padding:17px 19px;margin:15px 0}
+  .mistake-icon{font-size:21px;line-height:1}
+  .mistake-body strong{display:block;margin-bottom:5px;font-family:var(--display);font-size:19px;color:var(--warn)}
+  .mistake-body p{margin:0;font-size:16.5px;color:var(--ink-soft)}
+
+  /* ===== exercises ===== */
+  .exercise{border-left:3px solid var(--sage);padding:5px 0 5px 19px;margin:19px 0}
+  .ex-tag{font-family:var(--mono);font-size:12px;letter-spacing:.13em;text-transform:uppercase;color:var(--brass-ink);display:block;margin-bottom:6px}
+  .exercise p{margin:0;font-size:17px}
+
+  /* ===== recap ===== */
+  .recap{background:var(--green-deep);color:var(--on-deep);border-radius:16px;padding:30px 32px;margin:30px 0 0}
+  .recap h2{font-family:var(--display);font-size:26px;font-weight:600;margin:0 0 17px;color:var(--on-deep)}
+  .recap ul{margin:0;padding-left:21px}
+  .recap li{margin-bottom:9px;font-size:17px;color:var(--on-deep);opacity:.88}
+  .recap li:last-child{margin-bottom:0}
+  .recap b{color:var(--mint);font-weight:600}
+
+  /* ===== end of lesson: recall → notebook → mark done ===== */
+  .eol{background:var(--card);border:1.5px solid var(--green);border-radius:16px;margin:26px 0 0;overflow:hidden}
+  .eol-h{padding:16px 20px 6px}
+  .eol-k{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--green)}
+  .eol-step{display:grid;grid-template-columns:30px minmax(0,1fr);gap:14px;padding:16px 20px;border-top:1px solid var(--line-soft)}
+  .eol-step:first-of-type{border-top:0}
+  .eol-n{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--green);color:var(--green);font-family:var(--mono);font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:1px}
+  .eol-step.done .eol-n{background:var(--green);color:var(--on-fill)}
+  .eol-step h4{font-family:var(--display);font-size:21px;font-weight:600;line-height:1.1;margin:3px 0 10px}
+  .eol-muted{font-size:16px;color:var(--ink-mute);font-style:italic;margin:0}
+  .eol-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;
+    font-family:var(--mono);font-size:13px;font-weight:700;letter-spacing:.3px;text-decoration:none;cursor:pointer;border:1px solid var(--green-deep);
+    background:var(--green-deep);color:var(--on-deep);transition:background .15s;width:100%;max-width:420px}
+  .eol-btn:hover{background:var(--fill-dk);color:var(--on-deep)}
+  .eol-btn.ghost{background:var(--card);color:var(--green);border-color:var(--line)}
+  .eol-btn.ghost:hover{background:var(--sage-soft)}
+  .eol-btn.is-done{background:var(--sage-soft);color:var(--green);border-color:var(--sage);cursor:default}
+  .rq{margin:0 0 14px}
+  .rq:last-child{margin-bottom:0}
+  .rq-q{font-size:17px;margin:0 0 8px;color:var(--ink)}
+  .rq-i{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--ink-mute);margin-right:8px;letter-spacing:.06em}
+  .rq-opts{display:flex;flex-direction:column;gap:6px}
+  .rq-opts .opt{min-height:44px;font-family:var(--serif);font-size:16px;padding:8px 12px;display:flex;align-items:center;gap:10px;border-radius:10px}
+  .rq-opts .opt::before{content:attr(data-k);font-family:var(--mono);font-size:13px;font-weight:700;color:var(--ink-mute);text-transform:uppercase}
+  .rq-opts .opt.right::before{content:"✓";color:var(--green)}
+  .rq-why{display:none;font-size:16px;font-style:italic;color:var(--ink-mute);margin:8px 0 0}
+  .rq-why.show{display:block;animation:fade .3s var(--bouncy)}
+
+  /* ===== previous / next ===== */
+  .next{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+  .next a{font-family:var(--mono);font-size:13px;color:var(--green);text-decoration:none;min-height:60px;display:flex;align-items:center;
+    border:1px solid var(--line);border-radius:12px;padding:12px 16px;background:var(--card);transition:all .16s;line-height:1.35;text-wrap:pretty}
+  .next a:hover{border-color:var(--sage);background:var(--sage-soft)}
+  .next a:first-child{grid-column:1 / -1;min-height:44px;justify-content:center;background:transparent;border-style:dashed}
+  .next a:last-child:not(:first-child){justify-content:flex-end;text-align:right;background:var(--green-deep);color:var(--on-deep);border-color:var(--green-deep)}
+  .next a:last-child:not(:first-child):hover{background:var(--fill-dk)}
+  .next span{grid-column:span 1;font-family:var(--mono);font-size:13px;color:var(--ink-mute);min-height:60px;display:flex;align-items:center;justify-content:flex-end;text-align:right;border:1px dashed var(--line);border-radius:12px;padding:12px 16px}
+  .next a:first-child + span{grid-column:1 / -1}
+
+  /* ===== Cobra companion ===== */
+  .cobra{position:fixed;bottom:96px;left:22px;z-index:40;display:flex;align-items:flex-end;gap:11px;max-width:340px;pointer-events:none}
+  .cobra-avatar{width:62px;height:62px;flex-shrink:0;background:var(--card);border-radius:50%;
+    border:2px solid var(--green);box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center;
+    pointer-events:auto;animation:bob 3.4s ease-in-out infinite}
+  .cobra-avatar svg{width:46px;height:46px}
+  .cobra-bubble{background:var(--card);border:1px solid var(--line);border-radius:15px 15px 15px 4px;
+    padding:11px 15px;box-shadow:var(--shadow);font-size:15.5px;color:var(--ink);line-height:1.5;
+    pointer-events:auto;animation:fade .45s var(--bouncy)}
+  .cobra-name{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--sage);display:block;margin-bottom:3px}
+  @media(max-width:1150px){.cobra{display:none}}
+
+  .toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(90px);
+    background:var(--green-deep);color:var(--on-deep);padding:13px 24px;border-radius:99px;
+    font-family:var(--mono);font-size:13.5px;box-shadow:var(--shadow-lg);z-index:90;
+    transition:transform .42s var(--bouncy)}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+  @media(max-width:819px){.toast{bottom:calc(96px + env(safe-area-inset-bottom,0px))}}
+  /* ===== notebook hand-off link ===== */
+  .nb-link{display:inline-flex;align-items:center;gap:9px;font-family:var(--mono);font-size:13.5px;
+    font-weight:600;color:var(--on-deep);background:var(--green-deep);border:1px solid var(--green-dk);
+    border-radius:9px;padding:11px 16px;text-decoration:none;transition:background .15s}
+  .nb-link:hover{background:var(--fill-dk)}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0}
+  .two-col > div{background:var(--paper-2);border:1px solid var(--line-soft);border-radius:12px;padding:17px 19px}
+  .two-col h4{font-family:var(--display);font-size:19px;font-weight:600;margin:0 0 9px}
+  .two-col p{margin:0;font-size:16.5px;color:var(--ink-soft)}
+  @media(max-width:700px){.two-col{grid-template-columns:1fr}}
+  table.cmp{width:100%;border-collapse:collapse;margin:20px 0;font-size:16.5px}
+  table.cmp th{font-family:var(--mono);font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--ink-mute);text-align:left;padding:0 12px 9px 0;border-bottom:1px solid var(--line)}
+  table.cmp td{padding:11px 12px 11px 0;border-bottom:1px solid var(--line-soft);vertical-align:top}
+  table.cmp td:first-child{font-family:var(--mono);font-size:13.5px;color:var(--green-dk);white-space:nowrap}
+  @media (max-width:480px){table.cmp td:first-child{white-space:normal}}   /* phones: let the category wrap instead of widening the page */
+
+  /* phone: wrap long code lines instead of clipping them past the right edge */
+  @media (max-width:640px){ .code pre{white-space:pre-wrap;word-break:break-word;font-size:13.5px} }
+
+</style>
+</head>
+<body>
+
+<div class="topbar"><div class="topbar-in">
+  <div class="crumb"><a href="../../index.html">Coding</a><span class="sep">/</span><a href="../index.html">Python</a><span class="sep">/</span>6.3</div>
+  <div class="progress-bar"><div class="progress-fill" id="pfill"></div></div>
+  <div class="pct" id="ppc">0%</div>
+</div></div>
+
+<div class="page">
+
+<header class="hero">
+  <div class="hero-tag">The Python Book · Part VI · Files, Formats and the OS</div>
+  <h1>CSV — read, write, and the encoding trap</h1>
+  <p class="hero-sub">CSV is a table saved as plain text, and nearly every program can open it. It looks simple enough to handle by hand. Two traps say otherwise.</p>
+  <div class="hero-meta">
+    <span>8 sections</span><span>~13 min</span><span>Fixes the garbage in Excel</span>
+  </div>
+</header>
+
+<!-- 1 -->
+<section class="lesson-section" id="s1">
+  <div class="step-label"><span class="step-num">1</span><h2>Why this matters</h2></div>
+  <p class="lead">Open a parts list in Excel, save it as CSV, and you have a file Python can read without installing anything. One line for each row, with a comma between the cells.</p>
+  <p>So you write <code>line.split(&quot;,&quot;)</code>, and it works, until somebody names a part <code>Bolt, M8</code>. That row now has one cell too many, and every column after it is wrong. Lesson 1.4 warned you about this one.</p>
+  <p>The second trap waits on the way back. You write a file with Japanese part names, double-click it, and Excel fills the column with nonsense. Your file is fine. Excel guessed the wrong encoding. Both problems have short, boring fixes, and this lesson is those fixes.</p>
+</section>
+
+<!-- 2 -->
+<section class="lesson-section" id="s2">
+  <div class="step-label"><span class="step-num">2</span><h2>The mental model</h2></div>
+  <p>A cell that contains a comma is wrapped in quotes. <code>split</code> knows nothing about that rule. The <code>csv</code> module does.</p>
+  <div class="code">
+    <div class="code-head"><span class="code-dot"></span><span class="code-dot"></span><span class="code-dot"></span><span class="code-name">why_csv.py</span></div>
+<pre><span class="k">import</span> <span class="n">csv</span>
+
+<span class="n">line</span> = <span class="s">'B-01,"Bolt, M8",40'</span>
+
+<span class="f">print</span>(<span class="n">line</span>.<span class="f">split</span>(<span class="s">","</span>))            <span class="c"># four pieces, and wrong</span>
+<span class="f">print</span>(<span class="f">next</span>(<span class="n">csv</span>.<span class="f">reader</span>([<span class="n">line</span>])))   <span class="c"># ['B-01', 'Bolt, M8', '40']</span></pre>
+  </div>
+  <p>Look at the last cell. It is <code>'40'</code> with quotes, not a number. A CSV file has no types. <strong>Every cell comes back as a string</strong>, and turning it into a number is your job.</p>
+  <table class="cmp">
+    <tr><th>Tool</th><th>What it does</th></tr>
+    <tr><td>csv.reader</td><td>gives each row as a list</td></tr>
+    <tr><td>csv.DictReader</td><td>gives each row as a dictionary, with the header as the keys</td></tr>
+    <tr><td>csv.writer</td><td>writes lists</td></tr>
+    <tr><td>csv.DictWriter</td><td>writes dictionaries</td></tr>
+  </table>
+  <p>Prefer <code>DictReader</code>. <code>row[&quot;qty&quot;]</code> keeps working when someone adds a column in the middle, and <code>row[2]</code> does not.</p>
+</section>
+
+<!-- 3 -->
+<section class="lesson-section" id="s3">
+  <div class="step-label"><span class="step-num">3</span><h2>Walk-through</h2></div>
+  <p>Write a table that Excel opens correctly, then read it back.</p>
+  <div class="code">
+    <div class="code-head"><span class="code-dot"></span><span class="code-dot"></span><span class="code-dot"></span><span class="code-name">parts_csv.py</span></div>
+<pre><span class="k">import</span> <span class="n">csv</span>
+
+<span class="n">rows</span> = [
+    [<span class="s">"code"</span>, <span class="s">"name"</span>, <span class="s">"qty"</span>],
+    [<span class="s">"B-01"</span>, <span class="s">"Bolt, M8"</span>, 40],
+    [<span class="s">"N-02"</span>, <span class="s">"ナット"</span>, 12],
+]
+
+<span class="k">with</span> <span class="f">open</span>(<span class="s">"parts.csv"</span>, <span class="s">"w"</span>, <span class="n">newline</span>=<span class="s">""</span>, <span class="n">encoding</span>=<span class="s">"utf-8-sig"</span>) <span class="k">as</span> <span class="n">f</span>:
+    <span class="n">csv</span>.<span class="f">writer</span>(<span class="n">f</span>).<span class="f">writerows</span>(<span class="n">rows</span>)
+
+<span class="k">with</span> <span class="f">open</span>(<span class="s">"parts.csv"</span>, <span class="n">newline</span>=<span class="s">""</span>, <span class="n">encoding</span>=<span class="s">"utf-8-sig"</span>) <span class="k">as</span> <span class="n">f</span>:
+    <span class="k">for</span> <span class="n">row</span> <span class="k">in</span> <span class="n">csv</span>.<span class="f">DictReader</span>(<span class="n">f</span>):
+        <span class="n">qty</span> = <span class="f">int</span>(<span class="n">row</span>[<span class="s">"qty"</span>])            <span class="c"># text until you convert it</span>
+        <span class="f">print</span>(<span class="n">row</span>[<span class="s">"name"</span>], <span class="n">qty</span> * 2)</pre>
+  </div>
+  <div class="ann">
+    <span class="ln"><code>newline=&quot;&quot;</code></span><span class="tx">The <code>csv</code> module writes its own line endings. Without this, Windows adds a second one and you see an empty row between every two rows.</span>
+    <span class="ln"><code>utf-8-sig</code></span><span class="tx">UTF-8 with a small invisible mark at the front. Excel sees the mark and reads the file correctly. When reading, it removes the mark if there is one.</span>
+    <span class="ln"><code>DictReader</code></span><span class="tx">Uses the first row as the keys, so your loop starts at the first real row.</span>
+    <span class="ln"><code>int()</code></span><span class="tx">Fails with <code>ValueError</code> on an empty cell or on <code>n/a</code>. For a file made by people, catch it, as in 5.1.</span>
+  </div>
+  <p>Which encoding do you name? It depends on who made the file:</p>
+  <table class="cmp">
+    <tr><th>Encoding</th><th>When</th></tr>
+    <tr><td>utf-8-sig</td><td>Excel will open it, or Excel saved it as CSV UTF-8</td></tr>
+    <tr><td>utf-8</td><td>only other programs will read it</td></tr>
+    <tr><td>cp932</td><td>Excel on a Japanese PC saved it as plain CSV</td></tr>
+  </table>
+  <p>To see the trap for yourself, read text with the wrong one:</p>
+  <div class="code">
+    <div class="code-head"><span class="code-dot"></span><span class="code-dot"></span><span class="code-dot"></span><span class="code-name">wrong_encoding.py</span></div>
+<pre><span class="n">data</span> = <span class="s">"ボルト"</span>.<span class="f">encode</span>(<span class="s">"utf-8"</span>)          <span class="c"># the bytes in the file</span>
+
+<span class="f">print</span>(<span class="n">data</span>.<span class="f">decode</span>(<span class="s">"utf-8"</span>))             <span class="c"># ボルト</span>
+<span class="f">print</span>(<span class="n">data</span>.<span class="f">decode</span>(<span class="s">"cp932"</span>, <span class="s">"replace"</span>))  <span class="c"># garbage: 繝懊Ν and so on</span></pre>
+  </div>
+  <p>The bytes never changed. Only the guess did. So garbage on the screen usually means a wrong encoding, not a damaged file. Do not save it in that state, or the damage becomes real.</p>
+  <div class="src nb"><span class="src-tag">🧪 From your notebook</span>
+    <p>The plan for your <code>05_sorting_centre</code> tool lists a CSV log. This is the lesson for it: one row for each file moved, with the old path, the new path and the reason. You can sort it in Excel, and it is how you undo a bad run.</p>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="lesson-section" id="s4">
+  <div class="step-label"><span class="step-num">4</span><h2>Try it</h2></div>
+  <div class="try-grid" id="matcher">
+    <div class="try-row">
+      <div class="eng">Read rows by column name, so a new column in the middle breaks nothing.</div>
+      <div class="try-arrow">→</div>
+      <div class="opts" data-answer="b"><button class="opt" data-k="a">csv.reader</button><button class="opt" data-k="b">csv.DictReader</button><button class="opt" data-k="c">line.split</button></div>
+    </div>
+    <div class="try-row">
+      <div class="eng">Write a file with Japanese names that a colleague will double-click.</div>
+      <div class="try-arrow">→</div>
+      <div class="opts" data-answer="c"><button class="opt" data-k="a">utf-8</button><button class="opt" data-k="b">cp932</button><button class="opt" data-k="c">utf-8-sig</button></div>
+    </div>
+    <div class="try-row">
+      <div class="eng">Use the quantity column in a sum.</div>
+      <div class="try-arrow">→</div>
+      <div class="opts" data-answer="a"><button class="opt" data-k="a">int(row[&quot;qty&quot;])</button><button class="opt" data-k="b">row[&quot;qty&quot;]</button><button class="opt" data-k="c">str(row[&quot;qty&quot;])</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="lesson-section" id="s5">
+  <div class="step-label"><span class="step-num">5</span><h2>Predict the output</h2></div>
+  <div class="quiz">
+    <p class="quiz-q">The reader also accepts a list of lines. What does this print?</p>
+    <div class="code">
+    <div class="code-head"><span class="code-dot"></span><span class="code-dot"></span><span class="code-dot"></span><span class="code-name">double.py</span></div>
+<pre><span class="k">import</span> <span class="n">csv</span>
+
+<span class="n">lines</span> = [<span class="s">"name,qty"</span>, <span class="s">"bolt,40"</span>]
+<span class="k">for</span> <span class="n">row</span> <span class="k">in</span> <span class="n">csv</span>.<span class="f">DictReader</span>(<span class="n">lines</span>):
+    <span class="f">print</span>(<span class="n">row</span>[<span class="s">"qty"</span>] * 2)</pre>
+  </div>
+    <div class="quiz-opts" id="quiz" data-answer="b"><button class="opt" data-k="a">80</button><button class="opt" data-k="b">4040</button><button class="opt" data-k="c">It raises TypeError.</button></div>
+    <div class="reveal" id="quizR"><strong>4040.</strong> The cell is the string <code>&quot;40&quot;</code>, and a string times two is that string twice.<p style="margin:10px 0 0">This is the bad kind of bug, because nothing stops. You get a number that looks like a number, and it is far too big. In a long report nobody notices.</p><p style="margin:10px 0 0">Convert each cell as you read it, at the top of the loop: <code>qty = int(row[&quot;qty&quot;])</code>. Then the rest of the code works with real numbers, and a bad cell fails on the line where it was read.</p></div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="lesson-section" id="s6">
+  <div class="step-label"><span class="step-num">6</span><h2>What trips people here</h2></div>
+  <div class="mistake"><div class="mistake-icon">👥</div><div class="mistake-body">
+    <strong>Leaving out <code>newline=&quot;&quot;</code></strong>
+    <p>On Windows your file gets an empty row after every real one. It does not happen on Mac or Linux, or in the boxes on this page, so you may only hear about it from someone else. Put it in every <code>open</code> that belongs to a CSV.</p>
+  </div></div>
+
+  <div class="mistake"><div class="mistake-icon">🎭</div><div class="mistake-body">
+    <strong>A <code>KeyError</code> for a column you can see</strong>
+    <p>Excel's invisible mark sticks to the first heading when you read with plain <code>utf-8</code>. The key is then not <code>code</code> but the mark and <code>code</code> together. It looks identical when you print it. Read with <code>utf-8-sig</code>, which copes with both kinds of file.</p>
+  </div></div>
+
+  <div class="mistake"><div class="mistake-icon">🔢</div><div class="mistake-body">
+    <strong>Losing the zeros at the front</strong>
+    <p>A part number like <code>00417</code> is safe in the file and safe in Python, as long as you leave it as text. <code>int()</code> makes it 417, and so does Excel when you double-click the file and save it. Convert quantities. Never convert codes.</p>
+  </div></div>
+</section>
+
+<!-- 7 -->
+<section class="lesson-section" id="s7">
+  <div class="step-label"><span class="step-num">7</span><h2>Your turn</h2></div>
+  <p>These run right here. The second one uses the file from the first, so go in order. If you reload the page, run the first again.</p>
+  <div class="exercise"><span class="ex-tag">Easy</span>
+    <p>Write <code>parts.csv</code> with a header and four parts, and give one of them a name with a comma in it. Read it back with <code>DictReader</code> and print each name with its quantity. Check that the comma survived.</p>
+  </div>
+  <div class="exercise"><span class="ex-tag">Medium</span>
+    <p>Read the same file and print the total quantity. Then write <code>low.csv</code> with only the parts that have fewer than 20 left, using <code>DictWriter</code> with <code>writeheader()</code>. Read it back and print it to check.</p>
+  </div>
+  <div class="exercise"><span class="ex-tag">Stretch</span>
+    <p>Write a file where one quantity is <code>n/a</code> and one is empty. Send the good rows to <code>clean.csv</code> and the bad ones to <code>rejected.csv</code>, with an extra column called <code>reason</code>. Print how many went to each. No row may disappear without a trace.</p>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="lesson-section" id="s8">
+  <div class="step-label"><span class="step-num">8</span><h2>Quick recap</h2></div>
+  <div class="recap">
+    <h2>What to carry forward</h2>
+    <ul>
+      <li>Use the <b>csv module</b>, never <code>split(&quot;,&quot;)</code>. A cell can contain a comma.</li>
+      <li>Open with <code>newline=&quot;&quot;</code>, or Windows adds <b>empty rows</b>.</li>
+      <li><code>encoding=&quot;utf-8-sig&quot;</code> when <b>Excel</b> is on either side.</li>
+      <li><code>DictReader</code> gives rows <b>by column name</b>.</li>
+      <li>Every cell is <b>text</b>. Convert quantities as you read them, and leave codes alone.</li>
+      <li>Garbage on the screen means the <b>wrong encoding</b>. Do not save over the file.</li>
+    </ul>
+  </div>
+  <div class="eol" id="eol">
+    <div class="eol-h"><span class="eol-k">&sect; Before you go &middot; 3 steps</span></div>
+    <div class="eol-step" id="eol-recall"><span class="eol-n">1</span><div>
+      <h4>Check yourself · 5 questions</h4>
+      <p class="eol-muted" id="eol-check-note">A short quiz on this lesson. Get 4 of 5 and it is checked.</p>
+      <button class="eol-btn" id="eol-check" type="button">&#129504; Start the check</button>
+    </div></div>
+    <div class="eol-step"><span class="eol-n">2</span><div><h4>Try it in the notebook</h4><a class="eol-btn ghost" href="../my_scripts/index.html#05_sorting_centre">&#9654; Plan the CSV log for your Sorting centre &#8599;</a></div></div>
+    <div class="eol-step"><span class="eol-n">3</span><div><h4>Mark it read</h4><button class="eol-btn" id="eol-done" type="button">&#10003; Mark 6.3 done</button></div></div>
+  </div>
+  <div class="next">
+    <a href="../index.html">&larr; All Python lessons</a>
+    <a href="Py_Lesson_6_2.html">&larr; Previous — 6.2 Paths that work everywhere</a>
+    <a href="Py_Lesson_6_4.html">Next — 6.4 JSON files &rarr;</a>
+  </div>
+</section>
+
+</div><!-- /page -->
+
+<div class="cobra">
+  <div class="cobra-avatar">
+    <svg viewBox="0 0 64 64" aria-hidden="true">
+      <path d="M33 55c-11 0-18-5.5-18-12s5.5-10 12-10h11c4.5 0 8-2.2 8-5.5S42.5 22 38 22H24"
+            fill="none" stroke="#2f6b4f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M33 55c-11 0-18-5.5-18-12s5.5-10 12-10h11c4.5 0 8-2.2 8-5.5S42.5 22 38 22H24"
+            fill="none" stroke="#7fa68b" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="3 7"/>
+      <circle cx="21" cy="20" r="9.5" fill="#3c8362"/>
+      <circle cx="17.4" cy="18.6" r="4.4" fill="#fbfcf6" stroke="#234f3b" stroke-width="1.5"/>
+      <circle cx="27.2" cy="18.6" r="4.4" fill="#fbfcf6" stroke="#234f3b" stroke-width="1.5"/>
+      <path d="M21.8 18.6h2.6" stroke="#234f3b" stroke-width="1.5"/>
+      <circle cx="17.4" cy="18.6" r="1.7" fill="#1a2820"/>
+      <circle cx="27.2" cy="18.6" r="1.7" fill="#1a2820"/>
+      <path d="M21 29.5v3.5m0 0l-2.4 2m2.4-2l2.4 2" stroke="#a5432f" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <div class="cobra-bubble"><span class="cobra-name">Cobra</span><span id="cobraLine">It looks like split will do. It will not.</span></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  var toast = document.getElementById('toast');
+  var tT;
+  function say(msg) {
+    toast.textContent = msg; toast.classList.add('show');
+    clearTimeout(tT); tT = setTimeout(function () { toast.classList.remove('show'); }, 2100);
+  }
+  /* XP HUD retired — a right answer just gets its word */
+  function addXp(n, msg) { if (msg) say(msg); }
+
+  /* ---- Cobra's line changes with the section in view ---- */
+  var LINES = {
+    "s1": "It looks like split will do. It will not.",
+    "s2": "Let the csv module worry about the quotes.",
+    "s3": "One small word stops Excel showing garbage.",
+    "s4": "Which tool for this job?",
+    "s5": "Everything in a CSV is text.",
+    "s6": "Two of these make no sound at all.",
+    "s7": "Read, check, write.",
+    "s8": "Next: JSON, for data that is not a table."
+};
+  var lineEl = document.getElementById('cobraLine');
+
+  /* ---- generic option picker ---- */
+  function wire(container, onRight) {
+    var answer = container.getAttribute('data-answer');
+    var settled = false;
+    container.querySelectorAll('.opt').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (settled) return;
+        if (b.getAttribute('data-k') === answer) {
+          settled = true;
+          b.classList.add('right');
+          container.querySelectorAll('.opt').forEach(function (o) { o.disabled = true; });
+          onRight();
+        } else {
+          b.classList.add('wrong');
+          b.disabled = true;
+        }
+      });
+    });
+  }
+
+  /* ---- section 4: matcher ---- */
+  var rows = document.querySelectorAll('#matcher .opts');
+  var got = 0;
+  rows.forEach(function (r) {
+    wire(r, function () {
+      got++; addXp(10, 'Matched');
+      if (got === rows.length) {
+        document.getElementById('matchDone').classList.add('show');
+        addXp(15, 'All three');
+      }
+    });
+  });
+
+  /* ---- section 5: predict ---- */
+  var quiz = document.getElementById('quiz');
+  if (quiz) wire(quiz, function () {
+    document.getElementById('quizR').classList.add('show');
+    addXp(20, 'Called it');
+  });
+
+  /* ---- end of lesson: recall questions, then "Mark done" ---- */
+  var rqs = Array.prototype.slice.call(document.querySelectorAll('#eol .rq')), rqDone = 0;
+  rqs.forEach(function (r) {
+    wire(r.querySelector('.rq-opts'), function () {
+      r.querySelector('.rq-why').classList.add('show');
+      if (++rqDone === rqs.length) { var st = document.getElementById('eol-recall'); if (st) st.classList.add('done'); }
+    });
+  });
+  /* ---- lesson check: a 5-question quiz between this lesson and the next (soft gate) ----
+     cp_py_check = { "2.3": { pass, right, asked, at } }. Passing once removes the gate for this lesson;
+     "Continue anyway" always goes on, the lesson just stays "read, not checked". */
+  var CHECK_KEY = 'cp_py_check';
+  function checks() { try { return JSON.parse(localStorage.getItem(CHECK_KEY) || '{}'); } catch (e) { return {}; } }
+  function checked() { var c = checks()["6.3"]; return !!(c && c.pass); }
+  function saveCheck(r) {
+    var all = checks(), prev = all["6.3"];
+    if (prev && prev.pass && !r.pass) return;            // a later miss never un-checks a lesson
+    all["6.3"] = { pass: r.pass, right: r.right, asked: r.asked, at: r.at || Date.now() };
+    try { localStorage.setItem(CHECK_KEY, JSON.stringify(all)); } catch (e) {}
+  }
+  function secName(n) {
+    var h = document.querySelector('#s' + n + ' .step-label h2');
+    return 'Section ' + n + (h ? ' · ' + h.textContent.trim() : '');
+  }
+  function goToSection(list) {
+    var n = list && list.length ? list[0] : 1, el = document.getElementById('s' + n);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  var checkBtn = document.getElementById('eol-check'), checkNote = document.getElementById('eol-check-note');
+  function showChecked() {
+    var c = checks()["6.3"];
+    if (!checkBtn || !c) return;
+    if (c.pass) {
+      checkBtn.classList.add('is-done'); checkBtn.textContent = '✓ Checked · ' + c.right + '/' + c.asked;
+      if (checkNote) checkNote.textContent = 'You passed the check for this lesson. Retake it any time from 🧠 Quiz.';
+      checkBtn.closest('.eol-step').classList.add('done');
+    } else {
+      checkBtn.textContent = '↻ Try the check again';
+      if (checkNote) checkNote.textContent = 'Last try: ' + c.right + '/' + c.asked + '. Get ' + Math.min(4, c.asked) + ' of ' + c.asked + ' to check this lesson.';
+    }
+  }
+  function runCheck(after) {
+    if (!window.CPQuiz || !CPQuiz.check) { if (after) after({ action: 'continue' }); return; }
+    CPQuiz.check({
+      count: 5, pass: 4, title: 'Check · Lesson ' + "6.3",
+      passTitle: 'Lesson ' + "6.3" + ' checked',
+      continueLabel: after ? 'Next lesson' : 'Done', anywayLabel: after ? 'Continue anyway' : 'Close',
+      secName: secName,
+      onResult: function (r) { saveCheck(r); showChecked(); },
+      onDone: function (r) {
+        if (r.empty) { if (after) after(r); return; }   // nothing to ask on this page: never block
+        if (r.action === 'review') return goToSection(r.sections);
+        if (after && r.action === 'continue') after(r);
+      }
+    });
+  }
+  if (checkBtn) {
+    showChecked();
+    checkBtn.addEventListener('click', function () { runCheck(null); });   // also a retake once checked
+  }
+  /* Next → runs the check first, unless this lesson is already checked */
+  Array.prototype.forEach.call(document.querySelectorAll('.next a'), function (a) {
+    if (!/^\s*Next\b/.test(a.textContent)) return;
+    a.addEventListener('click', function (e) {
+      if (checked() || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      var href = a.href;
+      runCheck(function () { location.href = href; });
+    });
+  });
+
+  var doneBtn = document.getElementById('eol-done');
+  function showDone() {
+    if (!doneBtn || doneBtn.classList.contains('is-done')) return;
+    doneBtn.classList.add('is-done'); doneBtn.textContent = '✓ Done';
+    doneBtn.closest('.eol-step').classList.add('done');
+  }
+  function alreadyDone() {
+    var r = {}; try { r = JSON.parse(localStorage.getItem('cp_py_read') || '{}'); } catch (e) {}
+    var local = r["6.3"] && r["6.3"].pct >= 100, cloud = window.ReadingSync && ReadingSync.isDone();
+    if (cloud && !local && window.PYPROGRESS) PYPROGRESS.write("6.3", 100);   // finished on another device: count it here too
+    return !!(local || cloud);
+  }
+  if (doneBtn) {
+    if (alreadyDone()) showDone();
+    document.addEventListener('DOMContentLoaded', function () { if (alreadyDone()) showDone(); });   // reading-sync loads after this script
+    /* done on another device: reading-sync pulls it after sign-in, then tells us */
+    document.addEventListener('readingsync:apply', function () { if (alreadyDone()) showDone(); });
+    doneBtn.addEventListener('click', function () {
+      if (doneBtn.classList.contains('is-done')) return;
+      showDone();
+      if (window.PYPROGRESS) PYPROGRESS.write("6.3", 100);
+      if (window.ReadingSync) ReadingSync.markPageDone();   // syncs to your account when signed in
+      say('Marked done');
+    });
+  }
+
+  /* ---- progress: a section counts once 55% of it has been seen ---- */
+  var secs = Array.prototype.slice.call(document.querySelectorAll('section.lesson-section'));
+  var total = secs.length, seen = {};
+  var fill = document.getElementById('pfill'), pct = document.getElementById('ppc');
+  function paint() {
+    var n = Object.keys(seen).length;
+    var p = Math.round(n / total * 100);
+    fill.style.width = p + '%'; pct.textContent = p + '%';
+    if (window.PYPROGRESS) PYPROGRESS.write("6.3", p);
+  }
+  try {
+    var io = new IntersectionObserver(function (ents) {
+      ents.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        var id = e.target.id;
+        if (!seen[id]) {
+          seen[id] = 1; e.target.classList.add('done'); paint();
+          if (Object.keys(seen).length === total) { say('Lesson complete'); }
+        }
+        if (LINES[id] && lineEl.textContent !== LINES[id]) {
+          lineEl.textContent = LINES[id];
+        }
+      });
+    }, { threshold: 0.55 });
+    secs.forEach(function (s) { io.observe(s); });
+  } catch (e) {}
+  paint();
+})();
+</script>
+
+<!-- Commonplace cloud reading-progress sync -->
+<script>window.READING_SYNC={resourceSet:"py_6_3",mode:"page",items:"section.lesson-section",pageName:"Python Lesson 6.3"};</script>
+<script src="../../../reading-sync.js"></script>
+<script src="../../../_lib/progress-backup.js"></script>
+<script src="../lib/sw-register.js?v=1"></script>
+<script src="../lib/lesson-reader.js" defer></script>
+</body>
+</html>

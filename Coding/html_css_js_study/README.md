@@ -2,7 +2,7 @@
 
 Web Studio adds an integrated learning book and real HTML/CSS/JavaScript practice to the existing course tracker. Open the [hosted app](https://celeritas7.github.io/Commonplace/Coding/html_css_js_study/index.html) through HTTPS; localhost is for development.
 
-**1.26.0** adds **Putting it together**, **Going online** and **Your own REST API**: 24 of 30 chapters. The practice pages use small stand-ins for the server, the database and the host. The model answers were also run with the real Express 5.3.0, EJS 7.0.2 and Mongoose 9.13.7, with the same results. Nothing was put online. On a phone, the answers of **Match it** now sit below a long phrase instead of being squeezed beside it.
+**1.26.0** adds **Putting it together**, **Going online** and **Your own REST API**: 24 of 30 chapters. The practice pages use small stand-ins for the server, the database and the host. The model answers were also run with the real Express 5.3.0, EJS 7.0.2 and Mongoose 9.13.7, with the same results. Nothing was put online. On a phone, the answers of **Match it** now sit below a long phrase instead of being squeezed beside it. Parts read on a slow phone in Safari now count from the moment you jump to them; before, some were missed.
 
 **1.25.0** adds **Listen**, which reads a lesson aloud, and shows bookmarks made by selecting text in **Saved**, as in the Python lessons. See [Listen](#listen) and [Reading tools](#reading-tools).
 

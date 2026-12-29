@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en" data-tag="math">
+<head>
+<script src="../../../../_lib/gate.js"></script>
+<script src="../../book/js/bar.js" data-text></script>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Slopes and gradients — AI study note</title>
+<script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script>
+<script async src="../../../../_lib/mathjax/tex-mml-chtml.js"></script>
+<link rel="stylesheet" href="../_note.css"/>
+<link rel="stylesheet" href="../_touch.css"/>
+</head>
+<body data-note="math-slopes">
+<div class="wrap">
+  <nav class="trail" aria-label="Breadcrumb"><a href="../../../../index.html">Commonplace</a><span class="sep">/</span><a href="../../../index.html">Coding</a><span class="sep">/</span><a href="../../index.html">Classical ML</a><span class="sep">/</span><a href="../index.html">Notes</a><span class="sep">/</span><span aria-current="page">Slopes and gradients</span></nav>
+
+  <div class="topbar">
+    <span class="chip">#math</span>
+    <span class="meta">Groundwork for Géron ch 4, 10 and 11</span>
+    <span class="spacer"></span>
+    <span class="tb-actions"><button class="btn" id="reviewBtn">Mark reviewed</button><button class="btn" id="themeBtn" aria-label="Switch light / dark theme"><svg class="ico-theme" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="6.3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.7a6.3 6.3 0 0 1 0 12.6z" fill="currentColor"/></svg> Theme</button></span>
+  </div>
+
+  <h1>Slopes and gradients</h1>
+  <div class="callout">
+    <div class="lab">In one line</div>
+    A derivative says how much the output moves when you nudge the input. Training a model is asking that
+    question for every weight, then nudging each one the way that lowers the loss.
+  </div>
+  <div class="legend">
+    <span class="def">Definition</span><span class="imp">Important</span><span class="tip">Tip</span>
+    <span class="exp">Explains</span><span class="skip">Skip on review</span>
+    <label><input type="checkbox" id="hideSkip"> hide "skip" items</label>
+  </div>
+
+  <h3>On this page</h3>
+  <nav class="toc">
+    <a href="#s1">1 · What a slope is</a><a href="#s2">2 · The rules you need</a><a href="#s3">3 · Finding the lowest point</a>
+    <a href="#s4">4 · Many inputs: the gradient</a><a href="#s5">5 · The chain rule</a><a href="#s6">6 · When gradients vanish</a>
+  </nav>
+
+  <h2 id="s1">1 · What a slope is</h2>
+  <p>On a straight line the slope is "how far up for one step right". On a curve it changes from place to place, so you zoom in: take a tiny step $h$ and see how much the output changed.</p>
+  <div class="math">$$f'(x)=\lim_{h\to0}\frac{f(x+h)-f(x)}{h}$$</div>
+  <p>The result is the <span class="def">derivative</span>, written $f'(x)$ or $\frac{df}{dx}$. It is the slope of the <span class="def">tangent</span>, the line that just touches the curve there.</p>
+  <div class="ex"><b>By hand</b>For $f(x)=x^2$ at $x=3$: with $h=0.1$ you get $\frac{3.1^2-3^2}{0.1}=\frac{9.61-9}{0.1}=6.1$. With $h=0.01$ it is 6.01. It is heading for 6, and the rule $f'(x)=2x$ gives exactly 6.</div>
+  <ul class="tight">
+    <li><span class="exp">positive slope</span>: go right and the output rises</li>
+    <li><span class="exp">negative slope</span>: go right and the output falls</li>
+    <li><span class="exp">zero</span>: flat, which may be a bottom, a top, or just a flat stretch</li>
+  </ul>
+  <div class="panel">
+    <b>Play: from a rough slope to the exact one</b>
+    <p class="hint" style="margin-top:.2rem">The dashed line goes through two points that are $h$ apart. Shrink $h$ and it turns into the tangent.</p>
+    <div class="controls">
+      <div class="ctl"><label>Function</label><span class="seg" id="tF"><button data-f="sq" class="on">x²</button><button data-f="sin">sin x</button><button data-f="sig">sigmoid</button><button data-f="relu">ReLU</button></span></div>
+      <div class="ctl"><label for="tX">point x</label><input type="range" id="tX" min="-3" max="3" step="0.1" value="1"/><output id="tXo"></output></div>
+      <div class="ctl"><label for="tH">step h</label><input type="range" id="tH" min="-3" max="0.3" step="0.1" value="0"/><output id="tHo"></output></div>
+    </div>
+    <canvas id="tCv" class="h pan" aria-label="A curve with a tangent line and a line through two nearby points"></canvas>
+    <div class="stats">
+      <div class="stat"><div class="kk">slope with this h</div><div class="v" id="tS">–</div></div>
+      <div class="stat"><div class="kk">exact slope</div><div class="v" id="tE">–</div></div>
+      <div class="stat"><div class="kk">difference</div><div class="v" id="tDf">–</div></div>
+    </div>
+    <p class="hint" id="tM"></p>
+  </div><div class="nrun" data-id="nudge" data-title="Measure a slope by nudging" data-try="Set f to x ** 3. The slope at 3 heads for 27, which is 3x²."><script type="text/x-python">
+def f(x):
+    return x ** 2
+
+x = 3
+for h in (1, 0.1, 0.01, 0.0001):
+    slope = (f(x + h) - f(x)) / h
+    print(f"h={h:<7} slope={slope:.4f}")
+</script></div>
+
+  <h2 id="s2">2 · The rules you need</h2>
+  <p>You don't measure slopes in practice, you use rules. For machine learning this short table goes a long way:</p>
+  <div class="tw"><table>
+    <tr><th>Function</th><th>Derivative</th><th>Where you meet it</th></tr>
+    <tr><td>$c$ (a constant)</td><td>$0$</td><td>anything that doesn't depend on the weight drops out</td></tr>
+    <tr><td>$ax$</td><td>$a$</td><td>a linear model: the slope for a weight is its input</td></tr>
+    <tr><td>$x^2$</td><td>$2x$</td><td>squared error, ℓ2 penalty</td></tr>
+    <tr><td>$|x|$</td><td>$-1$ or $+1$</td><td>ℓ1 penalty: the pull stays the same size, so weights reach 0</td></tr>
+    <tr><td>$e^x$</td><td>$e^x$</td><td>softmax</td></tr>
+    <tr><td>$\ln x$</td><td>$1/x$</td><td>log loss</td></tr>
+    <tr><td>$\sigma(x)=\frac{1}{1+e^{-x}}$</td><td>$\sigma(x)\,(1-\sigma(x))$</td><td>logistic regression, gates in an LSTM</td></tr>
+    <tr><td>$\tanh x$</td><td>$1-\tanh^2x$</td><td>recurrent networks</td></tr>
+    <tr><td>$\text{ReLU}(x)=\max(0,x)$</td><td>$0$ if $x\lt0$, $1$ if $x\gt0$</td><td>most hidden layers</td></tr>
+  </table></div>
+  <ul class="tight">
+    <li><span class="def">Sum rule</span>: the slope of a sum is the sum of the slopes. So the slope of the total loss is the sum over all rows.</li>
+    <li><span class="def">Product rule</span>: $(fg)'=f'g+fg'$.</li>
+    <li class="skip">ReLU has a corner at 0 and no exact slope there. Libraries simply use 0, and it works.</li>
+  </ul><div class="nrun" data-id="rules" data-title="Check the table with a nudge" data-try="Add a wrong rule on purpose, for example (&quot;e^x&quot;, np.exp, np.sin). The check catches it."><script type="text/x-python">
+import numpy as np
+
+def sig(x):
+    return 1 / (1 + np.exp(-x))
+
+rules = [
+    ("x^2",  lambda x: x**2, lambda x: 2 * x),
+    ("ln x", np.log,  lambda x: 1 / x),
+    ("sigmoid", sig,  lambda x: sig(x) * (1 - sig(x))),
+    ("tanh", np.tanh, lambda x: 1 - np.tanh(x)**2),
+]
+x, h = 1.5, 1e-5
+for name, f, rule in rules:
+    # stepping both ways is more exact
+    measured = (f(x + h) - f(x - h)) / (2 * h)
+    ok = np.isclose(measured, rule(x))
+    print(f"{name:<8} measured {measured:.5f}"
+          f"  rule {rule(x):.5f}  {ok}")
+</script></div>
+
+  <h2 id="s3">3 · Finding the lowest point</h2>
+  <p>At the bottom of a valley the curve is flat, so the slope is 0. Sometimes you can solve $f'(x)=0$ directly. When you can't, walk there: that is <span class="def">gradient descent</span>.</p>
+  <div class="math">$$x\leftarrow x-\eta\,f'(x)$$</div>
+  <ul class="tight">
+    <li>The minus sign does the steering. Slope positive → step left. Slope negative → step right. Both lead down.</li>
+    <li>Near the bottom the slope shrinks, so the steps get smaller by themselves.</li>
+    <li class="imp">Flat does not always mean lowest. It can be a <span class="def">local minimum</span>, a top, or a <span class="def">saddle point</span>: down in one direction, up in another.</li>
+    <li>If a function is <span class="def">convex</span> (one bowl), any flat point is the lowest point. Linear and logistic regression are convex. Neural networks are not.</li>
+  </ul><div class="nrun" data-id="descend" data-title="Walk down two different valleys" data-try="Start at x = 1.0 instead of -0.5. The walk ends in the shallower valley and stays there."><script type="text/x-python">
+def f(x):
+    return x**4 - 2 * x**2 + 0.5 * x
+
+def slope(x):
+    return 4 * x**3 - 4 * x + 0.5
+
+x = -0.5
+eta = 0.05
+for step in range(41):
+    if step % 10 == 0:
+        print(f"step {step:<3} x={x:.3f}"
+              f"  f={f(x):.3f}  slope={slope(x):.3f}")
+    x = x - eta * slope(x)
+</script></div>
+  <p>To step this one tap at a time, open the <a href="../classical-ml/gradient-descent.html">gradient descent demo</a>.</p>
+
+  <h2 id="s4">4 · Many inputs: the gradient</h2>
+  <p>A model has many weights. Ask the slope question for one weight at a time while the others stand still. That is a <span class="def">partial derivative</span>, written with a curly ∂: $\frac{\partial L}{\partial w_1}$.</p>
+  <p>Put all of them in one list and you have the <span class="def">gradient</span>:</p>
+  <div class="math">$$\nabla L=\Big[\frac{\partial L}{\partial w_1},\ \frac{\partial L}{\partial w_2},\ \dots,\ \frac{\partial L}{\partial w_n}\Big]$$</div>
+  <div class="ex"><b>By hand</b>$L=w_1^2+3w_2$. For $w_1$, treat $3w_2$ as a constant: $\frac{\partial L}{\partial w_1}=2w_1$. For $w_2$, treat $w_1^2$ as a constant: $\frac{\partial L}{\partial w_2}=3$. At $(2,5)$ the gradient is $[4,\ 3]$.</div>
+  <span class="k i" data-l="Important">The gradient points in the direction of <b>steepest increase</b>. So you step the opposite way. It has exactly one number per weight, the same shape as the weights.</span><div class="nrun" data-id="gradient" data-title="The gradient of a linear model, checked" data-try="Change 2 / len(X) to 1 / len(X). The check shows every number is half of what it should be."><script type="text/x-python">
+import numpy as np
+
+rng = np.random.default_rng(0)
+X = rng.normal(size=(50, 3))
+y = X @ np.array([2., -1., 0.5])
+w = np.zeros(3)
+
+def loss(w):
+    return np.mean((X @ w - y) ** 2)
+
+grad = 2 / len(X) * X.T @ (X @ w - y)
+print("formula: ", grad.round(4))
+
+h = 1e-5
+check = np.zeros(3)
+for i in range(3):
+    step = np.zeros(3)
+    step[i] = h          # nudge one weight only
+    check[i] = (loss(w + step) - loss(w - step)) / (2*h)
+print("measured:", check.round(4))
+</script></div>
+
+  <h2 id="s5">5 · The chain rule</h2>
+  <p>Models are functions inside functions: the weight changes the sum, the sum changes the prediction, the prediction changes the loss. The <span class="def">chain rule</span> says: <b>multiply the slopes along the way.</b></p>
+  <div class="math">$$\frac{dL}{dw}=\frac{dL}{d\hat y}\cdot\frac{d\hat y}{dz}\cdot\frac{dz}{dw}$$</div>
+  <p>Think of gears. If the first turns the second 3 times, and the second turns the third 2 times, then the first turns the third 6 times.</p>
+  <h3>One neuron, all the way through</h3>
+  <p>One input $x$, a weight $w$, a bias $b$, a sigmoid, and squared error against the target $y$:</p>
+  <div class="math">$$\begin{aligned}z&amp;=wx+b\\ \hat y&amp;=\sigma(z)\\ L&amp;=(\hat y-y)^2\end{aligned}$$</div>
+  <p>Take $x=2$, $w=0.5$, $b=0$ and $y=1$. Going forward gives $z=1$, $\hat y=0.731$ and $L=0.072$. Now go back:</p>
+  <div class="tw fit"><table>
+    <tr><th>Link in the chain</th><th>Slope</th><th>Value</th></tr>
+    <tr><td>loss → prediction</td><td>$2(\hat y-y)$</td><td>−0.538</td></tr>
+    <tr><td>prediction → sum</td><td>$\hat y(1-\hat y)$</td><td>0.197</td></tr>
+    <tr><td>sum → weight</td><td>$x$</td><td>2</td></tr>
+    <tr><td><b>all together</b></td><td>multiply</td><td><b>−0.212</b></td></tr>
+  </table></div>
+  <p>The result is negative, so raising $w$ lowers the loss. Gradient descent will raise it.</p>
+  <span class="k i" data-l="Important"><b>Backpropagation</b> is this, for every weight in a network. It starts at the loss and works backwards, so each slope is worked out once and reused by all the layers before it. There is no other magic in it.</span>
+  <div class="panel">
+    <b>Play: push a number through, and the slope back</b>
+    <div class="controls">
+      <div class="ctl"><label for="cX">input x</label><input type="range" id="cX" min="-3" max="3" step="0.1" value="2"/><output id="cXo"></output></div>
+      <div class="ctl"><label for="cW">weight w</label><input type="range" id="cW" min="-3" max="3" step="0.1" value="0.5"/><output id="cWo"></output></div>
+      <div class="ctl"><label for="cB">bias b</label><input type="range" id="cB" min="-3" max="3" step="0.1" value="0"/><output id="cBo"></output></div>
+      <div class="ctl"><label>target y</label><span class="seg" id="cY"><button data-y="0">0</button><button data-y="1" class="on">1</button></span></div>
+      <div class="ctl"><label></label><button class="btn on" id="cGo">Take one step (η = 1)</button></div>
+    </div>
+    <canvas id="cCv" class="pan" style="height:190px" aria-label="Values going forward and slopes going backward through one neuron"></canvas>
+    <p class="hint" id="cM"></p>
+  </div><div class="nrun" data-id="neuron" data-title="Train one neuron with the chain rule" data-try="Start with w = -4. The sigmoid is flat out there, so the first steps barely move it."><script type="text/x-python">
+import numpy as np
+
+x, y = 2.0, 1.0
+w, b, eta = 0.5, 0.0, 1.0
+
+for step in range(5):
+    # forward
+    z = w * x + b
+    p = 1 / (1 + np.exp(-z))
+    loss = (p - y) ** 2
+    # backward: multiply the slopes
+    dz = 2 * (p - y) * p * (1 - p)
+    dw = dz * x
+    db = dz * 1
+    print(f"loss={loss:.4f} w={w:.3f} dw={dw:.3f}")
+    w -= eta * dw
+    b -= eta * db
+</script></div>
+
+  <h2 id="s6">6 · When gradients vanish</h2>
+  <p>The chain rule multiplies. Multiply many numbers below 1 and almost nothing is left. The slope of a sigmoid is <b>at most 0.25</b>, so ten sigmoid layers can shrink the signal by $0.25^{10}$, about one millionth. The first layers then stop learning. These are <span class="def">vanishing gradients</span>. With numbers above 1 the opposite happens: <span class="def">exploding gradients</span>.</p>
+  <ul class="tight">
+    <li>ReLU helps, because its slope is exactly 1 for every positive input.</li>
+    <li>Careful starting weights, batch normalisation and skip connections all exist to keep these products close to 1. They are the heart of Géron ch 11.</li>
+  </ul><div class="nrun" data-id="vanish" data-title="Ten layers of slopes" data-try="Change z = 0 to z = 3. The sigmoid is even flatter there, and the product drops much faster."><script type="text/x-python">
+import numpy as np
+
+z = 0      # the best case for a sigmoid
+s = 1 / (1 + np.exp(-z))
+slope = s * (1 - s)
+print("sigmoid slope here:", round(slope, 3))
+
+for layers in (1, 3, 5, 10, 20):
+    print(f"{layers:>2} layers:"
+          f"  sigmoid {slope ** layers:.1e}"
+          f"   ReLU {1 ** layers}")
+</script></div>
+
+  <h2>Test yourself</h2>
+  <p class="hint" style="margin-top:0">Answer out loud first, then tap the card.</p>
+  <div class="cards">
+    <div class="card"><div class="card-inner"><div class="face q">The slope of the loss for a weight is −3. Which way do you move the weight?</div><div class="face a">Up. The rule is w − η·slope, and minus a negative number raises it.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">What is the derivative of x² at x = 5?</div><div class="face a">2x = 10. A small step to the right raises the output about ten times as much.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">What does the gradient contain?</div><div class="face a">One slope (partial derivative) per weight. Same shape as the weights.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">Why do we step against the gradient?</div><div class="face a">It points where the loss rises fastest. We want it to fall.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">Say the chain rule in one sentence.</div><div class="face a">To get the slope through several functions, multiply the slopes of each one.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">The slope is zero. Did training find the best weights?</div><div class="face a">Only for sure if the loss is convex. Otherwise it may be a local minimum or a saddle point.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">Why do deep sigmoid networks learn slowly in the first layers?</div><div class="face a">Each layer multiplies the slope by at most 0.25, so almost nothing reaches the front.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">You wrote a gradient by hand. How do you check it?</div><div class="face a">Nudge each weight by a tiny amount both ways, measure the change in loss, and compare.</div></div></div>
+  </div>
+
+  <h2>Connections</h2>
+  <ul class="tight">
+    <li><b>Before this:</b> <a href="vectors.html">Vectors and matrices</a> · <b>Next:</b> <a href="probability.html">Probability</a>, where log loss comes from</li>
+    <li><a href="../classical-ml/gradient-descent.html">Gradient descent demo</a> — step by step, with your own learning rate</li>
+    <li><a href="../classical-ml/geron-ch04-training-models.html">Géron ch 4</a> — these gradients at work in linear and logistic regression</li>
+    <li><b>Practise it in the notebooks:</b> <a href="../../book/reader.html?nb=04_Linear_Models.ipynb">04 Linear Models</a></li>
+  </ul>
+
+  <h2>I can…</h2>
+  <ul class="checklist" id="checklist">
+    <li><label><input type="checkbox"/> explain a derivative as "nudge the input, watch the output"</label></li>
+    <li><label><input type="checkbox"/> use the table of rules without looking up x², ln x and sigmoid</label></li>
+    <li><label><input type="checkbox"/> write one gradient descent step and explain the minus sign</label></li>
+    <li><label><input type="checkbox"/> work out both partial derivatives of a small two-weight function</label></li>
+    <li><label><input type="checkbox"/> push a number through one neuron and the slope back by hand</label></li>
+    <li><label><input type="checkbox"/> explain why gradients vanish and why ReLU helps</label></li>
+  </ul>
+
+  <footer>Study note written for this site. Everything on it works offline once opened.</footer>
+</div>
+
+<script src="../_note.js"></script>
+<script>
+var $ = Note.$;
+/* rough slope and tangent */
+(function () {
+  var F = {
+    sq: [function (x) { return x * x; }, function (x) { return 2 * x; }, -1, 9],
+    sin: [Math.sin, Math.cos, -2, 2],
+    sig: [function (x) { return 1 / (1 + Math.exp(-x)); }, function (x) { var s = 1 / (1 + Math.exp(-x)); return s * (1 - s); }, -.3, 1.3],
+    relu: [function (x) { return Math.max(0, x); }, function (x) { return x > 0 ? 1 : 0; }, -1, 3.4]
+  }, k = 'sq';
+  function draw() {
+    var f = F[k][0], d = F[k][1], lo = F[k][2], hi = F[k][3], a = +$('#tX').value, h = Math.pow(10, +$('#tH').value);
+    if (Math.abs(a) < .05) a = 0;
+    var c = Note.canvas($('#tCv')), x = c.x, X = function (v) { return (v + 3.4) / 6.8 * c.W; }, Y = function (v) { return c.H - (v - lo) / (hi - lo) * c.H; };
+    x.strokeStyle = Note.css('--border'); x.lineWidth = 1; x.beginPath(); x.moveTo(0, Y(0)); x.lineTo(c.W, Y(0)); x.moveTo(X(0), 0); x.lineTo(X(0), c.H); x.stroke();
+    function line(m, col, dash) { x.setLineDash(dash); x.strokeStyle = Note.css(col); x.lineWidth = 2; x.beginPath(); x.moveTo(X(-3.4), Y(f(a) + m * (-3.4 - a))); x.lineTo(X(3.4), Y(f(a) + m * (3.4 - a))); x.stroke(); x.setLineDash([]); }
+    var s = (f(a + h) - f(a)) / h, e = d(a);
+    line(e, '--tip', []); line(s, '--imp', [6, 5]);
+    x.strokeStyle = Note.css('--accent'); x.lineWidth = 3; x.beginPath(); for (var v = -3.4; v <= 3.4; v += .02) v === -3.4 ? x.moveTo(X(v), Y(f(v))) : x.lineTo(X(v), Y(f(v))); x.stroke();
+    x.fillStyle = Note.css('--text'); [a, a + h].forEach(function (p, i) { x.beginPath(); x.arc(X(p), Y(f(p)), i ? 4 : 6, 0, 7); x.fill(); });
+    $('#tXo').textContent = a.toFixed(1); $('#tHo').textContent = h < .1 ? h.toFixed(3) : h.toFixed(2);
+    $('#tS').textContent = s.toFixed(3); $('#tE').textContent = k === 'relu' && a === 0 ? 'corner' : e.toFixed(3); $('#tDf').textContent = Math.abs(s - e).toFixed(3);
+    $('#tM').textContent = k === 'relu' ? (a === 0 ? 'A corner has no single slope. Libraries use 0 here.' : a > 0 ? 'Slope 1 for every positive input, however large.' : 'Slope 0 for negative inputs: this neuron is not learning from this row.') :
+      k === 'sig' ? 'The steepest place is x = 0, and even there the slope is only 0.25.' : Math.abs(e) < .06 ? 'Flat here: the slope is about 0.' : e > 0 ? 'Going right, the output rises.' : 'Going right, the output falls.';
+  }
+  ['tX', 'tH'].forEach(function (i) { $('#' + i).oninput = draw; });
+  Note.all('#tF button').forEach(function (b) { b.onclick = function () { Note.all('#tF button').forEach(function (o) { o.classList.toggle('on', o === b); }); k = b.dataset.f; draw(); }; });
+  Note.draw(draw);
+})();
+/* one neuron */
+(function () {
+  var y = 1, S = { cX: 2, cW: .5, cB: 0 };
+  function go() {
+    var z = S.cW * S.cX + S.cB, p = 1 / (1 + Math.exp(-z)), dp = 2 * (p - y), dz = dp * p * (1 - p);
+    return { z: z, p: p, L: (p - y) * (p - y), dp: dp, dz: dz, dw: dz * S.cX, db: dz };
+  }
+  function draw() {
+    var v = go(), c = Note.canvas($('#cCv')), x = c.x, n = [['w', S.cW, v.dw], ['z', v.z, v.dz], ['ŷ', v.p, v.dp], ['L', v.L, null]], w = c.W / 4, m = c.H / 2;
+    ['cX', 'cW', 'cB'].forEach(function (i) { $('#' + i + 'o').textContent = S[i].toFixed(i === 'cX' ? 1 : 2); });
+    x.textAlign = 'center'; x.lineWidth = 1.5;
+    n.forEach(function (a, i) {
+      var X = w * (i + .5), R = Math.min(30, w * .32);
+      if (i < 3) { Note.arrow(x, X + R + 2, m - 8, X + w - R - 2, m - 8, Note.css('--accent'), 2); Note.arrow(x, X + w - R - 2, m + 8, X + R + 2, m + 8, Note.css('--imp'), 2); }
+      x.beginPath(); x.arc(X, m, R, 0, 7); x.fillStyle = Note.css('--code-bg'); x.fill(); x.strokeStyle = Note.css('--border'); x.lineWidth = 1.5; x.stroke();
+      x.fillStyle = Note.css('--text'); x.font = '600 17px system-ui'; x.fillText(a[0], X, m + 6);
+      x.font = '600 14px system-ui'; x.fillStyle = Note.css('--accent'); x.fillText(a[1].toFixed(3), X, m - R - 12);
+      if (a[2] !== null) { x.fillStyle = Note.css('--imp'); x.fillText(a[2].toFixed(3), X, m + R + 24); }
+    });
+    x.textAlign = 'left'; x.font = '12px system-ui'; x.fillStyle = Note.css('--muted'); x.fillText('top: values, going forward', 8, 14); x.fillText('bottom: slope of the loss, going back', 8, c.H - 8);
+    $('#cM').textContent = Math.abs(v.dw) < .02 ? (v.L < .05 ? 'The loss is already low, so there is little left to learn.' : S.cX === 0 ? 'x is 0, so this row says nothing about w.' : 'The prediction is wrong, yet the slope is almost 0: the sigmoid is flat here. This is a vanishing gradient.') :
+      'The slope for w is ' + (v.dw < 0 ? 'negative, so the next step raises w.' : 'positive, so the next step lowers w.');
+  }
+  ['cX', 'cW', 'cB'].forEach(function (i) { $('#' + i).oninput = function () { S[i] = +this.value; draw(); }; });
+  Note.all('#cY button').forEach(function (b) { b.onclick = function () { Note.all('#cY button').forEach(function (o) { o.classList.toggle('on', o === b); }); y = +b.dataset.y; draw(); }; });
+  $('#cGo').onclick = function () { var v = go(); S.cW -= v.dw; S.cB -= v.db; $('#cW').value = S.cW; $('#cB').value = S.cB; draw(); };
+  Note.draw(draw);
+})();
+</script>
+<script src="../_run.js"></script>
+<script src="../../../../_lib/progress-backup.js"></script>
+<script src="../../book/js/sw-register.js"></script>
+</body>
+</html>

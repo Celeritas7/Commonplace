@@ -132,6 +132,21 @@ async function progressThemeReader() {
 }
 
 // The whole lesson is one page: numbered sections, a place that follows the reader, and nothing lost on the way.
+// Safari's engine can hold a timer back while the page scrolls. Reading must count all the same.
+async function lateTimers() {
+  const { context, page, errors } = await open({ viewport: { width: 390, height: 700 } });
+  try {
+    await page.evaluate(() => { const real = window.setTimeout; window.setTimeout = (run, ms, ...rest) => real(run, ms === 200 ? 1700 : ms, ...rest); });
+    await page.click('#wb-contents > summary'); await page.click('.wb-toc [data-part="1"]');
+    const height = await page.evaluate(() => document.querySelector('[data-read-part="1"]').getBoundingClientRect().height);
+    assert.ok(height > 1200, 'a part taller than the screen');
+    for (let y = 0; y < height; y += 150) { await page.evaluate(() => scrollBy({ top: 150, behavior: 'instant' })); await page.waitForTimeout(2600 / (height / 150)); }
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('commonplace_web_studio_v1')).lessons['html-elements'].seen.includes(1), null, { timeout: 4000 });
+    assert.deepEqual(errors, []);
+    console.log('PASS ' + engine + ': a part counts as read even when timers come late');
+  } finally { await context.close(); }
+}
+
 async function onePage() {
   const record = { version: 1, language: 'html', view: 'book', textSize: 18, lessons: { 'html-elements': { part: 5, bookmarks: [2], seen: [0, 1], prediction: null, note: 'kept' } } };
   const { context, page, errors } = await open({ viewport: { width: 1180, height: 820 } });
@@ -200,6 +215,6 @@ async function onePage() {
 (async () => {
   await startServer();
   browser = await playwright[engine].launch();
-  try { await sentences(); await progressThemeReader(); await onePage(); }
+  try { await sentences(); await progressThemeReader(); await lateTimers(); await onePage(); }
   finally { await browser.close(); server.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

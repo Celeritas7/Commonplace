@@ -93,8 +93,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "js/shelf-data.js",
-      "bytes": 10413,
-      "revision": "ef98c1be88fe817c3cd25a5836765037a9875a1ce99bda7808cea35057eb01fa"
+      "bytes": 10431,
+      "revision": "6d5e6d9bbe6fd73891946e370ac4a20ba58a85667e03688f40ac61b6afd36430"
     },
     {
       "url": "js/shelf-page.js",
@@ -273,8 +273,23 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "lessons/Py_Lesson_6_1.html",
-      "bytes": 41700,
-      "revision": "1ac942fbe9b494b7d12775f2cc6db1a8d64f8369f025267d9cb7be84f41045b2"
+      "bytes": 41670,
+      "revision": "1c7b86859d4a87a847cd3493e5b317b9150e8425b2fd7a197f89876274927fd2"
+    },
+    {
+      "url": "lessons/Py_Lesson_6_2.html",
+      "bytes": 42499,
+      "revision": "81fd8d3403442257e8e23c7254f44d2cd3564fefa6b64a77656d0cccbfab3f5f"
+    },
+    {
+      "url": "lessons/Py_Lesson_6_3.html",
+      "bytes": 40771,
+      "revision": "5150771a40a3035aa7bc2447dcfaebb408124027b2d2697ad1886785d873bb12"
+    },
+    {
+      "url": "lessons/Py_Lesson_6_4.html",
+      "bytes": 41745,
+      "revision": "69902761d3b099614caadcb779792fed3c2a3b260d0874e096fd7f9222f99040"
     },
     {
       "url": "lessons/quiz/Py_Lesson_0_1.js",
@@ -440,6 +455,21 @@ self.CP_OFFLINE_ASSETS = {
       "url": "lessons/quiz/Py_Lesson_6_1.js",
       "bytes": 2811,
       "revision": "2aab8180a0aff13b85934fecaad2160e7bcfd1fd955129788171a0c8d03794a9"
+    },
+    {
+      "url": "lessons/quiz/Py_Lesson_6_2.js",
+      "bytes": 2583,
+      "revision": "49c4626d0d808fa21e9f323fadbe0c23065870df6a2e30c4a74fc908a6bbecf1"
+    },
+    {
+      "url": "lessons/quiz/Py_Lesson_6_3.js",
+      "bytes": 2381,
+      "revision": "120f7d4c92adf3df689832ddf17c39e50c107ad0742cdc5b5f66e125ba29aa60"
+    },
+    {
+      "url": "lessons/quiz/Py_Lesson_6_4.js",
+      "bytes": 2478,
+      "revision": "99150b0e65606150eed6a2db243c21179fb0319b443e4b235ce29b2effbc76f3"
     },
     {
       "url": "lib/HOOKS.md",
@@ -615,6 +645,21 @@ self.CP_OFFLINE_ASSETS = {
       "url": "lib/drills/6_1.js",
       "bytes": 4191,
       "revision": "6ee99d910dd7f196f7f11f8e06eca24304d1aba865f7b4bf7651a53031e7be8e"
+    },
+    {
+      "url": "lib/drills/6_2.js",
+      "bytes": 3960,
+      "revision": "1ed5e48da30859c77b94e3358da68a163e9cef0e2e85c4bda9ef89aada2f24f8"
+    },
+    {
+      "url": "lib/drills/6_3.js",
+      "bytes": 4116,
+      "revision": "bb12fc55f9c51d30c887a0193aeb1186880d496c4fc5bcb720313cb2ae847a48"
+    },
+    {
+      "url": "lib/drills/6_4.js",
+      "bytes": 3754,
+      "revision": "82cfc7f136838d69685d4b664d0cb65820eb82e7d17af731476ab21e040d4094"
     },
     {
       "url": "lib/lesson-audio.js",
@@ -1233,8 +1278,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "../../_lib/quiz/banks.json",
-      "bytes": 12508,
-      "revision": "a15db50bfc17b64d024e4a136c3fdd64127bf9c0f2d9970cbacd7fa1a3f21881"
+      "bytes": 13078,
+      "revision": "f225fdb219f6df10332f1780a3a75917efa4d9d54e374df4a40211a89d602ade"
     },
     {
       "url": "../../_lib/quiz/qc-core.js",
