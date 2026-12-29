@@ -55,6 +55,8 @@ var CORE = [
   "notes/math/vectors.html",
   "notes/math/slopes.html",
   "notes/math/probability.html",
+  "notes/deep-learning/geron-ch10-neural-networks.html",
+  "notes/deep-learning/geron-ch11-training-deep-networks.html",
   "notes/foundations/ch1-ml-landscape.html",
   "notes/projects/ch2-end-to-end-project.html",
   "../../_lib/dc/react.production.min.js",

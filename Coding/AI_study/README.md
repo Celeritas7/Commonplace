@@ -74,6 +74,7 @@ AI_study/
 │  ├─ index.html         notes hub (linked from the landing page)
 │  ├─ _template.html     copy into a tag folder to start a note
 │  ├─ math/              vectors, slopes, probability: groundwork for the neural-network chapters
+│  ├─ deep-learning/     Géron ch 10 on; Keras code is shown to read, Run boxes use NumPy / scikit-learn
 │  ├─ _run.js            Run boxes inside a note (see Notes); _run-worker.js runs their Python
 │  ├─ _note.css, _note.js   look and behaviour shared by the newer notes (math/ and later)
 │  └─ _touch.css         shared by every note: 44px controls on touch screens, ≥12px labels

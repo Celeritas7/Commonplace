@@ -43,7 +43,7 @@
  let here=0,armed=false,pin=null,trackFrame=0,placeTimer=0;
  const partHead=p=>p===8?$('#wb-finish-title'):$('#wb-part-title-'+p);
  const partBody=p=>$('[data-read-part="'+p+'"] .wb-part-body');
- function focusPart(){const p=current().part;here=p;armed=true;paintPlace();focusContent(partHead(p));pin=window.scrollY;}
+ function focusPart(){const p=current().part;here=p;armed=true;paintPlace();focusContent(partHead(p));pin=window.scrollY;window.WebStudioReader?.landed();}
  function trackPlace(){
   trackFrame=0;const s=current();
   if(view!=='book'||root.hidden||!$('#wb-offline').hidden)return;
