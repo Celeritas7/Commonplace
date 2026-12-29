@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en" data-tag="deep-learning">
+<head>
+<script src="../../../../_lib/gate.js"></script>
+<script src="../../book/js/bar.js" data-text></script>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Chapter 11 — Training Deep Networks — AI study note</title>
+<script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script>
+<script async src="../../../../_lib/mathjax/tex-mml-chtml.js"></script>
+<link rel="stylesheet" href="../_note.css"/>
+<link rel="stylesheet" href="../_touch.css"/>
+</head>
+<body data-note="geron-ch11">
+<div class="wrap">
+  <nav class="trail" aria-label="Breadcrumb"><a href="../../../../index.html">Commonplace</a><span class="sep">/</span><a href="../../../index.html">Coding</a><span class="sep">/</span><a href="../../index.html">Classical ML</a><span class="sep">/</span><a href="../index.html">Notes</a><span class="sep">/</span><a href="../geron/index.html">Géron</a><span class="sep">/</span><span aria-current="page">Ch 11</span></nav>
+
+  <div class="topbar">
+    <span class="chip">#deep-learning</span>
+    <span class="meta">Géron ch 11 · book pp. 331–374</span>
+    <span class="spacer"></span>
+    <span class="tb-actions"><button class="btn" id="reviewBtn">Mark reviewed</button><button class="btn" id="themeBtn" aria-label="Switch light / dark theme"><svg class="ico-theme" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="6.3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.7a6.3 6.3 0 0 1 0 12.6z" fill="currentColor"/></svg> Theme</button></span>
+  </div>
+
+  <h1>Chapter 11 — Training Deep Networks</h1>
+  <div class="callout">
+    <div class="lab">In one line</div>
+    Deep networks fail in three ways: the signal dies on its way through, training is slow, or the network
+    memorises the data. Each has a small set of standard fixes.
+  </div>
+  <div class="legend">
+    <span class="def">Definition</span><span class="imp">Important</span><span class="tip">Tip</span>
+    <span class="exp">Explains</span><span class="skip">Skip on review</span>
+    <label><input type="checkbox" id="hideSkip"> hide "skip" items</label>
+  </div>
+
+  <h3>On this page</h3>
+  <nav class="toc">
+    <a href="#s1">1 · Vanishing gradients</a><a href="#s2">2 · Starting weights and activations</a><a href="#s3">3 · Batch normalisation</a>
+    <a href="#s4">4 · Reusing trained layers</a><a href="#s5">5 · Faster optimizers</a><a href="#s6">6 · Learning-rate schedules</a><a href="#s7">7 · Regularisation</a><a href="#s8">8 · What to use by default</a>
+  </nav>
+
+  <h2 id="s1">1 · Vanishing gradients <a class="book" href="../geron/reader.html#p=362">book p. 332</a></h2>
+  <p>Backpropagation multiplies slopes, one factor per layer. If the factors are below 1, almost nothing reaches the first layers and they stop learning: <span class="def">vanishing gradients</span>. If they are above 1, the updates grow until training blows up: <span class="def">exploding gradients</span>, mostly a problem of recurrent networks.</p>
+  <p>The goal is easy to state: <b>keep the size of the signal about the same in every layer</b>, forwards and backwards. Three tools work together for this: good starting weights, good activations, and normalisation.</p>
+  <span class="k t" data-l="A direct fix for exploding"><span class="def">Gradient clipping</span> cuts gradients that are too long: <code>SGD(global_clipnorm=1.0)</code> keeps the direction and limits the length. <code>clipnorm</code> does this for each weight matrix separately, and <code>clipvalue</code> for each single number, so both can change the overall direction.</span>
+
+  <h2 id="s2">2 · Starting weights and activations</h2>
+  <p>A neuron adds up many inputs. The more inputs, the larger the sum tends to get. So the random start weights must be smaller when a layer has more inputs ($n_\text{in}$) or outputs ($n_\text{out}$):</p>
+  <div class="tw"><table>
+    <tr><th>Start</th><th>Variance of the weights</th><th>Goes with</th></tr>
+    <tr><td><b>Glorot</b> (Keras default)</td><td>$\dfrac{2}{n_\text{in}+n_\text{out}}$</td><td>none, tanh, sigmoid, softmax</td></tr>
+    <tr><td><b>He</b></td><td>$\dfrac{2}{n_\text{in}}$</td><td>ReLU and its relatives</td></tr>
+    <tr><td><b>LeCun</b></td><td>$\dfrac{1}{n_\text{in}}$</td><td>SELU</td></tr>
+  </table></div>
+  <p class="exp">He is twice LeCun because ReLU throws away half of the signal.</p><div class="nrun" data-id="init" data-title="The signal through 30 ReLU layers" data-try="Swap np.maximum(0, …) for np.tanh(…). Nothing explodes any more, but &quot;scale 1&quot; pins the values near −1 and 1, where the slope is almost 0."><script type="text/x-python">
+import numpy as np
+
+rng = np.random.default_rng(0)
+n = 200
+X = rng.normal(size=(500, n))
+
+starts = {"scale 0.01": 0.01,
+          "scale 1": 1.0,
+          "1 / n": np.sqrt(1 / n),
+          "He, 2 / n": np.sqrt(2 / n)}
+
+print("size of the signal after layer 1, 10, 30")
+for name, scale in starts.items():
+    A, sizes = X, []
+    for layer in range(30):
+        W = rng.normal(0, scale, size=(n, n))
+        A = np.maximum(0, A @ W)
+        sizes.append(A.std())
+    print(f"{name:<11}", *(f"{sizes[i]:9.1e}"
+                          for i in (0, 9, 29)))
+</script></div>
+  <h3>Better than ReLU?</h3>
+  <p>ReLU has one weakness. If a neuron's sum is negative for every row, its output and its slope are 0, so it can never recover. That is a <span class="def">dead ReLU</span>. The alternatives keep a small slope on the negative side:</p>
+  <div class="tw"><table>
+    <tr><th>Activation</th><th>Negative side</th><th>Worth knowing</th></tr>
+    <tr><td><b>Leaky ReLU</b></td><td>a gentle straight slope</td><td>simple and fast, never dies</td></tr>
+    <tr><td><b>ELU</b></td><td>curves down to −1</td><td>smooth, learns fast per step, slower to compute</td></tr>
+    <tr><td><b>SELU</b></td><td>a scaled ELU</td><td>keeps the signal normalised by itself, but only in a plain stack of dense layers with LeCun start and standardised inputs</td></tr>
+    <tr><td><b>Swish (SiLU), GELU</b></td><td>a smooth small dip</td><td>common in today's large networks</td></tr>
+  </table></div>
+  <span class="k t" data-l="In practice">Start with ReLU: it is fast and every library is tuned for it. In a deep network try a smooth one (Swish or GELU) next. Pair either with He start: <code>Dense(100, activation="relu", kernel_initializer="he_normal")</code>.</span>
+
+  <h2 id="s3">3 · Batch normalisation</h2>
+  <p>Good starting weights help at the start, but the signal can drift again during training. <span class="def">Batch normalisation (BN)</span> repairs it inside the network, for every feature and every batch:</p>
+  <ol class="tight">
+    <li>Subtract the batch mean and divide by the batch standard deviation. Every feature now has mean 0 and spread 1.</li>
+    <li>Multiply by $\gamma$ and add $\beta$. The network learns both, so it can undo the first step where that is better.</li>
+  </ol>
+  <div class="math">$$\hat{\mathbf x}=\frac{\mathbf x-\mu_B}{\sqrt{\sigma_B^2+\varepsilon}}\qquad \mathbf z=\gamma\,\hat{\mathbf x}+\beta$$</div>
+  <span class="k i" data-l="Important">BN behaves differently in training and in use. In training it uses the current batch. Afterwards it uses a <b>running average</b> of mean and variance collected during training, because you may want a prediction for one single row, which has no spread.</span><div class="nrun" data-id="batchnorm" data-title="Batch norm by hand" data-try="Set momentum = 0.99 (the Keras default). After only 50 batches the running mean is still far from 50."><script type="text/x-python">
+import numpy as np
+
+rng = np.random.default_rng(0)
+run_mean, run_var = 0.0, 1.0
+momentum = 0.9
+
+for step in range(50):
+    batch = rng.normal(50, 10, size=32)
+    mean, var = batch.mean(), batch.var()
+    out = (batch - mean) / np.sqrt(var + 1e-3)
+    # remember for later use
+    run_mean = momentum * run_mean + (1 - momentum) * mean
+    run_var = momentum * run_var + (1 - momentum) * var
+
+print(f"training batch after BN:"
+      f" mean {abs(out.mean()):.2f}, std {out.std():.2f}")
+print(f"running mean {run_mean:.1f}, "
+      f"running std {run_var ** 0.5:.1f}")
+
+one_row = 65.0                   # a single prediction
+z = (one_row - run_mean) / np.sqrt(run_var + 1e-3)
+print("one new row, 65 ->", round(z, 2))
+</script></div>
+<div class="kcode"><div class="lab">Batch normalisation before each activation<span>Keras · to read, not to run here</span></div><pre><code>import keras
+L = keras.layers
+
+model = keras.Sequential([
+    L.Input(shape=(28, 28)),
+    L.Flatten(),
+    L.BatchNormalization(),            # also scales the inputs
+    L.Dense(300, use_bias=False, kernel_initializer="he_normal"),
+    L.BatchNormalization(),            # its beta is the bias
+    L.Activation("relu"),
+    L.Dense(100, use_bias=False, kernel_initializer="he_normal"),
+    L.BatchNormalization(),
+    L.Activation("relu"),
+    L.Dense(10, activation="softmax"),
+])</code></pre></div>
+  <ul class="tight">
+    <li class="tip">It allows larger learning rates, makes the start weights matter less, and regularises a little.</li>
+    <li>Each epoch is slower, but far fewer epochs are needed.</li>
+    <li class="skip">Before or after the activation? Both are used. Try both if it matters.</li>
+    <li>Recurrent networks and transformers use <span class="def">layer normalisation</span> instead: the same idea across the features of one row, so it does not depend on the batch.</li>
+  </ul>
+
+  <h2 id="s4">4 · Reusing trained layers <a class="book" href="../geron/reader.html#p=375">book p. 345</a></h2>
+  <p>The first layers of an image network learn edges and textures that are useful for almost any picture. So don't start from zero: take a network trained on a similar, larger task and keep its lower layers. This is <span class="def">transfer learning</span>, and it is how most real projects with little data work.</p>
+  <ol class="tight">
+    <li>Take the trained model and replace its output layer with one for your task.</li>
+    <li><b>Freeze</b> the reused layers so their weights can't change, and train only the new part for a few epochs.</li>
+    <li>Unfreeze the top reused layers and continue with a <b>much smaller</b> learning rate, so you adjust them without destroying them.</li>
+  </ol>
+<div class="kcode"><div class="lab">Freeze, train, unfreeze, fine-tune<span>Keras · to read, not to run here</span></div><pre><code>import keras
+
+base = keras.models.load_model("model_A.keras")
+model = keras.Sequential(base.layers[:-1])       # all but the output
+model.add(keras.layers.Dense(1, activation="sigmoid"))
+
+for layer in model.layers[:-1]:
+    layer.trainable = False
+model.compile(loss="binary_crossentropy", optimizer="adam",
+              metrics=["accuracy"])              # compile after freezing
+model.fit(X_B, y_B, epochs=5)
+
+for layer in model.layers[:-1]:
+    layer.trainable = True
+model.compile(loss="binary_crossentropy",        # and again
+              optimizer=keras.optimizers.Adam(learning_rate=1e-4),
+              metrics=["accuracy"])
+model.fit(X_B, y_B, epochs=20)</code></pre></div>
+  <ul class="tight">
+    <li class="imp">Compile again after every change to <code>trainable</code>. Without it the change may be ignored.</li>
+    <li>The new model shares its layers with the old one, so training it changes the old one too. Use <code>keras.models.clone_model</code> plus <code>set_weights</code> if you want to keep the original.</li>
+    <li>The more similar the tasks, the more layers you can reuse. The input size must match.</li>
+    <li>No labelled data for a similar task? <span class="def">Self-supervised learning</span> makes labels from the data itself, for example by hiding words and predicting them. That is how language models are pretrained.</li>
+  </ul><div class="nrun" data-id="transfer" data-title="Reuse a trained layer when labels are few" data-try="Raise few to 400. The gap shrinks: with more data the head start is worth less."><script type="text/x-python">
+import numpy as np
+from sklearn.datasets import load_digits
+from sklearn.linear_model import LogisticRegression
+from sklearn.neural_network import MLPClassifier
+
+X, y = load_digits(return_X_y=True)
+X = X / 16
+# task A: which digit is it? (1,000 labels)
+net = MLPClassifier((32,), max_iter=400, random_state=0)
+net.fit(X[:1000], y[:1000])
+
+def hidden(X):            # its hidden layer, frozen
+    W, b = net.coefs_[0], net.intercepts_[0]
+    return np.maximum(0, X @ W + b)
+
+# task B: is the digit above 4? New pictures only
+XB, yB = X[1000:], y[1000:] > 4
+few = 20                  # labels we have for task B
+rng = np.random.default_rng(0)
+clf = LogisticRegression(max_iter=1000)
+raw, reused = [], []
+for trial in range(20):
+    i = rng.permutation(len(XB))
+    a, b = i[:few], i[400:]
+    clf.fit(XB[a], yB[a])
+    raw.append(clf.score(XB[b], yB[b]))
+    clf.fit(hidden(XB[a]), yB[a])
+    reused.append(clf.score(hidden(XB[b]), yB[b]))
+
+print(f"{few} labels, raw pixels:   {np.mean(raw):.1%}")
+print(f"{few} labels, reused layer: {np.mean(reused):.1%}")
+</script></div>
+  <span class="k i" data-l="It can also hurt">Reuse only helps when the first task taught something the second one needs. A layer trained only on the digits 0–4 did <b>worse</b> than raw pixels when tested on the digits 5–9. Always compare with starting from zero.</span>
+
+  <h2 id="s5">5 · Faster optimizers <a class="book" href="../geron/reader.html#p=381">book p. 351</a></h2>
+  <p>Plain gradient descent only looks at the slope under its feet. Better optimizers add two ideas: <b>remember where you were heading</b> and <b>give every weight its own step size</b>.</p>
+  <div class="tw"><table>
+    <tr><th>Optimizer</th><th>Idea</th><th>Watch out for</th></tr>
+    <tr><td><b>Momentum</b></td><td>a ball rolling downhill: keep 90% of the last step and add the new slope. On a steady slope it goes up to 10 times faster.</td><td>overshoots, swings back, then settles</td></tr>
+    <tr><td><b>Nesterov</b></td><td>momentum, but measures the slope a little ahead</td><td>almost always better than plain momentum</td></tr>
+    <tr><td><b>AdaGrad</b></td><td>smaller steps for weights that already had steep slopes</td><td class="imp">slows down too early, so avoid it for networks</td></tr>
+    <tr><td><b>RMSProp</b></td><td>AdaGrad that forgets old slopes</td><td>a good default before Adam</td></tr>
+    <tr><td><b>Adam</b></td><td>momentum + RMSProp</td><td class="tip">the usual first choice; default rate 0.001</td></tr>
+    <tr><td><b>Nadam, AdamW</b></td><td>Adam with Nesterov; Adam with correct weight decay</td><td>AdamW is common for large networks</td></tr>
+  </table></div>
+  <p>Adam in full. $\mathbf g$ is the gradient, and the squares and the division work number by number:</p>
+  <div class="math">$$\begin{aligned}\mathbf m&amp;\leftarrow\beta_1\mathbf m+(1-\beta_1)\,\mathbf g\\ \mathbf s&amp;\leftarrow\beta_2\mathbf s+(1-\beta_2)\,\mathbf g^2\\ \mathbf w&amp;\leftarrow\mathbf w-\eta\,\frac{\hat{\mathbf m}}{\sqrt{\hat{\mathbf s}}+\varepsilon}\end{aligned}$$</div>
+  <p>$\mathbf m$ is the direction it remembers (β₁ = 0.9) and $\mathbf s$ how steep each weight has been (β₂ = 0.999). Both start at 0, so the hats correct the first steps: $\hat{\mathbf m}=\mathbf m/(1-\beta_1^t)$, and the same for $\mathbf s$ with β₂.</p>
+  <div class="panel">
+    <b>Play: race down the same valley</b>
+    <p class="hint" style="margin-top:.2rem">All start at the circle. The ★ is the lowest point.</p>
+    <div class="controls">
+      <div class="ctl"><label>Landscape</label><span class="seg" id="opF"><button data-v="valley" class="on">Long valley</button><button data-v="saddle">Saddle</button></span></div>
+      <div class="ctl"><label for="opR">learning rate</label><input type="range" id="opR" min="-2.5" max="0" step="0.05" value="-1.1"/><output id="opRo"></output></div>
+      <div class="ctl"><label></label><button class="btn on" id="opGo">▶ Race</button></div>
+    </div>
+    <canvas id="opCv" class="pan" style="height:300px" aria-label="Paths of four optimizers over a landscape"></canvas>
+    <div class="stats" id="opT"></div>
+    <p class="hint" id="opM"></p>
+  </div><div class="nrun" data-id="optimizers" data-title="Three optimizers in a few lines each" data-try="Set rate = 0.12. Plain GD now bounces out of the narrow side of the valley and blows up."><script type="text/x-python">
+import numpy as np
+
+def grad(w):                   # a long, narrow valley
+    return np.array([0.1, 20.0]) * w
+
+rate, steps = 0.08, 100
+start = np.array([10.0, 1.0])
+
+w = start.copy()
+for t in range(steps):
+    w -= rate * grad(w)
+print("GD:      ", w.round(3))
+
+w, v = start.copy(), np.zeros(2)
+for t in range(steps):
+    v = 0.9 * v - rate * grad(w)
+    w += v
+print("Momentum:", w.round(3))
+
+w = start.copy()
+m, s = np.zeros(2), np.zeros(2)
+for t in range(1, steps + 1):
+    g = grad(w)
+    m = 0.9 * m + 0.1 * g
+    s = 0.999 * s + 0.001 * g ** 2
+    m_hat = m / (1 - 0.9 ** t)
+    s_hat = s / (1 - 0.999 ** t)
+    w -= rate * m_hat / (np.sqrt(s_hat) + 1e-7)
+print("Adam:    ", w.round(3))
+</script></div>
+  <p>The lowest point is [0, 0]. GD is still far away along the flat direction, momentum is almost there. Adam moves about one learning rate per step in every direction, however steep it is. That makes it robust, not always fastest.</p>
+
+  <h2 id="s6">6 · Learning-rate schedules</h2>
+  <p>A large rate is good at the start and bad at the end. A <span class="def">schedule</span> gives you both:</p>
+  <div class="tw"><table>
+    <tr><th>Schedule</th><th>What it does</th><th>In Keras</th></tr>
+    <tr><td><b>Exponential</b></td><td>divides the rate by the same factor every so many steps</td><td><code>schedules.ExponentialDecay</code></td></tr>
+    <tr><td><b>Piecewise</b></td><td>one rate for some epochs, then a smaller one</td><td><code>schedules.PiecewiseConstantDecay</code></td></tr>
+    <tr><td><b>Performance</b></td><td>cuts the rate when the validation loss stops improving</td><td><code>callbacks.ReduceLROnPlateau</code></td></tr>
+    <tr><td><b>1cycle</b></td><td>climbs to a high rate, comes down again, then drops very low at the end</td><td>no ready-made class, written as a callback</td></tr>
+    <tr><td><b>Warm-up + cosine</b></td><td>a short climb, then a smooth curve down</td><td><code>schedules.CosineDecay</code></td></tr>
+  </table></div><div class="nrun" data-id="schedules" data-title="Draw four schedules" data-try="Set steps = 200. Exponential decay, set per step, hardly gets going: always match it to your training length."><script type="text/x-python">
+import numpy as np
+import matplotlib.pyplot as plt
+
+steps = 1000
+t = np.arange(steps)
+high = 0.1
+half = steps * 0.45
+
+exponential = high * 0.1 ** (t / 400)
+piecewise = np.where(t < steps * 0.5, high,
+             np.where(t < steps * 0.8, high / 5, high / 50))
+cosine = high * (1 + np.cos(np.pi * t / steps)) / 2
+one_cycle = np.interp(
+    t, [0, half, 2 * half, steps],
+    [high / 10, high, high / 10, high / 1000])
+
+for name, rate in [("exponential", exponential),
+                   ("piecewise", piecewise),
+                   ("cosine", cosine),
+                   ("1cycle", one_cycle)]:
+    plt.plot(t, rate, label=name)
+    print(f"{name:<12} ends at {rate[-1]:.5f}")
+plt.xlabel("step")
+plt.ylabel("learning rate")
+plt.legend()
+</script></div>
+<div class="kcode"><div class="lab">Two schedules in Keras<span>Keras · to read, not to run here</span></div><pre><code>import keras
+
+# the optimizer changes its own rate at every step
+rate = keras.optimizers.schedules.ExponentialDecay(
+    initial_learning_rate=0.01, decay_steps=20_000, decay_rate=0.1)
+optimizer = keras.optimizers.SGD(learning_rate=rate)
+
+# or: halve it after 5 epochs without progress
+slower = keras.callbacks.ReduceLROnPlateau(factor=0.5, patience=5)
+# model.fit(..., callbacks=[slower])</code></pre></div>
+  <span class="k i" data-l="Pick one">Don't combine the two: <code>ReduceLROnPlateau</code> needs an optimizer with a plain number as its rate.</span>
+
+  <h2 id="s7">7 · Regularisation <a class="book" href="../geron/reader.html#p=394">book p. 364</a></h2>
+  <p>A network with hundreds of thousands of weights can memorise its training set. Early stopping and batch norm already hold it back. When that is not enough:</p>
+  <h3>Dropout</h3>
+  <p>At every training step, switch off each neuron with probability $p$ (often 0.2 to 0.5). No neuron can rely on one particular neighbour, so the knowledge spreads out. In use, all neurons are on.</p>
+  <ul class="tight">
+    <li>With half the neurons off, the next layer would receive half the signal. So the survivors are divided by $1-p$ during training, and the average stays the same.</li>
+    <li class="imp">Dropout is only active in training, so training loss looks worse than it is. Compare with <code>model.evaluate</code> on the training set, not with the number printed during training.</li>
+    <li>Overfitting: raise the rate. Underfitting: lower it.</li>
+    <li>With SELU use <code>AlphaDropout</code>, because plain dropout breaks its self-normalising.</li>
+  </ul><div class="nrun" data-id="dropout" data-title="Dropout keeps the average" data-try="Remove the / (1 - p). The next layer now gets only half of what it will see in real use."><script type="text/x-python">
+import numpy as np
+
+rng = np.random.default_rng(0)
+p = 0.5
+signal = np.ones(10_000) * 3.0
+
+keep = rng.random(signal.shape) >= p
+dropped = signal * keep / (1 - p)
+
+print("first ten:", dropped[:10])
+print("switched off:", f"{np.mean(~keep):.1%}")
+print("average before:", signal.mean())
+print("average after: ", dropped.mean().round(2))
+</script></div>
+  <h3>Other tools</h3>
+  <ul class="tight">
+    <li><span class="def">ℓ1 and ℓ2</span>: the same penalties as Lasso and Ridge, set per layer with <code>kernel_regularizer=keras.regularizers.l2(0.01)</code>. <span class="imp">With Adam use AdamW instead of ℓ2</span>: Adam rescales the penalty and weakens it.</li>
+    <li><span class="def">Max-norm</span>: after each step, shorten any neuron's weight vector that is longer than $r$. <code>kernel_constraint=keras.constraints.max_norm(1.0)</code></li>
+    <li><span class="def">MC dropout</span>: leave dropout <b>on</b> when predicting, predict 100 times and average. You often get better probabilities, and the spread shows how unsure the network is.</li>
+  </ul>
+<div class="kcode"><div class="lab">MC dropout: 100 opinions instead of one<span>Keras · to read, not to run here</span></div><pre><code>import numpy as np
+
+opinions = np.stack([model(X_new, training=True)   # dropout stays on
+                     for _ in range(100)])
+average = opinions.mean(axis=0)
+unsure = opinions.std(axis=0)</code></pre></div>
+  <span class="k i" data-l="Only for models without batch norm"><code>training=True</code> also puts batch normalisation into training mode, which you don't want here. If the model has BN, switch on only the dropout layers.</span>
+
+  <h2 id="s8">8 · What to use by default <a class="book" href="../geron/reader.html#p=401">book p. 371</a></h2>
+  <div class="tw"><table>
+    <tr><th></th><th>A good start</th><th>If that is not enough</th></tr>
+    <tr><td>Starting weights</td><td>He</td><td></td></tr>
+    <tr><td>Activation</td><td>ReLU</td><td>Swish, GELU or ELU when the network is deep</td></tr>
+    <tr><td>Normalisation</td><td>none if shallow, batch norm if deep</td><td></td></tr>
+    <tr><td>Optimizer</td><td>Adam or AdamW</td><td>SGD with Nesterov momentum, well tuned</td></tr>
+    <tr><td>Learning rate</td><td>find it, then a schedule</td><td>1cycle, or warm-up with cosine</td></tr>
+    <tr><td>Regularisation</td><td>early stopping</td><td>dropout, weight decay</td></tr>
+    <tr><td>Little data</td><td>transfer learning</td><td>more data, or self-supervised pretraining</td></tr>
+  </table></div>
+  <span class="k t" data-l="Order of work">First make the network fit the training set. Only then fight overfitting. A network that can't even learn the data it sees needs a better learning rate or more capacity, not dropout.</span>
+
+  <h2>Test yourself</h2>
+  <p class="hint" style="margin-top:0">Answer out loud first, then tap the card.</p>
+  <div class="cards">
+    <div class="card"><div class="card-inner"><div class="face q">The first layers of your deep sigmoid network hardly change. Why?</div><div class="face a">Vanishing gradients. Each layer multiplies the slope by at most 0.25. Use ReLU with He start, and batch norm.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">Which start weights go with ReLU?</div><div class="face a">He: variance 2 divided by the number of inputs.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">What is a dead ReLU?</div><div class="face a">A neuron whose sum is negative for every row. Output and slope are 0, so it can't learn again. Leaky ReLU avoids it.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">What does batch norm use when you predict one single row?</div><div class="face a">The running mean and variance it collected during training, not the row itself.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">You set layer.trainable = False and nothing changes. What did you forget?</div><div class="face a">To compile the model again.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">Adam combines which two ideas?</div><div class="face a">Momentum (remember the direction) and RMSProp (a step size for every weight).</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">Training loss is higher than validation loss with dropout. A bug?</div><div class="face a">No. Dropout is on in training and off in validation, so training looks worse than it is.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">You have 200 labelled photos. What do you try first?</div><div class="face a">Transfer learning: reuse a network trained on many images, freeze it, train a new output layer, then fine-tune gently.</div></div></div>
+  </div>
+
+  <h2>Connections</h2>
+  <ul class="tight">
+    <li><b>Before this:</b> <a href="geron-ch10-neural-networks.html">Chapter 10 — Neural networks with Keras</a></li>
+    <li><a href="../math/slopes.html#s6">Slopes and gradients, § 6</a> — why products of slopes vanish</li>
+    <li><a href="../classical-ml/geron-ch04-training-models.html">Géron ch 4</a> — ℓ1, ℓ2 and early stopping for linear models</li>
+    <li><a href="../geron/reader.html#p=403">Exercises in the book, p. 373 ↗</a></li>
+  </ul>
+
+  <h2>I can…</h2>
+  <ul class="checklist" id="checklist">
+    <li><label><input type="checkbox"/> explain why a deep network's first layers may not learn, and three fixes</label></li>
+    <li><label><input type="checkbox"/> match He, Glorot and LeCun with their activations</label></li>
+    <li><label><input type="checkbox"/> say what batch norm does in training and in use</label></li>
+    <li><label><input type="checkbox"/> list the steps of transfer learning in order</label></li>
+    <li><label><input type="checkbox"/> explain momentum and Adam in one sentence each</label></li>
+    <li><label><input type="checkbox"/> choose a learning-rate schedule and say why</label></li>
+    <li><label><input type="checkbox"/> explain dropout and why the survivors are scaled up</label></li>
+  </ul>
+
+  <footer>Study notes written for Géron, <i>Hands-On Machine Learning</i> (2nd ed.), ch 11. Page links open your own PDF in the private reader.</footer>
+</div>
+
+<script src="../_note.js"></script>
+<script>
+var $ = Note.$;
+/* four optimizers on one landscape */
+(function () {
+  var kind = 'valley', P = null, timer = null, shown = 0, N = 250;
+  var F = {
+    valley: { f: function (x, y) { return .5 * (.08 * x * x + 3 * y * y); }, g: function (x, y) { return [.08 * x, 3 * y]; }, s: [-4.2, 1.5], v: [-5, 1.6, -2.1, 2.1], best: [[0, 0]] },
+    saddle: { f: function (x, y) { return .5 * .6 * x * x - .5 * .5 * y * y + .06 * y * y * y * y; }, g: function (x, y) { return [.6 * x, -.5 * y + .24 * y * y * y]; }, s: [-3.4, .02], v: [-4.4, 2.6, -2.3, 2.3], best: [[0, 1.4434], [0, -1.4434]] }
+  };
+  var OPT = [['GD', '--muted'], ['Momentum', '#3b82d6'], ['RMSProp', '#d08700'], ['Adam', '#c83a9b']];
+  function col(c) { return c[0] === '#' ? c : Note.css(c); }
+  function run() {
+    var L = F[kind], r = Math.pow(10, +$('#opR').value);
+    P = OPT.map(function (o) {
+      var w = L.s.slice(), m = [0, 0], s = [0, 0], path = [w.slice()];
+      for (var t = 1; t <= N; t++) {
+        var g = L.g(w[0], w[1]);
+        for (var i = 0; i < 2; i++) {
+          if (o[0] === 'GD') w[i] -= r * g[i];
+          else if (o[0] === 'Momentum') { m[i] = .9 * m[i] - r * g[i]; w[i] += m[i]; }
+          else if (o[0] === 'RMSProp') { s[i] = .9 * s[i] + .1 * g[i] * g[i]; w[i] -= r * g[i] / (Math.sqrt(s[i]) + 1e-7); }
+          else { m[i] = .9 * m[i] + .1 * g[i]; s[i] = .999 * s[i] + .001 * g[i] * g[i]; w[i] -= r * (m[i] / (1 - Math.pow(.9, t))) / (Math.sqrt(s[i] / (1 - Math.pow(.999, t))) + 1e-7); }
+          if (Math.abs(w[i]) > 1e4) w[i] = 1e4 * (w[i] > 0 ? 1 : -1);
+        }
+        path.push(w.slice());
+      }
+      var hit = path.findIndex(function (p, k) { return path.slice(k).every(function (q) { return L.best.some(function (b) { return Math.hypot(q[0] - b[0], q[1] - b[1]) < .25; }); }); });
+      return { path: path, hit: hit, lost: path.some(function (p) { return Math.abs(p[0]) > 50 || Math.abs(p[1]) > 50; }) };
+    });
+  }
+  function draw() {
+    var L = F[kind], v = L.v, c = Note.canvas($('#opCv')), x = c.x, X = function (a) { return (a - v[0]) / (v[1] - v[0]) * c.W; }, Y = function (a) { return c.H - (a - v[2]) / (v[3] - v[2]) * c.H; };
+    var q = 5, lo = Infinity, hi = -Infinity, i, j, G = [];
+    for (i = 0; i < c.W; i += q) for (j = 0; j < c.H; j += q) { var z = L.f(v[0] + (i + 2) / c.W * (v[1] - v[0]), v[2] + (1 - (j + 2) / c.H) * (v[3] - v[2])); G.push([i, j, z]); lo = Math.min(lo, z); hi = Math.max(hi, z); }
+    x.fillStyle = Note.css('--text'); G.forEach(function (p) { var e = Math.sqrt((p[2] - lo) / (hi - lo)); x.globalAlpha = .02 + Math.floor(e * 16) / 16 * .24; x.fillRect(p[0], p[1], q, q); }); x.globalAlpha = 1;
+    P.forEach(function (o, k) {
+      x.strokeStyle = x.fillStyle = col(OPT[k][1]); x.lineWidth = 2.4; x.lineJoin = 'round'; x.beginPath(); var e;
+      for (i = 0; i <= Math.min(shown, N); i++) { e = o.path[i]; var a = Math.max(-60, Math.min(c.W + 60, X(e[0]))), b = Math.max(-60, Math.min(c.H + 60, Y(e[1]))); i ? x.lineTo(a, b) : x.moveTo(a, b); }
+      x.stroke(); x.beginPath(); x.arc(X(e[0]), Y(e[1]), 5, 0, 7); x.fill();
+    });
+    x.strokeStyle = Note.css('--text'); x.lineWidth = 2; x.beginPath(); x.arc(X(L.s[0]), Y(L.s[1]), 7, 0, 7); x.stroke();
+    x.fillStyle = Note.css('--text'); x.font = '20px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; L.best.forEach(function (b) { x.fillText('★', X(b[0]), Y(b[1])); });
+    $('#opRo').textContent = Math.pow(10, +$('#opR').value).toPrecision(2);
+    var end = shown >= N; $('#opT').innerHTML = OPT.map(function (o, k) { var r = P[k]; return '<div class="stat"><div class="kk"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;background:' + col(o[1]) + '"></span>' + o[0] + '</div><div class="v">' + (!shown ? '–' : r.hit >= 0 && r.hit <= shown ? r.hit + ' steps' : !end ? '…' : r.lost ? 'blew up' : 'not there') + '</div></div>'; }).join('');
+    var ok = P.map(function (r) { return r.hit >= 0; }), some = ok.some(Boolean), rms = ok[2] ? '' : ' RMSProp keeps hopping around the goal, because its steps stay about as long as the rate.';
+    $('#opM').textContent = !shown ? 'Press Race. The number is how many steps each one needs to arrive and stay.' : !end ? '' :
+      !some ? 'Nobody arrived in ' + N + ' steps. The rate is too small.' :
+      P[0].lost ? 'Too fast for the steep sides of the valley, so GD blew up.' + rms :
+      kind === 'saddle' ? 'At the saddle the slope is almost 0. ' + (ok[0] ? 'GD gets away last.' : 'GD is still stuck there.') + ' Momentum gathers speed. Adam and RMSProp enlarge their steps.' :
+      ok[0] ? 'With a rate this well tuned even plain GD arrives. The others forgive a much wider range of rates.' + rms :
+      'GD is quick down the steep side and then crawls along the flat floor. The others move on.';
+  }
+  function reset() { clearInterval(timer); timer = null; run(); shown = 0; draw(); }
+  $('#opGo').onclick = function () { reset(); timer = setInterval(function () { shown += 3; if (shown >= N) { shown = N; clearInterval(timer); } draw(); }, 30); };
+  $('#opR').oninput = reset;
+  Note.all('#opF button').forEach(function (b) { b.onclick = function () { Note.all('#opF button').forEach(function (o) { o.classList.toggle('on', o === b); }); kind = b.dataset.v; reset(); }; });
+  run(); Note.draw(draw);
+})();
+</script>
+<script src="../_run.js"></script>
+<script src="../../../../_lib/progress-backup.js"></script>
+<script src="../../book/js/sw-register.js"></script>
+</body>
+</html>
