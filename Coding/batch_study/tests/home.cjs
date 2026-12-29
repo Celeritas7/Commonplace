@@ -12,9 +12,9 @@ const SAVED = {
   'cpx.marks': { [HOME]: [{ id: 'm1', kind: 'hl', text: 'Create, concatenate, extract', occ: 0, note: '', ts: 1 }] }
 };
 function titles(home) {   // the copies in home.js against the pages they come from
-  const m = fs.readFileSync(MOD + 'Module 01 · Foundations - Folders.dc.html', 'utf8'), p = fs.readFileSync(MOD + 'Batch Practice.dc.html', 'utf8'), s = fs.readFileSync(MOD + 'My Scripts.dc.html', 'utf8');
+  const mod = (f) => all(fs.readFileSync(MOD + f, 'utf8'), /\{ id: "([pt]\d)", t: "([^"]+)"/g), p = fs.readFileSync(MOD + 'Batch Practice.dc.html', 'utf8'), s = fs.readFileSync(MOD + 'My Scripts.dc.html', 'utf8');
   const all = (t, re) => Object.fromEntries([...t.matchAll(re)].map((x) => [x[1], x[2]])), str = (x) => new Function('return ' + x)();
-  assert.deepEqual(home.drills, all(m, /\{ id: "([pt]\d)", t: "([^"]+)" \}/g)); assert.deepEqual(home.problems, all(p, /id: "(B\d\d)",.*?title: "([^"]+)"/g));
+  assert.deepEqual(home.drills, { m01: mod('Module 01 · Foundations - Folders.dc.html'), m02: mod('Module 02 · Variables and Arguments.dc.html') }); assert.deepEqual(home.problems, all(p, /id: "(B\d\d)",.*?title: "([^"]+)"/g));
   const STR = /title: ("(?:[^"\\]|\\.)*")/, U = Object.fromEntries([...s.matchAll(/const (U_\w+) = \{[^\n]*/g)].map((x) => [x[1], str(STR.exec(x[0])[1])])), got = {};
   s.slice(s.indexOf('const SCRIPTS = [')).split(/\n    id: "/).slice(1).forEach((b) => {
     const units = b.slice(b.indexOf('units: ['), b.search(/\n    (parts|changes):/)); got[b.slice(0, b.indexOf('"'))] = [str(STR.exec(b)[1]), ...[...units.matchAll(/(U_\w+)|title: ("(?:[^"\\]|\\.)*")/g)].map((x) => x[1] ? U[x[1]] : str(x[2]))];
@@ -35,7 +35,7 @@ async function check(browser, name, opt) {
   /* with saved work */
   await p.evaluate((d) => Object.keys(d).forEach((k) => localStorage.setItem(k, JSON.stringify(d[k]))), SAVED); await home();
   assert.match(await text('.td-r.lead'), /resume[\s\S]*script 4 · 15% read/i); assert.match(await text('#today'), /oldest 3 days\s*4[\s\S]*Project skeleton[\s\S]*2 \/ 6 solved[\s\S]*0_pull\.bat\s*step 2 of 4 · rebuild/);
-  assert.equal(await text('#f-brief'), '2 / 12 read'); assert.equal(await text('#m01-sum'), '3 / 20 read');
+  assert.equal(await text('#m01-brief'), '2 / 12 read'); assert.equal(await text('#m01-sum'), '3 / 20 read');
   /* folding: remembered, opened for a saved highlight, highlights follow */
   assert.ok(await p.locator('#mod-04').evaluate((d) => d.open)); await p.waitForSelector('.cpx-hl', { state: 'attached' }); await shot('learn');
   const gap = () => p.evaluate(() => Math.round(parseFloat(document.querySelector('.cpx-hl').style.top) - (document.querySelector('#mod-04 .sub').getBoundingClientRect().top + scrollY))), before = await gap();
@@ -52,6 +52,11 @@ async function check(browser, name, opt) {
   await solve('Project skeleton'); await p.getByText('Project skeleton').first().waitFor(); assert.equal(await saved('commonplace_practice_bat01_active'), 'B03'); await home('#bank');
   await solve('Guard: is this a repo?'); await p.getByText('COMPARE WITH MINE').waitFor(); assert.equal(await p.locator('textarea').first().inputValue(), 'my own note'); await p.getByText('COMPARE WITH MINE').click(); await p.getByText('MISSED', { exact: true }).last().click();
   assert.ok((await saved('commonplace_myscripts_v1')).missAt['03_git_auto_sync|2'] >= now); assert.equal((await saved('commonplace_myscripts_v1')).notes['03_git_auto_sync'][2], 'my own note');
+  /* Module 02: a miss in it comes to the bank, and Today leads to the module used last */
+  await p.evaluate((t) => { localStorage.setItem('commonplace_bat_m02', '{"b1":"read","t3":"miss"}'); localStorage.setItem('commonplace_bat_m02_miss', JSON.stringify({ t3: t })); localStorage.setItem('commonplace_bat_m02_mark', JSON.stringify({ view: 'brief', brief: 2, at: t + 1e9 })); }, now);
+  await home('#bank'); await solve('Text or sum'); await p.locator('button:visible', { hasText: 'REVEAL ANSWER' }).click(); await p.locator('button:visible', { hasText: 'GOT IT' }).click(); assert.equal((await saved('commonplace_bat_m02')).t3, 'got'); assert.equal((await saved('commonplace_bat_m01')).t3, undefined);
+  await p.evaluate((t) => localStorage.setItem('commonplace_bat_m02_mark', JSON.stringify({ view: 'brief', brief: 2, at: t + 1e9 })), now); await home('#bank'); assert.ok(!(await bank()).includes('Text or sum'));
+  await home(); assert.match(await text('.td-r.lead'), /Variables & Arguments[\s\S]*Module 02 · 01_BRIEFING · card 3 · 5% read/); assert.equal(await text('#m02-sum'), '1 / 22 read'); await shot('m02');
   /* links straight into a folder of the module */
   await home(); if (!(await p.locator('#mod-01').evaluate((d) => d.open))) await p.locator('#mod-01 > summary').click(); await p.locator('#mod-01 a[href$="#open-test"]').click(); await p.locator('#sec-test').waitFor();
   assert.deepEqual((await saved('cpx.marks'))[HOME], SAVED['cpx.marks'][HOME]); assert.deepEqual(errors, []); await c.close(); console.log('PASS home page, ' + name);

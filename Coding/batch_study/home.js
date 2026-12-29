@@ -2,15 +2,22 @@
    It only reads what the pages save. The one key it writes is bat_home_open, the parts left open.
 
    A mistake is open while its page still says so, so solving it there takes it out of the bank:
-     drill    commonplace_bat_m01            { p2: 'miss' }             when: commonplace_bat_m01_miss { p2: time }
+     drill    commonplace_bat_m01, _m02      { p2: 'miss' }             when: commonplace_bat_m01_miss { p2: time }
      problem  commonplace_practice_bat01_attempts   { B03: [{ q, ok, msg, t }] }   the last try decides
      script   commonplace_myscripts_v1       rated: { script: { 2: 'miss' } }      when: missAt { 'script|2': time }
    The titles below are copies; tests/home.cjs compares them with the pages. */
 window.BAT_HOME = (function () {
   'use strict';
-  var M01 = 'The%20Modules/Module%2001%20%C2%B7%20Foundations%20-%20Folders.dc.html', PRACTICE = 'The%20Modules/Batch%20Practice.dc.html', MINE = 'The%20Modules/My%20Scripts.dc.html';
-  var DRILLS = { p1: 'Predict the output', p2: 'Wildcards', p3: 'COPY vs MOVE', p4: 'Modify the code', p5: 'CD alone', p6: 'Write the script', p7: 'FIND and quotes', p8: 'Write the REN', p9: 'ATTRIB in reverse',
-    t1: 'Why @ECHO OFF', t2: 'DEL /s', t3: 'ATTRIB +h +r', t4: 'Quoting paths', t5: 'MOVE into nothing' };
+  var PRACTICE = 'The%20Modules/Batch%20Practice.dc.html', MINE = 'The%20Modules/My%20Scripts.dc.html';
+  /* n: how many cards and scripts there are to read */
+  var MODULES = [
+    { id: 'm01', no: '01', name: 'Foundations — Your First Commands', href: 'The%20Modules/Module%2001%20%C2%B7%20Foundations%20-%20Folders.dc.html', n: { brief: 12, step: 8 },
+      drills: { p1: 'Predict the output', p2: 'Wildcards', p3: 'COPY vs MOVE', p4: 'Modify the code', p5: 'CD alone', p6: 'Write the script', p7: 'FIND and quotes', p8: 'Write the REN', p9: 'ATTRIB in reverse',
+        t1: 'Why @ECHO OFF', t2: 'DEL /s', t3: 'ATTRIB +h +r', t4: 'Quoting paths', t5: 'MOVE into nothing' } },
+    { id: 'm02', no: '02', name: 'Variables & Arguments', href: 'The%20Modules/Module%2002%20%C2%B7%20Variables%20and%20Arguments.dc.html', n: { brief: 12, step: 10 },
+      drills: { p1: 'Copy, then change', p2: 'The missing name', p3: 'Seven by two', p4: 'Ask, with a default', p5: 'Quotes on or off', p6: 'Add two numbers', p7: 'What %~dp0 is', p8: 'Too many quotes', p9: 'After the last SHIFT',
+        t1: 'Why the quotes', t2: 'After ENDLOCAL', t3: 'Text or sum', t4: 'A new window', t5: 'Name and folder' } }
+  ];
   var PROBLEMS = { B01: 'Bare listing', B02: 'Read a log', B03: 'Project skeleton', B04: 'Two-line note', B05: 'Back up the text files', B06: 'Clean up' };
   var SCRIPTS = {
     '01_pull': ['0_pull.bat', 'Silence the commands', "Go to this file's folder", 'Pull from GitHub', 'Keep the window open'],
@@ -28,10 +35,13 @@ window.BAT_HOME = (function () {
 
   /* ---------- what is saved ---------- */
   function mistakes() {
-    var open = [], fixed = 0, prog = ls('commonplace_bat_m01'), at = ls('commonplace_bat_m01_miss'), att = ls('commonplace_practice_bat01_attempts'), my = ls('commonplace_myscripts_v1'), when = my.missAt || {};
-    Object.keys(DRILLS).forEach(function (id) {
-      if (prog[id] === 'miss') open.push({ kind: 'Drill', title: DRILLS[id], from: 'Module 01 · ' + (id[0] === 'p' ? 'practice.bat' : 'test.bat'), t: at[id], href: M01 + '#redo-' + id });
-      else if (prog[id] === 'got' && at[id]) fixed++;
+    var open = [], fixed = 0, att = ls('commonplace_practice_bat01_attempts'), my = ls('commonplace_myscripts_v1'), when = my.missAt || {};
+    MODULES.forEach(function (m) {
+      var prog = ls('commonplace_bat_' + m.id), at = ls('commonplace_bat_' + m.id + '_miss');
+      Object.keys(m.drills).forEach(function (id) {
+        if (prog[id] === 'miss') open.push({ kind: 'Drill', title: m.drills[id], from: 'Module ' + m.no + ' · ' + (id[0] === 'p' ? 'practice.bat' : 'test.bat'), t: at[id], href: m.href + '#redo-' + id });
+        else if (prog[id] === 'got' && at[id]) fixed++;
+      });
     });
     Object.keys(PROBLEMS).forEach(function (id) {
       var a = Array.isArray(att[id]) ? att[id] : [], last = a[a.length - 1]; if (!last) return;
@@ -49,9 +59,19 @@ window.BAT_HOME = (function () {
     return { open: open, fixed: fixed };
   }
   function count(prog, re, v) { return Object.keys(prog).filter(function (k) { return re.test(k) && prog[k] === v; }).length; }
-  function module1() {
-    var p = ls('commonplace_bat_m01'), n = { brief: Math.min(12, count(p, /^b\d/, 'read')), step: Math.min(8, count(p, /^step/, 'done')), prac: count(p, /^p\d/, 'got'), test: count(p, /^t\d/, 'got') };
-    n.read = n.brief + n.step; return n;
+  function progress(m) {
+    var p = ls('commonplace_bat_' + m.id), n = { brief: Math.min(m.n.brief, count(p, /^b\d/, 'read')), step: Math.min(m.n.step, count(p, /^step/, 'done')), prac: count(p, /^p\d/, 'got'), test: count(p, /^t\d/, 'got') };
+    n.read = n.brief + n.step; n.of = m.n.brief + m.n.step; return n;
+  }
+  function where(m) {   // the folder the reader was last in
+    var k = ls('commonplace_bat_' + m.id + '_mark');
+    return { start: '00_START_HERE', brief: '01_BRIEFING · card ' + ((k.brief || 0) + 1), step: '02_WALKTHROUGH · script ' + (k.step || 1), card: '03_COMMAND_CARD', prac: 'practice.bat · challenge ' + ((k.prac || 0) + 1), test: 'test.bat · challenge ' + ((k.test || 0) + 1) }[k.view];
+  }
+  function begun(m) { var n = progress(m); return n.read + n.prac + n.test > 0 || !!where(m); }
+  function current() {   // the unfinished module used last; else the first one not begun; else the last one
+    var on = MODULES.filter(function (m) { var n = progress(m); return begun(m) && n.read < n.of; }), at = function (m) { return ls('commonplace_bat_' + m.id + '_mark').at || 0; };
+    on.sort(function (a, b) { return at(b) - at(a); });
+    return on[0] || MODULES.filter(function (m) { return !begun(m); })[0] || MODULES[MODULES.length - 1];
   }
 
   /* ---------- Today ---------- */
@@ -60,10 +80,8 @@ window.BAT_HOME = (function () {
       (pct == null ? '' : '<span class="td-bar"><i style="width:' + pct + '%"></i></span>') + '</span>' + right + '</a>';
   }
   function today(bank) {
-    var GO = '<span class="td-go" aria-hidden="true">→</span>', m = module1(), mark = ls('commonplace_bat_m01_mark'), h = '';
-    var WHERE = { start: '00_START_HERE', brief: '01_BRIEFING · card ' + ((mark.brief || 0) + 1), step: '02_WALKTHROUGH · script ' + (mark.step || 1), card: '03_COMMAND_CARD', prac: 'practice.bat · challenge ' + ((mark.prac || 0) + 1), test: 'test.bat · challenge ' + ((mark.test || 0) + 1) };
-    var began = m.read + m.prac + m.test > 0 || WHERE[mark.view], pct = Math.round(m.read / 20 * 100);
-    h += row('lead', began ? 'Resume' : 'Begin', 'Foundations — Your First Commands', 'Module 01 · ' + (began ? (WHERE[mark.view] || 'module map') + ' · ' + pct + '% read' : 'not started'), M01, GO, began ? pct : null);
+    var GO = '<span class="td-go" aria-hidden="true">→</span>', m = current(), n = progress(m), began = begun(m), pct = Math.round(n.read / n.of * 100), h = '';
+    h += row('lead', began ? 'Resume' : 'Begin', m.name, 'Module ' + m.no + ' · ' + (began ? (where(m) || 'module map') + ' · ' + pct + '% read' : 'not started'), m.href, GO, began ? pct : null);
     if (bank.open.length) {
       var t = bank.open.filter(function (x) { return x.t; })[0], d = t ? days(t.t) : 0;
       h += row('', 'Re-solve', 'Mistakes waiting', t ? 'oldest ' + (d === 0 ? 'from today' : d === 1 ? '1 day' : d + ' days') : 'in the Mistake Bank', '#bank', '<span class="td-n">' + bank.open.length + '</span>');
@@ -79,7 +97,7 @@ window.BAT_HOME = (function () {
   /* ---------- Mistake Bank ---------- */
   function tile(n, l) { return '<div><b>' + n + '</b><span>' + l + '</span></div>'; }
   function bankTab(bank) {
-    var o = bank.open, t = o.filter(function (x) { return x.t; })[0], h = '<h2>Every miss, kept until <span class="nb">re-solved</span></h2><p class="mb-sub">Misses from the Module 01 drills, the practice problems and My Scripts come here by themselves. Get one right and it leaves.</p>' +
+    var o = bank.open, t = o.filter(function (x) { return x.t; })[0], h = '<h2>Every miss, kept until <span class="nb">re-solved</span></h2><p class="mb-sub">Misses from the module drills, the practice problems and My Scripts come here by themselves. Get one right and it leaves.</p>' +
       '<div class="mb-stats">' + tile(o.length, 'to <span class="nb">re-solve</span>') + tile(bank.fixed, 'fixed') + tile(t ? (days(t.t) ? days(t.t) + 'd' : 'today') : '—', 'oldest') + '</div>';
     if (!o.length) h += '<div class="empty"><div class="k">NOTHING TO RE-SOLVE</div><p>Miss a drill, a practice problem or a script part, and it waits here until you get it right.</p><button type="button" class="mb-btn ghost" data-go="practice">Go to Practice →</button></div>';
     else h += '<div class="mb-list">' + o.map(function (m) {
@@ -94,10 +112,14 @@ window.BAT_HOME = (function () {
   /* ---------- counts on the rows, and the folding ---------- */
   function set(id, t) { var e = $(id); if (e) e.textContent = t; }
   function counts() {
-    var m = module1(), solved = ls('commonplace_practice_bat01_solved');
-    set('m01-read', m.read + ' / 20 read'); set('m01-sum', m.read + ' / 20 read');
-    set('f-brief', m.brief + ' / 12 read'); set('f-step', m.step + ' / 8 done'); set('f-prac', m.prac + ' / 9 got'); set('f-test', m.test + ' / 5 got');
-    set('dr-got', m.prac + m.test + ' / 14 got'); set('pr-solved', Object.keys(solved).filter(function (k) { return solved[k]; }).length + ' / 6 solved'); set('sb-done', Object.keys(ls('bat_sandbox_v1').done || {}).length + ' / 10 done');
+    var solved = ls('commonplace_practice_bat01_solved');
+    MODULES.forEach(function (m) {
+      var n = progress(m), id = function (x) { return m.id + '-' + x; };
+      set(id('read'), n.read + ' / ' + n.of + ' read'); set(id('sum'), n.read + ' / ' + n.of + ' read');
+      set(id('brief'), n.brief + ' / ' + m.n.brief + ' read'); set(id('step'), n.step + ' / ' + m.n.step + ' done'); set(id('prac'), n.prac + ' / 9 got'); set(id('test'), n.test + ' / 5 got');
+      set(id('got'), n.prac + n.test + ' / 14 got');
+    });
+    set('pr-solved', Object.keys(solved).filter(function (k) { return solved[k]; }).length + ' / 6 solved'); set('sb-done', Object.keys(ls('bat_sandbox_v1').done || {}).length + ' / 10 done');
   }
   function fold() {
     var parts = [].slice.call(document.querySelectorAll('details.part')), saved = ls('bat_home_open'), page = decodeURIComponent(location.pathname);
@@ -120,5 +142,5 @@ window.BAT_HOME = (function () {
     window.addEventListener('pageshow', function (e) { if (e.persisted) draw(); });
     window.addEventListener('storage', draw);
   }
-  return { start: start, mistakes: mistakes, titles: { drills: DRILLS, problems: PROBLEMS, scripts: SCRIPTS } };
+  return { start: start, mistakes: mistakes, titles: { drills: MODULES.reduce(function (o, m) { o[m.id] = m.drills; return o; }, {}), problems: PROBLEMS, scripts: SCRIPTS } };
 })();

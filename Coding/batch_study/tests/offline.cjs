@@ -47,7 +47,7 @@ const server=http.createServer((req,res)=>{
  await page.goto(origin+base+'The%20Modules/Batch%20Sandbox.dc.html');
  await page.locator('input').first().waitFor();await page.locator('input').first().fill('echo offline hello');await page.locator('input').first().press('Enter');
  await page.getByText('offline hello',{exact:true}).waitFor();console.log('PASS offline cold reopen, real browser simulation works without CDN or HTTP cache');
- for(const name of ['Batch Practice.dc.html','My Scripts.dc.html','Module 01 · Foundations - Folders.dc.html','Batch Command Reference.dc.html']){
+ for(const name of ['Batch Practice.dc.html','My Scripts.dc.html','Module 01 · Foundations - Folders.dc.html','Module 02 · Variables and Arguments.dc.html','Batch Command Reference.dc.html']){
   await page.goto(origin+base+'The%20Modules/'+encodeURIComponent(name));await page.waitForFunction(()=>window.React && document.body.innerText.length>1000);assert.ok(!await page.locator('body').innerText().then(t=>t.includes('failed to load')));
  }
  await page.goto(origin+base+'my_scripts/index.html');await page.locator('#rows a.row').first().waitFor();

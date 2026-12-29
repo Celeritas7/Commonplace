@@ -264,15 +264,17 @@ window.AI_ACCENTS = {
 
 /* Notebook chapter -> the study notes that cover the same ground.
    Paths are relative to the AI_study folder. [path, label, why]
-   Chapters with no matching note (01, 01b, 07) are simply absent.
+   A chapter with no matching note (01b) is simply absent.
    The notes link back to the notebooks from their "Connections" list. */
 window.AI_NOTES_FOR = {
+  "01":  [["notes/math/vectors.html", "Vectors and matrices", "the maths behind @, shapes and broadcasting"]],
   "02":  [["notes/classical-ml/geron-ch02-end-to-end-project.html", "Géron ch 2 — End-to-End Project", "the same pandas moves on a real housing dataset (§ 4)"]],
   "03":  [["notes/classical-ml/geron-ch02-end-to-end-project.html", "Géron ch 2 — End-to-End Project", "discover and visualise the data (§ 4)"]],
   "04":  [["notes/classical-ml/geron-ch04-training-models.html", "Géron ch 4 — Training Models", "normal equation, gradient descent, regularisation"],
           ["notes/classical-ml/gradient-descent.html", "Gradient descent demo", "step the descent and vary η"]],
   "05":  [["notes/classical-ml/geron-ch02-end-to-end-project.html", "Géron ch 2 — End-to-End Project", "prepare the data: imputing, encoding, scaling (§ 5)"]],
   "06":  [["notes/classical-ml/geron-ch06-decision-trees.html", "Géron ch 6 — Decision Trees", "CART, gini vs entropy, regularisation"]],
+  "07":  [["notes/math/probability.html", "Probability for machine learning", "Bayes, step by step, and what naive means (§ 3)"]],
   "08":  [["notes/classical-ml/geron-ch02-end-to-end-project.html", "Géron ch 2 — End-to-End Project", "transformation pipelines (§ 5)"]],
   "09":  [["notes/classical-ml/geron-ch02-end-to-end-project.html", "Géron ch 2 — End-to-End Project", "cross-validation and grid search (§ 6–7)"],
           ["notes/classical-ml/geron-ch03-classification.html", "Géron ch 3 — Classification", "precision, recall, ROC (§ 3)"]],
