@@ -42,6 +42,24 @@ async function open(options) {
 const lesson = page => page.evaluate(k => JSON.parse(localStorage.getItem(k) || '{}').lessons?.['html-elements'] || {}, KEY);
 const toPart = (page, n) => page.evaluate(n => document.querySelector('#web-book .wb-toc [data-part="' + n + '"]').click(), n);
 
+// A long phrase must not squeeze its answers: every Match it, at three widths.
+async function matcherFits() {
+  const { context, page, errors } = await open({ viewport: { width: 320, height: 640 } });
+  try {
+    const keys = await page.evaluate(() => Object.keys(window.WebStudioLessons.chapters)), squeezed = [];
+    for (const key of keys) {
+      await page.evaluate(k => { document.querySelector('#web-book [data-view=library]').click(); document.querySelector('#wb-library-list [data-lesson="' + k + '"]').click(); }, key);
+      await page.waitForFunction(k => document.querySelector('#web-book').dataset.lesson === k && document.querySelector('.wb-match'), key);
+      for (const width of [320, 390, 768]) {
+        await page.setViewportSize({ width, height: 844 });
+        squeezed.push(...await page.$$eval('.wb-match-opts button', (list, at) => list.filter(b => b.offsetHeight > 72 || b.scrollWidth > b.clientWidth + 1).map(b => at + ' ' + b.textContent), key + ' ' + width));
+      }
+    }
+    assert.ok(keys.length >= 24); assert.deepEqual(squeezed, []); assert.deepEqual(errors, []);
+    console.log('PASS ' + engine + ': the choices of every Match it stay readable at 320, 390 and 768px');
+  } finally { await context.close(); }
+}
+
 async function matcher() {
   const { context, page, errors } = await open({ viewport: { width: 1280, height: 900 } });
   try {
@@ -116,6 +134,6 @@ async function gate() {
 (async () => {
   await startServer();
   browser = await playwright[engine].launch();
-  try { await matcher(); await drills(); await gate(); }
+  try { await matcher(); await matcherFits(); await drills(); await gate(); }
   finally { await browser.close(); server.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

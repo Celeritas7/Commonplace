@@ -37,9 +37,9 @@ window.WEB_STUDIO_BOOK = {
       { id: 'sql', section: 25, lesson: 'sql' },
       { id: 'mongodb', section: 26, lesson: 'mongodb' },
       { id: 'mongoose', section: 27, lesson: 'mongoose' },
-      { id: 'full-stack', section: 28 },
-      { id: 'deploying', section: 29 },
-      { id: 'rest-api', section: 31 },
+      { id: 'full-stack', section: 28, lesson: 'full-stack' },
+      { id: 'deploying', section: 29, lesson: 'deploying' },
+      { id: 'rest-api', section: 31, lesson: 'rest-api' },
       { id: 'auth', section: 32 }
     ] },
     { id: 'react', title: 'Interfaces', subtitle: 'React', chapters: [

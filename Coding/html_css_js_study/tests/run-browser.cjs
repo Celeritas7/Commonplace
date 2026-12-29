@@ -32,7 +32,13 @@ const SEE = {
   'ejs:0': { press: [['A visitor', 'Join us'], ['A member', 'Welcome back!']] }, 'ejs:1': { see: 'Salt & Lemon', press: [['No teas', '']] }, 'ejs:2': ['The Tea Shop', 'Our teas', 'Made at night'],
   'sql:0': ['Mint', '1 row changed', '1 row deleted'], 'sql:1': 'Table orders made', 'sql:2': ['Mina', 'Rose'],
   'mongodb:0': ['Fern\nRose\nCactus\nMint', 'price: 9'],
-  'mongoose:0': { press: [['Save plant', 'Saved Fern']], see: '' }, 'mongoose:2': ['2 plants. The first is Fern', 'price: 9']
+  'mongoose:0': { press: [['Save plant', 'Saved Fern']], see: '' }, 'mongoose:2': ['2 plants. The first is Fern', 'price: 9'],
+  'full-stack:0': { press: [['Open /lists/work', 'Call Omar'], ['Open /lists/home', 'Buy soap']] },
+  'full-stack:2': { press: [['Open /lists/home', 'Water the plants'], ['Add', '302']] },
+  'deploying:0': { press: [['Run on my computer', 'The plant shop is open'], ['Deploy to the host', 'port: ok']] },
+  'deploying:1': { press: [['Deploy to the host', 'database: ok']] },
+  'rest-api:0': { press: [['GET /books/2', 'Tea at Sea'], ['GET /books/99', 'No such book']] },
+  'rest-api:1': { press: [['POST /books {"title":"Rain","pages":90}', '201']] }
 };
 
 async function startServer() {
