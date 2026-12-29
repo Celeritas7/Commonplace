@@ -93,8 +93,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "js/shelf-data.js",
-      "bytes": 10473,
-      "revision": "d217189900a90041a7b1bb753e69fc968fff25f34a6a13df97aacd2fe995ffe5"
+      "bytes": 10503,
+      "revision": "d7b32656431fab6905a5489efae1bd43efa5ac651bcdf5c3c3806b4159662bcf"
     },
     {
       "url": "js/shelf-page.js",
@@ -323,8 +323,33 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "lessons/Py_Lesson_7_7.html",
-      "bytes": 43350,
-      "revision": "247bfdb6a5f63e3a31eca8adf605774039439d7e17334aceb5ac575e1e68918d"
+      "bytes": 43305,
+      "revision": "cc8f7b744fbf55c5396da19d0622fcf1a8aa96da287c7713b9cd9a8ee76b6c5b"
+    },
+    {
+      "url": "lessons/Py_Lesson_8_1.html",
+      "bytes": 38945,
+      "revision": "f56feda2e574ef22da6741f4e90c34d41fb62ddc73dabab294874de82e02ea4d"
+    },
+    {
+      "url": "lessons/Py_Lesson_8_2.html",
+      "bytes": 40187,
+      "revision": "b06f3636ffcaf90890026dac37b8e7caec53b3e3ca128e76c1712738da61767a"
+    },
+    {
+      "url": "lessons/Py_Lesson_8_3.html",
+      "bytes": 41059,
+      "revision": "7b5dc7dd6a5f252fc3212ee37a92033d93e36c1503598a8514f52da831c630c8"
+    },
+    {
+      "url": "lessons/Py_Lesson_8_4.html",
+      "bytes": 42541,
+      "revision": "967ef20132ea7b5a00b6bdcb03caed27a1737b994220e5832c820448dc307cab"
+    },
+    {
+      "url": "lessons/Py_Lesson_8_5.html",
+      "bytes": 42841,
+      "revision": "8f2df947a0f3fcdf490cd947e2bde454e44c06dacb473eb17b2bf195361eb85d"
     },
     {
       "url": "lessons/quiz/Py_Lesson_0_1.js",
@@ -540,6 +565,31 @@ self.CP_OFFLINE_ASSETS = {
       "url": "lessons/quiz/Py_Lesson_7_7.js",
       "bytes": 2196,
       "revision": "35e020a7d854ecae4f7915ebdf9190a13265d74ae5d6fee06ecfa693151e5265"
+    },
+    {
+      "url": "lessons/quiz/Py_Lesson_8_1.js",
+      "bytes": 2064,
+      "revision": "7cd232e2e8fcc9ef9af96bbacb61ec28c0cfe1efe216ad8df8b554c5fe7dea83"
+    },
+    {
+      "url": "lessons/quiz/Py_Lesson_8_2.js",
+      "bytes": 2115,
+      "revision": "2ed785f890dcbc83d6aa23a13a6038389cc84170484b7e10ab8f0bf05cdd137e"
+    },
+    {
+      "url": "lessons/quiz/Py_Lesson_8_3.js",
+      "bytes": 2269,
+      "revision": "f4ce76cdfd7656298712be7711c3b00ce36aa37fcb61c13b76a6d83aaaaefa99"
+    },
+    {
+      "url": "lessons/quiz/Py_Lesson_8_4.js",
+      "bytes": 2465,
+      "revision": "f789ca433ce6f23fdef7bd330ca1ecae2b2c0d77a7b7a9c26b5306403bb7bd02"
+    },
+    {
+      "url": "lessons/quiz/Py_Lesson_8_5.js",
+      "bytes": 2092,
+      "revision": "7ee57a05d733129258d9bb4df8e6ffdd2a1a59ebc63242c3f101474505143285"
     },
     {
       "url": "lib/HOOKS.md",
@@ -765,6 +815,31 @@ self.CP_OFFLINE_ASSETS = {
       "url": "lib/drills/7_7.js",
       "bytes": 3562,
       "revision": "d720ac2df0ccc53eca9bb582df3f89ed998dbe2cbe2f7e5e99da924c7fd45fa5"
+    },
+    {
+      "url": "lib/drills/8_1.js",
+      "bytes": 3347,
+      "revision": "9672f6dd82cf03c044e69ab520023bde52cf949b7cdcaae05f5e149a0738321a"
+    },
+    {
+      "url": "lib/drills/8_2.js",
+      "bytes": 3371,
+      "revision": "40ee31695edab7bc2fa984901f9833d4b4094a5e0161a624544080463e126e7d"
+    },
+    {
+      "url": "lib/drills/8_3.js",
+      "bytes": 3380,
+      "revision": "ffdc28b303d09922495b12518e76e1664bebdbf4e3d475a0db3f85ef97011cca"
+    },
+    {
+      "url": "lib/drills/8_4.js",
+      "bytes": 3512,
+      "revision": "c406de7f704ce274c77e40f736d31d33693e55eac84d5fe48ed064f01c569e5f"
+    },
+    {
+      "url": "lib/drills/8_5.js",
+      "bytes": 3437,
+      "revision": "5134fce02520483a2ad7f4b7a2089bcc67e7396dff478a83a3231d280c700a38"
     },
     {
       "url": "lib/lesson-audio.js",
@@ -1383,8 +1458,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "../../_lib/quiz/banks.json",
-      "bytes": 13899,
-      "revision": "e174da61dc5017ee082f35181eda14f291ff55d8eced29aa5f18b6787629c4dc"
+      "bytes": 14845,
+      "revision": "9c57aa7afa844296151955120c3874699a76a1cbd1c3d104c642942f06f08e13"
     },
     {
       "url": "../../_lib/quiz/qc-core.js",

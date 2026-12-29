@@ -3,7 +3,7 @@
  * Only listed static assets are downloaded; remote APIs always use the network.
  */
 importScripts('offline-assets.js', 'lib/offline-worker.js');
-var VERSION = "cp-py-v63";
+var VERSION = "cp-py-v64";
 var CORE = [
   "offline.html",
   "lib/offline-manager.js",
@@ -57,6 +57,11 @@ var CORE = [
   "lessons/Py_Lesson_7_5.html",
   "lessons/Py_Lesson_7_6.html",
   "lessons/Py_Lesson_7_7.html",
+  "lessons/Py_Lesson_8_1.html",
+  "lessons/Py_Lesson_8_2.html",
+  "lessons/Py_Lesson_8_3.html",
+  "lessons/Py_Lesson_8_4.html",
+  "lessons/Py_Lesson_8_5.html",
   "fundamentals/02_for_loops.html",
   "fundamentals/03_while_loops.html",
   "fundamentals/04_if_else.html",
@@ -144,6 +149,11 @@ var CORE = [
   "lib/drills/7_5.js",
   "lib/drills/7_6.js",
   "lib/drills/7_7.js",
+  "lib/drills/8_1.js",
+  "lib/drills/8_2.js",
+  "lib/drills/8_3.js",
+  "lib/drills/8_4.js",
+  "lib/drills/8_5.js",
   "js/learn-shelf.js",
   "js/practice-shelf.js",
   "js/progress-adapter.js",
@@ -200,6 +210,11 @@ var CORE = [
   "lessons/quiz/Py_Lesson_7_5.js",
   "lessons/quiz/Py_Lesson_7_6.js",
   "lessons/quiz/Py_Lesson_7_7.js",
+  "lessons/quiz/Py_Lesson_8_1.js",
+  "lessons/quiz/Py_Lesson_8_2.js",
+  "lessons/quiz/Py_Lesson_8_3.js",
+  "lessons/quiz/Py_Lesson_8_4.js",
+  "lessons/quiz/Py_Lesson_8_5.js",
   "../../_lib/supabase.js",
   "../../_lib/marked.min.js",
   "../../_lib/fonts/gf-135340b0.css",

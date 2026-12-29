@@ -191,7 +191,7 @@ for n in ("none.json", "good.json", "bad.json"): print(load_settings(n))`, "{'wi
     }));
     await c.close();
   }
-  async function part7() { await solve(require('./lesson-run-solutions.cjs')); console.log('PASS 7.1 to 7.7: a solution to every exercise runs in its box'); }
+  async function parts7and8() { await solve(require('./lesson-run-solutions.cjs')); console.log('PASS 7.1 to 8.5: a solution to every exercise runs in its box'); }
 
   /* every lesson: boxes where there is code to run, and the same page text as without them */
   async function pages() {
@@ -209,9 +209,9 @@ for n in ("none.json", "good.json", "bad.json"): print(load_settings(n))`, "{'wi
         assert.ok(txt[0].length > 2000 && txt[0] === txt[1], n + ': the page text is the same with and without the boxes');
       }
     }));
-    assert.equal(Object.keys(counts).length, 43); assert.equal(Object.values(counts).reduce((a, b) => a + b), 114);
+    assert.equal(Object.keys(counts).length, 48); assert.equal(Object.values(counts).reduce((a, b) => a + b), 129);
     assert.deepEqual(Object.keys(counts).filter(k => !counts[k]).sort(), ['0_1', '0_2', '5_4']);
-    await c.close(); console.log('PASS 114 boxes in 40 of 43 lessons; page text unchanged, so saved highlights keep their place');
+    await c.close(); console.log('PASS 129 boxes in 45 of 48 lessons; page text unchanged, so saved highlights keep their place');
   }
 
   /* with the service worker on: after one run online, Python also runs offline */
@@ -223,7 +223,7 @@ for n in ("none.json", "good.json", "bad.json"): print(load_settings(n))`, "{'wi
     assert.equal((await x.result('import math\nprint(math.isclose(0.1 * 3, 0.3))')).out, 'True\n');
     await c.close(); console.log('PASS offline: Python runs without a connection after the first run');
   }
-  try { await Promise.all([python('phone', devices['Pixel 7']), python('desktop', desk)]); await Promise.all([pages(), offline(), files(), part6()]); await part7(); }
+  try { await Promise.all([python('phone', devices['Pixel 7']), python('desktop', desk)]); await Promise.all([pages(), offline(), files(), part6()]); await parts7and8(); }
   finally { await browser.close(); server.close(); }
   console.log('lesson run box checks passed');
 })().catch(e => { console.error(e); process.exit(1); });
