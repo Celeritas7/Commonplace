@@ -15,7 +15,7 @@
   var SEEN_AT = 0.55, SEEN_MS = 2000, MAX_FLAGS = 200, MAX_TEXT = 600;
   var THEMES = ['auto', 'light', 'dark'], THEME_LABEL = { auto: 'Auto', light: 'Light', dark: 'Dark' };
   var ctx = null, root = null, prose = null, pop = null, sheet = null, popFor = null;
-  var spans = {}, timer = 0, lastY = null;   // how much of each part has been on screen, for the open lesson
+  var spans = {}, timer = 0, lastY = null, lastAt = 0;   // how much of each part has been on screen, for the open lesson
 
   function $(sel) { return root.querySelector(sel); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -202,11 +202,19 @@
     var meter = $('#wb-seen'); if (meter) meter.setAttribute('aria-valuenow', String(n));
     root.querySelectorAll('.wb-toc [data-part]').forEach(function (b) { var p = Number(b.dataset.part); b.classList.toggle('wb-part-seen', p < 8 && s.seen.has(p)); });
   }
-  function measureSeen() {
-    timer = 0;
+  /* What is on screen is noted as the page scrolls, and again 200 ms later. The timer alone is not enough: Safari's
+     engine can hold it back for a second or more, and the top of a part has scrolled away by then. */
+  function moved() {
     // Passing by is not reading: nothing counts while the page is moving fast, as it does on a jump to a later part.
-    var y = window.scrollY, fast = lastY !== null && Math.abs(y - lastY) > innerHeight * .4;
-    lastY = y; if (fast) { schedule(); return; }
+    var y = window.scrollY, now = Date.now(), since = Math.min(200, Math.max(50, now - lastAt));
+    var fast = lastY !== null && Math.abs(y - lastY) > innerHeight * .4 * since / 200;
+    lastY = y; lastAt = now;
+    if (!fast) measureSeen();
+    schedule();
+  }
+  /* A jump to a part: it is on screen from this moment, however late the scroll event comes. */
+  function landed() { if (!ctx) return; lastY = window.scrollY; lastAt = Date.now(); measureSeen(); schedule(); }
+  function measureSeen() {
     if (!ctx || root.hidden || !prose.isConnected || !prose.getClientRects().length) return;
     var s = lesson(), added = false, wait = false, now = Date.now();
     for (var p = 0; p < 8; p++) {
@@ -221,7 +229,7 @@
     if (added) { paintSeen(); ctx.save(); }
     if (wait) schedule();
   }
-  function schedule() { if (!timer) timer = setTimeout(measureSeen, 200); }
+  function schedule() { if (!timer) timer = setTimeout(function () { timer = 0; if (Math.abs(window.scrollY - lastY) > 1) moved(); else measureSeen(); }, 200); }
 
   /* ---------- wiring ---------- */
   function mount(context) {
@@ -259,7 +267,7 @@
       var i = THEMES.indexOf(ctx.pref('theme')); ctx.setPref('theme', THEMES[(i + 1) % THEMES.length]); applyPrefs();
     });
     $('#wb-reader').addEventListener('click', function () { ctx.setPref('readerMode', !ctx.pref('readerMode')); applyPrefs(); });
-    addEventListener('scroll', schedule, { passive: true });   // the popover sits in the page, so it moves with its sentence
+    addEventListener('scroll', moved, { passive: true });   // the popover sits in the page, so it moves with its sentence
     addEventListener('resize', schedule, { passive: true });
     if (window.matchMedia) { var mq = matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', applyPrefs); }
     applyPrefs();
@@ -271,5 +279,5 @@
     paintSeen(); renderSheet();
     spans = {}; lastY = null; setTimeout(schedule, 60);   // after the browser has laid out the lesson
   }
-  window.WebStudioReader = { mount: mount, render: render, _test: { measureSeen: measureSeen } };
+  window.WebStudioReader = { mount: mount, render: render, landed: landed, _test: { measureSeen: measureSeen } };
 })();

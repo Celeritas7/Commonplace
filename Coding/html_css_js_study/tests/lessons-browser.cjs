@@ -202,7 +202,7 @@ async function screenWidths() {
     // The Back end tab, and near misses in the practice terminal, Git and Node
     await book(page); await page.click('.wb-language-tabs [data-language="server"]');
     assert.equal(await page.getAttribute('#web-book', 'data-lesson'), 'command-line', 'a tab opens its first lesson');
-    assert.deepEqual(await page.$$eval('#wb-lesson-list button', list => list.map(b => b.dataset.lesson)), ['command-line', 'git', 'node', 'express', 'apis', 'ejs', 'sql', 'mongodb', 'mongoose']);
+    assert.deepEqual(await page.$$eval('#wb-lesson-list button', list => list.map(b => b.dataset.lesson)), ['command-line', 'git', 'node', 'express', 'apis', 'ejs', 'sql', 'mongodb', 'mongoose', 'full-stack', 'deploying', 'rest-api']);
     const near = async (key, id, file, from, to, expected) => {
       await lesson(page, key); await practice(page);
       const files = await solution(id); assert.ok(files[file].includes(from));
@@ -227,6 +227,12 @@ async function screenWidths() {
     await near('mongodb', 'mongodb-plant-shop', 'js', '.sort({ price: 1 })', '', ['list']);
     await near('mongoose', 'mongoose-plant-desk', 'js', 'min: [1, "A plant', 'min: [0, "A plant', ['price', 'only', 'gone']);
     await near('mongoose', 'mongoose-plant-desk', 'js', 'findByIdAndDelete(id)', 'findById(id)', ['gone']);
+    await near('full-stack', 'full-stack-lists', 'js', 'await Item.create({ text: req.body.text, list: req.params.name });\n  }\n  res.redirect("/lists/" + req.params.name);', 'await Item.create({ text: req.body.text, list: req.params.name });\n  }\n  res.render("list", { title: req.params.name, items: await Item.find({ list: req.params.name }) });', ['once', 'empty', 'gone']);
+    await near('full-stack', 'full-stack-lists', 'js', 'Item.find({ list: req.params.name })', 'Item.find()', ['shown', 'once', 'empty', 'gone', 'work']);
+    await near('deploying', 'deploy-plant-shop', 'js', 'process.env.PORT || 3000', '3000 || process.env.PORT', ['port', 'open']);
+    await near('deploying', 'deploy-plant-shop', 'js', 'node_modules\n.env', 'node_modules', ['secret']);
+    await near('rest-api', 'rest-book-api', 'js', 'book.id === Number(req.params.id)', 'book.id === req.params.id', ['one', 'pages', 'kept', 'removed', 'left']);
+    await near('rest-api', 'rest-book-api', 'js', 'if (req.body.title !== undefined) { book.title = req.body.title; }', 'book.title = req.body.title;', ['kept']);
     await near('ejs', 'ejs-reading-list', 'html', '<% }) %>', '', ['title', 'books', 'safe', 'footer', 'empty']);
     assert.deepEqual(errors, []);
     console.log('PASS ' + engine + ': Phone and Laptop widths show the right layout, and near-miss answers fail the right check');

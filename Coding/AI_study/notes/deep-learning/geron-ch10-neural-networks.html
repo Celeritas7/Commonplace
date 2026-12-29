@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en" data-tag="deep-learning">
+<head>
+<script src="../../../../_lib/gate.js"></script>
+<script src="../../book/js/bar.js" data-text></script>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Chapter 10 — Neural Networks with Keras — AI study note</title>
+<script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script>
+<script async src="../../../../_lib/mathjax/tex-mml-chtml.js"></script>
+<link rel="stylesheet" href="../_note.css"/>
+<link rel="stylesheet" href="../_touch.css"/>
+</head>
+<body data-note="geron-ch10">
+<div class="wrap">
+  <nav class="trail" aria-label="Breadcrumb"><a href="../../../../index.html">Commonplace</a><span class="sep">/</span><a href="../../../index.html">Coding</a><span class="sep">/</span><a href="../../index.html">Classical ML</a><span class="sep">/</span><a href="../index.html">Notes</a><span class="sep">/</span><a href="../geron/index.html">Géron</a><span class="sep">/</span><span aria-current="page">Ch 10</span></nav>
+
+  <div class="topbar">
+    <span class="chip">#deep-learning</span>
+    <span class="meta">Géron ch 10 · book pp. 279–329</span>
+    <span class="spacer"></span>
+    <span class="tb-actions"><button class="btn" id="reviewBtn">Mark reviewed</button><button class="btn" id="themeBtn" aria-label="Switch light / dark theme"><svg class="ico-theme" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="6.3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.7a6.3 6.3 0 0 1 0 12.6z" fill="currentColor"/></svg> Theme</button></span>
+  </div>
+
+  <h1>Chapter 10 — Neural Networks with Keras</h1>
+  <div class="callout">
+    <div class="lab">In one line</div>
+    A neural network is layers of simple units, each a weighted sum followed by a bend. Stack them,
+    and gradient descent can shape almost any function.
+  </div>
+  <div class="legend">
+    <span class="def">Definition</span><span class="imp">Important</span><span class="tip">Tip</span>
+    <span class="exp">Explains</span><span class="skip">Skip on review</span>
+    <label><input type="checkbox" id="hideSkip"> hide "skip" items</label>
+  </div>
+  <span class="k t" data-l="Before you start">This chapter leans on three short notes: <a href="../math/vectors.html">vectors and matrices</a>, <a href="../math/slopes.html">slopes and gradients</a> (above all the chain rule) and <a href="../math/probability.html">probability</a> (log loss and softmax).</span>
+
+  <h3>On this page</h3>
+  <nav class="toc">
+    <a href="#s1">1 · From neuron to layer</a><a href="#s2">2 · Activation functions</a><a href="#s3">3 · Backpropagation</a>
+    <a href="#s4">4 · Output layer and loss</a><a href="#s5">5 · Building it in Keras</a><a href="#s6">6 · Choosing the settings</a>
+  </nav>
+
+  <h2 id="s1">1 · From neuron to layer <a class="book" href="../geron/reader.html#p=310">book p. 280</a></h2>
+  <p>An artificial neuron does two things. It adds up its inputs, each multiplied by a weight, plus a bias. Then it passes the sum through an <span class="def">activation function</span> $\phi$:</p>
+  <div class="math">$$z=\mathbf w\cdot\mathbf x+b\qquad a=\phi(z)$$</div>
+  <p>Put several neurons side by side, give them all the same inputs, and you have a <span class="def">dense</span> (fully connected) layer. For a whole batch of rows it is one matrix product:</p>
+  <div class="math">$$\mathbf A=\phi(\mathbf X\mathbf W+\mathbf b)$$</div>
+  <ul class="tight">
+    <li>The <span class="def">perceptron</span> (1957) is a single layer whose activation is a step: output 1 if the sum is at least 0, else 0.</li>
+    <li class="imp">A perceptron can only draw a straight line. It cannot even learn XOR: "one or the other, but not both".</li>
+    <li>Add a layer in between and the problem disappears. A network with one or more <span class="def">hidden layers</span> is a <span class="def">multilayer perceptron (MLP)</span>.</li>
+    <li class="skip">"Deep" has no official threshold. People use it loosely for networks with several hidden layers.</li>
+  </ul><div class="nrun" data-id="xor" data-title="One neuron fails at XOR, three solve it" data-try="Change the -1.5 to -0.5. The AND neuron becomes a second OR, and XOR is lost."><script type="text/x-python">
+import numpy as np
+from sklearn.linear_model import Perceptron
+
+X = np.array([[0, 0], [0, 1], [1, 0], [1, 1]])
+xor = np.array([0, 1, 1, 0])
+
+p = Perceptron(max_iter=1000, tol=None)
+p.fit(X, xor)
+print("wanted:        ", xor)
+print("one neuron:    ", p.predict(X))
+
+def step(z):
+    return (z >= 0).astype(int)
+
+x1, x2 = X.T
+either = step(x1 + x2 - 0.5)     # OR
+both = step(x1 + x2 - 1.5)       # AND
+out = step(either - both - 0.5)  # OR but not AND
+print("hidden + output:", out)
+</script></div>
+
+  <h2 id="s2">2 · Activation functions</h2>
+  <p>Why the bend? Without it, layers don't add anything. A linear function of a linear function is still linear, so a hundred layers would collapse into one.</p><div class="nrun" data-id="collapse" data-title="Without a bend, two layers are one" data-try="Change A = X @ W1 to A = np.maximum(0, X @ W1). With ReLU in between, no single layer can copy it."><script type="text/x-python">
+import numpy as np
+
+rng = np.random.default_rng(0)
+X = rng.normal(size=(5, 3))
+W1 = rng.normal(size=(3, 4))
+W2 = rng.normal(size=(4, 2))
+
+A = X @ W1
+two_layers = A @ W2
+one_layer = X @ (W1 @ W2)
+
+print("same output:", np.allclose(two_layers, one_layer))
+</script></div>
+  <div class="tw"><table>
+    <tr><th>Activation</th><th>Output range</th><th>Slope</th><th>Use it for</th></tr>
+    <tr><td><b>ReLU</b> $\max(0,z)$</td><td>0 and up</td><td>0 or 1, very cheap</td><td class="tip">hidden layers, the usual first choice</td></tr>
+    <tr><td><b>Sigmoid</b> $\sigma(z)$</td><td>0 to 1</td><td>at most 0.25</td><td>the output for yes/no questions</td></tr>
+    <tr><td><b>Tanh</b></td><td>−1 to 1</td><td>at most 1</td><td>recurrent networks</td></tr>
+    <tr><td><b>Softmax</b></td><td>0 to 1, sums to 1</td><td></td><td>the output for "which one of these classes?"</td></tr>
+    <tr><td><b>None</b> (linear)</td><td>anything</td><td>1</td><td>the output for regression</td></tr>
+  </table></div>
+  <span class="k t" data-l="Picture it">Each ReLU neuron adds one bend to the output. Two layers of a few neurons already give a shape with many corners, and with enough corners you can follow any smooth curve.</span>
+
+  <div class="panel">
+    <b>Play: train a network here</b>
+    <p class="hint" style="margin-top:.2rem">Two features, two classes, one or two hidden layers. The background shows what the network predicts everywhere.</p>
+    <div class="controls">
+      <div class="ctl"><label>Data</label><span class="seg" id="nnD"><button data-v="moons" class="on">Moons</button><button data-v="ring">Ring</button><button data-v="xor">XOR</button></span></div>
+      <div class="ctl"><label>Activation</label><span class="seg" id="nnA"><button data-v="relu" class="on">ReLU</button><button data-v="tanh">Tanh</button><button data-v="none">None</button></span></div>
+      <div class="ctl"><label>Hidden layers</label><span class="seg" id="nnL"><button data-v="1" class="on">1</button><button data-v="2">2</button></span></div>
+      <div class="ctl"><label for="nnN">neurons per layer</label><input type="range" id="nnN" min="1" max="12" step="1" value="3"/><output id="nnNo"></output></div>
+      <div class="ctl"><label></label><button class="btn on" id="nnGo">▶ Train</button><button class="btn" id="nnNew">↻ New start</button></div>
+    </div>
+    <canvas id="nnCv" class="pan" style="height:320px" aria-label="Two classes of points and the regions the network assigns to each"></canvas>
+    <div class="stats">
+      <div class="stat"><div class="kk">steps</div><div class="v" id="nnS">0</div></div>
+      <div class="stat"><div class="kk">log loss</div><div class="v" id="nnLoss">–</div></div>
+      <div class="stat"><div class="kk">correct</div><div class="v" id="nnAcc">–</div></div>
+      <div class="stat"><div class="kk">weights and biases</div><div class="v" id="nnP">–</div></div>
+    </div>
+    <p class="hint" id="nnM"></p>
+  </div>
+  <details><summary>What to try</summary>
+    <ul class="tight">
+      <li><b>Ring with 1 or 2 neurons:</b> not enough lines to close a circle. From 3 on it can fence it in.</li>
+      <li><b>Activation "None":</b> only a straight border, however many neurons you add.</li>
+      <li><b>ReLU against Tanh:</b> corners against smooth curves.</li>
+      <li><b>New start:</b> the same network can end somewhere else. The loss is not one simple bowl.</li>
+    </ul>
+  </details>
+
+  <h2 id="s3">3 · Backpropagation</h2>
+  <p>Training repeats four steps for every small batch of rows:</p>
+  <ol class="tight">
+    <li><b>Forward:</b> push the batch through and keep every layer's output.</li>
+    <li><b>Loss:</b> measure how wrong the prediction is.</li>
+    <li><b>Backward:</b> use the chain rule from the loss back to the first layer to get the slope for every weight.</li>
+    <li><b>Update:</b> move every weight a little against its slope.</li>
+  </ol>
+  <p>One pass through the whole training set is an <span class="def">epoch</span>.</p>
+  <span class="k i" data-l="Important">Start the weights with <b>small random</b> numbers. If all neurons in a layer start equal, they get equal slopes and stay copies of each other for ever. The layer then acts like a single neuron.</span>
+  <p>Here is the whole thing in NumPy. Nothing is hidden: the backward part is the chain rule, one line per link.</p><div class="nrun" data-id="backprop" data-title="A network from scratch" data-try="Change both rng.normal(...) starts to np.full(shape, 0.5): np.full((2, 8), 0.5) and np.full((8, 1), 0.5). All neurons stay copies and the score drops."><script type="text/x-python">
+import numpy as np
+from sklearn.datasets import make_moons
+
+X, y = make_moons(300, noise=0.15, random_state=0)
+y = y.reshape(-1, 1)
+m = len(X)
+rng = np.random.default_rng(1)
+
+W1 = rng.normal(size=(2, 8))
+b1 = np.zeros(8)
+W2 = rng.normal(size=(8, 1))
+b2 = np.zeros(1)
+eta = 0.5
+
+for epoch in range(2001):
+    # forward
+    Z1 = X @ W1 + b1
+    A1 = np.maximum(0, Z1)           # ReLU
+    p = 1 / (1 + np.exp(-(A1 @ W2 + b2)))
+    # backward
+    d2 = (p - y) / m                 # loss -> Z2
+    d1 = (d2 @ W2.T) * (Z1 > 0)      # Z2 -> Z1
+    # update
+    W2 -= eta * A1.T @ d2
+    b2 -= eta * d2.sum(axis=0)
+    W1 -= eta * X.T @ d1
+    b1 -= eta * d1.sum(axis=0)
+    if epoch % 500 == 0:
+        acc = np.mean((p > 0.5) == y)
+        print(f"epoch {epoch:<5} correct {acc:.1%}")
+</script></div>
+  <span class="k t" data-l="Notice">The slope at the output is simply <b>prediction − target</b>. Sigmoid with log loss, softmax with cross-entropy, and no activation with squared error (up to a factor 2) all give this. It is why these pairs belong together.</span>
+
+  <h2 id="s4">4 · Output layer and loss <a class="book" href="../geron/reader.html#p=310">book p. 280</a></h2>
+  <p>The hidden layers are yours to choose. The output layer is not: the question decides it.</p>
+  <div class="tw"><table>
+    <tr><th>Question</th><th>Output neurons</th><th>Activation</th><th>Loss in Keras</th></tr>
+    <tr><td><b>How much?</b> (regression)</td><td>1 per value</td><td>none</td><td><code>"mse"</code>, or <code>"huber"</code> if there are outliers</td></tr>
+    <tr><td><b>Yes or no?</b></td><td>1</td><td>sigmoid</td><td><code>"binary_crossentropy"</code></td></tr>
+    <tr><td><b>Which tags apply?</b> (several can)</td><td>1 per tag</td><td>sigmoid</td><td><code>"binary_crossentropy"</code></td></tr>
+    <tr><td><b>Which one class?</b></td><td>1 per class</td><td>softmax</td><td>labels like 3: <code>"sparse_categorical_crossentropy"</code><br>labels like [0,0,0,1]: <code>"categorical_crossentropy"</code></td></tr>
+  </table></div>
+  <ul class="tight">
+    <li class="imp">The two "categorical" losses are the same formula. Only the way you write the labels differs, and mixing them up is a very common error.</li>
+    <li>For regression where the answer can't be negative, use a <span class="def">softplus</span> or ReLU output. To stay between two bounds, scale the targets and use sigmoid or tanh.</li>
+  </ul><div class="nrun" data-id="labels" data-title="Sparse and one-hot labels, same loss" data-try="Make the first row less sure: [0.4, 0.3, 0.3]. Both numbers rise together."><script type="text/x-python">
+import numpy as np
+
+p = np.array([[0.7, 0.2, 0.1],     # softmax output
+              [0.1, 0.8, 0.1],
+              [0.3, 0.3, 0.4]])
+
+sparse = np.array([0, 1, 2])       # class numbers
+one_hot = np.eye(3)[sparse]        # rows of 0 and 1
+print(one_hot)
+
+a = -np.log(p[np.arange(3), sparse]).mean()
+b = -(one_hot * np.log(p)).sum(axis=1).mean()
+print("sparse_categorical:", a.round(4))
+print("categorical:       ", b.round(4))
+</script></div>
+
+  <h2 id="s5">5 · Building it in Keras <a class="book" href="../geron/reader.html#p=325">book p. 295</a></h2>
+  <p><span class="def">Keras</span> does the forward pass, the backward pass and the loop for you. It is too big to run in the browser, so the Keras code on this page is for reading and for your own computer. The Run boxes use scikit-learn's small version, <code>MLPClassifier</code>, which works on the same idea.</p>
+  <h3>The four moves: build, compile, fit, evaluate</h3>
+<div class="kcode"><div class="lab">Classify Fashion MNIST, 28 × 28 pictures of clothes<span>Keras · to read, not to run here</span></div><pre><code>import keras
+
+(X, y), (X_test, y_test) = keras.datasets.fashion_mnist.load_data()
+X, X_test = X / 255.0, X_test / 255.0      # pixels from 0 to 1
+
+model = keras.Sequential([
+    keras.layers.Input(shape=(28, 28)),
+    keras.layers.Flatten(),                # 784 numbers
+    keras.layers.Dense(300, activation="relu"),
+    keras.layers.Dense(100, activation="relu"),
+    keras.layers.Dense(10, activation="softmax"),
+])
+model.summary()
+
+model.compile(loss="sparse_categorical_crossentropy",
+              optimizer=keras.optimizers.SGD(learning_rate=0.01),
+              metrics=["accuracy"])
+
+history = model.fit(X, y, epochs=30, validation_split=0.1)
+model.evaluate(X_test, y_test)</code></pre></div>
+  <ul class="tight">
+    <li><span class="exp">Scale the inputs.</span> Pixels go to 0–1. Table data goes through a <code>StandardScaler</code>. Gradient descent needs this.</li>
+    <li><span class="exp">Watch both losses.</span> <code>history.history</code> holds training and validation loss per epoch. If validation loss is still falling, train longer. If it turns up, you are overfitting.</li>
+    <li>To keep the learning rate or optimizer adjustable, pass an object such as <code>SGD(learning_rate=0.01)</code> instead of the word <code>"sgd"</code>.</li>
+  </ul>
+  <h3>Counting parameters</h3>
+  <p>A dense layer has one weight per input for each neuron, plus one bias per neuron: $(\text{inputs}+1)\times\text{neurons}$. Being able to check <code>model.summary()</code> by hand is a good test that you understand the shapes.</p><div class="nrun" data-id="params" data-title="Check model.summary() by hand" data-try="Double the first hidden layer to 600. Nearly all the growth is in the first line."><script type="text/x-python">
+sizes = [784, 300, 100, 10]
+
+total = 0
+for inputs, neurons in zip(sizes, sizes[1:]):
+    n = (inputs + 1) * neurons
+    total += n
+    print(f"{inputs:>4} -> {neurons:<4} {n:>8,}")
+print(f"total       {total:>10,}")
+</script></div><div class="nrun" data-id="digits" data-title="A real network on real digits" data-try="Set alpha to 10. The weights stay small and the test score falls: too much regularisation."><script type="text/x-python">
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+from sklearn.model_selection import train_test_split
+from sklearn.neural_network import MLPClassifier
+
+digits = load_digits()          # 1,797 pictures, 8 x 8
+X = digits.data / 16            # scale to 0..1
+X_train, X_test, y_train, y_test = train_test_split(
+    X, digits.target, random_state=0)
+
+net = MLPClassifier(hidden_layer_sizes=(32, 16),
+                    alpha=0.0001, max_iter=500,
+                    random_state=0)
+net.fit(X_train, y_train)
+
+print("training:", round(net.score(X_train, y_train), 3))
+print("test:    ", round(net.score(X_test, y_test), 3))
+plt.plot(net.loss_curve_)
+plt.xlabel("epoch")
+plt.ylabel("training loss")
+</script></div>
+  <h3>When one straight stack is not enough</h3>
+  <p><code>Sequential</code> only allows one layer after another. The <span class="def">functional API</span> lets you branch and join: call each layer on the output of an earlier one, like a function. In this <span class="def">wide &amp; deep</span> network the inputs also take a shortcut to the end, so simple rules can be learned directly and the deep path handles the rest.</p>
+<div class="kcode"><div class="lab">The functional API: a shortcut past the hidden layers<span>Keras · to read, not to run here</span></div><pre><code>import keras
+
+inputs = keras.layers.Input(shape=(8,))
+deep = keras.layers.Dense(30, activation="relu")(inputs)
+deep = keras.layers.Dense(30, activation="relu")(deep)
+joined = keras.layers.Concatenate()([inputs, deep])
+output = keras.layers.Dense(1)(joined)
+
+model = keras.Model(inputs=inputs, outputs=output)
+model.compile(loss="mse", optimizer="adam")</code></pre></div>
+  <p class="skip">There is a third way, subclassing <code>keras.Model</code>, for networks with loops or conditions inside. It is the most flexible and the hardest to inspect. Chapter 12 uses it.</p>
+  <h3>Stop at the right time, and save</h3>
+<div class="kcode"><div class="lab">Early stopping and saving<span>Keras · to read, not to run here</span></div><pre><code>stop = keras.callbacks.EarlyStopping(
+    patience=10,                 # epochs without progress
+    restore_best_weights=True)   # go back to the best one
+
+model.fit(X, y, epochs=500, validation_split=0.1,
+          callbacks=[stop])
+
+model.save("my_model.keras")
+model = keras.models.load_model("my_model.keras")</code></pre></div>
+  <span class="k t" data-l="Tip">With early stopping you no longer choose the number of epochs. Set it far too high and let the callback end the training.</span>
+  <span class="k s" data-l="Newer versions">The book writes <code>from tensorflow import keras</code> and saves to <code>.h5</code> files. Since Keras 3 you write <code>import keras</code> and save to <code>.keras</code>. The code here is the newer way.</span>
+
+  <h2 id="s6">6 · Choosing the settings <a class="book" href="../geron/reader.html#p=350">book p. 320</a></h2>
+  <div class="tw"><table>
+    <tr><th>Setting</th><th>Where to start</th><th>What to know</th></tr>
+    <tr><td>Hidden layers</td><td>1 or 2</td><td>Deep networks reuse simple shapes to build complex ones, so they need fewer neurons than one wide layer for the same job.</td></tr>
+    <tr><td>Neurons per layer</td><td>the same in every layer</td><td>Easier to take <b>more than you need</b> and stop overfitting with early stopping than to find the exact number.</td></tr>
+    <tr><td class="imp">Learning rate</td><td>tune this first</td><td>The most important one. Raise it slowly from very small, watch the loss, and take about a tenth of the value where the loss starts to climb.</td></tr>
+    <tr><td>Batch size</td><td>32</td><td>Larger batches use a GPU better, but may need a learning-rate warm-up to train well.</td></tr>
+    <tr><td>Optimizer</td><td>Adam</td><td>See chapter 11.</td></tr>
+    <tr><td>Activation</td><td>ReLU</td><td>See chapter 11 for better ones in deep networks.</td></tr>
+    <tr><td class="tip">Epochs</td><td>very many</td><td>Early stopping decides.</td></tr>
+  </table></div>
+  <span class="k i" data-l="Important">If you change the batch size, the number of layers or the optimizer, tune the learning rate again. The best value depends on all of them.</span><div class="nrun" data-id="find-lr" data-title="Find a learning rate in one run" data-try="Change / 10 to * 3 in the last lines. That is past the edge, and training goes wrong."><script type="text/x-python">
+import numpy as np
+from sklearn.datasets import load_digits
+from sklearn.neural_network import MLPClassifier
+
+X, y = load_digits(return_X_y=True)
+X = X / 16
+
+def net(rate):
+    return MLPClassifier((32,), solver="sgd",
+                         momentum=0, random_state=0,
+                         learning_rate_init=rate)
+
+# raise the rate a little after every batch
+rates = np.geomspace(0.001, 100, 200)
+rng = np.random.default_rng(0)
+model, losses = net(rates[0]), []
+for rate in rates:
+    i = rng.integers(0, len(X), 64)
+    model.learning_rate_init = rate
+    model.partial_fit(X[i], y[i], classes=range(10))
+    losses.append(model.loss_)
+
+best = rates[np.argmin(losses)]
+print(f"lowest loss near rate {best:.2f}")
+pick = best / 10
+final = net(pick)
+for epoch in range(30):
+    final.partial_fit(X, y, classes=range(10))
+print(f"train with {pick:.2f}: {final.score(X, y):.1%}")
+</script></div>
+
+  <h2>Test yourself</h2>
+  <p class="hint" style="margin-top:0">Answer out loud first, then tap the card.</p>
+  <div class="cards">
+    <div class="card"><div class="card-inner"><div class="face q">Why does a network need activation functions?</div><div class="face a">Without them every stack of layers equals one linear layer, so it could only draw straight borders.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">Why can't one perceptron learn XOR?</div><div class="face a">It draws one straight line, and no single line separates the two XOR classes.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">What goes wrong if all weights start at the same value?</div><div class="face a">All neurons in a layer get the same slope and stay identical. The layer acts like one neuron.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">You classify photos into 10 kinds. Output layer and loss?</div><div class="face a">10 neurons with softmax. Labels 0–9: sparse_categorical_crossentropy.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">One photo can be "beach" and "sunset" together. Output layer?</div><div class="face a">One sigmoid neuron per tag with binary cross-entropy. Softmax would force a single choice.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">A Dense(50) layer gets 20 inputs. How many parameters?</div><div class="face a">(20 + 1) × 50 = 1,050.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">Validation loss falls, then rises, while training loss keeps falling. What do you do?</div><div class="face a">It is overfitting. Use early stopping with restore_best_weights=True, or regularise.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">Which setting do you tune first?</div><div class="face a">The learning rate. And again whenever you change the batch size, optimizer or depth.</div></div></div>
+  </div>
+
+  <h2>Connections</h2>
+  <ul class="tight">
+    <li><b>Next:</b> <a href="geron-ch11-training-deep-networks.html">Chapter 11 — Training deep networks</a></li>
+    <li><b>Before this:</b> <a href="../math/slopes.html">Slopes and gradients</a> — one neuron, forward and back by hand</li>
+    <li><a href="../classical-ml/geron-ch04-training-models.html">Géron ch 4</a> — logistic regression is a network with no hidden layer</li>
+    <li><a href="../geron/reader.html#p=357">Exercises in the book, p. 327 ↗</a></li>
+  </ul>
+
+  <h2>I can…</h2>
+  <ul class="checklist" id="checklist">
+    <li><label><input type="checkbox"/> explain why XOR needs a hidden layer</label></li>
+    <li><label><input type="checkbox"/> name the four steps of one training iteration</label></li>
+    <li><label><input type="checkbox"/> choose the output activation and loss for any question</label></li>
+    <li><label><input type="checkbox"/> count the parameters of a dense network by hand</label></li>
+    <li><label><input type="checkbox"/> write a Sequential model with compile and fit from memory</label></li>
+    <li><label><input type="checkbox"/> say which setting to tune first, and how</label></li>
+  </ul>
+
+  <footer>Study notes written for Géron, <i>Hands-On Machine Learning</i> (2nd ed.), ch 10. Page links open your own PDF in the private reader.</footer>
+</div>
+
+<script src="../_note.js"></script>
+<script>
+var $ = Note.$;
+/* a small network, trained in the page: full-batch Adam on log loss */
+(function () {
+  var cfg = { D: 'moons', A: 'relu', L: '1' }, seed = 4, pts, W, M, V, t, timer = null, best;
+  var act = { relu: [function (z) { return z > 0 ? z : 0; }, function (z) { return z > 0 ? 1 : 0; }], tanh: [Math.tanh, function (z) { var a = Math.tanh(z); return 1 - a * a; }], none: [function (z) { return z; }, function () { return 1; }] };
+  function data() {
+    var r = Note.rng(11); pts = [];
+    for (var i = 0; i < 160; i++) {
+      var c = i % 2, a, x, y;
+      if (cfg.D === 'moons') { a = Math.PI * r(); x = c ? 1 - Math.cos(a) : Math.cos(a); y = c ? .5 - Math.sin(a) : Math.sin(a); x = (x - .5) * 1.25 + .13 * Note.gauss(r); y = (y - .25) * 1.6 + .13 * Note.gauss(r); }
+      else if (cfg.D === 'ring') { a = 2 * Math.PI * r(); var q = c ? .1 + .55 * r() : 1.15 + .5 * r(); x = q * Math.cos(a); y = q * Math.sin(a); }
+      else { x = (r() * 1.5 + .12) * (r() < .5 ? -1 : 1); y = (r() * 1.5 + .12) * ((x > 0) === !!c ? -1 : 1); }
+      pts.push([x, y, c]);
+    }
+  }
+  function sizes() { var n = +$('#nnN').value; return cfg.L === '2' ? [2, n, n, 1] : [2, n, 1]; }
+  function init() {
+    stop(); var r = Note.rng(seed * 97 + 5), s = sizes(); W = []; M = []; V = []; t = 0;
+    for (var l = 0; l < s.length - 1; l++) { var A = []; for (var j = 0; j < s[l + 1]; j++) { var row = []; for (var i = 0; i < s[l]; i++) row.push(Note.gauss(r) * Math.sqrt(2 / s[l])); row.push(l === 0 ? (r() - .5) : 0); A.push(row); } W.push(A); M.push(A.map(function (q) { return q.map(function () { return 0; }); })); V.push(A.map(function (q) { return q.map(function () { return 0; }); })); }
+  }
+  function forward(x, y, keep) {
+    var a = [x, y], f = act[cfg.A][0], Zs = [], As = [a];
+    for (var l = 0; l < W.length; l++) { var z = W[l].map(function (w) { var s = w[w.length - 1]; for (var i = 0; i < a.length; i++) s += w[i] * a[i]; return s; }); Zs.push(z); a = l === W.length - 1 ? z.map(function (v) { return 1 / (1 + Math.exp(-v)); }) : z.map(f); As.push(a); }
+    if (keep) { keep.Z = Zs; keep.A = As; } return a[0];
+  }
+  function step() {
+    var G = W.map(function (A) { return A.map(function (r) { return r.map(function () { return 0; }); }); }), d = act[cfg.A][1], m = pts.length;
+    pts.forEach(function (p) {
+      var k = {}, o = forward(p[0], p[1], k), D = [(o - p[2]) / m];
+      for (var l = W.length - 1; l >= 0; l--) {
+        var a = k.A[l]; D.forEach(function (e, j) { for (var i = 0; i < a.length; i++) G[l][j][i] += e * a[i]; G[l][j][a.length] += e; });
+        if (l) D = a.map(function (_, i) { var s = 0; D.forEach(function (e, j) { s += e * W[l][j][i]; }); return s * d(k.Z[l - 1][i]); });
+      }
+    });
+    t++; W.forEach(function (A, l) { A.forEach(function (r, j) { r.forEach(function (_, i) { var g = G[l][j][i]; M[l][j][i] = .9 * M[l][j][i] + .1 * g; V[l][j][i] = .999 * V[l][j][i] + .001 * g * g; r[i] -= .03 * (M[l][j][i] / (1 - Math.pow(.9, t))) / (Math.sqrt(V[l][j][i] / (1 - Math.pow(.999, t))) + 1e-8); }); }); });
+  }
+  function rgb(v) { var h = Note.css(v).replace('#', ''); return [0, 2, 4].map(function (i) { return parseInt(h.substr(i, 2), 16); }); }
+  function draw() {
+    var c = Note.canvas($('#nnCv')), x = c.x, S = Math.min(c.W, c.H) / 4, ox = c.W / 2, oy = c.H / 2, q = 6, A = rgb('--accent'), B = rgb('--imp');
+    for (var i = 0; i < c.W; i += q) for (var j = 0; j < c.H; j += q) { var p = forward((i + q / 2 - ox) / S, -(j + q / 2 - oy) / S), k = p > .5 ? B : A; x.fillStyle = 'rgba(' + k + ',' + (.08 + .5 * Math.abs(p - .5)).toFixed(3) + ')'; x.fillRect(i, j, q, q); }
+    var L = 0, ok = 0; pts.forEach(function (p) {
+      var o = Math.min(1 - 1e-9, Math.max(1e-9, forward(p[0], p[1]))); L -= p[2] ? Math.log(o) : Math.log(1 - o); if ((o > .5) === !!p[2]) ok++;
+      var X = ox + p[0] * S, Y = oy - p[1] * S; x.fillStyle = Note.css(p[2] ? '--imp' : '--accent'); x.strokeStyle = Note.css('--surface'); x.lineWidth = 1.2; x.beginPath(); p[2] ? x.rect(X - 3.6, Y - 3.6, 7.2, 7.2) : x.arc(X, Y, 4.2, 0, 7); x.fill(); x.stroke();
+    });
+    var s = sizes(), n = 0; for (i = 0; i < s.length - 1; i++) n += (s[i] + 1) * s[i + 1]; var acc = ok / pts.length;
+    $('#nnNo').textContent = $('#nnN').value; $('#nnS').textContent = t; $('#nnLoss').textContent = (L / pts.length).toFixed(3); $('#nnAcc').textContent = Math.round(acc * 100) + '%'; $('#nnP').textContent = n;
+    $('#nnM').textContent = !t ? 'Random start weights. Press Train.' : timer ? 'Training…' : cfg.A === 'none' ? 'Without an activation the border stays straight, whatever the size.' : acc > .97 ? 'Learned it. Can you do it with fewer neurons?' : 'Not there yet. Try more neurons, more training, or a new start.';
+  }
+  function stop() { clearInterval(timer); timer = null; $('#nnGo').textContent = '▶ Train'; }
+  function reset() { init(); draw(); }
+  $('#nnGo').onclick = function () {
+    if (timer) { stop(); draw(); return; }
+    var n = 0; this.textContent = '■ Stop'; timer = setInterval(function () { for (var i = 0; i < 6; i++) step(); if (++n >= 100) stop(); draw(); }, 30);
+  };
+  $('#nnNew').onclick = function () { seed++; reset(); };
+  $('#nnN').oninput = reset;
+  ['D', 'A', 'L'].forEach(function (g) { Note.all('#nn' + g + ' button').forEach(function (b) { b.onclick = function () { Note.all('#nn' + g + ' button').forEach(function (o) { o.classList.toggle('on', o === b); }); cfg[g] = b.dataset.v; if (g === 'D') data(); reset(); }; }); });
+  data(); init(); Note.draw(draw);
+})();
+</script>
+<script src="../_run.js"></script>
+<script src="../../../../_lib/progress-backup.js"></script>
+<script src="../../book/js/sw-register.js"></script>
+</body>
+</html>

@@ -1458,8 +1458,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "../../_lib/quiz/banks.json",
-      "bytes": 14845,
-      "revision": "9c57aa7afa844296151955120c3874699a76a1cbd1c3d104c642942f06f08e13"
+      "bytes": 15325,
+      "revision": "c000c898c8fa7311c640c7e7105850a2bda3a5f5e289e7b2b5397b314138fee4"
     },
     {
       "url": "../../_lib/quiz/qc-core.js",
