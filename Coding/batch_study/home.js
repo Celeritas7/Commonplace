@@ -2,7 +2,7 @@
    It only reads what the pages save. The one key it writes is bat_home_open, the parts left open.
 
    A mistake is open while its page still says so, so solving it there takes it out of the bank:
-     drill    commonplace_bat_m01, _m02      { p2: 'miss' }             when: commonplace_bat_m01_miss { p2: time }
+     drill    commonplace_bat_m01, _m02 ...  { p2: 'miss' }             when: commonplace_bat_m01_miss { p2: time }
      problem  commonplace_practice_bat01_attempts   { B03: [{ q, ok, msg, t }] }   the last try decides
      script   commonplace_myscripts_v1       rated: { script: { 2: 'miss' } }      when: missAt { 'script|2': time }
    The titles below are copies; tests/home.cjs compares them with the pages. */
@@ -16,7 +16,10 @@ window.BAT_HOME = (function () {
         t1: 'Why @ECHO OFF', t2: 'DEL /s', t3: 'ATTRIB +h +r', t4: 'Quoting paths', t5: 'MOVE into nothing' } },
     { id: 'm02', no: '02', name: 'Variables & Arguments', href: 'The%20Modules/Module%2002%20%C2%B7%20Variables%20and%20Arguments.dc.html', n: { brief: 12, step: 10 },
       drills: { p1: 'Copy, then change', p2: 'The missing name', p3: 'Seven by two', p4: 'Ask, with a default', p5: 'Quotes on or off', p6: 'Add two numbers', p7: 'What %~dp0 is', p8: 'Too many quotes', p9: 'After the last SHIFT',
-        t1: 'Why the quotes', t2: 'After ENDLOCAL', t3: 'Text or sum', t4: 'A new window', t5: 'Name and folder' } }
+        t1: 'Why the quotes', t2: 'After ENDLOCAL', t3: 'Text or sum', t4: 'A new window', t5: 'Name and folder' } },
+    { id: 'm03', no: '03', name: 'Decision Making', href: 'The%20Modules/Module%2003%20%C2%B7%20Decision%20Making.dc.html', n: { brief: 12, step: 10 },
+      drills: { p1: 'Skipped or not', p2: 'Capital letters', p3: 'ELSE on its own line', p4: 'Add the other half', p5: 'Set inside a block', p6: 'Is it here?', p7: 'ERRORLEVEL 1', p8: 'It dies without a word', p9: 'The wrong order',
+        t1: 'Ten and nine', t2: 'EXIT or EXIT /B', t3: 'Down the list', t4: 'Your own line', t5: 'A safe copy' } }
   ];
   var PROBLEMS = { B01: 'Bare listing', B02: 'Read a log', B03: 'Project skeleton', B04: 'Two-line note', B05: 'Back up the text files', B06: 'Clean up' };
   var SCRIPTS = {
