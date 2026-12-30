@@ -176,14 +176,22 @@ for name, text in (("good.json", '{"width": 1200}'), ("bad.json", '{"width": 120
     with open(name, "w", encoding="utf-8") as f: f.write(text)
 for n in ("none.json", "good.json", "bad.json"): print(load_settings(n))`, "{'width': 800, 'quality': 85}\n{'width': 1200, 'quality': 85}\nwarning: line 1\n{'width': 800, 'quality': 85}\n"]]
     };
-    const c = await ctx(desk);
-    for (const n of Object.keys(SOL)) {
-      const page = await c.newPage(); await page.goto(BASE + L(n)); await page.locator('.lrun').first().waitFor();
-      for (let i = 0; i < 3; i++) { const r = await boxOf(page, i, false).result(SOL[n][i][0]), want = SOL[n][i][1]; if (want instanceof RegExp) assert.match(r.out, want); else assert.equal(r.out, want, n + ' exercise ' + (i + 1)); }
-      await page.close();
-    }
-    await c.close(); console.log('PASS 6.2, 6.3, 6.4: a solution to every exercise runs in its box');
+    await solve(SOL); console.log('PASS 6.2, 6.3, 6.4: a solution to every exercise runs in its box');
   }
+
+  /* each lesson in its own page; box 1 runs twice, so a second run must print the same */
+  async function solve(SOL) {
+    const c = await ctx(desk), list = Object.keys(SOL);
+    await Promise.all([0, 1, 2].map(async () => {
+      while (list.length) {
+        const n = list.shift(), page = await c.newPage(); await page.goto(BASE + L(n)); await page.locator('.lrun').first().waitFor();
+        for (const i of [0, 0, 1, 2]) { const r = await boxOf(page, i, false).result(SOL[n][i][0]), want = SOL[n][i][1]; if (want instanceof RegExp) assert.match(r.out, want); else assert.equal(r.out, want, n + ' exercise ' + (i + 1)); }
+        await page.close();
+      }
+    }));
+    await c.close();
+  }
+  async function part7() { await solve(require('./lesson-run-solutions.cjs')); console.log('PASS 7.1 to 7.7: a solution to every exercise runs in its box'); }
 
   /* every lesson: boxes where there is code to run, and the same page text as without them */
   async function pages() {
@@ -201,9 +209,9 @@ for n in ("none.json", "good.json", "bad.json"): print(load_settings(n))`, "{'wi
         assert.ok(txt[0].length > 2000 && txt[0] === txt[1], n + ': the page text is the same with and without the boxes');
       }
     }));
-    assert.equal(Object.keys(counts).length, 36); assert.equal(Object.values(counts).reduce((a, b) => a + b), 93);
+    assert.equal(Object.keys(counts).length, 43); assert.equal(Object.values(counts).reduce((a, b) => a + b), 114);
     assert.deepEqual(Object.keys(counts).filter(k => !counts[k]).sort(), ['0_1', '0_2', '5_4']);
-    await c.close(); console.log('PASS 93 boxes in 33 of 36 lessons; page text unchanged, so saved highlights keep their place');
+    await c.close(); console.log('PASS 114 boxes in 40 of 43 lessons; page text unchanged, so saved highlights keep their place');
   }
 
   /* with the service worker on: after one run online, Python also runs offline */
@@ -215,7 +223,7 @@ for n in ("none.json", "good.json", "bad.json"): print(load_settings(n))`, "{'wi
     assert.equal((await x.result('import math\nprint(math.isclose(0.1 * 3, 0.3))')).out, 'True\n');
     await c.close(); console.log('PASS offline: Python runs without a connection after the first run');
   }
-  try { await Promise.all([python('phone', devices['Pixel 7']), python('desktop', desk)]); await Promise.all([pages(), offline(), files(), part6()]); }
+  try { await Promise.all([python('phone', devices['Pixel 7']), python('desktop', desk)]); await Promise.all([pages(), offline(), files(), part6()]); await part7(); }
   finally { await browser.close(); server.close(); }
   console.log('lesson run box checks passed');
 })().catch(e => { console.error(e); process.exit(1); });

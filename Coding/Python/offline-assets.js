@@ -93,8 +93,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "js/shelf-data.js",
-      "bytes": 10431,
-      "revision": "6d5e6d9bbe6fd73891946e370ac4a20ba58a85667e03688f40ac61b6afd36430"
+      "bytes": 10473,
+      "revision": "d217189900a90041a7b1bb753e69fc968fff25f34a6a13df97aacd2fe995ffe5"
     },
     {
       "url": "js/shelf-page.js",
@@ -288,8 +288,43 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "lessons/Py_Lesson_6_4.html",
-      "bytes": 41745,
-      "revision": "69902761d3b099614caadcb779792fed3c2a3b260d0874e096fd7f9222f99040"
+      "bytes": 41695,
+      "revision": "39f9301249cd1f8a3ce48a27e4ae638abca2aa5156f0f8f452d26400c14c068d"
+    },
+    {
+      "url": "lessons/Py_Lesson_7_1.html",
+      "bytes": 39270,
+      "revision": "e7c2139923e1ad5a80c117428c72daea88d5fc5be4b197eb57cdcac2d88c0392"
+    },
+    {
+      "url": "lessons/Py_Lesson_7_2.html",
+      "bytes": 39496,
+      "revision": "dd17f0bdd2602ed58d9fe024a4150ad2140cf324fb67948d8b297ec604201756"
+    },
+    {
+      "url": "lessons/Py_Lesson_7_3.html",
+      "bytes": 39392,
+      "revision": "dee42204777c0b39341c020a68427fe68ea0867091f54795efabd2f8bca0a81d"
+    },
+    {
+      "url": "lessons/Py_Lesson_7_4.html",
+      "bytes": 40090,
+      "revision": "8ee7ad00d95336a816bd68778d54479350baafe869f81719f1d1eb44d2db0139"
+    },
+    {
+      "url": "lessons/Py_Lesson_7_5.html",
+      "bytes": 40570,
+      "revision": "ba0c09eff5edb72ab6381f5feab12c125d25cb55603e11db22f11047ebd08897"
+    },
+    {
+      "url": "lessons/Py_Lesson_7_6.html",
+      "bytes": 40058,
+      "revision": "adac4ee1c8188cdece7b6f0d36a1a4c8934485f725c573fbf638861da1a158d7"
+    },
+    {
+      "url": "lessons/Py_Lesson_7_7.html",
+      "bytes": 43350,
+      "revision": "247bfdb6a5f63e3a31eca8adf605774039439d7e17334aceb5ac575e1e68918d"
     },
     {
       "url": "lessons/quiz/Py_Lesson_0_1.js",
@@ -470,6 +505,41 @@ self.CP_OFFLINE_ASSETS = {
       "url": "lessons/quiz/Py_Lesson_6_4.js",
       "bytes": 2478,
       "revision": "99150b0e65606150eed6a2db243c21179fb0319b443e4b235ce29b2effbc76f3"
+    },
+    {
+      "url": "lessons/quiz/Py_Lesson_7_1.js",
+      "bytes": 2176,
+      "revision": "a73887454169b6d343f65162b4a4c1989490cc4d7daab23b5d72d0fb8ce9a637"
+    },
+    {
+      "url": "lessons/quiz/Py_Lesson_7_2.js",
+      "bytes": 1885,
+      "revision": "7905bc5ec0c59679276730b17382e66cb0b2eaf6dc50d7d71947ff63a8208f48"
+    },
+    {
+      "url": "lessons/quiz/Py_Lesson_7_3.js",
+      "bytes": 2063,
+      "revision": "6b3b24afd69511eba90435c1146b7e250f003e8d24f9432c93cfe9ed42cc3b47"
+    },
+    {
+      "url": "lessons/quiz/Py_Lesson_7_4.js",
+      "bytes": 2073,
+      "revision": "e546bc020d8408853d31d4c6e3c0ff471e98fe62ecde5fc7b105c3def2c1b15a"
+    },
+    {
+      "url": "lessons/quiz/Py_Lesson_7_5.js",
+      "bytes": 2195,
+      "revision": "01f6f74c45d41740a77c43ae8ac6d263022139a034b4206fb6dd3ddf8e454f11"
+    },
+    {
+      "url": "lessons/quiz/Py_Lesson_7_6.js",
+      "bytes": 1951,
+      "revision": "8c668b84aa46caec5c0469583131377e880e3afce1517adf2331d9cc9df9587c"
+    },
+    {
+      "url": "lessons/quiz/Py_Lesson_7_7.js",
+      "bytes": 2196,
+      "revision": "35e020a7d854ecae4f7915ebdf9190a13265d74ae5d6fee06ecfa693151e5265"
     },
     {
       "url": "lib/HOOKS.md",
@@ -660,6 +730,41 @@ self.CP_OFFLINE_ASSETS = {
       "url": "lib/drills/6_4.js",
       "bytes": 3754,
       "revision": "82cfc7f136838d69685d4b664d0cb65820eb82e7d17af731476ab21e040d4094"
+    },
+    {
+      "url": "lib/drills/7_1.js",
+      "bytes": 3286,
+      "revision": "ae1558a2d8f66e2b1fa5095c072e12ea5a4e8917a6b468ab75e68f9cfaba53e5"
+    },
+    {
+      "url": "lib/drills/7_2.js",
+      "bytes": 3372,
+      "revision": "7e9f5368a2ab7ec9a9b5cc1ff55b0b8c5589eefc3651e18b369e61ae817d2652"
+    },
+    {
+      "url": "lib/drills/7_3.js",
+      "bytes": 3075,
+      "revision": "1642e1dcbbf4dc25d5bd7d20392ab5428b633da22d115c240a826ae9eea71c8a"
+    },
+    {
+      "url": "lib/drills/7_4.js",
+      "bytes": 3375,
+      "revision": "d6872ed6d6a2401ad1219bcfe0d3545c369b7bb4bcb2d7f5283724c81e3fd547"
+    },
+    {
+      "url": "lib/drills/7_5.js",
+      "bytes": 3400,
+      "revision": "aaed942aa04cfe91d61842fd83b96370d96b680f8245a6ed69b975acd542cd96"
+    },
+    {
+      "url": "lib/drills/7_6.js",
+      "bytes": 3294,
+      "revision": "5a93ce7c4acd756734f74c8889543985553968fdbdc1a5ed3460a29e2a209a4f"
+    },
+    {
+      "url": "lib/drills/7_7.js",
+      "bytes": 3562,
+      "revision": "d720ac2df0ccc53eca9bb582df3f89ed998dbe2cbe2f7e5e99da924c7fd45fa5"
     },
     {
       "url": "lib/lesson-audio.js",
@@ -1278,8 +1383,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "../../_lib/quiz/banks.json",
-      "bytes": 13078,
-      "revision": "f225fdb219f6df10332f1780a3a75917efa4d9d54e374df4a40211a89d602ade"
+      "bytes": 14379,
+      "revision": "e2fae245c058d56ae8e5c24ea6d7c2e3cfff2eb74e4f9822797a9be26f1e48d5"
     },
     {
       "url": "../../_lib/quiz/qc-core.js",
