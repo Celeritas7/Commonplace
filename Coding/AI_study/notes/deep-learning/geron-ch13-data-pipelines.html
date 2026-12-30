@@ -94,7 +94,7 @@ for b in ds:
 
   <h2 id="s2">2 · Shuffling</h2>
   <p>Gradient descent wants batches that look like the whole dataset. If the file is sorted by class, a batch may contain only one class. <code>shuffle(n)</code> can't mix everything, because it doesn't hold everything. It fills a <span class="def">buffer</span> with n items, hands out a random one, and puts the next item from the file in its place.</p>
-  <div class="panel">
+  <div class="panel" id="play1">
     <b>Play: how big must the buffer be?</b>
     <p class="hint" style="margin-top:.2rem">200 items. The colour shows where an item was in the file, from start to end. The top strip is the file and the lower one is what the model gets.</p>
     <div class="controls">
@@ -138,7 +138,7 @@ lines = lines.shuffle(10_000)</code></pre></div>
 
   <h2 id="s3">3 · Keeping the GPU busy</h2>
   <p>A GPU that waits for data is wasted. Two steps help: <code>num_parallel_calls</code> prepares items on several CPU cores, and <span class="def">prefetch</span> prepares the next batch while the model trains on this one.</p>
-  <div class="panel">
+  <div class="panel" id="play2">
     <b>Play: who is waiting for whom?</b>
     <div class="controls">
       <div class="ctl"><label for="pfL">load one batch</label><input type="range" id="pfL" min="1" max="12" step="1" value="6"/><output id="pfLo"></output></div>

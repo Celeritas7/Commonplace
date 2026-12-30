@@ -9,6 +9,10 @@
    Python runs via Pyodide, one shared session, exactly as before. */
 (function () {
   const qs = new URLSearchParams(location.search);
+  /* &sec=3 (links from the home page's Practice tab) opens that section once. It is taken out of the address
+     at once: saved highlights and bookmarks are kept under the address, which must stay ?nb=<file>. */
+  const want = qs.get("sec");
+  if (want !== null) { qs.delete("sec"); history.replaceState(null, "", "?nb=" + encodeURIComponent(qs.get("nb") || "") + location.hash); }
   const CHAPTERS = window.AI_CHAPTERS || [];
   const file = qs.get("nb") || (CHAPTERS[0] && CHAPTERS[0].file) || "";
   const ch = CHAPTERS.find((c) => c.file === file) ||
@@ -145,6 +149,7 @@
     if (!sections.length) sections.push(ch.title);
     (saved.ran || []).forEach((i) => { if (cells[i]) cells[i].ran = true; });
     sections.forEach((_, i) => { secOf[i] = cells.map((c, j) => (c.sec === i ? j : -1)).filter((j) => j >= 0); });
+    if (want !== null && +want >= 0 && +want < sections.length) sec = Math.floor(+want);
     if (sec > sections.length) sec = 0;   /* sec === sections.length is the "finish the chapter" step */
 
     /* exercises become real cells at the end of their section */
@@ -159,6 +164,8 @@
 
     buildHead();
     render();
+    keepPlace();
+    if (want !== null && prefs.view === "page" && sec > 0) openSection(sec);
     if (prefs.view === "focus" && sec > 0) window.scrollTo(0, 0);
     document.addEventListener("keydown", (e) => {
       if (e.target.closest && e.target.closest(".CodeMirror,textarea,input")) return;
@@ -236,10 +243,16 @@
   function go(i) {
     if (i < 0 || i > sections.length) return;
     if (i !== sec) say("");
-    sec = i; saved.sec = i; store.save(saved); quiz = null;
+    sec = i; keepPlace(); quiz = null;
     render();
     const el = document.querySelector('[data-s="' + i + '"]');
     if (el) scrollToEl(el);
+  }
+
+  /* where you are, for the next visit and for the home page's "Continue" row */
+  function keepPlace() {
+    saved.sec = sec; saved.n = sections.length; saved.name = label(sec); saved.at = Date.now();
+    store.save(saved);
   }
 
   /* "1.4. Slicing" -> "Slicing": the list has its own numbers */

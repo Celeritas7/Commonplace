@@ -14,7 +14,7 @@ Pages must be served over HTTP; double-clicking `index.html` will not work. Serv
 
 ### Offline
 
-Everything the pages need is loaded from `Commonplace/_lib/` (React, fonts, CodeMirror,
+Everything the pages need is loaded from `Commonplace/_lib/` (fonts, CodeMirror,
 marked, MathJax, mermaid, Pyodide), so the landing page, reader, notes, maths and flowcharts
 all work without internet. In the reader and the notes' Python boxes, **numpy, pandas,
 scipy, scikit-learn, matplotlib, seaborn and imbalanced-learn run offline**: their wheels
@@ -35,7 +35,19 @@ from home): `study-sw.js`, registered by `book/js/sw-register.js`, keeps an offl
 - A chapter never opened while online says so instead of failing.
 - The worker covers only `index.html`, `book/` and `notes/`, so it never takes over from
   JupyterLite's own `service-worker.js` (`lab/`, `notebooks/` …).
-- Bump `VERSION` in `study-sw.js` when you add a page to its `CORE` list.
+- A new page goes in the `CORE` list of `study-sw.js`. Leave `VERSION` alone for that: missing files are added by
+  themselves, and a new version throws away the saved Python packages.
+
+### The home page
+
+- **Learn** (`#learn`): the Today card, search, the 18 chapters in three folders, the book. **Notes** (`#notes`) and
+  **Practice** (`#practice`): questions missed, chapters to read again, questions by chapter, demos, Python tools.
+  The ⓘ next to a chapter opens a page about it (`#/chapter/04`), with **Done** and **Read again**.
+- The Today card shows only what is saved on the device: the chapter opened last and its section, the first matching
+  note not yet reviewed, questions answered wrong, chapters marked to read again, the page in the Géron reader.
+  A row with nothing behind it is left out. The keys it reads are listed at the top of `book/js/home.js`.
+- A new note needs one line in `AI_NOTES` (`book/data/home-data.js`) as well as its link in `notes/index.html`.
+- Keep the `jupyter-config-data` tag in `index.html`: the JupyterLite apps read it from there.
 
 ### Moving through a chapter
 
@@ -56,19 +68,21 @@ them to a file and imports them on another device, the same as in the Python and
 
 ```
 AI_study/
-├─ index.html            landing page — chapter list, progress            ← START HERE
+├─ index.html            home page: Learn, Notes, Practice                 ← START HERE
 ├─ book/                 everything that is *ours*
 │  ├─ reader.html        the study reader (skins, focus/page view, margin notes, labs)
 │  ├─ css/
+│  │  ├─ home.css        the home page
 │  │  ├─ colors.css      THE palette — every hex used by index + reader lives here
 │  │  └─ observatory-jupyter.css   dark theme for the raw JupyterLab/notebook views
 │  ├─ js/
 │  │  ├─ reader.js       renders a notebook into sections, runs cells via Pyodide
 │  │  ├─ lab.js          interactive lab plates (draggable least-squares etc.)
 │  │  ├─ motifs.js       chapter motifs / accents
-│  │  └─ app.jsx         landing-page React app
+│  │  └─ home.js         draws the home page (plain JavaScript, no React)
 │  └─ data/
 │     ├─ data.js         chapter list (id, file, title, tag, lead)
+│     ├─ home-data.js    what the home page lists besides the chapters: notes and demos
 │     └─ study-data.js   per-chapter study layer: asides, recall, exercises, lab config
 ├─ notes/                study notes: hub, Géron hub + PDF reader, chapter notes, flowcharts
 │  ├─ index.html         notes hub (linked from the landing page)
@@ -90,7 +104,7 @@ AI_study/
 
 - `index.html` → `book/reader.html?nb=<file>` is the canonical way to read.
 - `notebooks/`, `lab/`, `tree/`, `repl/` are the raw JupyterLite apps — reachable from
-  the landing-page chips when you want the full notebook UI.
+  the home page's Practice tab when you want the full notebook UI.
 
 ## Notes
 
