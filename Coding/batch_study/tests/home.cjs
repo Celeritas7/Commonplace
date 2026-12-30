@@ -14,7 +14,7 @@ const SAVED = {
 function titles(home) {   // the copies in home.js against the pages they come from
   const mod = (f) => all(fs.readFileSync(MOD + f, 'utf8'), /\{ id: "([pt]\d)", t: "([^"]+)"/g), p = fs.readFileSync(MOD + 'Batch Practice.dc.html', 'utf8'), s = fs.readFileSync(MOD + 'My Scripts.dc.html', 'utf8');
   const all = (t, re) => Object.fromEntries([...t.matchAll(re)].map((x) => [x[1], x[2]])), str = (x) => new Function('return ' + x)();
-  assert.deepEqual(home.drills, { m01: mod('Module 01 · Foundations - Folders.dc.html'), m02: mod('Module 02 · Variables and Arguments.dc.html') }); assert.deepEqual(home.problems, all(p, /id: "(B\d\d)",.*?title: "([^"]+)"/g));
+  assert.deepEqual(home.drills, { m01: mod('Module 01 · Foundations - Folders.dc.html'), m02: mod('Module 02 · Variables and Arguments.dc.html'), m03: mod('Module 03 · Decision Making.dc.html') }); assert.deepEqual(home.problems, all(p, /id: "(B\d\d)",.*?title: "([^"]+)"/g));
   const STR = /title: ("(?:[^"\\]|\\.)*")/, U = Object.fromEntries([...s.matchAll(/const (U_\w+) = \{[^\n]*/g)].map((x) => [x[1], str(STR.exec(x[0])[1])])), got = {};
   s.slice(s.indexOf('const SCRIPTS = [')).split(/\n    id: "/).slice(1).forEach((b) => {
     const units = b.slice(b.indexOf('units: ['), b.search(/\n    (parts|changes):/)); got[b.slice(0, b.indexOf('"'))] = [str(STR.exec(b)[1]), ...[...units.matchAll(/(U_\w+)|title: ("(?:[^"\\]|\\.)*")/g)].map((x) => x[1] ? U[x[1]] : str(x[2]))];

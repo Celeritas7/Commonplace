@@ -9,7 +9,7 @@
   'use strict';
   var CSS = [
     ':host{display:block}',
-    '*{box-sizing:border-box}[hidden]{display:none!important}',
+    '*{box-sizing:border-box;font-variant-ligatures:none!important}[hidden]{display:none!important}',
     '.box{border:1px solid #28313f;border-radius:12px;overflow:hidden;background:#050709;color:#e8eef7;font:400 14px/1.6 "JetBrains Mono",ui-monospace,Consolas,monospace}',
     'button{white-space:nowrap;font:600 14px/1 inherit;font-family:inherit;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #28313f;background:#0f141c;color:#d7dee9;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}',
     'button:disabled{color:#5d6a7e;cursor:default}',
