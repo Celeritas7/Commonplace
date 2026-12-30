@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en" data-tag="deep-learning">
+<head>
+<script src="../../../../_lib/gate.js"></script>
+<script src="../../book/js/bar.js" data-text></script>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Chapter 12 — Custom Models with TensorFlow — AI study note</title>
+<script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script>
+<script async src="../../../../_lib/mathjax/tex-mml-chtml.js"></script>
+<link rel="stylesheet" href="../_note.css"/>
+<link rel="stylesheet" href="../_touch.css"/>
+</head>
+<body data-note="geron-ch12">
+<div class="wrap">
+  <nav class="trail" aria-label="Breadcrumb"><a href="../../../../index.html">Commonplace</a><span class="sep">/</span><a href="../../../index.html">Coding</a><span class="sep">/</span><a href="../../index.html">Classical ML</a><span class="sep">/</span><a href="../index.html">Notes</a><span class="sep">/</span><a href="../geron/index.html">Géron</a><span class="sep">/</span><span aria-current="page">Ch 12</span></nav>
+
+  <div class="topbar">
+    <span class="chip">#deep-learning</span>
+    <span class="meta">Géron ch 12 · book pp. 375–412</span>
+    <span class="spacer"></span>
+    <span class="tb-actions"><button class="btn" id="reviewBtn">Mark reviewed</button><button class="btn" id="themeBtn" aria-label="Switch light / dark theme"><svg class="ico-theme" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="6.3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.7a6.3 6.3 0 0 1 0 12.6z" fill="currentColor"/></svg> Theme</button></span>
+  </div>
+
+  <h1>Chapter 12 — Custom Models with TensorFlow</h1>
+  <div class="callout">
+    <div class="lab">In one line</div>
+    Keras covers most jobs. When it doesn't, TensorFlow lets you write your own loss, metric, layer, model
+    or training loop, and works out the gradients for you.
+  </div>
+  <div class="legend">
+    <span class="def">Definition</span><span class="imp">Important</span><span class="tip">Tip</span>
+    <span class="exp">Explains</span><span class="skip">Skip on review</span>
+    <label><input type="checkbox" id="hideSkip"> hide "skip" items</label>
+  </div>
+  <span class="k t" data-l="How to use this chapter">TensorFlow is too big for the browser. Its code here is for reading and for your own computer. The Run boxes rebuild each idea in a few lines of plain NumPy, so you can see what TensorFlow does behind the curtain.</span>
+
+  <h3>On this page</h3>
+  <nav class="toc">
+    <a href="#s1">1 · Tensors and variables</a><a href="#s2">2 · Your own loss</a><a href="#s3">3 · Your own metric</a>
+    <a href="#s4">4 · Your own layers and models</a><a href="#s5">5 · Automatic gradients</a><a href="#s6">6 · Your own training loop</a><a href="#s7">7 · TensorFlow functions</a>
+  </nav>
+
+  <h2 id="s1">1 · Tensors and variables <a class="book" href="../geron/reader.html#p=409">book p. 379</a></h2>
+  <p>A <span class="def">tensor</span> is an array much like NumPy's, with three additions: it can live on a GPU, it can record operations for gradients, and it can be part of a graph that runs without Python.</p>
+<div class="kcode"><div class="lab">Almost NumPy<span>TensorFlow · to read, not to run here</span></div><pre><code>import tensorflow as tf
+
+t = tf.constant([[1., 2., 3.], [4., 5., 6.]])
+t.shape                       # (2, 3)
+t[:, 1:]                      # slicing works the same
+t @ tf.transpose(t)           # matrix product
+tf.reduce_mean(t, axis=0)     # np.mean is tf.reduce_mean
+t.numpy()                     # to NumPy, and back:
+tf.constant(t.numpy())
+
+v = tf.Variable([1., 2., 3.])
+v.assign(2 * v)               # change it in place
+v[0].assign(42.)</code></pre></div>
+  <ul class="tight">
+    <li><b>A tensor can't be changed.</b> Weights must change, so they are kept in a <span class="def">variable</span> (<code>tf.Variable</code>), which you update with <code>assign</code>.</li>
+    <li class="imp">TensorFlow never converts types for you. float32 + int32 is an error, and so is float32 + float64. Convert with <code>tf.cast(x, tf.float32)</code>.</li>
+    <li>NumPy uses 64 bits by default, TensorFlow 32. When you make a tensor from a NumPy array, set <code>dtype=tf.float32</code>.</li>
+  </ul>
+
+  <h2 id="s2">2 · Your own loss <a class="book" href="../geron/reader.html#p=414">book p. 384</a></h2>
+  <p>Suppose the data has a few wild values. Squared error (MSE) cares so much about them that it bends the whole model. Absolute error (MAE) ignores size, but it learns slowly near the goal. The <span class="def">Huber loss</span> is squared for small errors and straight for large ones:</p>
+  <div class="math">$$L(e)=\begin{cases}\tfrac12 e^2 &amp; |e|\le\delta\\ \delta\,|e|-\tfrac12\delta^2 &amp; |e|>\delta\end{cases}$$</div>
+  <div class="panel">
+    <b>Play: one bad point against three losses</b>
+    <p class="hint" style="margin-top:.2rem">Each line is the best fit under its own loss. Move the bad point up and down.</p>
+    <div class="controls">
+      <div class="ctl"><label for="huY">bad point, height</label><input type="range" id="huY" min="0" max="30" step="0.5" value="24"/><output id="huYo"></output></div>
+      <div class="ctl"><label for="huD">Huber δ</label><input type="range" id="huD" min="0.2" max="12" step="0.1" value="1"/><output id="huDo"></output></div>
+    </div>
+    <canvas id="huCv" class="pan" style="height:280px" aria-label="Points with one outlier and three fitted lines"></canvas>
+    <div class="stats" id="huT"></div>
+    <p class="hint" id="huM"></p>
+  </div><div class="nrun" data-id="huber" data-title="How hard does each error pull?" data-try="Set delta = 20. No error is &quot;large&quot; any more, and Huber pulls exactly like the squared error."><script type="text/x-python">
+import numpy as np
+
+errors = np.array([0.1, 0.5, 1.0, 10.0])   # one wild value
+delta = 1.0
+
+# the pull of an error is the slope of its loss
+pulls = {
+    "squared": 2 * errors,
+    "absolute": np.sign(errors),
+    "Huber": np.clip(errors, -delta, delta),
+}
+for name, pull in pulls.items():
+    share = pull[-1] / pull.sum()
+    print(f"{name:<9}", pull,
+          f" wild value: {share:.0%}")
+</script></div>
+  <p>In TensorFlow a loss is just a function of the true and predicted values. Give it to <code>compile</code>:</p>
+<div class="kcode"><div class="lab">A loss with a setting that is saved with the model<span>TensorFlow · to read, not to run here</span></div><pre><code>import keras
+import tensorflow as tf
+
+@keras.saving.register_keras_serializable()
+class HuberLoss(keras.losses.Loss):
+    def __init__(self, delta=1.0, name="huber", **kwargs):
+        super().__init__(name=name, **kwargs)
+        self.delta = delta
+
+    def call(self, y_true, y_pred):
+        error = y_true - y_pred
+        small = tf.abs(error) &lt;= self.delta
+        squared = tf.square(error) / 2
+        linear = self.delta * tf.abs(error) - self.delta**2 / 2
+        return tf.where(small, squared, linear)
+
+    def get_config(self):              # so that save() keeps delta
+        return {**super().get_config(), "delta": self.delta}
+
+model.compile(loss=HuberLoss(2.0), optimizer="adam")</code></pre></div>
+  <ul class="tight">
+    <li class="tip">Need only a simple version? A plain function <code>def my_loss(y_true, y_pred)</code> is enough. Write the class when it has a setting you want to save.</li>
+    <li class="imp">Use only TensorFlow or Keras operations inside, not NumPy. Otherwise there is no gradient.</li>
+    <li>Huber is already built in: <code>loss="huber"</code>. Writing it yourself is the exercise.</li>
+    <li>Activations, starting weights, regularisers and constraints work the same way: each is one small function.</li>
+  </ul>
+  <span class="k s" data-l="Newer versions">The book passes <code>custom_objects={…}</code> when loading a model. The line <code>@keras.saving.register_keras_serializable()</code> now does this once and for all, as long as the class is imported before you load.</span>
+
+  <h2 id="s3">3 · Your own metric</h2>
+  <p>A loss must have useful slopes. A metric is for people, so it can be anything. But there is a trap: Keras works batch by batch, and the average over batches is not always the right answer.</p><div class="nrun" data-id="metric" data-title="The mean of the batches is wrong" data-try="Give batch 2 the values pred = [1, 1, 1, 1, 1], true = [1, 1, 1, 1, 0], the same as batch 1. Now both ways agree."><script type="text/x-python">
+import numpy as np
+
+batches = [            # predicted, true
+    (np.array([1, 1, 1, 1, 1]), np.array([1, 1, 1, 1, 0])),
+    (np.array([1, 1, 1, 0, 0]), np.array([0, 0, 0, 0, 1])),
+]
+each = []
+hits = said_yes = 0
+for pred, true in batches:
+    h = np.sum((pred == 1) & (true == 1))
+    n = np.sum(pred == 1)
+    each.append(float(h / n))
+    hits += h          # keep the counts, not the ratio
+    said_yes += n
+
+print("precision per batch:", each)
+print("mean of the batches:", np.mean(each))
+print("real precision:     ", hits / said_yes)
+</script></div>
+  <p>A metric that keeps counts is a <span class="def">streaming metric</span>. Its class has three parts: <code>update_state</code> adds one batch, <code>result</code> gives the value so far, and Keras resets the counts to 0 at the start of every epoch.</p>
+<div class="kcode"><div class="lab">A streaming metric<span>TensorFlow · to read, not to run here</span></div><pre><code>@keras.saving.register_keras_serializable()
+class MyPrecision(keras.metrics.Metric):
+    def __init__(self, name="my_precision", **kwargs):
+        super().__init__(name=name, **kwargs)
+        self.hits = self.add_weight(name="hits", initializer="zeros")
+        self.said_yes = self.add_weight(name="said_yes",
+                                        initializer="zeros")
+
+    def update_state(self, y_true, y_pred, sample_weight=None):
+        yes = tf.cast(y_pred &gt; 0.5, tf.float32)
+        true = tf.cast(y_true, tf.float32)
+        self.hits.assign_add(tf.reduce_sum(yes * true))
+        self.said_yes.assign_add(tf.reduce_sum(yes))
+
+    def result(self):
+        return self.hits / tf.maximum(self.said_yes, 1.0)</code></pre></div>
+
+  <h2 id="s4">4 · Your own layers and models</h2>
+  <p>A layer has up to four parts:</p>
+  <div class="tw"><table>
+    <tr><th>Method</th><th>When it runs</th><th>What goes in it</th></tr>
+    <tr><td><code>__init__</code></td><td>when you create it</td><td>the settings, such as the number of neurons</td></tr>
+    <tr><td><code>build</code></td><td>once, at the first call</td><td>the weights, because only now is the input size known</td></tr>
+    <tr><td><code>call</code></td><td>for every batch</td><td>the forward pass</td></tr>
+    <tr><td><code>get_config</code></td><td>when saving</td><td>the settings, as a dictionary</td></tr>
+  </table></div><div class="nrun" data-id="layer" data-title="Why build is separate from init" data-try="Make the first batch np.ones((4, 7)). The layer adapts, and the second batch fails instead."><script type="text/x-python">
+import numpy as np
+
+class Dense:
+    def __init__(self, units):
+        self.units = units
+        self.W = None
+
+    def build(self, inputs):
+        rng = np.random.default_rng(0)
+        self.W = rng.normal(size=(inputs, self.units))
+        self.b = np.zeros(self.units)
+        print("built weights", self.W.shape)
+
+    def __call__(self, X):
+        if self.W is None:
+            self.build(X.shape[1])
+        return np.maximum(0, X @ self.W + self.b)
+
+layer = Dense(3)                   # input size not known yet
+for X in [np.ones((4, 5)), np.ones((2, 5))]:
+    try:
+        print("output", layer(X).shape)
+    except ValueError:
+        print("wrong input size:", X.shape)
+</script></div>
+<div class="kcode"><div class="lab">The same layer in Keras<span>TensorFlow · to read, not to run here</span></div><pre><code>@keras.saving.register_keras_serializable()
+class MyDense(keras.layers.Layer):
+    def __init__(self, units, activation=None, **kwargs):
+        super().__init__(**kwargs)
+        self.units = units
+        self.activation = keras.activations.get(activation)
+
+    def build(self, input_shape):
+        self.kernel = self.add_weight(
+            name="kernel", shape=(input_shape[-1], self.units),
+            initializer="glorot_normal")
+        self.bias = self.add_weight(
+            name="bias", shape=(self.units,), initializer="zeros")
+
+    def call(self, X):
+        return self.activation(X @ self.kernel + self.bias)
+
+    def get_config(self):
+        return {**super().get_config(), "units": self.units,
+                "activation": keras.activations.serialize(
+                    self.activation)}</code></pre></div>
+  <ul class="tight">
+    <li>A layer without weights is shorter: <code>keras.layers.Lambda(lambda x: tf.exp(x))</code>, or a class with only <code>call</code>.</li>
+    <li>If the layer behaves differently while training, as dropout does, add an argument: <code>def call(self, X, training=False)</code>.</li>
+  </ul>
+  <p>A <b>model</b> is written the same way, from <code>keras.Model</code>. Create the layers in <code>__init__</code> and connect them in <code>call</code>. There you can use loops, conditions and shortcuts. This one adds each block's input to its output, a <span class="def">residual</span> connection, which you'll meet again in chapter 14:</p>
+<div class="kcode"><div class="lab">A model with a loop and shortcuts inside<span>TensorFlow · to read, not to run here</span></div><pre><code>class ResidualModel(keras.Model):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.first = keras.layers.Dense(30, activation="relu")
+        self.blocks = [keras.layers.Dense(30, activation="relu")
+                       for _ in range(3)]
+        self.out = keras.layers.Dense(1)
+
+    def call(self, X):
+        Z = self.first(X)
+        for block in self.blocks:
+            Z = Z + block(Z)              # output plus input
+        return self.out(Z)</code></pre></div>
+  <span class="k t" data-l="Rule of thumb">Something you reuse inside a model is a layer. The thing you call <code>fit</code> on is a model. If the functional API can express it, prefer that: it can be drawn, checked and saved more easily.</span>
+
+  <h2 id="s5">5 · Automatic gradients</h2>
+  <p>You never write a backward pass in TensorFlow. A <span class="def">gradient tape</span> records every operation on a variable, and then plays them backwards with the chain rule. That is <span class="def">automatic differentiation</span>. It gives the exact slope, not an estimate from nudging the input.</p><div class="nrun" data-id="tape" data-title="A gradient tape in 25 lines" data-try="Change f to w1 * w1 * w1. The slopes become 75 and 0, because w2 no longer matters. (The &quot;by hand&quot; sums are still for the old f.)"><script type="text/x-python">
+class Num:
+    """A number that remembers how it was made."""
+    def __init__(self, value, made_from=()):
+        self.value = value
+        self.made_from = made_from   # (parent, local slope)
+        self.slope = 0.0
+
+    def __add__(self, other):
+        return Num(self.value + other.value,
+                   [(self, 1.0), (other, 1.0)])
+
+    def __mul__(self, other):
+        return Num(self.value * other.value,
+                   [(self, other.value), (other, self.value)])
+
+def play_back(node, slope=1.0):
+    node.slope += slope
+    for parent, local in node.made_from:
+        play_back(parent, slope * local)
+
+w1, w2 = Num(5.0), Num(3.0)
+f = Num(3.0) * w1 * w1 + Num(2.0) * w1 * w2
+play_back(f)
+
+print("f =", f.value)
+print("slope for w1:", w1.slope, "  by hand:", 6 * 5 + 2 * 3)
+print("slope for w2:", w2.slope, "  by hand:", 2 * 5)
+</script></div>
+<div class="kcode"><div class="lab">The real tape<span>TensorFlow · to read, not to run here</span></div><pre><code>w1, w2 = tf.Variable(5.), tf.Variable(3.)
+
+with tf.GradientTape() as tape:
+    f = 3 * w1**2 + 2 * w1 * w2
+
+grads = tape.gradient(f, [w1, w2])     # [36.0, 10.0]</code></pre></div>
+  <ul class="tight">
+    <li class="imp">You get <code>None</code> instead of a number when the result does not depend on the variable, or when a step left TensorFlow, for example through NumPy.</li>
+    <li>The tape watches variables only. For a plain tensor say <code>tape.watch(x)</code>.</li>
+    <li>It is used up after one <code>gradient</code> call. If you need two, create it with <code>persistent=True</code> and delete it afterwards.</li>
+    <li>Keep only the forward pass inside the <code>with</code> block, to save memory.</li>
+    <li><code>tf.stop_gradient(x)</code> uses a value forwards but sends no slope back through it.</li>
+  </ul>
+
+  <h2 id="s6">6 · Your own training loop</h2>
+  <p>Most people never need this. <code>fit</code> is shorter, tested and faster to write. Reasons to do it yourself: two optimizers for different parts of the model, an unusual research idea, or wanting to understand every step.</p><div class="nrun" data-id="loop" data-title="The loop that fit() runs for you" data-try="Set batch = 400. Now there is only one update per epoch, and after five epochs the weights are still far off."><script type="text/x-python">
+import numpy as np
+
+rng = np.random.default_rng(0)
+X = rng.normal(size=(400, 3))
+y = X @ [2.0, -1.0, 0.5] + 3 + rng.normal(0, 0.1, 400)
+
+w, b = np.zeros(3), 0.0
+rate, batch = 0.05, 20
+
+for epoch in range(1, 6):
+    order = rng.permutation(len(X))        # 1. shuffle
+    total = 0.0
+    for start in range(0, len(X), batch):
+        i = order[start:start + batch]     # 2. next batch
+        error = X[i] @ w + b - y[i]        # 3. forward
+        total += np.sum(error ** 2)
+        w -= rate * 2 * X[i].T @ error / batch  # 4. update
+        b -= rate * 2 * error.mean()
+    print(f"epoch {epoch}  loss {total / len(X):.4f}")
+
+print("weights", w.round(2), " bias", round(b, 2))
+</script></div>
+<div class="kcode"><div class="lab">The same loop in TensorFlow<span>TensorFlow · to read, not to run here</span></div><pre><code>loss_fn = keras.losses.MeanSquaredError()
+optimizer = keras.optimizers.Adam(learning_rate=0.01)
+mean_loss = keras.metrics.Mean()
+
+for epoch in range(5):
+    for X_batch, y_batch in dataset:
+        with tf.GradientTape() as tape:
+            y_pred = model(X_batch, training=True)
+            loss = loss_fn(y_batch, y_pred)
+            loss += sum(model.losses)       # regularisation
+        grads = tape.gradient(loss, model.trainable_variables)
+        optimizer.apply_gradients(
+            zip(grads, model.trainable_variables))
+        mean_loss(loss)
+    print(f"epoch {epoch + 1}: {mean_loss.result():.4f}")
+    mean_loss.reset_state()</code></pre></div>
+  <span class="k i" data-l="Easy to forget">Three lines cause most bugs here: <code>training=True</code> (dropout and batch norm need it), adding <code>model.losses</code> (or your ℓ2 does nothing), and resetting the metrics after each epoch.</span>
+  <span class="k t" data-l="In between">You can keep <code>fit</code> and change only one step: write a model class with your own <code>train_step</code> method. You keep the callbacks, the progress bar and validation.</span>
+
+  <h2 id="s7">7 · TensorFlow functions <a class="book" href="../geron/reader.html#p=435">book p. 405</a></h2>
+  <p>Python is slow, one operation at a time. Put <code>@tf.function</code> above a function and TensorFlow runs it once to record a <span class="def">graph</span> of its operations. This is called <span class="def">tracing</span>. The graph can then be simplified, run in parallel and used without Python. Keras already does this with your losses, metrics, layers and models.</p>
+<div class="kcode"><div class="lab">One line for more speed<span>TensorFlow · to read, not to run here</span></div><pre><code>@tf.function
+def cube(x):
+    print("tracing")          # Python: runs only while tracing
+    return x ** 3
+
+cube(tf.constant(2.0))        # prints "tracing"
+cube(tf.constant(3.0))        # same type and shape: the graph
+cube(tf.constant([1., 2.]))   # new shape: traces again</code></pre></div><div class="nrun" data-id="tracing" data-title="When does it trace again?" data-try="Replace 2, 3, 4 with np.array(2), np.array(3), np.array(4). Three traces become one."><script type="text/x-python">
+import numpy as np
+
+def function(f):              # a toy version of tf.function
+    graphs = {}
+    def call(x):
+        if isinstance(x, np.ndarray):
+            kind = f"{x.dtype}, shape {x.shape}"
+        else:
+            kind = f"Python value {x}"
+        if kind not in graphs:
+            print("  tracing for:", kind)
+            graphs[kind] = f
+        return graphs[kind](x)
+    return call
+
+@function
+def cube(x):
+    return x ** 3
+
+print("arrays")
+for x in [np.array([1., 2.]), np.array([3., 4.]),
+          np.array([1., 2., 3.])]:
+    cube(x)
+print("numbers")
+for x in [2, 3, 4]:
+    cube(x)
+</script></div>
+  <ul class="tight">
+    <li class="imp">Python code inside runs only while tracing. That goes for <code>print</code>, <code>np.random</code>, adding to a list and counting in a Python variable. Use <code>tf.print</code>, <code>tf.random</code> and <code>tf.Variable</code>.</li>
+    <li>Every new Python number makes a new graph, so pass numbers that change as tensors.</li>
+    <li>Create variables outside the function, or in a layer's <code>build</code>.</li>
+    <li><code>for i in tf.range(10)</code> becomes a loop in the graph. <code>for i in range(10)</code> is copied out ten times.</li>
+    <li class="tip">Debugging? <code>model.compile(…, run_eagerly=True)</code> switches graphs off, so prints and breakpoints work again.</li>
+  </ul>
+
+  <h2>Test yourself</h2>
+  <p class="hint" style="margin-top:0">Answer out loud first, then tap the card.</p>
+  <div class="cards">
+    <div class="card"><div class="card-inner"><div class="face q">Why are weights a tf.Variable and not a tensor?</div><div class="face a">Tensors can't be changed. A variable can be updated in place with assign.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">float32 tensor + int32 tensor: what happens?</div><div class="face a">An error. TensorFlow never converts types by itself; use tf.cast.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">When is Huber better than squared error?</div><div class="face a">When the data has some wild values. Large errors count straight, not squared, so they pull less.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">Why can't you average precision over batches?</div><div class="face a">Batches have different numbers of positive predictions. Keep the counts and divide at the end.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">Why are weights made in build and not in __init__?</div><div class="face a">Only at the first call is the size of the input known.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">tape.gradient returns None. Two likely reasons?</div><div class="face a">The result doesn't depend on that variable, or a step went outside TensorFlow, such as NumPy.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">You wrote your own loop and your ℓ2 regularisation has no effect. Why?</div><div class="face a">You forgot to add model.losses to the loss.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">A print inside a @tf.function shows only once. Why?</div><div class="face a">It is Python code, so it runs only while tracing. Use tf.print.</div></div></div>
+  </div>
+
+  <h2>Connections</h2>
+  <ul class="tight">
+    <li><b>Before this:</b> <a href="geron-ch11-training-deep-networks.html">Chapter 11 — Training deep networks</a></li>
+    <li><b>Next:</b> <a href="geron-ch13-data-pipelines.html">Chapter 13 — Loading and preparing data</a>, the <code>dataset</code> in the training loop</li>
+    <li><a href="../math/slopes.html#s5">Slopes and gradients, § 5</a> — the chain rule the tape plays back</li>
+    <li><a href="../geron/reader.html#p=440">Exercises in the book, p. 410 ↗</a></li>
+  </ul>
+
+  <h2>I can…</h2>
+  <ul class="checklist" id="checklist">
+    <li><label><input type="checkbox"/> say when to use a tensor and when a variable</label></li>
+    <li><label><input type="checkbox"/> write a custom loss and explain why it needs TensorFlow operations</label></li>
+    <li><label><input type="checkbox"/> explain what a streaming metric is and why it is needed</label></li>
+    <li><label><input type="checkbox"/> name the four methods of a custom layer</label></li>
+    <li><label><input type="checkbox"/> get a gradient with GradientTape</label></li>
+    <li><label><input type="checkbox"/> write a training loop with its three easy-to-forget lines</label></li>
+    <li><label><input type="checkbox"/> say what runs only during tracing</label></li>
+  </ul>
+
+  <footer>Study notes written for Géron, <i>Hands-On Machine Learning</i> (2nd ed.), ch 12. Page links open your own PDF in the private reader.</footer>
+</div>
+
+<script src="../_note.js"></script>
+<script>
+var $ = Note.$;
+/* one outlier, three best-fit lines (reweighted least squares) */
+(function () {
+  var r = Note.rng(5), pts = [], i; for (i = 0; i < 12; i++) pts.push([i, 3 + i + Note.gauss(r) * .7]);
+  var L = [['MSE', '--imp'], ['MAE', '#3b82d6'], ['Huber', '--tip']];
+  function col(c) { return c[0] === '#' ? c : Note.css(c); }
+  function fit(P, weight) {
+    var a = 0, b = 0, k;
+    for (k = 0; k < 200; k++) {
+      var s = 0, sx = 0, sy = 0, xx = 0, xy = 0;
+      P.forEach(function (p) { var w = k ? weight(Math.abs(p[1] - a - b * p[0])) : 1; s += w; sx += w * p[0]; sy += w * p[1]; xx += w * p[0] * p[0]; xy += w * p[0] * p[1]; });
+      b = (s * xy - sx * sy) / (s * xx - sx * sx); a = (sy - b * sx) / s;
+    }
+    return [a, b];
+  }
+  function draw() {
+    var y = +$('#huY').value, d = +$('#huD').value, P = pts.concat([[2, y]]), c = Note.canvas($('#huCv')), x = c.x;
+    var X = function (v) { return 14 + (v + .5) / 12 * (c.W - 28); }, Y = function (v) { return c.H - 12 - v / 31 * (c.H - 24); };
+    var F = [fit(P, function () { return 1; }), fit(P, function (e) { return 1 / Math.max(e, 1e-4); }), fit(P, function (e) { return e <= d ? 1 : d / e; })];
+    F.forEach(function (f, k) { x.strokeStyle = col(L[k][1]); x.lineWidth = k === 2 ? 3 : 2.2; x.setLineDash(k === 1 ? [7, 5] : []); x.beginPath(); x.moveTo(X(-.5), Y(f[0] - .5 * f[1])); x.lineTo(X(11.5), Y(f[0] + 11.5 * f[1])); x.stroke(); }); x.setLineDash([]);
+    P.forEach(function (p, k) { var bad = k === 12; x.fillStyle = Note.css(bad ? '--imp' : '--text'); x.beginPath(); x.arc(X(p[0]), Y(p[1]), bad ? 7 : 4, 0, 7); x.fill(); });
+    $('#huYo').textContent = y.toFixed(1); $('#huDo').textContent = d.toFixed(1);
+    $('#huT').innerHTML = F.map(function (f, k) { return '<div class="stat"><div class="kk"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;background:' + col(L[k][1]) + '"></span>' + L[k][0] + ' slope</div><div class="v">' + f[1].toFixed(2) + '</div></div>'; }).join('');
+    var off = Math.abs(y - (F[1][0] + 2 * F[1][1]));
+    $('#huM').textContent = off < 3 ? 'The bad point is not bad here, so all three agree. The points were made with slope 1.' : Math.abs(F[2][1] - F[0][1]) < .02 ? 'With such a large δ every error counts as small, and Huber is the same as MSE.' : Math.abs(F[2][1] - F[1][1]) > .12 ? 'With this δ, Huber sits between the two: the bad point still pulls it a little.' : 'The points were made with slope 1. MSE bends towards the bad point; MAE and Huber mostly ignore it.';
+  }
+  $('#huY').oninput = $('#huD').oninput = draw; Note.draw(draw);
+})();
+</script>
+<script src="../_run.js"></script>
+<script src="../../../../_lib/progress-backup.js"></script>
+<script src="../../book/js/sw-register.js"></script>
+</body>
+</html>

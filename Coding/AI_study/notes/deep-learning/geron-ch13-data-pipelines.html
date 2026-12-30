@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en" data-tag="deep-learning">
+<head>
+<script src="../../../../_lib/gate.js"></script>
+<script src="../../book/js/bar.js" data-text></script>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Chapter 13 — Loading and Preparing Data — AI study note</title>
+<script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]}};</script>
+<script async src="../../../../_lib/mathjax/tex-mml-chtml.js"></script>
+<link rel="stylesheet" href="../_note.css"/>
+<link rel="stylesheet" href="../_touch.css"/>
+</head>
+<body data-note="geron-ch13">
+<div class="wrap">
+  <nav class="trail" aria-label="Breadcrumb"><a href="../../../../index.html">Commonplace</a><span class="sep">/</span><a href="../../../index.html">Coding</a><span class="sep">/</span><a href="../../index.html">Classical ML</a><span class="sep">/</span><a href="../index.html">Notes</a><span class="sep">/</span><a href="../geron/index.html">Géron</a><span class="sep">/</span><span aria-current="page">Ch 13</span></nav>
+
+  <div class="topbar">
+    <span class="chip">#deep-learning</span>
+    <span class="meta">Géron ch 13 · book pp. 413–444</span>
+    <span class="spacer"></span>
+    <span class="tb-actions"><button class="btn" id="reviewBtn">Mark reviewed</button><button class="btn" id="themeBtn" aria-label="Switch light / dark theme"><svg class="ico-theme" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="6.3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.7a6.3 6.3 0 0 1 0 12.6z" fill="currentColor"/></svg> Theme</button></span>
+  </div>
+
+  <h1>Chapter 13 — Loading and Preparing Data</h1>
+  <div class="callout">
+    <div class="lab">In one line</div>
+    When the data is too big for memory, stream it: read a little, prepare it, batch it, and have the next
+    batch ready before the model asks.
+  </div>
+  <div class="legend">
+    <span class="def">Definition</span><span class="imp">Important</span><span class="tip">Tip</span>
+    <span class="exp">Explains</span><span class="skip">Skip on review</span>
+    <label><input type="checkbox" id="hideSkip"> hide "skip" items</label>
+  </div>
+
+  <h3>On this page</h3>
+  <nav class="toc">
+    <a href="#s1">1 · A dataset is a chain</a><a href="#s2">2 · Shuffling</a><a href="#s3">3 · Keeping the GPU busy</a>
+    <a href="#s4">4 · TFRecord files</a><a href="#s5">5 · Preparing features</a><a href="#s6">6 · Categories: one-hot and embeddings</a><a href="#s7">7 · Text</a><a href="#s8">8 · Ready-made datasets</a>
+  </nav>
+
+  <h2 id="s1">1 · A dataset is a chain <a class="book" href="../geron/reader.html#p=444">book p. 414</a></h2>
+  <p>A <code>tf.data.Dataset</code> is a stream of items. Each method returns a <b>new</b> dataset, so you build a chain of steps. Nothing is read until you loop over it.</p>
+<div class="kcode"><div class="lab">The usual chain<span>TensorFlow · to read, not to run here</span></div><pre><code>import tensorflow as tf
+
+dataset = tf.data.Dataset.from_tensor_slices((X_train, y_train))
+dataset = (dataset
+           .shuffle(10_000, seed=42)
+           .map(prepare, num_parallel_calls=tf.data.AUTOTUNE)
+           .batch(32)
+           .prefetch(tf.data.AUTOTUNE))
+
+model.fit(dataset, epochs=10)</code></pre></div>
+  <div class="tw fit"><table>
+    <tr><th>Step</th><th>What it does</th></tr>
+    <tr><td><code>map(f)</code></td><td>applies f to every item</td></tr>
+    <tr><td><code>filter(f)</code></td><td>keeps the items where f is true</td></tr>
+    <tr><td><code>shuffle(n)</code></td><td>mixes the order with a buffer of n items</td></tr>
+    <tr><td><code>batch(32)</code></td><td>groups items; <code>drop_remainder=True</code> drops a shorter last batch</td></tr>
+    <tr><td><code>repeat(3)</code></td><td>goes through the data three times</td></tr>
+    <tr><td><code>take(2)</code></td><td>only the first two, good for a quick look</td></tr>
+    <tr><td><code>cache()</code></td><td>keeps the items after the first pass</td></tr>
+    <tr><td><code>prefetch(1)</code></td><td>prepares the next one in advance</td></tr>
+  </table></div><div class="nrun" data-id="chain" data-title="A tiny tf.data in plain Python" data-try="Change the 4 to 3. Watch when each item is read: only just before its batch is needed."><script type="text/x-python">
+def source(n):
+    for i in range(n):
+        print(f"   read {i}")
+        yield i
+
+def map_(ds, f):
+    for x in ds:
+        yield f(x)
+
+def batch(ds, size):
+    group = []
+    for x in ds:
+        group.append(x)
+        if len(group) == size:
+            yield group
+            group = []
+    if group:
+        yield group          # the shorter last batch
+
+ds = source(10)
+ds = map_(ds, lambda v: v * v)
+ds = batch(ds, 4)
+print("chain is ready, nothing read yet")
+
+for b in ds:
+    print("batch:", b)
+</script></div>
+  <span class="k i" data-l="Important">Return value, not change: <code>dataset.batch(32)</code> alone on a line does nothing. Write <code>dataset = dataset.batch(32)</code>.</span>
+
+  <h2 id="s2">2 · Shuffling</h2>
+  <p>Gradient descent wants batches that look like the whole dataset. If the file is sorted by class, a batch may contain only one class. <code>shuffle(n)</code> can't mix everything, because it doesn't hold everything. It fills a <span class="def">buffer</span> with n items, hands out a random one, and puts the next item from the file in its place.</p>
+  <div class="panel">
+    <b>Play: how big must the buffer be?</b>
+    <p class="hint" style="margin-top:.2rem">200 items. The colour shows where an item was in the file, from start to end. The top strip is the file and the lower one is what the model gets.</p>
+    <div class="controls">
+      <div class="ctl"><label for="shB">buffer size</label><input type="range" id="shB" min="1" max="200" step="1" value="10"/><output id="shBo"></output></div>
+    </div>
+    <canvas id="shCv" class="pan" style="height:130px" aria-label="Items before and after shuffling, coloured by their place in the file"></canvas>
+    <p class="hint" id="shM"></p>
+  </div><div class="nrun" data-id="shuffle" data-title="Batches from a sorted file" data-try="Set buffer = 1000. The first batch now has nearly all ten classes in it."><script type="text/x-python">
+import numpy as np
+
+rng = np.random.default_rng(0)
+labels = np.repeat(np.arange(10), 100)   # sorted: 0 0 0 ... 9 9
+
+def shuffle(items, buffer):
+    held = []
+    for x in items:
+        held.append(x)
+        if len(held) == buffer:
+            yield held.pop(rng.integers(len(held)))
+    while held:
+        yield held.pop(rng.integers(len(held)))
+
+buffer = 50
+out = np.array(list(shuffle(labels, buffer)))
+for b in range(3):
+    batch = out[b * 32:(b + 1) * 32]
+    print(f"batch {b}: classes", np.unique(batch))
+</script></div>
+  <p>For data that fits in memory, use a buffer as large as the dataset. For large data, combine three things:</p>
+  <ol class="tight">
+    <li>Shuffle the data once and split it into many files.</li>
+    <li>Read several files at the same time, in a random order, and take turns (<span class="def">interleave</span>).</li>
+    <li>Add a shuffle buffer on top.</li>
+  </ol>
+<div class="kcode"><div class="lab">Many files, mixed<span>TensorFlow · to read, not to run here</span></div><pre><code>files = tf.data.Dataset.list_files("data/train_*.csv", seed=42)
+lines = files.interleave(
+    lambda path: tf.data.TextLineDataset(path).skip(1),  # header
+    cycle_length=5,                         # five files at a time
+    num_parallel_calls=tf.data.AUTOTUNE)
+lines = lines.shuffle(10_000)</code></pre></div>
+
+  <h2 id="s3">3 · Keeping the GPU busy</h2>
+  <p>A GPU that waits for data is wasted. Two steps help: <code>num_parallel_calls</code> prepares items on several CPU cores, and <span class="def">prefetch</span> prepares the next batch while the model trains on this one.</p>
+  <div class="panel">
+    <b>Play: who is waiting for whom?</b>
+    <div class="controls">
+      <div class="ctl"><label for="pfL">load one batch</label><input type="range" id="pfL" min="1" max="12" step="1" value="6"/><output id="pfLo"></output></div>
+      <div class="ctl"><label for="pfT">train one batch</label><input type="range" id="pfT" min="1" max="12" step="1" value="4"/><output id="pfTo"></output></div>
+      <div class="ctl"><label>CPU cores</label><span class="seg" id="pfC"><button data-v="1" class="on">1</button><button data-v="2">2</button><button data-v="4">4</button></span></div>
+      <div class="ctl"><label>Prefetch</label><span class="seg" id="pfP"><button data-v="0" class="on">Off</button><button data-v="1">On</button></span></div>
+    </div>
+    <canvas id="pfCv" class="pan" style="height:130px" aria-label="Timeline of loading on the CPU and training on the GPU"></canvas>
+    <div class="stats">
+      <div class="stat"><div class="kk">8 batches take</div><div class="v" id="pfA"></div></div>
+      <div class="stat"><div class="kk">GPU is busy</div><div class="v" id="pfB"></div></div>
+    </div>
+    <p class="hint" id="pfM"></p>
+  </div>
+  <ul class="tight">
+    <li class="tip">Always end the chain with <code>prefetch(tf.data.AUTOTUNE)</code>.</li>
+    <li><b>Where to put <code>cache()</code>:</b> after the slow loading and before <code>shuffle</code>. If you cache after shuffling, every epoch gets the same order.</li>
+    <li>Random changes to images (flips, crops) go <b>after</b> <code>cache()</code> too, or every epoch sees the same ones.</li>
+  </ul>
+
+  <h2 id="s4">4 · TFRecord files <a class="book" href="../geron/reader.html#p=454">book p. 424</a></h2>
+  <p>CSV is easy to read but slow, and it can't hold images well. A <span class="def">TFRecord</span> file is a plain row of binary records. Each has its length, the data, and checksums to notice damage.</p><div class="nrun" data-id="records" data-title="A binary record file by hand" data-try="Print data[:20] at the end. The first 8 bytes are the length, 12, and then the text starts."><script type="text/x-python">
+import struct, zlib
+
+def write(records):
+    out = b""
+    for r in records:
+        out += struct.pack("<Q", len(r))        # length, 8 bytes
+        out += r                                # the data
+        out += struct.pack("<I", zlib.crc32(r)) # checksum
+    return out
+
+def read(data):
+    at = 0
+    while at < len(data):
+        n, = struct.unpack_from("<Q", data, at)
+        r = data[at + 8:at + 8 + n]
+        check, = struct.unpack_from("<I", data, at + 8 + n)
+        yield r, check == zlib.crc32(r)
+        at += 8 + n + 4
+
+data = write([b"first record", b"second", b"\x00\x01\x02"])
+damaged = data.replace(b"second", b"sEcond")
+for name, d in [("good file", data), ("damaged", damaged)]:
+    print(name)
+    for r, ok in read(d):
+        print("  ", r, "ok" if ok else "DAMAGED")
+</script></div>
+  <p>What goes in a record? Usually an <span class="def">Example</span>: a small dictionary in the <span class="def">protocol buffer</span> format, where every value is a list of bytes, floats or integers.</p>
+<div class="kcode"><div class="lab">Write an Example, read it back<span>TensorFlow · to read, not to run here</span></div><pre><code>from tensorflow.train import (BytesList, Int64List, Feature,
+                              Features, Example)
+
+person = Example(features=Features(feature={
+    "name": Feature(bytes_list=BytesList(value=[b"Alice"])),
+    "id": Feature(int64_list=Int64List(value=[123])),
+}))
+with tf.io.TFRecordWriter("people.tfrecord") as f:
+    f.write(person.SerializeToString())
+
+description = {
+    "name": tf.io.FixedLenFeature([], tf.string, default_value=""),
+    "id": tf.io.FixedLenFeature([], tf.int64, default_value=0),
+}
+def parse(record):
+    return tf.io.parse_single_example(record, description)
+
+for item in tf.data.TFRecordDataset(["people.tfrecord"]).map(parse):
+    print(item["name"].numpy(), item["id"].numpy())</code></pre></div>
+  <span class="k t" data-l="Do you need it?">Only if loading is what slows you down. If your CSV files or images are fast enough, keep them. Simpler is better.</span>
+
+  <h2 id="s5">5 · Preparing features <a class="book" href="../geron/reader.html#p=460">book p. 430</a></h2>
+  <p>Scaling and encoding must be the same in training and in real use. If the app does it slightly differently from the notebook, predictions get worse and nobody sees an error. This is <span class="def">training/serving skew</span>.</p>
+  <span class="k i" data-l="The cure">Put the preparation <b>inside the model</b>, as layers. It is then saved with the model and can't be forgotten.</span>
+<div class="kcode"><div class="lab">Preprocessing layers: raw table in, prediction out<span>TensorFlow · to read, not to run here</span></div><pre><code>import keras
+
+norm = keras.layers.Normalization()
+norm.adapt(X_num)                         # learns mean and variance
+lookup = keras.layers.StringLookup(output_mode="one_hot")
+lookup.adapt(X_cat)                       # learns the categories
+
+num_in = keras.layers.Input(shape=(X_num.shape[1],))
+cat_in = keras.layers.Input(shape=(1,), dtype="string")
+Z = keras.layers.Concatenate()([norm(num_in), lookup(cat_in)])
+Z = keras.layers.Dense(30, activation="relu")(Z)
+output = keras.layers.Dense(1)(Z)
+model = keras.Model(inputs=[num_in, cat_in], outputs=output)</code></pre></div>
+  <div class="tw fit"><table>
+    <tr><th>Layer</th><th>What it does</th></tr>
+    <tr><td><code>Normalization</code></td><td>mean 0, spread 1, like <code>StandardScaler</code></td></tr>
+    <tr><td><code>Discretization</code></td><td>cuts a number into bins</td></tr>
+    <tr><td><code>StringLookup</code>, <code>IntegerLookup</code></td><td>category to index, or straight to one-hot</td></tr>
+    <tr><td><code>Hashing</code></td><td>category to index without a list, but two can share one</td></tr>
+    <tr><td><code>TextVectorization</code></td><td>text to word numbers, or to TF-IDF</td></tr>
+  </table></div>
+  <ul class="tight">
+    <li class="imp">Call <code>adapt</code> on the training data only. The test set must stay unseen, as with scikit-learn's <code>fit</code>.</li>
+    <li>In the model, the preparation runs again in every epoch. For speed you can run the same layers once in <code>dataset.map</code>, and join them to the trained model at the end for real use.</li>
+  </ul>
+  <span class="k s" data-l="Newer versions">When the book was written, these layers were only announced. It uses <code>tf.feature_column</code> and TF Transform instead (p. 439). Feature columns are now outdated. TF Transform is still used for very large datasets.</span>
+
+  <h2 id="s6">6 · Categories: one-hot and embeddings</h2>
+  <p>To turn a category into numbers you need a <span class="def">vocabulary</span>: a list of all categories. In real use you will meet one that is not on it. <span class="def">Out-of-vocabulary (OOV)</span> buckets catch those.</p><div class="nrun" data-id="oov" data-title="A category nobody has seen before" data-try="Set buckets = 1. DESERT and LAKE now share the one extra column."><script type="text/x-python">
+import zlib
+import numpy as np
+
+vocab = ["INLAND", "NEAR OCEAN", "NEAR BAY"]
+buckets = 2
+
+def index(word):
+    if word in vocab:
+        return vocab.index(word)
+    # not on the list: a fixed bucket after the known ones
+    return len(vocab) + zlib.crc32(word.encode()) % buckets
+
+for word in ["NEAR BAY", "INLAND", "DESERT", "LAKE"]:
+    i = index(word)
+    one_hot = np.eye(len(vocab) + buckets, dtype=int)[i]
+    print(f"{word:<10} {i}  {one_hot}")
+</script></div>
+  <p>With 50,000 categories, one-hot is wasteful, and it says that all categories are equally different. An <span class="def">embedding</span> gives each category a short list of numbers, which the network <b>learns</b>. Similar categories end up with similar numbers.</p><div class="nrun" data-id="embedding" data-title="An embedding is a table lookup" data-try="Change ids to [2, 2]. The same category always gives the same row."><script type="text/x-python">
+import numpy as np
+
+rng = np.random.default_rng(0)
+categories, size = 5, 2
+E = rng.uniform(-0.05, 0.05, (categories, size))
+print("table, one row per category:")
+print(E.round(3))
+
+ids = [3, 0]
+one_hot = np.eye(categories)[ids]
+
+print("one-hot times table:")
+print((one_hot @ E).round(3))
+print(f"just take rows {ids}:")
+print(E[ids].round(3))
+</script></div>
+  <div class="tw fit"><table>
+    <tr><th>Number of categories</th><th>Use</th></tr>
+    <tr><td>under 10</td><td>one-hot</td></tr>
+    <tr><td>10 to 50</td><td>try both</td></tr>
+    <tr><td>over 50</td><td>embedding</td></tr>
+  </table></div>
+  <ul class="tight">
+    <li>In Keras: <code>Embedding(input_dim=vocabulary + buckets, output_dim=2)</code>. Sizes of 10 to 300 are common in practice.</li>
+    <li class="tip">Word embeddings learned from huge amounts of text can be reused in your own model. In good ones, directions carry meaning: king − man + woman lands near queen.</li>
+  </ul>
+
+  <h2 id="s7">7 · Text</h2>
+  <p>The simplest way to turn a text into numbers is to count its words: a <span class="def">bag of words</span>. Words like "the" are everywhere and say little. <span class="def">TF-IDF</span> makes a word count less the more documents contain it.</p><div class="nrun" data-id="tfidf" data-title="Which words say something?" data-try="Add &quot;a bad film&quot; to texts twice. &quot;bad&quot; is in three texts now, so its weight falls."><script type="text/x-python">
+import numpy as np
+
+texts = ["the film was good",
+         "the film was bad",
+         "the good good book"]
+docs = [t.split() for t in texts]
+words = sorted(set(sum(docs, [])))
+
+counts = np.array([[d.count(w) for w in words] for d in docs])
+in_docs = (counts > 0).sum(axis=0)
+idf = np.log(1 + len(docs) / (1 + in_docs))
+
+print("word   in texts  weight")
+for w, n, v in zip(words, in_docs, idf):
+    print(f"{w:<6} {n:^9} {v:.2f}")
+print()
+print("last text:", {w: round(float(x), 2) for w, x in
+                     zip(words, counts[2] * idf) if x})
+</script></div>
+<div class="kcode"><div class="lab">The layer that does it<span>TensorFlow · to read, not to run here</span></div><pre><code>texts = tf.constant(["the film was good", "the film was bad",
+                     "the good good book"])
+
+count = keras.layers.TextVectorization(output_mode="tf_idf")
+count.adapt(texts)
+count(texts)              # one row per text
+
+order = keras.layers.TextVectorization(output_sequence_length=6)
+order.adapt(texts)
+order(texts)              # word numbers, 0 = padding, 1 = unknown</code></pre></div>
+  <p class="exp">A bag of words loses the order: "not good, bad" and "not bad, good" look the same. Chapter 16 keeps the order.</p>
+
+  <h2 id="s8">8 · Ready-made datasets <a class="book" href="../geron/reader.html#p=471">book p. 441</a></h2>
+<div class="kcode"><div class="lab">TensorFlow Datasets: hundreds, one line each<span>TensorFlow · to read, not to run here</span></div><pre><code>import tensorflow_datasets as tfds        # pip install it first
+
+train, valid, test = tfds.load(
+    "mnist", as_supervised=True,          # (picture, label) pairs
+    split=["train[:90%]", "train[90%:]", "test"])
+
+train = train.shuffle(10_000).batch(32).prefetch(1)</code></pre></div>
+  <p class="tip">Take a look before you train: <code>for X, y in train.take(1): print(X.shape, y[:10])</code>.</p>
+
+  <h2>Test yourself</h2>
+  <p class="hint" style="margin-top:0">Answer out loud first, then tap the card.</p>
+  <div class="cards">
+    <div class="card"><div class="card-inner"><div class="face q">You write dataset.batch(32) on its own line and nothing is batched. Why?</div><div class="face a">Every method returns a new dataset. Write dataset = dataset.batch(32).</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">A file is sorted by class and you use shuffle(100) on a million rows. Good enough?</div><div class="face a">No. The buffer only mixes neighbours. Shuffle the file, split it, interleave, then use a larger buffer.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">What does prefetch(1) do?</div><div class="face a">It prepares the next batch while the model trains on the current one.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">Where does cache() go: before or after shuffle?</div><div class="face a">Before. After it, every epoch would see the same order.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">When is TFRecord worth it?</div><div class="face a">When loading and parsing the data is what slows training down.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">What is training/serving skew, and how do you avoid it?</div><div class="face a">Preparation that differs between training and real use. Put it inside the model as layers.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">What is an OOV bucket for?</div><div class="face a">Categories that were not in the vocabulary, such as a new value in real use.</div></div></div>
+    <div class="card"><div class="card-inner"><div class="face q">A feature has 2,000 categories. One-hot or embedding?</div><div class="face a">Embedding: a short learned list of numbers per category.</div></div></div>
+  </div>
+
+  <h2>Connections</h2>
+  <ul class="tight">
+    <li><b>Before this:</b> <a href="geron-ch12-custom-tensorflow.html">Chapter 12 — Custom models with TensorFlow</a></li>
+    <li><a href="../../book/reader.html?nb=05_Preprocessing.ipynb">05 Preprocessing</a> — the same scaling and encoding in scikit-learn</li>
+    <li><a href="../../book/reader.html?nb=08_Pipelines.ipynb">08 Pipelines</a> — scikit-learn's answer to training/serving skew</li>
+    <li><a href="../geron/reader.html#p=472">Exercises in the book, p. 442 ↗</a></li>
+  </ul>
+
+  <h2>I can…</h2>
+  <ul class="checklist" id="checklist">
+    <li><label><input type="checkbox"/> build a tf.data chain in the right order</label></li>
+    <li><label><input type="checkbox"/> explain what a shuffle buffer can and can't do</label></li>
+    <li><label><input type="checkbox"/> say where cache and prefetch belong, and why</label></li>
+    <li><label><input type="checkbox"/> describe a TFRecord file and when it is worth it</label></li>
+    <li><label><input type="checkbox"/> explain training/serving skew and avoid it with layers</label></li>
+    <li><label><input type="checkbox"/> choose between one-hot and an embedding</label></li>
+    <li><label><input type="checkbox"/> compute what TF-IDF rewards and what it ignores</label></li>
+  </ul>
+
+  <footer>Study notes written for Géron, <i>Hands-On Machine Learning</i> (2nd ed.), ch 13. Page links open your own PDF in the private reader.</footer>
+</div>
+
+<script src="../_note.js"></script>
+<script>
+var $ = Note.$;
+/* shuffle buffer */
+(function () {
+  var N = 200;
+  function mix(n) { var r = Note.rng(3), held = [], out = []; for (var i = 0; i < N; i++) { held.push(i); if (held.length === n) out.push(held.splice(Math.floor(r() * held.length), 1)[0]); } while (held.length) out.push(held.splice(Math.floor(r() * held.length), 1)[0]); return out; }
+  function draw() {
+    var n = +$('#shB').value, c = Note.canvas($('#shCv')), x = c.x, o = mix(n), w = (c.W - 16) / N, i;
+    x.font = '12px system-ui'; x.textBaseline = 'top'; x.fillStyle = Note.css('--muted'); x.fillText('file', 8, 6); x.fillText('after shuffle(' + n + ')', 8, 66);
+    var bar = function (v, k, y) { x.fillStyle = 'hsl(' + (215 - 190 * v / N) + ',72%,' + (38 + 22 * v / N) + '%)'; x.fillRect(8 + k * w, y, w + .6, 36); };
+    for (i = 0; i < N; i++) { bar(i, i, 22); bar(o[i], i, 82); }
+    var m = o.slice(0, 20).reduce(function (a, v) { return Math.max(a, v); }, 0) + 1;
+    $('#shBo').textContent = n; $('#shM').textContent = n === 1 ? 'A buffer of 1 changes nothing.' : 'The first 20 items come from the first ' + m + ' of the file. ' + (n < 60 ? 'They are still all from the beginning.' : n < 150 ? 'Better, but the end of the file comes late.' : 'Well mixed.');
+  }
+  $('#shB').oninput = draw; Note.draw(draw);
+})();
+/* prefetch timeline */
+(function () {
+  var cores = 1, pre = 0, K = 8;
+  function draw() {
+    var L = +$('#pfL').value, T = +$('#pfT').value, l = L / cores, c = Note.canvas($('#pfCv')), x = c.x, cpu = [], gpu = [], i;
+    for (i = 0; i < K; i++) {
+      var s = !i ? 0 : pre ? Math.max(cpu[i - 1][1], gpu[i - 1][0]) : gpu[i - 1][1]; cpu.push([s, s + l]);
+      var g = Math.max(cpu[i][1], i ? gpu[i - 1][1] : 0); gpu.push([g, g + T]);
+    }
+    var end = gpu[K - 1][1], S = (c.W - 60) / (K * (L + T));
+    x.font = '12px system-ui'; x.textBaseline = 'middle';
+    [['CPU', cpu, '#3b82d6', 20], ['GPU', gpu, Note.css('--accent'), 66]].forEach(function (r) {
+      x.fillStyle = Note.css('--code-bg'); x.fillRect(48, r[3], end * S, 32); x.fillStyle = Note.css('--muted'); x.textAlign = 'left'; x.fillText(r[0], 10, r[3] + 16);
+      r[1].forEach(function (b, k) { x.fillStyle = r[2]; x.fillRect(48 + b[0] * S, r[3], Math.max(2, (b[1] - b[0]) * S - 1.5), 32); if ((b[1] - b[0]) * S > 14) { x.fillStyle = document.documentElement.dataset.theme === 'dark' ? '#1a1916' : '#fff'; x.textAlign = 'center'; x.fillText(k + 1, 48 + (b[0] + b[1]) / 2 * S, r[3] + 16); } });
+    });
+    x.fillStyle = Note.css('--muted'); x.textAlign = 'left'; x.fillText('time →', 48, 114);
+    $('#pfLo').textContent = L + ' ms'; $('#pfTo').textContent = T + ' ms';
+    var busy = K * T / end; $('#pfA').textContent = +end.toFixed(1) + ' ms'; $('#pfB').textContent = Math.round(busy * 100) + '%';
+    $('#pfM').textContent = !pre ? 'Without prefetch the two take turns, so one of them is always waiting.' : l > T ? 'Loading is slower than training, so the GPU still waits. Use more cores, or cache.' : 'The next batch is always ready. The GPU only waits for the very first one.';
+  }
+  $('#pfL').oninput = $('#pfT').oninput = draw;
+  [['C', function (v) { cores = v; }], ['P', function (v) { pre = v; }]].forEach(function (g) { Note.all('#pf' + g[0] + ' button').forEach(function (b) { b.onclick = function () { Note.all('#pf' + g[0] + ' button').forEach(function (o) { o.classList.toggle('on', o === b); }); g[1](+b.dataset.v); draw(); }; }); });
+  Note.draw(draw);
+})();
+</script>
+<script src="../_run.js"></script>
+<script src="../../../../_lib/progress-backup.js"></script>
+<script src="../../book/js/sw-register.js"></script>
+</body>
+</html>
