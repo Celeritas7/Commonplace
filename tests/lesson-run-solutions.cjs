@@ -1,6 +1,24 @@
-/* One worked solution for each "Your turn" exercise of Part VII, run in the lesson's own Run boxes by
+/* One worked solution for each "Your turn" exercise of Parts VII and VIII, run in the lesson's own Run boxes by
    lesson-run-browser.cjs. [code, what it must print (text or pattern)] */
 const r = String.raw;
+
+const QUIZ = r`class Question:
+    def __init__(self, text, answer): self.text, self.answer = text, answer
+    def check(self, given): return given.strip().lower() == self.answer.lower()
+    def prompt(self): return self.text
+class Quiz:
+    def __init__(self, questions): self.questions, self.number, self.score, self.missed = list(questions), 0, 0, []
+    def has_next(self): return self.number < len(self.questions)
+    def current(self): return self.questions[self.number]
+    def give(self, answer):
+        right = self.current().check(answer)
+        if not right: self.missed.append(self.current())
+        self.score += right; self.number += 1
+        return right
+    def percent(self): return round(100 * self.score / self.number) if self.number else 0
+    def retry(self): return Quiz(self.missed)
+`;
+
 module.exports = {
   '7_1': [[r`import random
 random.seed(1)
@@ -102,5 +120,113 @@ def main(argv=None):
         if not a.dry_run: to.parent.mkdir(exist_ok=True); f.replace(to)
     return 0
 Path("in7").mkdir(exist_ok=True); (Path("in7") / "a.pdf").touch()
-print(main(["nope"]), main(["in7", "--dry-run"]), main(["in7"]), Path("in7/pdf/a.pdf").exists())`, 'ERROR nope does not exist\nINFO in7/a.pdf -> in7/pdf/a.pdf\nINFO in7/a.pdf -> in7/pdf/a.pdf\n1 0 0 True\n']]
+print(main(["nope"]), main(["in7", "--dry-run"]), main(["in7"]), Path("in7/pdf/a.pdf").exists())`, 'ERROR nope does not exist\nINFO in7/a.pdf -> in7/pdf/a.pdf\nINFO in7/a.pdf -> in7/pdf/a.pdf\n1 0 0 True\n']],
+  '8_1': [[r`from datetime import date
+from collections import Counter
+things = ["a", [1], {"k": 1}, date(2026, 3, 5), Counter("aab")]
+for t in things: print(type(t).__name__)
+print(sum(isinstance(t, list) for t in things))`, 'str\nlist\ndict\ndate\nCounter\n1\n'],
+  [r`def make_account(owner): return {"owner": owner, "balance": 0}
+def pay_in(a, n): a["balance"] += n
+def pay_out(a, n):
+    if n > a["balance"]: raise ValueError("not enough")
+    a["balance"] -= n
+x, y = make_account("Aya"), make_account("Ben"); pay_in(x, 50); pay_out(x, 20)
+try: pay_out(y, 1)
+except ValueError as e: print(x["balance"], y["balance"], e)`, '30 0 not enough\n'],
+  [r`class Stock:
+    def __init__(self, name, amount): self.name, self.amount = name, amount
+    def take(self, n):
+        if n > self.amount: raise ValueError("not enough " + self.name)
+        self.amount -= n
+    def put_back(self, n): self.amount += n
+    def is_low(self): return self.amount < 10
+a, b = Stock("bolts", 12), Stock("nuts", 50); a.take(5); print(a.is_low(), b.is_low()); a.put_back(3); print(a.amount, a.is_low(), b.amount)`, 'True False\n10 False 50\n']],
+  '8_2': [[r`class Book:
+    def __init__(self, title, author, pages): self.title, self.author, self.pages, self.current_page = title, author, pages, 0
+a, b = Book("Dune", "Herbert", 600), Book("Emma", "Austen", 400); a.current_page = 42
+for x in (a, b): print(x.title, x.current_page, x.pages)`, 'Dune 42 600\nEmma 0 400\n'],
+  [r`class Contact:
+    def __init__(self, name, email):
+        self.name = name.strip(); self.email = email.strip().lower()
+        if "@" not in self.email: raise ValueError("bad address: " + email)
+for n, e in [(" Aya ", " AYA@x.org "), ("Ben", "ben.x.org"), ("Dev", "dev@x.org")]:
+    try: c = Contact(n, e); print(c.name, c.email)
+    except ValueError as err: print(err)`, 'Aya aya@x.org\nbad address: ben.x.org\nDev dev@x.org\n'],
+  [r`from dataclasses import dataclass
+@dataclass
+class Part:
+    code: str
+    weight: float = 0.0
+class Plain:
+    def __init__(self, code): self.code = code
+print(Part("B-1"), Part("B-1") == Part("B-1"), Plain("B-1") == Plain("B-1"))`, "Part(code='B-1', weight=0.0) True False\n"]],
+  '8_3': [[r`class Quiz:
+    def __init__(self, question, answer): self.question, self.answer = question, answer
+    def result(self, given): return given == self.answer
+for q in [Quiz("1+3", 4), Quiz("5+6", 11), Quiz("11+13", 24)]: print(q.question, q.result(q.answer), q.result(0))`, '1+3 True False\n5+6 True False\n11+13 True False\n'],
+  [r`class Thermostat:
+    def __init__(self): self.target = 20
+    def warmer(self): self.target = min(30, self.target + 0.5)
+    def cooler(self): self.target = max(5, self.target - 0.5)
+    def is_heating(self, room): return room < self.target
+    def __repr__(self): return f"Thermostat({self.target})"
+t = Thermostat(); print(t, t.is_heating(18))
+for _ in range(50): t.warmer()
+print(t)
+for _ in range(60): t.cooler()
+print(t)`, 'Thermostat(20) True\nThermostat(30)\nThermostat(5)\n'],
+  [r`from collections import Counter
+class Tally:
+    def __init__(self): self.added = []
+    def add(self, item): self.added.append(item)
+    def top(self, n): return Counter(self.added).most_common(n)
+    def undo(self):
+        if not self.added: raise ValueError("nothing to undo")
+        self.added.pop()
+t = Tally(); t.add("a"); t.add("b"); t.add("b"); print(t.top(1)); t.undo(); t.undo(); print(t.top(5)); t.undo()
+try: t.undo()
+except ValueError as e: print(e)`, "[('b', 2)]\n[('a', 1)]\nnothing to undo\n"]],
+  '8_4': [[r`class Animal:
+    def __init__(self, name): self.name = name
+    def speak(self): return "..."
+class Dog(Animal):
+    def speak(self): return "woof"
+class Cat(Animal):
+    def speak(self): return "miaow"
+for a in [Animal("Bo"), Dog("Rex"), Cat("Tom")]: print(a.name, a.speak())`, 'Bo ...\nRex woof\nTom miaow\n'],
+  [r`class Question:
+    def __init__(self, text, answer): self.text, self.answer = text, answer
+    def check(self, given): return given.strip().lower() == self.answer.lower()
+class NumberQuestion(Question):
+    def check(self, given):
+        try: return float(given) == float(self.answer)
+        except ValueError: return False
+q = NumberQuestion("3+4", 7); print([q.check(g) for g in ["7", "7.0", " 7 ", "seven", "8"]], Question("Sky?", "Blue").check(" blue "))`, '[True, True, True, False, False] True\n'],
+  [r`class Report:
+    def header(self): return "== report =="
+    def body(self): return ""
+    def footer(self): return "== end =="
+    def build(self): return "\n".join([self.header(), self.body(), self.footer()])
+class Stock(Report):
+    def body(self): return "40 bolts"
+class Report2:
+    def __init__(self, body): self.body = body
+    def build(self): return "\n".join(["== report ==", self.body(), "== end =="])
+print(Stock().build()); print(Report2(lambda: "40 bolts").build() == Stock().build())`, '== report ==\n40 bolts\n== end ==\nTrue\n']],
+  '8_5': [[QUIZ + r`q = Quiz([Question("a", "True"), Question("b", "False"), Question("c", "True")]); print(q.percent())
+for a in ("True", "True", " true "): q.give(a)
+print(q.percent(), q.has_next())`, '0\n67 False\n'],
+  [QUIZ + r`q = Quiz(Question(t, "True") for t in "abcd")
+for a in ("True", "False", "no", "true"): q.give(a)
+r = q.retry(); print([x.text for x in q.missed], len(r.questions), r.score, r.has_next())`, "['b', 'c'] 2 0 True\n"],
+  [QUIZ + r`class ChoiceQuestion(Question):
+    def __init__(self, text, answer, options): super().__init__(text, answer); self.options = options
+    def prompt(self): return "\n".join([self.text] + [f"  {l}) {o}" for l, o in zip("abcd", self.options)])
+    def check(self, given):
+        letter = "abcd"[self.options.index(self.answer)]
+        return given.strip().lower() == letter or super().check(given)
+q = Quiz([Question("Is 7 odd?", "True"), ChoiceQuestion("Loudest?", "Whale", ["Lion", "Whale"]), ChoiceQuestion("Loudest?", "Whale", ["Lion", "Whale"])])
+for a in ("true", "B", "whale"): print(q.current().prompt()); print(q.give(a))
+print(q.score)`, 'Is 7 odd?\nTrue\nLoudest?\n  a) Lion\n  b) Whale\nTrue\nLoudest?\n  a) Lion\n  b) Whale\nTrue\n3\n']]
 };
