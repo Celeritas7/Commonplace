@@ -36,7 +36,10 @@ Items are ordered by how much they hurt studying, worst first.
 > | ✅ Mostly done | 4 (packages work offline; 15 cells read data from a URL or a missing file), 16 (Babel still runs in the browser) |
 > | 🟡 Partly done | 11 (shared breadcrumb on notes; dark vs light look is a design choice) |
 >
-> **Still open:** cells that read data from a URL (10 cells, ch 02/03/06/10) or sklearn `fetch_*` (5 cells, ch 09/10/11/14b/16), ch 07's `reviews.csv` and ch 02's SQLite cells (files not available), in-browser Babel, written quiz banks, cross-device sync, and the dark-vs-light design choice.
+> **30 Dec 2026:** new home page with a Today card, folders and Learn / Notes / Practice tabs, like the Python section.
+> It no longer uses React or in-browser Babel, which closes item 16. Next: one light/dark setting for the whole section.
+>
+> **Still open:** cells that read data from a URL (10 cells, ch 02/03/06/10) or sklearn `fetch_*` (5 cells, ch 09/10/11/14b/16), ch 07's `reviews.csv` and ch 02's SQLite cells (files not available), written quiz banks, cross-device sync, and the dark-vs-light design choice.
 
 > ## Second review — 25 Dec 2026
 > Compared with the Python section, which already solves most of this. Planned as five phases, one pull request each. Running code was moved up on 27 Dec, to come before the landing page:
