@@ -2,6 +2,7 @@
 <html lang="en" data-tag="classical-ml">
 <head>
 <script src="../../../../_lib/gate.js"></script>
+<script src="../../book/js/theme.js"></script>
 <script src="../../book/js/bar.js" data-text></script>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -54,7 +55,7 @@ canvas{width:100%;border:1px solid var(--border);border-radius:10px;background:v
 .face.q{font-weight:600}.face.a{transform:rotateY(180deg);background:var(--code-bg);font-size:.92rem}
 .checklist{list-style:none;padding:0}.checklist li{padding:.3rem 0}
 .checklist input{accent-color:var(--accent);margin-right:.5rem;transform:scale(1.2)}
-.warn{color:#a32d2d}.good{color:#0f6e56}
+.warn{color:var(--imp)}.good{color:var(--tip)}
 footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);font-size:.82rem;color:var(--muted)}
 </style>
 <link rel="stylesheet" href="../_touch.css"/>
@@ -237,8 +238,7 @@ print("learned:  y =", round(w,2), "x +", round(b,2))
 const NOTE_ID=location.pathname.split('/').pop()||'note';
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
 const root=document.documentElement;
-if(localStorage.getItem('theme-'+NOTE_ID)==='dark')root.setAttribute('data-theme','dark');
-$('#themeBtn').onclick=()=>{const d=root.getAttribute('data-theme')==='dark';root.setAttribute('data-theme',d?'light':'dark');localStorage.setItem('theme-'+NOTE_ID,d?'light':'dark');draw();drawLoss();};
+AITheme.on(()=>{draw();drawLoss();});
 const rb=$('#reviewBtn');
 function refreshReview(){const t=localStorage.getItem('reviewed-'+NOTE_ID);rb.textContent=t?('Reviewed '+t):'Mark reviewed';}
 rb.onclick=()=>{localStorage.setItem('reviewed-'+NOTE_ID,new Date().toISOString().slice(0,10));refreshReview();};
@@ -273,7 +273,6 @@ $('#run').onclick=()=>{let n=0;const t=setInterval(()=>{gstep();render();if(++n>
 $('#reset').onclick=reset;
 lr.oninput=()=>$('#lro').textContent=(+lr.value).toFixed(3);
 addEventListener('resize',render);reset();
-
 </script>
 <script src="../_run.js"></script>
 <script src="../../../../_lib/progress-backup.js"></script>

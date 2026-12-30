@@ -6,7 +6,7 @@
  * · It does not replace the shared scripts (_lib/quiz, _lib/autoscroll, _lib/progress-backup, extras.js).
  *   Their own buttons stay in the page, hidden, and the bar presses them. A button whose script is
  *   not on the page (the quiz on a hub page) is not shown.
- * · data-text adds the Text button: it sets --ts on <html>, and the page's CSS multiplies its reading
+ * · data-text adds the Text button. Its sheet has the colours (book/js/theme.js) and the text size: it sets --ts on <html>, and the page's CSS multiplies its reading
  *   sizes by it. Kept in localStorage under "aistudy.text.v1", shared by chapters and notes.
  * · Everything is drawn in a shadow root. Saved highlights are found again by counting matches in the
  *   page's text, so the bar must not add any text to the page.
@@ -57,8 +57,8 @@
     var host = document.createElement("div"); host.id = "ai-bar"; host.className = "lr-ui";
     var sh = host.attachShadow({ mode: "open" });
     sh.innerHTML = "<style>" +
-      ":host{--bg:#fcfcfd;--ink:#2a2d36;--mute:#565b68;--line:#d7dae1;--acc:#4a45b0;--tint:#ecebfa;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}" +
-      ":host([data-dark]){--bg:#181a22;--ink:#eceaf0;--mute:#b6b8c4;--line:#363947;--acc:#b3aeff;--tint:#2a2b3d}" +
+      ":host{--bg:#fcfcfd;--ink:#1c2130;--mute:#4b5367;--line:#c6cad4;--acc:#3b56c4;--tint:#dde3f6;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}" +
+      ":host([data-dark]){--bg:#111726;--ink:#e9edf6;--mute:#aeb8cc;--line:#2a344a;--acc:#9db4f6;--tint:#1d2740}" +
       "*{box-sizing:border-box}[hidden]{display:none!important}" +
       "svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block}" +
       "button{font:inherit;color:var(--ink);background:none;border:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}" +
@@ -73,13 +73,18 @@
       ".size{display:flex;align-items:center;justify-content:center;gap:12px;padding:6px 0}" +
       ".size button{width:72px;height:48px;border:1px solid var(--line);border-radius:10px;font-weight:600}" +
       ".size button:disabled{opacity:.4;cursor:default}.size .pct{min-width:64px;text-align:center;font-size:16px;font-variant-numeric:tabular-nums}" +
-      "@media (hover:hover){button:not(:disabled):hover{background:var(--tint)}}" +
+      ".look{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:6px 0 0;padding:4px;border:1px solid var(--line);border-radius:12px}" +
+      ".look button{height:44px;border-radius:8px;font-size:15px;font-weight:600}.look button[aria-pressed=true]{background:var(--acc);color:var(--bg)}" +
+      ".tip{margin:8px 2px 4px;font-size:13px;line-height:1.4;color:var(--mute)}" +
+      "@media (hover:hover){button:not(:disabled):not([aria-pressed=true]):hover{background:var(--tint)}}" +
       "@media (min-width:640px) and (max-width:1099px){.sheet{left:auto;right:12px;bottom:calc(100% + 8px);width:340px;border:1px solid var(--line);border-radius:14px}}" +
       "@media (min-width:1100px){.bar{flex-direction:column;gap:2px;padding:4px;border:1px solid var(--line);border-radius:14px}" +
         ".bar button{flex:none;width:58px;height:52px}" +
         ".sheet{left:auto;right:calc(100% + 10px);bottom:0;width:320px;border:1px solid var(--line);border-radius:14px}}" +
       "</style>" +
-      '<div class="sheet" id="tSheet" role="group" aria-label="Text size" hidden><div class="size"><button type="button" data-d="-1" aria-label="Smaller text" style="font-size:14px">A</button><span class="pct" aria-live="polite"></span><button type="button" data-d="1" aria-label="Larger text" style="font-size:21px">A</button></div></div>' +
+      '<div class="sheet" id="tSheet" role="group" aria-label="Text size and colours" hidden><div class="size"><button type="button" data-d="-1" aria-label="Smaller text" style="font-size:14px">A</button><span class="pct" aria-live="polite"></span><button type="button" data-d="1" aria-label="Larger text" style="font-size:21px">A</button></div>' +
+        '<div class="look" role="group" aria-label="Colours"><button type="button" data-look="light">Light</button><button type="button" data-look="dark">Dark</button><button type="button" data-look="auto">Auto</button></div>' +
+        '<p class="tip">Auto follows your device. It applies to every Machine Learning page.</p></div>' +
       '<div class="sheet" id="mSheet" role="group" aria-label="More" hidden>' +
         '<button type="button" class="row" data-a="star"></button>' +
         '<button type="button" class="row" data-a="all">All saved pages and marks</button>' +
@@ -150,7 +155,7 @@
     tone();
     /* the chapter page fades between its two looks, so the colour is only final a moment later */
     var toneT;
-    new MutationObserver(function () { tone(); clearTimeout(toneT); toneT = setTimeout(tone, 700); }).observe(root, { attributes: true, attributeFilter: ["data-theme", "data-skin", "class"] });
+    new MutationObserver(function () { tone(); clearTimeout(toneT); toneT = setTimeout(tone, 700); }).observe(root, { attributes: true, attributeFilter: ["data-theme", "class"] });
     window.addEventListener("load", tone);
 
     function closeSheets(focus) {
@@ -192,7 +197,12 @@
       steps[0].disabled = i === 0; steps[1].disabled = i === SIZES.length - 1;
     }
     paintSize();
+    var looks = tSheet.querySelectorAll("[data-look]"), T0 = window.AITheme;
+    function paintLook() { looks.forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.look === T0.get()); }); }
+    if (T0) { paintLook(); T0.on(paintLook); B.text.addEventListener("click", paintLook); }
+    else { tSheet.querySelector(".look").hidden = tSheet.querySelector(".tip").hidden = true; }
     tSheet.addEventListener("click", function (e) {
+      var l = e.target.closest("[data-look]"); if (l) { T0.set(l.dataset.look); paintLook(); return; }
       var b = e.target.closest("[data-d]"); if (!b) return;
       var i = SIZES.indexOf(size) + +b.dataset.d; if (i < 0 || i >= SIZES.length) return;
       /* keep the line being read where it is */

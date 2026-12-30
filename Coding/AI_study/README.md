@@ -58,6 +58,15 @@ from home): `study-sw.js`, registered by `book/js/sw-register.js`, keeps an offl
 - After the last section comes **Finish the chapter**: questions still to get right, the matching notes,
   **Mark chapter done** (the same mark as on the landing page), and the previous / next chapter.
 
+### Light, dark or auto
+
+One setting for the whole section (`book/js/theme.js`, saved as `aistudy.theme.v1`). It is in the bar's **Text** sheet,
+behind the gear in a chapter, and as a light/dark button on the home page and the notes. **Auto** follows the device and is
+the default; a dark choice made with the older separate buttons is kept. Every page loads `theme.js` first in `<head>` and
+gets `<html data-theme="light|dark">`. Colours: `book/css/colors.css` (home, chapters) and the top of `notes/_touch.css`
+(notes; it wins over the `:root` lines in the older notes). A page that draws on a canvas redraws in `AITheme.on(fn)`.
+The JupyterLite apps keep their own theme.
+
 ### Progress backup
 
 Chapter progress, "Mark reviewed" dates, checkboxes, margin notes and recall answers live in
@@ -73,12 +82,13 @@ AI_study/
 │  ├─ reader.html        the study reader (skins, focus/page view, margin notes, labs)
 │  ├─ css/
 │  │  ├─ home.css        the home page
-│  │  ├─ colors.css      THE palette — every hex used by index + reader lives here
+│  │  ├─ colors.css      THE palette, light and dark, for the home page and the reader
 │  │  └─ observatory-jupyter.css   dark theme for the raw JupyterLab/notebook views
 │  ├─ js/
 │  │  ├─ reader.js       renders a notebook into sections, runs cells via Pyodide
 │  │  ├─ lab.js          interactive lab plates (draggable least-squares etc.)
 │  │  ├─ motifs.js       chapter motifs / accents
+│  │  ├─ theme.js        the light / dark / auto setting, loaded first on every page
 │  │  └─ home.js         draws the home page (plain JavaScript, no React)
 │  └─ data/
 │     ├─ data.js         chapter list (id, file, title, tag, lead)
@@ -91,7 +101,7 @@ AI_study/
 │  ├─ deep-learning/     Géron ch 10 on; Keras / TensorFlow code is shown to read, Run boxes use NumPy / scikit-learn
 │  ├─ _run.js            Run boxes inside a note (see Notes); _run-worker.js runs their Python
 │  ├─ _note.css, _note.js   look and behaviour shared by the newer notes (math/ and later)
-│  └─ _touch.css         shared by every note: 44px controls on touch screens, ≥12px labels
+│  └─ _touch.css         shared by every note: colours and lettering, 44px controls, ≥12px labels
 ├─ files/                the 18 source notebooks (.ipynb) — the reader loads these
 ├─ study-sw.js           offline copy of the book + notes (see Offline)
 ├─ START_HERE.bat        local server launcher

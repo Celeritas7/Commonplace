@@ -56,7 +56,7 @@
 
   var MONO = "ui-monospace,Menlo,Consolas,monospace";
   var CSS = [
-    ":host{display:block;margin:1rem 0 1.4rem;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:var(--text)}",
+    ":host{display:block;font-size-adjust:none;margin:1rem 0 1.4rem;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:var(--text)}",
     "*{box-sizing:border-box}[hidden]{display:none!important}",
     ".box{border:1px solid var(--border);border-left:4px solid var(--code,var(--accent));border-radius:10px;overflow:hidden;background:var(--code-bg)}",
     ".top{padding:.6rem .9rem .5rem;background:var(--surface);border-bottom:1px solid var(--border);font-size:.95rem;font-weight:600;line-height:1.4}",
@@ -64,7 +64,7 @@
     "textarea:focus{outline:2px solid var(--accent);outline-offset:-2px}",
     "button{flex:0 0 auto;font:600 .88rem/1 inherit;font-family:inherit;min-height:" + (coarse ? 44 : 34) + "px;padding:0 .9rem;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}",
     "button:hover{border-color:var(--accent)}button:focus-visible,summary:focus-visible,.out:focus-visible{outline:2px solid var(--accent);outline-offset:2px}",
-    ".go{background:#534ab7;border-color:#534ab7;color:#fff;min-width:5.4rem}.stop{background:#b3123a;border-color:#b3123a;color:#fff;min-width:5.4rem}",
+    ".go{background:var(--accent);border-color:var(--accent);color:var(--on-acc,#fff);min-width:5.4rem}.stop{background:#b3123a;border-color:#b3123a;color:#fff;min-width:5.4rem}",
     ".bar{display:flex;align-items:center;gap:.6rem;padding:.5rem .9rem;border-top:1px solid var(--border)}",
     ".say{flex:1 1 auto;min-width:0;font-size:.85rem;line-height:1.35;color:var(--muted)}",
     ".keys{display:flex;gap:6px;overflow-x:auto;padding:0 .9rem .5rem;scrollbar-width:none}.keys::-webkit-scrollbar{display:none}",

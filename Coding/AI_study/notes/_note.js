@@ -15,11 +15,7 @@ var Note = (function () {
   };
   function redraw() { draws.forEach(function (f) { f(); }); }
 
-  if ((ls.get("theme-" + ID) || ls.get("gr-theme")) === "dark") root.setAttribute("data-theme", "dark");
-  $("#themeBtn").onclick = function () {
-    var to = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
-    root.setAttribute("data-theme", to); ls.set("theme-" + ID, to); redraw();
-  };
+  if (window.AITheme) AITheme.on(redraw);
   var rb = $("#reviewBtn");
   function review() { var t = ls.get("reviewed-" + ID); rb.textContent = t ? "Reviewed " + t : "Mark reviewed"; }
   rb.onclick = function () { ls.set("reviewed-" + ID, new Date().toISOString().slice(0, 10)); review(); }; review();

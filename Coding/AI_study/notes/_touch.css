@@ -1,6 +1,9 @@
+@import url("../../../_lib/fonts/gf-1e9c8d7d.css");
 /* Shared by every notes page (hub, Géron hub + PDF reader, chapter notes,
-   flowcharts, template). Loaded after each page's own <style>, so it only
-   raises sizes; it never restyles.
+   flowcharts, template). Loaded after each page's own <style>, so what is here wins.
+
+   0. The look: the chapters' colours and lettering. Change a note colour here,
+      not in the :root lines the older notes still carry.
 
    1. Small labels: never below 12px.
    2. Touch screens (phone and tablet, any width): controls at least 44px.
@@ -9,8 +12,42 @@
       Commonplace / Coding / Classical ML / … path the landing page and reader show.
       It uses each page's own colours, so light and dark themes both work. */
 
+:root {
+  --bg:#e8eaee; --surface:#f5f6f8; --text:#1c2130; --muted:#4b5367; --border:#c6cad4; --code-bg:#e3e6ec;
+  --accent:#3b56c4; --on-acc:#fff;
+  --def:#ae1048; --imp:#bd1530; --tip:#1a6b3c; --exp:#0e1320; --skip:#5e6678; --code:#0b6464;
+  --now:#1a6b3c; --next:#8a4b00; --later:#4b5367;
+}
+html[data-theme="dark"] {
+  --bg:#0a0d15; --surface:#111726; --text:#e9edf6; --muted:#aeb8cc; --border:#2a344a; --code-bg:#182036;
+  --accent:#8aa5f4; --on-acc:#0a0d15;
+  --def:#f78fb3; --imp:#ff8580; --tip:#74d39c; --exp:#f3f6fc; --skip:#8b96ad; --code:#5cc9bd;
+  --now:#74d39c; --next:#f0b45a; --later:#aeb8cc;
+}
+/* the same hue per topic as its folder on the home page */
+html[data-tag="math"] { --accent:#0f6f87; }
+html[data-tag="deep-learning"], html[data-tag="nlp-llm"] { --accent:#a3248f; }
+html[data-tag="foundations"], html[data-tag="projects"] { --accent:#a8451f; }
+html[data-theme="dark"][data-tag="math"] { --accent:#5fd0e6; }
+html[data-theme="dark"][data-tag="deep-learning"], html[data-theme="dark"][data-tag="nlp-llm"] { --accent:#ee8ce3; }
+html[data-theme="dark"][data-tag="foundations"], html[data-theme="dark"][data-tag="projects"] { --accent:#ff9264; }
+:is(.chip, .btn.on, .seg button.on, .pill.primary, .ch.done .no) { color: var(--on-acc); }
+::selection { background: rgba(224, 106, 212, .32); }
+
+/* EB Garamond has small letters: font-size-adjust draws it as large as the plain font these pages were
+   laid out for, small labels included. Code, formulas and flowcharts keep their own size. */
+body { font-family: "EB Garamond", Georgia, serif; font-size-adjust: .47; font-variant-numeric: lining-nums; }
+code, pre, kbd, mjx-container, .mermaid, canvas { font-size-adjust: none; }
+code, pre { font-family: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace; }
+code { font-size: max(12px, .84em); }
+pre code { font-size: 1em; }
+h1, h2, h3 { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 700; font-size-adjust: none; line-height: 1.15; font-variant-numeric: lining-nums; }
+h1 :is(span, small, a), h2 :is(span, small, a), h3 :is(span, small, a) { font-family: "EB Garamond", Georgia, serif; font-size-adjust: .47; line-height: 1.4; }
+h1 { font-size: 2.6rem; }
+h2 { font-size: 1.8rem; }
+h3 { font-size: 1.4rem; }
+
 .kk, .lab, .pr, .stat .k, .stat .kk, .callout .lab { font-size: max(12px, .74rem); }
-code { font-size: max(12px, .88em); }
 
 @media (pointer: coarse) {
   /* size only: display is left to each page, so its own hide rules (.hide-sm, [hidden]) still work */

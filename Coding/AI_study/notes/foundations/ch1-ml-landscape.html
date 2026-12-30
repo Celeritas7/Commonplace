@@ -2,7 +2,8 @@
 <html lang="en" data-tag="foundations">
 <head>
 <script src="../../../../_lib/gate.js"></script>
-<script src="../../book/js/bar.js"></script>
+<script src="../../book/js/theme.js"></script>
+<script src="../../book/js/bar.js" data-text></script>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Ch 1 — The ML Landscape (flowchart)</title>
@@ -21,7 +22,7 @@ h1{font-size:1.7rem;font-weight:650;margin:.2rem 0 .3rem}
 .note{background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:10px;padding:.7rem 1rem;margin:0 0 1.4rem;font-size:.92rem;color:var(--muted)}
 .diagram{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1rem;overflow:auto}
 .mermaid{min-height:200px}
-a{color:#185fa5}
+a{color:var(--accent)}
 footer{margin-top:2rem;padding-top:1rem;border-top:1px solid var(--border);font-size:.82rem;color:var(--muted)}
 </style>
 <link rel="stylesheet" href="../_touch.css"/>
@@ -83,8 +84,7 @@ const SRC=`flowchart LR
 function renderMermaid(){const dark=root.getAttribute('data-theme')==='dark';
   mermaid.initialize({startOnLoad:false,theme:dark?'dark':'neutral',flowchart:{useMaxWidth:innerWidth>=760,curve:'basis',nodeSpacing:26,rankSpacing:55}});
   const el=$('#graph');el.removeAttribute('data-processed');el.textContent=SRC;mermaid.run({nodes:[el]});}
-if(localStorage.getItem('theme-'+NID)==='dark')root.setAttribute('data-theme','dark');
-$('#themeBtn').onclick=()=>{const d=root.getAttribute('data-theme')==='dark';root.setAttribute('data-theme',d?'light':'dark');localStorage.setItem('theme-'+NID,d?'light':'dark');renderMermaid();};
+AITheme.on(()=>renderMermaid());
 const rb=$('#reviewBtn');function rr(){const t=localStorage.getItem('reviewed-'+NID);rb.textContent=t?('Reviewed '+t):'Mark reviewed';}
 rb.onclick=()=>{localStorage.setItem('reviewed-'+NID,new Date().toISOString().slice(0,10));rr();};rr();
 renderMermaid();

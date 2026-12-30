@@ -11,6 +11,7 @@
 -->
 <head>
 <script src="../../../_lib/gate.js"></script>
+<script src="../../book/js/theme.js"></script>
 <script src="../../book/js/bar.js" data-text></script>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -212,10 +213,7 @@ const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
 
 /* theme + review state persist per-file in your browser */
 const root=document.documentElement;
-if(localStorage.getItem('theme-'+NOTE_ID)==='dark')root.setAttribute('data-theme','dark');
-$('#themeBtn').onclick=()=>{const d=root.getAttribute('data-theme')==='dark';
-  root.setAttribute('data-theme',d?'light':'dark');
-  localStorage.setItem('theme-'+NOTE_ID,d?'light':'dark');};
+
 const rb=$('#reviewBtn');
 function refreshReview(){const t=localStorage.getItem('reviewed-'+NOTE_ID);
   rb.textContent=t?('Reviewed '+t):'Mark reviewed';}
@@ -250,7 +248,6 @@ function draw(){
   $('#sOut').textContent=(a*1+b).toFixed(2);
 }
 $('#pa').oninput=draw; $('#pb').oninput=draw; addEventListener('resize',draw); draw();
-
 </script>
 <script src="../_run.js"></script>
 <script src="../../../../_lib/progress-backup.js"></script>
