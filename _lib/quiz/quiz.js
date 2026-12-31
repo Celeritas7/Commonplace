@@ -417,14 +417,17 @@
   /* ---------------- styles ---------------- */
   var FONT = 'font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;';
   var MONO = 'font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;';
+  var DARK = '--bg:#1b1916;--ink:#f1ece4;--soft:#c9c0b2;--mute:#a0968a;--line:#3a352e;--line2:#2a2722;--acc:#a5abff;--on-acc:#17172b;--acc-bg:#272a4a;--ok:#4ade80;--ok-bg:#16301f;--bad:#f87171;--bad-bg:#3a1c1a;--warn:#fbbf24;--hot:#fb7185;--code-bg:#111318;color-scheme:dark;';
   var css = document.createElement('style');
   css.textContent =
     '#cpq-pill{position:fixed;left:48px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:9998;height:30px;padding:0 12px 0 10px;border-radius:999px;border:1px solid #d8cbb8;background:#fffdf7;color:#5a4632;' + FONT + 'font-size:12.5px;font-weight:600;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.08);opacity:.72;display:flex;align-items:center;gap:6px}' +
     '#cpq-pill:hover{opacity:1;border-color:#8a5a2b}' +
     '@media (pointer:coarse){#cpq-pill{left:62px;height:44px;padding:0 14px 0 12px;font-size:14px}}' +   /* finger-sized; clears the 44px backup button */
-    '#cpq-root{--bg:#fffdf8;--ink:#1f1a14;--soft:#5b5246;--mute:#8d8374;--line:#e6ddcf;--line2:#f1ebe1;--acc:#4f46e5;--acc-bg:#eef0ff;--ok:#047857;--ok-bg:#e7f6ef;--bad:#b42318;--bad-bg:#fdecea;--warn:#b45309;--code-bg:#1f2330;--code-ink:#e8e6df;' +
+    '#cpq-root{--bg:#fffdf8;--ink:#1f1a14;--soft:#5b5246;--mute:#8d8374;--line:#e6ddcf;--line2:#f1ebe1;--acc:#4f46e5;--on-acc:#fff;--hot:#e11d48;--acc-bg:#eef0ff;--ok:#047857;--ok-bg:#e7f6ef;--bad:#b42318;--bad-bg:#fdecea;--warn:#b45309;--code-bg:#1f2330;--code-ink:#e8e6df;color-scheme:light;' +
       'position:fixed;inset:0;z-index:2147483000;background:rgba(20,16,10,.55);backdrop-filter:blur(3px);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:max(16px,4vh) 16px 40px;box-sizing:border-box;' + FONT + 'color:var(--ink);font-size:15px;line-height:1.5;text-align:left}' +
-    '@media (prefers-color-scheme:dark){#cpq-root{--bg:#1b1916;--ink:#f1ece4;--soft:#c9c0b2;--mute:#958b7d;--line:#3a352e;--line2:#2a2722;--acc:#8b93ff;--acc-bg:#272a4a;--ok:#4ade80;--ok-bg:#16301f;--bad:#f87171;--bad-bg:#3a1c1a;--warn:#fbbf24;--code-bg:#111318}}' +
+    /* dark: the page's own theme decides (dark, night in Maths, midnight in C++); the device only when the page has none or says auto */
+    'html[data-theme="dark"] #cpq-root,html[data-theme="night"] #cpq-root,html[data-theme="midnight"] #cpq-root{' + DARK + '}' +
+    '@media (prefers-color-scheme:dark){html:not([data-theme]) #cpq-root,html[data-theme="system"] #cpq-root,html[data-theme="auto"] #cpq-root{' + DARK + '}}' +
     '#cpq-root *{box-sizing:border-box}' +
     '#cpq-card{width:100%;max-width:720px;background:var(--bg);border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.28);overflow:hidden;position:relative}' +
     '#cpq-card.cpq-shake{animation:cpqShake .35s}@keyframes cpqShake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}' +
@@ -432,7 +435,7 @@
     '.cpq-title{font-weight:700;font-size:14px;letter-spacing:.02em;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '.cpq-x{border:0;background:none;color:var(--mute);font-size:22px;cursor:pointer;line-height:1;padding:2px 6px;border-radius:6px}.cpq-x:hover{color:var(--ink);background:var(--line2)}' +
     '.cpq-hud{display:flex;gap:10px;align-items:center;' + MONO + 'font-size:12px;color:var(--soft)}' +
-    '.cpq-hud .cpq-lives{color:#e11d48;letter-spacing:1px;font-size:14px}.cpq-hud .cpq-streak{color:var(--warn);font-weight:700}' +
+    '.cpq-hud .cpq-lives{color:var(--hot);letter-spacing:1px;font-size:14px}.cpq-hud .cpq-streak{color:var(--warn);font-weight:700}' +
     '.cpq-bar{height:4px;background:var(--line2)}.cpq-bar i{display:block;height:100%;background:var(--acc);transition:width .3s}' +
     '.cpq-timer{height:6px;background:var(--line2)}.cpq-timer i{display:block;height:100%;background:#16a34a;transition:width .25s linear,background .3s}' +
     '.cpq-timer i.cpq-low{background:#dc2626}' +
@@ -476,9 +479,11 @@
     '.cpq-why{border-radius:12px;padding:11px 14px;margin:0 0 14px;font-size:14px}.cpq-why.cpq-ok{background:var(--ok-bg);color:var(--ink);border:1px solid var(--ok)}.cpq-why.cpq-bad{background:var(--bad-bg);color:var(--ink);border:1px solid var(--bad)}' +
     '.cpq-why b.cpq-v{display:block;margin-bottom:3px}.cpq-why.cpq-ok b.cpq-v{color:var(--ok)}.cpq-why.cpq-bad b.cpq-v{color:var(--bad)}' +
     '.cpq-why code,.cpq-ask code,.cpq-opt code,.cpq-quote code{' + MONO + 'font-size:.9em;background:var(--line2);padding:0 4px;border-radius:4px}' +
+    /* pages style bare <code> for their own background; here it always takes the quiz's text colour */
+    '#cpq-root code{color:inherit;border:0;box-shadow:none}' +
     '.cpq-foot{display:flex;gap:10px;align-items:center;justify-content:flex-end;padding:12px 22px 20px;flex-wrap:wrap}' +
     '.cpq-foot .cpq-hint{margin-right:auto;color:var(--mute);font-size:12px;' + MONO + '}' +
-    '.cpq-btn{border:1.5px solid var(--acc);background:var(--acc);color:#fff;border-radius:10px;padding:9px 18px;font:inherit;font-weight:600;font-size:14px;cursor:pointer}' +
+    '.cpq-btn{border:1.5px solid var(--acc);background:var(--acc);color:var(--on-acc);border-radius:10px;padding:9px 18px;font:inherit;font-weight:600;font-size:14px;cursor:pointer}' +
     '.cpq-btn:hover{filter:brightness(1.08)}.cpq-btn.cpq-ghost{background:transparent;color:var(--acc)}.cpq-btn[disabled]{opacity:.45;cursor:default}' +
     '.cpq-setup h2{font-size:22px;margin:0 0 4px}.cpq-setup p.cpq-sub{color:var(--soft);margin:0 0 18px}' +
     '.cpq-row{margin:0 0 16px}.cpq-row > b{display:block;' + MONO + 'font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin-bottom:8px;font-weight:600}' +
@@ -486,7 +491,7 @@
     '.cpq-chip{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:7px 14px;font:inherit;font-size:14px;cursor:pointer}' +
     '.cpq-chip.cpq-on{border-color:var(--acc);background:var(--acc-bg);color:var(--acc);font-weight:600}' +
     '.cpq-stress{display:flex;gap:12px;align-items:flex-start;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer}' +
-    '.cpq-stress.cpq-on{border-color:#e11d48;background:rgba(225,29,72,.07)}.cpq-stress input{margin-top:4px;accent-color:#e11d48}' +
+    '.cpq-stress.cpq-on{border-color:var(--hot);background:rgba(225,29,72,.07)}.cpq-stress input{margin-top:4px;accent-color:var(--hot)}' +
     '.cpq-stress small{display:block;color:var(--soft)}' +
     '.cpq-meta{' + MONO + 'font-size:11.5px;color:var(--mute);margin-top:14px}' +
     '.cpq-score{text-align:center;padding:10px 0 4px}.cpq-score .cpq-big{font-size:52px;font-weight:800;letter-spacing:-.02em;line-height:1.1}' +

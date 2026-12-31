@@ -1473,8 +1473,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "../../_lib/quiz/quiz.js",
-      "bytes": 69089,
-      "revision": "0dc43babd9224ede63d17954df839861f6cbe5895c57053fa557ac70d58e9b64"
+      "bytes": 69760,
+      "revision": "44ba8d559742a99324af47148719c6a2261ddfea40e709237cb4dba3471c268b"
     },
     {
       "url": "../../_lib/study-sync.js",
