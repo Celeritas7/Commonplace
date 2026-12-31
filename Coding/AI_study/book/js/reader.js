@@ -23,6 +23,8 @@
   const ACC = (window.AI_ACCENTS || {})[ch.id] || "#7c9bf0";
   const ROMAN = ["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII","XIII","XIV"];
 
+  const DATA = window.AI_DATA || [], NO_RUN = (window.AI_NO_RUN || {})[ch.id] || [];
+
   document.documentElement.style.setProperty("--acc-dark", ACC);
   document.title = ch.title + " · Classical ML";
 
@@ -106,6 +108,17 @@
         : "Could not load files/" + file + " — " + e.message) + "</div>";
     });
 
+  /* Keep this chapter and its data files for offline use, even before a cell runs. On a first visit
+     the offline copy (study-sw.js) may only start working after the chapter was read, so ask again. */
+  function keepOffline() {
+    const sw = navigator.serviceWorker;
+    if (!sw || !window.caches) return;
+    const list = ["../files/" + file];
+    cells.forEach((c) => { if (c.type === "code") filesFor(c.src).forEach((f) => { if (list.indexOf(f.url) < 0) list.push(f.url); }); });
+    const get = () => list.forEach((u) => caches.match(u).then((hit) => { if (!hit) return fetch(u); }).catch(() => {}));
+    if (sw.controller) get(); else sw.addEventListener("controllerchange", get, { once: true });
+  }
+
   function src(c) { return Array.isArray(c.source) ? c.source.join("") : c.source || ""; }
   function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
   function join(t) { return Array.isArray(t) ? t.join("") : t || ""; }
@@ -147,10 +160,11 @@
         s++; sections.push(t.split("\n")[0].replace(/^#+\s*/, "").replace(/[*`]/g, ""));
       }
       const cell = { type: c.cell_type, src: t, orig: t, sec: Math.max(s, 0), ran: false, outs: c.outputs || [], live: null };
-      if (c.cell_type === "code") cell.n = ++codeN;
+      if (c.cell_type === "code") { cell.n = ++codeN; cell.noRun = NO_RUN.some((x) => cell.n >= x.from && cell.n <= x.to); }
       cells.push(cell);
     });
     if (!sections.length) sections.push(ch.title);
+    setTimeout(keepOffline, 2000);
     (saved.ran || []).forEach((i) => { if (cells[i]) cells[i].ran = true; });
     sections.forEach((_, i) => { secOf[i] = cells.map((c, j) => (c.sec === i ? j : -1)).filter((j) => j >= 0); });
     if (want !== null && +want >= 0 && +want < sections.length) sec = Math.floor(+want);
@@ -198,7 +212,7 @@
             new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) + "</span></div>" +
           "<h1><i>" + ch.id + ".</i> " + ch.title + "</h1>" +
           (ch.lead ? '<p class="blurb">' + ch.lead + "</p>" : "") +
-          '<div class="meta"><span>~' + (ch.time || "—") + " min</span><span><b>" + cells.filter((c) => c.type === "code").length +
+          '<div class="meta"><span>~' + (ch.time || "—") + " min</span><span><b>" + cells.filter((c) => c.type === "code" && !c.noRun).length +
             "</b> runnable cells</span><span><b>" + sections.length + "</b> section" + (sections.length === 1 ? "" : "s") + '</span><span class="nbfile">' + file + "</span></div>" +
           alongside() +
           '<div class="runall"><button class="btn btn-run" id="runAll" title="Run every code cell in the chapter, top to bottom">▶ Run all</button>' +
@@ -313,7 +327,7 @@
   /* finished = every question right; with no questions, every code cell run */
   function secDone(i) {
     if (rqs(i).length) return recallOk(i);
-    const code = secOf[i].filter((j) => cells[j].type === "code" && !cells[j].exercise);
+    const code = secOf[i].filter((j) => cells[j].type === "code" && !cells[j].exercise && !cells[j].noRun);
     return code.length > 0 && code.every((j) => cells[j].ran);
   }
   function openSheet() {
@@ -345,7 +359,7 @@
     paintBar();
     document.getElementById("prog").innerHTML = "<b>" + pct() + "%</b> of chapter";
     const sum = document.getElementById("chsum");
-    if (sum) sum.innerHTML = ranCount() + "/" + cells.filter((c) => c.type === "code").length + " cells ran<br>" +
+    if (sum) sum.innerHTML = ranCount() + "/" + cells.filter((c) => c.type === "code" && !c.noRun).length + " cells ran<br>" +
       recallCounts().ok + "/" + recallCounts().total + " recalled";
 
     /* the chapter intro belongs to the first section; later ones open on their own text */
@@ -356,6 +370,7 @@
     app.innerHTML = list.map(sectionHTML).join("") + (prefs.view === "page" || sec === sections.length ? finishHTML() : "");
     list.forEach(wire);
     wireCommon();
+    paintRuns();
     if (STUDY.lab) mountLab();
   }
 
@@ -416,21 +431,23 @@
   function cellHTML(j, i) {
     const c = cells[j];
     if (c.type === "markdown") return '<div class="plate-md" data-i="' + j + '">' + marked.parse(c.src) + "</div>";
-    const isStatic = prefs.view === "page" && !c.exercise;
+    const isStatic = (prefs.view === "page" && !c.exercise) || c.noRun;   /* a cell that can't run here is only for reading */
+    const why = c.noRun && NO_RUN.filter((x) => x.from === c.n)[0];
     const head = c.exercise
       ? '<div class="exhead"><span class="eyebrow">exercise · checked</span><b>' + esc(c.exercise.title || "Your turn") + "</b>" +
         (c.exercise.prompt ? "<p>" + esc(c.exercise.prompt) + "</p>" : "") + "</div>"
       : "";
-    return head + '<div class="plate-code' + (c.exercise ? " is-ex" : "") + '" data-i="' + j + '">' +
+    return head + (why ? '<p class="nrwhy" data-t="' + why.why + '"></p>' : "") + '<div class="plate-code' + (c.exercise ? " is-ex" : "") + (c.noRun ? " is-norun" : "") + '" data-i="' + j + '">' +
       '<div class="codebar"><span class="fname">cell_' + c.n + ".py</span>" +
       (c.ran ? '<span class="ran">● ran</span>' : "") + '<span class="grow"></span>' +
-      (isStatic
+      (c.noRun ? '<span class="norun" data-t="can’t run here"></span>'
+        : isStatic
         ? '<button class="btn" data-focus="' + i + '">▸ focus to run</button>'
         : '<button class="btn" data-above="' + j + '" title="Run every code cell before this one" aria-label="Run above"><span class="ic">⇤</span><span class="lb"> run above</span></button>' +
           '<button class="btn" data-reset="' + j + '" title="Restore the original code" aria-label="Reset"><span class="ic">↺</span><span class="lb"> Reset</span></button>' +
           '<button class="btn btn-run" data-run="' + j + '">▶ Run</button>') +
       "</div>" +
-      (isStatic ? '<pre class="static" data-focus="' + i + '" title="Open this cell in focus view to run it">' + pyhl(c.src) + "</pre>" : '<div class="ed" data-ed="' + j + '"></div>') +
+      (isStatic ? '<pre class="static"' + (c.noRun ? "" : ' data-focus="' + i + '" title="Open this cell in focus view to run it"') + ">" + pyhl(c.src) + "</pre>" : '<div class="ed" data-ed="' + j + '"></div>') +
       '<div class="out" id="out-' + j + '"></div></div>';
   }
 
@@ -519,9 +536,10 @@
         const label = btn.textContent;
         btn.disabled = true; btn.textContent = "sending…";
         try {
-          const py = await boot();
-          await py.runPythonAsync("lab_points = " + JSON.stringify(pts));
-          btn.textContent = "✓ lab_points set";
+          await boot();
+          const m = await callPython("lab_points = " + JSON.stringify(pts));
+          btn.textContent = m.t === "done" && !m.error ? "✓ lab_points set" : "stopped, try again";
+          if (!job) kstate("is-ready", "python ready");
         } catch (e) { btn.textContent = "failed — no internet?"; }
         setTimeout(() => { btn.disabled = false; btn.textContent = label; }, 2200);
       }
@@ -542,80 +560,103 @@
   }
   function ranCount() { return cells.filter((c) => c.ran).length; }
   function pct() {
-    const codeTotal = cells.filter((c) => c.type === "code").length || 1;
+    const codeTotal = cells.filter((c) => c.type === "code" && !c.noRun).length || 1;
     const rc = recallCounts();
     return Math.round(((ranCount() + rc.ok) / (codeTotal + rc.total)) * 100);
   }
 
   /* ------------------------------------------------------------------ output */
+  /* matplotlib calls return objects; next to the picture itself that line is noise */
+  const NOISE = /^\s*[(\[{]*\s*(<(matplotlib|seaborn|Axes|Figure)|Text\(|array\(\[*<|\[?<Axes)/;
   function paintOutInto(out, c) {
     if (!out) return;
     let h = "";
     if (c.live) {
-      h += '<div class="olabel">output</div>';
-      if (c.live.stdout) h += "<pre>" + esc(c.live.stdout) + "</pre>";
-      if (c.live.result) h += '<pre class="res">' + esc(c.live.result) + "</pre>";
-      (c.live.imgs || []).forEach((b) => { h += '<img src="data:image/png;base64,' + b + '" alt="figure" />'; });
-      if (c.live.err) h += '<pre class="err">' + esc(c.live.err) + "</pre>";
+      const l = c.live;
+      if (l.stdout || l.result || l.err || l.stopped || (l.imgs || []).length) h += '<div class="olabel">output</div>';
+      if (l.stdout) h += "<pre>" + esc(l.stdout) + "</pre>";
+      if (l.result && !((l.imgs || []).length && NOISE.test(l.result))) h += '<pre class="res">' + esc(l.result) + "</pre>";
+      (l.imgs || []).forEach((b) => { h += '<img src="data:image/png;base64,' + b + '" alt="figure" />'; });
+      if (l.stopped) h += '<div class="err is-stop"><b>Stopped.</b><p>Python starts fresh on the next run, so the cells above have to run again.</p>' + aboveBtn(c) + "</div>";
+      if (l.err) h += errHTML(l.err, c);
     } else if (c.outs && c.outs.length) {
-      h += '<div class="olabel"><span class="saved">saved output</span> — run to refresh</div>';
+      h += '<div class="olabel"><span class="saved">saved output</span>' + (c.noRun ? "" : " — run to refresh") + "</div>";
+      const pic = c.outs.some((o) => o.data && o.data["image/png"]);
       c.outs.forEach((o) => {
         if (o.output_type === "stream") h += "<pre>" + esc(join(o.text)) + "</pre>";
         else if (o.output_type === "error") h += '<pre class="err">' + esc((o.ename || "") + ": " + (o.evalue || "")) + "</pre>";
         else if (o.data) {
           if (o.data["image/png"]) h += '<img src="data:image/png;base64,' + join(o.data["image/png"]).replace(/\n/g, "") + '" alt="figure" />';
-          else if (o.data["text/plain"]) h += '<pre class="res">' + esc(join(o.data["text/plain"])) + "</pre>";
+          else if (o.data["text/plain"]) {
+            /* hidden, not left out: saved highlights are found by counting matches in the page's text */
+            const t = join(o.data["text/plain"]);
+            h += '<pre class="res"' + (pic && NOISE.test(t) ? " hidden" : "") + ">" + esc(t) + "</pre>";
+          }
         }
       });
     }
     out.innerHTML = h;
     out.classList.toggle("has", !!h);
+    out.querySelectorAll("[data-upto]").forEach((b) => (b.onclick = () => runAbove(+b.dataset.upto, true)));
     const plate = out.closest(".plate-code");
-    if (plate && c.exercise) plate.classList.toggle("passed", !!(c.live && !c.live.err));
+    if (plate && c.exercise) plate.classList.toggle("passed", !!(c.live && !c.live.err && !c.live.stopped));
     if (plate && c.exercise) plate.classList.toggle("failed", !!(c.live && c.live.err));
   }
+  function aboveBtn(c) {
+    const j = cells.indexOf(c);
+    return codeAbove(j).length ? '<button class="btn" data-upto="' + j + '">⇤ Run the cells above, then this one</button>' : "";
+  }
+  /* where a name is made, looking up from cell j */
+  function madeIn(name, j) {
+    const n = name.replace(/\$/g, "\\$&"), re = new RegExp(
+      "^[ \\t]*(?:[\\w.\\[\\]'\" ]+,\\s*)*\\(?" + n + "\\)?\\s*(?:,[^=\\n(]*)?=(?!=)|^[ \\t]*(?:def|class)\\s+" + n + "\\b|\\bas\\s+" + n +
+      "\\b|^[ \\t]*import\\s+" + n + "\\s*$|^[ \\t]*from\\s+\\S+\\s+import\\s+[^\\n]*\\b" + n + "\\b|^[ \\t]*for\\s+[^\\n]*\\b" + n + "\\b[^\\n]*\\bin\\b", "m");
+    for (let k = j - 1; k >= 0; k--) if (cells[k].type === "code" && !cells[k].exercise && re.test(cells[k].src)) return cells[k];
+    return null;
+  }
+  /* one plain sentence for the common errors; the full message stays one tap away */
+  function plain(e, c) {
+    const msg = String(e.msg || ""), first = msg.split("\n").filter((l) => l.trim())[0] || "";
+    let m;
+    if (c.exercise && e.type === "AssertionError") return { t: "Not yet: " + (first || "the check did not pass.") };
+    if (e.type === "NameError" && (m = msg.match(/name '(\w+)' is not defined/))) {
+      const at = madeIn(m[1], cells.indexOf(c));
+      return at ? { t: m[1] + " does not exist yet. It is made in cell_" + at.n + ", so run that cell first.", above: true }
+        : { t: m[1] + " does not exist. Check the spelling, or make it first." };
+    }
+    if (e.type === "NotFittedError") return { t: "This model has not been trained yet. Run the cell with .fit( ) first.", above: true };
+    if (e.type === "ModuleNotFoundError" || (e.type === "ImportError" && e.failed)) {
+      const n = String(e.missing || "").split(".")[0];
+      return { t: e.failed || !navigator.onLine ? "This cell needs the package " + n + ", which is downloaded the first time. Go online and run it again." : "The package " + n + " does not work in the browser." };
+    }
+    if (e.type === "FileNotFoundError" && (m = msg.match(/'([^']+)'/))) return { t: "There is no file called " + m[1] + " here." };
+    if (e.type === "URLError" || e.type === "HTTPError") return { t: "Python in the browser cannot download from this web address." };
+    if (e.type === "MemoryError") return { t: "This needs more memory than the browser allows. Try less data." };
+    if (/^(SyntaxError|IndentationError|TabError)$/.test(e.type)) return { t: "Python cannot read this line: " + first + "." };
+    return { t: first ? (first.length > 220 ? first.slice(0, 218) + "…" : first) : e.type };
+  }
+  function errHTML(e, c) {
+    if (typeof e === "string") return '<div class="err"><b>' + esc(e) + "</b></div>";
+    const p = plain(e, c), line = e.line ? (c.src.split("\n")[e.line - 1] || "").trim() : "";
+    return '<div class="err"><b>' + esc(p.t) + "</b><p>" + esc(e.type) + (e.line ? " · line " + e.line : "") + (line ? " <code>" + esc(line) + "</code>" : "") + "</p>" +
+      (p.above ? aboveBtn(c) : "") +
+      (e.trace ? "<details><summary>Full error message</summary><pre>" + esc(e.trace) + "</pre></details>" : "") + "</div>";
+  }
 
-  /* ----------------------------------------------------------------- pyodide */
+  /* ------------------------------------------------------------------ python */
   /* Notebook cells are written for Jupyter (IPython). Pyodide runs plain Python, so
-     IPython-only lines are rewritten first: `%matplotlib` is dropped, `%timeit` times
-     one run, `!pip install` / `%pip install` go through micropip, and other shell
-     commands or magics print a note instead of raising a SyntaxError.
-     Indented magics keep their indent; a `% (a, b)` continuation line is left alone. */
-  const PY_HELPERS = [
-    "import time as _ipy_time",
-    "_IPY_SKIP_PIP = {'pysqlite3', 'sklearn.utils', 'sklearn', 'scikit-learn', 'numpy', 'pandas', 'matplotlib', 'scipy', 'joblib'}",
-    "_IPY_LOCAL = {}  # PyPI name -> wheel URL in _lib/pyodide, filled in at boot",
-    "async def _ipy_pip(names):",
-    "    import micropip",
-    "    for n in names:",
-    "        if n.startswith('-') or n in _IPY_SKIP_PIP: continue",
-    "        try:",
-    "            await micropip.install(_IPY_LOCAL.get(n, n))",
-    "            print('installed ' + n)",
-    "        except Exception as e:",
-    "            print('could not install ' + n + ' in the browser: ' + str(e).splitlines()[0])",
-    "def _ipy_timeit(stmt, g):",
-    "    t = _ipy_time.perf_counter(); exec(stmt, g); d = _ipy_time.perf_counter() - t",
-    "    print('%.3g s (one run; the browser does not repeat like %%timeit)' % d)",
-    "def _ipy_skip(line):",
-    "    print('(skipped in the browser: ' + line + ')')"
-  ].join("\n");
-
-  /* import name -> PyPI name, for packages Pyodide does not load from imports */
-  const PIP_FOR = { seaborn: "seaborn", imblearn: "imbalanced-learn", nltk: "nltk" };
-  /* PyPI name -> pure-Python wheel kept in _lib/pyodide, so these install offline.
-     Their dependencies (pandas, matplotlib, scikit-learn …) are bundled there too. */
-  const LOCAL_WHEELS = {
-    "seaborn": "seaborn-0.13.2-py3-none-any.whl",
-    "imbalanced-learn": "imbalanced_learn-0.12.3-py3-none-any.whl"
-  };
-
+     IPython-only lines are rewritten first, one line for one line so that line numbers in
+     errors stay right: `%matplotlib` is dropped, `%timeit` times one run, `!pip install`
+     loads the package if the browser can, and other shell commands or magics print a note.
+     Indented magics keep their indent; a `% (a, b)` continuation line is left alone.
+     Web addresses of data files become the copy in files/data/ (AI_DATA in data.js). */
   function toPython(code) {
+    DATA.forEach((d) => { if (d.url) code = code.split(d.url).join(d.path); });
     const lines = code.split("\n");
     const q = (t) => JSON.stringify(t);
     if (/^%%/.test(lines[0] || "")) {
       const m = lines[0].slice(2).trim().split(/\s+/)[0];
-      if (m === "time" || m === "timeit") lines.shift();
+      if (m === "time" || m === "timeit") lines[0] = "pass  # " + lines[0];
       else return "_ipy_skip(" + q(lines[0]) + ")";
     }
     return lines.map((line) => {
@@ -631,151 +672,170 @@
       return ind + "_ipy_skip(" + q(l.trim()) + ")";
     }).join("\n");
   }
-  if (typeof window !== "undefined") window.__toPython = toPython;
+  window.__toPython = toPython;
+  /* data files a piece of code reads; the runner writes them before the code starts */
+  function filesFor(code) {
+    return DATA.filter((d) => code.indexOf(d.url || d.find) >= 0).map((d) => ({ url: new URL("../files/data/" + d.file, location.href).href, path: d.path }));
+  }
 
-  /* Pyodide lives in the shared Commonplace/_lib/pyodide (same 0.26.4 build). Its lock
-     file serves numpy, pandas, scipy, scikit-learn and matplotlib (+ their dependencies)
-     from that folder, so those cells run offline; any other Pyodide package still comes
-     from the Pyodide CDN and needs internet. */
+  /* Python runs in a worker (py-worker.js), so the page stays usable and Stop can end it.
+     Pyodide lives in the shared Commonplace/_lib/pyodide (0.26.4). Its lock file serves numpy,
+     pandas, scipy, scikit-learn and matplotlib from that folder, so those cells run offline. */
   const PYO = new URL("../../../_lib/pyodide/", location.href).href;
-  let pyodide = null, booting = null;
   const kpill = document.getElementById("kpill"), ktext = document.getElementById("ktext");
   function kstate(cls, txt) { kpill.className = "kpill " + cls; ktext.textContent = txt; }
   /* one status line under the bar for Run all, so it shows whichever section you are in */
   function say(t) { const m = document.getElementById("runAllMsg"); if (m) m.textContent = t; }
+  let worker = null, ready = null, calls = {}, callId = 0;
+  function killPython() {
+    if (worker) worker.terminate();
+    worker = ready = null;
+    const open = calls; calls = {};
+    Object.keys(open).forEach((k) => open[k].end({ t: "stopped" }));
+  }
   function boot() {
-    if (pyodide) return Promise.resolve(pyodide);
-    if (booting) return booting;
-    kstate("is-boot", "booting python…");
-    booting = new Promise((resolve, reject) => {
-      const s = document.createElement("script");
-      s.src = PYO + "pyodide.js";
-      s.onload = async () => {
-        try {
-          pyodide = await loadPyodide({ indexURL: PYO });
-          await pyodide.runPythonAsync("import os\nos.environ['MPLBACKEND']='AGG'");
-          await pyodide.runPythonAsync(PY_HELPERS);
-          const local = {};
-          for (const k in LOCAL_WHEELS) local[k] = PYO + LOCAL_WHEELS[k];
-          await pyodide.runPythonAsync("_IPY_LOCAL = " + JSON.stringify(local));
-          for (const name of (window.AI_DATA_FILES || [])) {
-            try {
-              const r = await fetch("../files/data/" + name);
-              if (r.ok) pyodide.FS.writeFile("/home/pyodide/" + name, new Uint8Array(await r.arrayBuffer()));
-            } catch (e) { /* the notebook cell will report the missing file */ }
-          }
-          if (window.Lab) await pyodide.runPythonAsync("lab_points = " + JSON.stringify(window.Lab.DEFAULT));
-          kstate("is-ready", "python ready");
-          resolve(pyodide);
-        } catch (e) { kstate("is-err", "boot failed"); reject(e); }
+    if (ready) return ready;
+    kstate("is-boot", "starting python…");
+    const w = worker = new Worker("js/py-worker.js");
+    return (ready = new Promise((resolve, reject) => {
+      let up = false;
+      const fail = () => { if (w !== worker) return; killPython(); kstate("is-err", "python unavailable"); reject(new Error("no python")); };
+      w.onmessage = (ev) => {
+        const m = ev.data || {}; if (w !== worker) return;
+        if (m.t === "ready") {
+          up = true;
+          if (window.Lab) callPython("lab_points = " + JSON.stringify(window.Lab.DEFAULT));
+          kstate("is-ready", "python ready"); resolve();
+        } else if (m.t === "loadfail") fail();
+        else if (calls[m.id]) { if (m.t === "done") { const c = calls[m.id]; delete calls[m.id]; c.end(m); } else c_on(m); }
       };
-      s.onerror = () => { kstate("is-err", "python unavailable"); reject(new Error("Could not load Python from _lib/pyodide.")); };
-      document.head.appendChild(s);
+      const c_on = (m) => { const c = calls[m.id]; if (c.on) c.on(m); };
+      w.onerror = (ev) => { if (ev && ev.preventDefault) ev.preventDefault(); if (!up) fail(); else if (w === worker) killPython(); };
+      w.postMessage({ t: "init", base: PYO, wheels: new URL("../files/wheels/", location.href).href });
+    }));
+  }
+  /* run code in the session; resolves with the worker's "done" message, or {t:"stopped"} */
+  function callPython(code, name, on, apart) {
+    return new Promise((end) => {
+      const id = ++callId; calls[id] = { on: on, end: end };
+      worker.postMessage({ t: "run", id: id, src: toPython(code), name: name, apart: apart, files: filesFor(code) });
     });
-    return booting;
   }
 
   async function exec(c) {
-    let py;
-    try { py = await boot(); }
+    const live = { stdout: "", result: "", err: null, imgs: [] }, my = job;
+    try { await boot(); }
     catch (e) {
-      booting = null;   /* allow a retry on the next Run */
-      c.live = { stdout: "", result: "", imgs: [], err: "Python could not start. " + (e.message || e) };
-      return c.live;
+      live.err = my && my.stopped ? null : navigator.onLine ? "Python did not load. Check the connection, then run it again."
+        : "Python is not saved on this device yet. Run a cell once while online.";
+      if (my && my.stopped) live.stopped = true;
+      return (c.live = live);
     }
+    if (my && my.stopped) { live.stopped = true; return (c.live = live); }
     kstate("is-busy", "running…");
-    let stdout = "";
-    py.setStdout({ batched: (t) => { stdout += t + "\n"; } });
-    py.setStderr({ batched: (t) => { stdout += t + "\n"; } });
-    const live = { stdout: "", result: "", err: "", imgs: [] };
-    const figBg = "#f5f6f8";   /* light in both looks: matplotlib writes its axes and labels in black */
-    try {
-      const code = toPython(c.src);
-      await py.loadPackagesFromImports(code);
-      if (code.includes("_ipy_pip(")) await py.loadPackage("micropip");
-      let r;
-      try { r = await py.runPythonAsync(code); }
-      catch (e) {
-        const miss = String(e.message || e).match(/No module named '([\w]+)/);
-        if (!miss) throw e;
-        const pkg = PIP_FOR[miss[1]];
-        if (pkg) {
-          /* a package Pyodide doesn't bundle (seaborn, imblearn…): install it once, retry */
-          kstate("is-busy", "installing " + pkg + "…");
-          await py.loadPackage("micropip");
-          await py.runPythonAsync("import micropip\nawait micropip.install(" + JSON.stringify(LOCAL_WHEELS[pkg] ? PYO + LOCAL_WHEELS[pkg] : pkg) + ")");
-        } else {
-          /* imported lazily by another package (pandas' .plot.kde() needs scipy), so the
-             import scan above can't see it: load it by name if Pyodide has it, retry once */
-          const before = Object.keys(py.loadedPackages || {}).length;
-          await py.loadPackage(miss[1]);
-          if (Object.keys(py.loadedPackages || {}).length === before) throw e;
-        }
-        kstate("is-busy", "running…");
-        r = await py.runPythonAsync(code);
+    let t0 = 0, soon = 0;
+    const tick = setInterval(() => { const s = Math.round((Date.now() - t0) / 1000); if (t0 && s >= 2) kstate("is-busy", "running " + s + " s"); }, 1000);
+    const m = await callPython(c.src, "cell_" + c.n + ".py", (m) => {
+      if (m.t === "say") kstate("is-busy", "loading " + m.s + "…");
+      else if (m.t === "started") { t0 = Date.now(); kstate("is-busy", "running…"); }
+      else if (m.t === "text") {   /* print() shows while the cell is still running */
+        live.stdout += m.s;
+        if (!soon) soon = setTimeout(() => { soon = 0; if (c.busy) { c.live = live; paintOutInto(outOf(c), c); } }, 120);
       }
-      if (r !== undefined && r !== null) {
-        try { live.result = py.globals.get("repr")(r).toString(); } catch (e) { live.result = String(r); }
-        if (r && r.destroy) try { r.destroy(); } catch (e) {}
+    }, !!c.exercise);
+    clearInterval(tick); clearTimeout(soon);
+    live.stdout = live.stdout.replace(/\n$/, "");
+    if (m.t === "stopped") live.stopped = true;
+    else {
+      live.result = m.result || ""; live.imgs = m.figs || [];
+      if (m.crash) { killPython(); live.err = "Python stopped working on this cell. Run it again to start fresh."; }
+      else if (m.error) live.err = m.error;
+      else {
+        c.ran = true;
+        saved.ran = cells.map((x, i) => (x.ran ? i : -1)).filter((i) => i >= 0);
+        store.save(saved);
       }
-      if (py.loadedPackages && py.loadedPackages["matplotlib"]) {
-        const figs = await py.runPythonAsync(
-          "import base64,io\nimport matplotlib.pyplot as _plt\n_l=[]\nfor _n in _plt.get_fignums():\n" +
-          "    _b=io.BytesIO();_plt.figure(_n).savefig(_b,format='png',dpi=110,bbox_inches='tight',facecolor='" + figBg + "',edgecolor='none')\n" +
-          "    _l.append(base64.b64encode(_b.getvalue()).decode())\n_plt.close('all')\n_l");
-        if (figs) { live.imgs = figs.toJs ? figs.toJs() : []; if (figs.destroy) figs.destroy(); }
-      }
-      c.ran = true;
-      saved.ran = cells.map((x, i) => (x.ran ? i : -1)).filter((i) => i >= 0);
-      store.save(saved);
-      kstate("is-ready", "python ready");
-    } catch (e) {
-      live.err = String(e.message || e).split("\n").filter((l) => !l.includes('File "/lib/python')).join("\n");
-      if (!navigator.onLine || /fetch|NetworkError|Failed to load|load package|included in the Pyodide distribution/i.test(live.err))
-        live.err += "\n\nOffline? numpy, pandas, scipy, scikit-learn, matplotlib, seaborn and imbalanced-learn are stored locally; other packages (nltk…) need an internet connection.";
-      kstate("is-ready", "python ready");
     }
-    live.stdout = stdout.replace(/\n$/, "");
-    c.live = live;
-    return live;
+    kstate(worker ? "is-ready" : "", worker ? "python ready" : "python stopped");
+    return (c.live = live);
   }
 
-  async function runCell(j) {
-    const c = cells[j]; if (c.type !== "code") return;
-    const btn = document.querySelector('[data-run="' + j + '"]');
-    if (btn) { btn.disabled = true; btn.textContent = "…"; }
-    await exec(c);
-    if (btn) { btn.disabled = false; btn.textContent = "▶ Run"; }
-    paintOutInto(document.getElementById("out-" + j), c);
-    document.getElementById("prog").innerHTML = "<b>" + pct() + "%</b> of chapter";
-    const bar = document.querySelector('.plate-code[data-i="' + j + '"] .codebar');
-    if (bar && !bar.querySelector(".ran")) bar.insertAdjacentHTML("afterbegin", '<span class="ran">● ran</span>');
+  /* ----------------------------------------------- running: one list at a time */
+  let job = null;   /* {list, at, all, stopped}: list holds cell indexes, at is the one running */
+  const outOf = (c) => document.getElementById("out-" + cells.indexOf(c));
+  /* cells that need something the browser does not have (AI_NO_RUN in data.js) are never run */
+  function codeAbove(j) { return cells.map((c, k) => k).filter((k) => k < j && cells[k].type === "code" && !cells[k].exercise && !cells[k].noRun); }
+
+  function paintRuns() {
+    const cur = job ? job.list[job.at] : -1, next = job ? job.list.slice(job.at + 1) : [];
+    document.querySelectorAll("[data-run]").forEach((b) => {
+      const j = +b.dataset.run, st = j === cur ? "stop" : next.indexOf(j) >= 0 ? "wait" : "";
+      b.textContent = st === "stop" ? "■ Stop" : st === "wait" ? "waiting" : "▶ Run";
+      b.classList.toggle("is-stop", st === "stop"); b.classList.toggle("is-wait", st === "wait");
+      b.title = st === "wait" ? "Tap to take it off the list" : "";
+    });
+    document.querySelectorAll("[data-above],[data-upto]").forEach((b) => (b.disabled = !!job));
+    document.querySelectorAll("#runAll").forEach((b) => {
+      b.textContent = job && job.list.length > 1 ? "■ Stop" : "▶ Run all";
+      b.classList.toggle("is-stop", !!(job && job.list.length > 1)); b.disabled = !!(job && job.list.length < 2);
+    });
+  }
+  function stopRun() {
+    if (!job) return;
+    job.stopped = true; job.list.length = job.at + 1;
+    killPython();
+    kstate("", "python stopped");
+  }
+  /* returns the index of the cell that stopped the list, or -1 */
+  async function runList(list, opt) {
+    const my = (job = { list: list.slice(), at: 0, stopped: false });
+    let bad = -1, errs = 0;
+    for (; my.at < my.list.length; my.at++) {
+      const j = my.list[my.at], c = cells[j];
+      if (my.list.length > 1 && opt.note) say("running " + (my.at + 1) + " of " + my.list.length + "…");
+      c.busy = true; paintRuns();
+      const live = await exec(c);
+      c.busy = false;
+      paintOutInto(document.getElementById("out-" + j), c);
+      const bar = document.querySelector('.plate-code[data-i="' + j + '"] .codebar');
+      if (c.ran && bar && !bar.querySelector(".ran")) bar.insertAdjacentHTML("afterbegin", '<span class="ran">● ran</span>');
+      document.getElementById("prog").innerHTML = "<b>" + pct() + "%</b> of chapter";
+      if (live.stopped || live.err) { errs++; if (live.stopped || opt.halt) { bad = j; break; } }
+    }
+    if (job === my) job = null;
+    paintRuns();
+    return { bad: bad, errs: errs, stopped: my.stopped, list: my.list };
+  }
+
+  function runCell(j) {
+    if (job) {
+      const at = job.list.indexOf(j, job.at);
+      if (at === job.at) return stopRun();
+      if (at > 0) job.list.splice(at, 1); else job.list.push(j);   /* runs after the current one, like Jupyter */
+      return paintRuns();
+    }
+    say("");
+    return runList([j], {});
   }
 
   /* Run every notebook cell top to bottom (exercises are left for you), stopping at
      the first error like Jupyter does, and jump to the section where it stopped. */
   async function runAll() {
-    const list = cells.map((c, k) => k).filter((k) => cells[k].type === "code" && !cells[k].exercise);
-    document.querySelectorAll(".btn").forEach((b) => (b.disabled = true));
-    let stop = -1;
-    for (let n = 0; n < list.length; n++) {
-      say("running " + (n + 1) + " of " + list.length + "…");
-      const live = await exec(cells[list[n]]);
-      if (live && live.err) { stop = list[n]; break; }
-    }
-    document.querySelectorAll(".btn").forEach((b) => (b.disabled = false));
-    if (stop < 0) { say("all " + list.length + " cells ran"); render(); return; }
-    const c = cells[stop];
+    if (job) return stopRun();
+    const r = await runList(codeAbove(cells.length), { halt: true, note: true });
+    if (r.bad < 0) { say("all " + r.list.length + " cells ran"); render(); return; }
+    const c = cells[r.bad];
     if (prefs.view === "focus" && c.sec !== sec) go(c.sec); else render();
-    say("stopped at cell_" + c.n + " (§ " + ROMAN[c.sec] + ") with an error");
-    const el = document.querySelector('.plate-code[data-i="' + stop + '"]');
+    say(r.stopped ? "stopped at cell_" + c.n : "stopped at cell_" + c.n + " (§ " + ROMAN[c.sec] + ") with an error");
+    const el = document.querySelector('.plate-code[data-i="' + r.bad + '"]');
     if (el) scrollToEl(el);
   }
 
-  async function runAbove(j) {
-    document.querySelectorAll(".btn").forEach((b) => (b.disabled = true));
-    for (let k = 0; k < j; k++) if (cells[k].type === "code") await exec(cells[k]);
-    document.querySelectorAll(".btn").forEach((b) => (b.disabled = false));
-    render();
+  async function runAbove(j, andThis) {
+    if (job) return;
+    const list = codeAbove(j); if (andThis) list.push(j);
+    if (!list.length) return say("there are no cells above this one");
+    const r = await runList(list, { note: true }), n = r.errs;
+    say(r.stopped ? "stopped at cell_" + cells[r.bad].n : n ? n + (n === 1 ? " cell" : " cells") + " had an error" : r.list.length + " cells ran");
   }
 })();

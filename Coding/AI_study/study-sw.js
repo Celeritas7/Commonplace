@@ -44,6 +44,7 @@ var CORE = [
   "notes/geron/reader.html",
   "notes/geron/vendor/pdfjs/pdf.min.js",
   "notes/geron/vendor/pdfjs/pdf.worker.min.js",
+  "book/js/py-worker.js",
   "files/data/tennis.csv",
   "files/data/tennis-time.csv.txt",
   "notes/classical-ml/geron-ch01-ml-landscape.html",
