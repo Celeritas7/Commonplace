@@ -183,11 +183,12 @@ async function healthy(f) {
     assert.equal(await p.locator('#cp-gate h1').textContent(), 'Commonplace');
     await p.evaluate(() => window.__authFixture.release());
     await p.waitForFunction(() => !document.documentElement.classList.contains('cp-locked'));
-    await p.locator('#wb-title').waitFor({ state: 'visible' });
+    await p.locator('#wb-home-title').waitFor({ state: 'visible' });
     assert.equal(await p.evaluate(() => window.__authFixture.consumedUrl), APP + suffix);
     assert.equal(p.url(), APP + '?from=study', 'only the mock SDK consumes the callback');
     assert.equal(await p.evaluate(() => localStorage.getItem('cp:gate:ok')), approved.email);
-    assert.match(await p.locator('#wb-resume-part').textContent(), /Walk-through/);
+    assert.match(await p.locator('#wb-resume-chapter').textContent(), /Give data rows/, 'the saved lesson is marked read, so Home offers the next one');
+    assert.equal(await p.evaluate(key => JSON.parse(localStorage.getItem(key)).lessons['html-elements'].part, KEY), 2);
     await p.waitForFunction(() => document.querySelector('#wb-sync-status').dataset.state === 'synced');
     assert.equal(await p.evaluate(key => localStorage.getItem(key), OWNER), approved.id);
     const cloudCalls = await p.evaluate(() => window.__authFixture.cloudCalls);
@@ -212,7 +213,7 @@ async function healthy(f) {
   const cached = await fixture({ cached: true, offline: true });
   await boot(cached.page);
   assert.equal(await cached.page.evaluate(() => navigator.onLine), false);
-  await cached.page.locator('#wb-title').waitFor({ state: 'visible' });
+  await cached.page.locator('#wb-home-title').waitFor({ state: 'visible' });
   assert.equal(await cached.page.locator('#cp-gate').count(), 0);
   await cached.page.waitForFunction(() => document.querySelector('#wb-sync-status').dataset.state === 'offline');
   assert.deepEqual(await cached.page.evaluate(() => window.__authFixture.cloudCalls), []);
@@ -240,7 +241,7 @@ async function healthy(f) {
   await locked(google.page, preservedAfterNavigation);
   assert.equal(google.providerRequests.length, 1, 'native link makes exactly one intercepted provider navigation');
   await google.page.evaluate(() => window.__authFixture.release());
-  await google.page.locator('#wb-title').waitFor({ state: 'visible' });
+  await google.page.locator('#wb-home-title').waitFor({ state: 'visible' });
   assert.equal(google.page.url(), APP + '?from=mobile');
   assert.equal(await google.page.evaluate(() => localStorage.getItem('cp:gate:next')), null);
   await preservedAfterNavigation(google.page); await healthy(google);

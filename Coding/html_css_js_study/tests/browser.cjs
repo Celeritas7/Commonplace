@@ -42,7 +42,7 @@ function startServer() {
 
 async function context(seed = untouched) {
   const ctx = await browser.newContext({ viewport: { width: 1024, height: 1000 }, acceptDownloads: true });
-  await ctx.route('**/_lib/gate.js', route => route.fulfill({ status: 200, contentType: 'text/javascript', body: '/* Authentication fixture: browser acceptance only. */' }));
+  await ctx.route('**/_lib/gate.js', route => route.fulfill({ status: 200, contentType: 'text/javascript', body: '/* Authentication fixture: browser acceptance only. */ sessionStorage.getItem("web-studio-at-home")||sessionStorage.setItem("web-studio-at-home","0")' }));
   await ctx.addInitScript(({ seed, origin }) => {
     if (window !== window.top || location.origin !== origin) return;
     // Playwright's serviceWorkers: 'block' reads navigator.serviceWorker in
@@ -70,7 +70,11 @@ const view = async name => {
 const chapter = async name => {
   const option = page.locator('.wb-language-tabs [data-language="' + name + '"]');
   if (!await option.isVisible()) await view('book');
-  await option.click();
+  if (await option.isVisible()) { await option.click(); return; }
+  // On a phone a lesson is chosen on All lessons.
+  await page.locator('.wb-samples-link').click();
+  await page.locator('#wb-shelf-search').fill({ html: 'elements', css: 'spacing', js: 'click events' }[name]);
+  await page.locator('#wb-shelf [data-lesson="' + name + '"]').click();
 };
 async function part(number) {
   if (!await page.locator('#wb-contents').evaluate(el => el.open)) await page.locator('#wb-contents > summary').click();
@@ -100,11 +104,11 @@ async function preserved() {
   assert.equal(await page.locator('#wb-startup-recovery').isVisible(), false, 'healthy startup must never obscure lessons');
   assert.equal(await page.locator('#wb-title').textContent(), 'Give your page meaning.');
   assert.equal(await page.locator('.wb-toc [data-part]').count(), 9);
-  assert.deepEqual(await page.locator('.wb-app-tabs > button[data-view]').evaluateAll(buttons => buttons.map(b => b.textContent.trim())), ['Learn','Practice','Projects','My learning']);
+  assert.deepEqual(await page.locator('.wb-app-tabs > button[data-view]').evaluateAll(buttons => buttons.map(b => b.textContent.trim())), ['Home','Learn','Practice','Projects','My learning']);
   assert.equal(await page.locator('#wb-book-view .wb-language-tabs').count(), 1, 'chapter picker is inside Learn');
   assert.match(await page.locator('#wb-resume-chapter').textContent(), /HTML · Give your page meaning/);
   assert.match(await page.locator('#wb-resume-part').textContent(), /Part 1 of 8 · Why this matters/);
-  await page.locator('#wb-resume-action').click();
+  await view('home'); await page.locator('#wb-resume-action').click();
   assert.equal(await page.evaluate(() => document.activeElement.id), 'wb-part-title-0', 'Continue focuses the saved reading part');
   await page.locator('.wb-more-menu > summary').click();
   assert.equal(await page.locator('.wb-more-menu').evaluate(menu => menu.open), true, 'More opens on demand');
@@ -174,17 +178,16 @@ async function preserved() {
 
   const beforeSamples = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), KEY);
   await page.locator('.wb-samples-link').click();
-  assert.equal(await page.locator('#wb-library-list .wb-library-entry').count(), 24);
-  const htmlSample = page.locator('#wb-library-list .wb-library-entry').filter({ has: page.locator('[data-lesson="html"]') });
-  assert.match(await htmlSample.textContent(), /Reading marked done.*Check passed · 4 \/ 5.*Practice not marked tested/s);
-  assert.match(await htmlSample.textContent(), /Saved place: Walk-through/);
+  assert.equal(await page.locator('#wb-shelf [data-lesson]').count(), 24);
+  const htmlRow = page.locator('#wb-shelf [data-chapter="html-elements"]');
+  assert.match(await htmlRow.textContent(), /✓ Read/); assert.match(await htmlRow.textContent(), /Check passed · 4 \/ 5/);
   for (const width of [320, 390, 810]) {
     await page.setViewportSize({ width, height: 1000 });
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'sample library overflow at ' + width);
   }
   await page.setViewportSize({ width: 1024, height: 1000 });
   for (const language of ['html', 'css', 'js']) {
-    await page.locator('#wb-library-list [data-lesson="' + language + '"]').click();
+    await page.locator('#wb-shelf [data-lesson="' + language + '"]').evaluate(b => { b.closest('details').open = true; b.click(); });
     const lessonId = { html: 'html-elements', css: 'css-spacing', js: 'js-events' }[language];
     const expectedPart = beforeSamples.lessons[lessonId].part;
     assert.equal(await page.locator('.wb-toc [aria-current="step"]').getAttribute('data-part'), String(expectedPart));

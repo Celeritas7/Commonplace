@@ -34,7 +34,7 @@ async function startServer() {
 }
 async function fixture() {
   const context=await browser.newContext({viewport:{width:390,height:844}});
-  await context.route('**/_lib/gate.js',route=>route.fulfill({status:200,contentType:'text/javascript',body:'/* synthetic test gate; never used in production */'}));
+  await context.route('**/_lib/gate.js',route=>route.fulfill({status:200,contentType:'text/javascript',body:'/* synthetic test gate; never used in production */ sessionStorage.getItem("web-studio-at-home")||sessionStorage.setItem("web-studio-at-home","0")'}));
   await context.addInitScript(({origin,seed})=>{
     if(window!==window.top||location.origin!==origin)return;
     if('serviceWorker' in navigator)navigator.serviceWorker.register=async()=>{throw new Error('Worker disabled in startup fixture');};

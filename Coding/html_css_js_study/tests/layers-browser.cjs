@@ -36,7 +36,7 @@ async function startServer() {
 
 async function open(viewport) {
   const context = await browser.newContext({ viewport });
-  await context.route('**/_lib/gate.js', route => route.fulfill({ status: 200, contentType: 'text/javascript', body: '/* synthetic test gate; never used in production */' }));
+  await context.route('**/_lib/gate.js', route => route.fulfill({ status: 200, contentType: 'text/javascript', body: '/* synthetic test gate; never used in production */ sessionStorage.getItem("web-studio-at-home")||sessionStorage.setItem("web-studio-at-home","0")' }));
   await context.addInitScript(({ page, text }) => {
     if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1');
     localStorage.setItem('cpx.marks', JSON.stringify({ [page]: [{ id: 'mtest', kind: 'hl', text, occ: 0, note: '', ts: 1, title: 'Web Studio' }] }));

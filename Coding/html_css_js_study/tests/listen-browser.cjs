@@ -40,7 +40,7 @@ const FAKE_SPEECH = () => {
 };
 async function open(options, voice = true) {
   const context = await browser.newContext(options);
-  await context.route('**/_lib/gate.js', route => route.fulfill({ status: 200, contentType: 'text/javascript', body: '/* synthetic test gate; never used in production */' }));
+  await context.route('**/_lib/gate.js', route => route.fulfill({ status: 200, contentType: 'text/javascript', body: '/* synthetic test gate; never used in production */ sessionStorage.getItem("web-studio-at-home")||sessionStorage.setItem("web-studio-at-home","0")' }));
   await context.addInitScript(voice ? FAKE_SPEECH : () => { Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: undefined }); });
   const page = await context.newPage();
   const errors = [];
@@ -129,7 +129,7 @@ async function words() {
     // every lesson has a whole queue in page order, with no code blocks, and nothing left that a voice would spell out
     const keys = await page.evaluate(() => Object.entries(WebStudioLessons.chapters).filter(([k, c]) => c.id === k).map(([k]) => k).concat('html', 'css', 'js'));
     for (const key of new Set(keys)) {
-      const q = await page.evaluate(k => { document.querySelector('#web-book [data-view=library]').click(); document.querySelector('#wb-library-list [data-lesson="' + k + '"]').click();
+      const q = await page.evaluate(k => { document.querySelector('#web-book [data-view=library]').click(); document.querySelector('#wb-shelf [data-lesson="' + k + '"]').click();
         const units = WebStudioListen.queue(); return { heads: units.filter(u => u.els[0].tagName === 'H2').map(u => u.text), n: units.length, code: units.filter(u => u.els[0].closest('pre, .wb-run, .wb-drills, .wb-match')).length, odd: units.map(u => WebStudioListen.spoken(u.text)).filter(t => !t || /[<>{}=_`]/.test(t)) }; }, key);
       assert.deepEqual(q.heads, ['Why this matters', 'The mental model', 'Walk-through', 'Try it', 'Predict the output', 'Common mistakes', 'Your turn', 'Quick recap'], key);
       assert.ok(q.n > 25, key + ' reads ' + q.n); assert.equal(q.code, 0); assert.deepEqual(q.odd, [], key);

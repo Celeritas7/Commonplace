@@ -31,7 +31,7 @@ async function startServer() {
 }
 async function open(options) {
   const context = await browser.newContext(options);
-  await context.route('**/_lib/gate.js', route => route.fulfill({ status: 200, contentType: 'text/javascript', body: '/* synthetic test gate; never used in production */' }));
+  await context.route('**/_lib/gate.js', route => route.fulfill({ status: 200, contentType: 'text/javascript', body: '/* synthetic test gate; never used in production */ sessionStorage.getItem("web-studio-at-home")||sessionStorage.setItem("web-studio-at-home","0")' }));
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
@@ -165,7 +165,7 @@ async function onePage() {
     await page.evaluate(() => scrollTo({ top: 700, behavior: 'instant' })); await page.waitForTimeout(1500);
     assert.equal((await lesson(page)).part, 5, 'looking at the top keeps the saved place');
     await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
-    await page.click('#wb-resume-action'); await place('6 / 8');
+    await page.click('.wb-home-tab'); await page.click('#wb-resume-action'); await place('6 / 8');
     assert.equal(await page.evaluate(() => document.activeElement.id), 'wb-part-title-5');
     assert.ok(!(await lesson(page)).seen.includes(3), 'jumping past a part does not count it as read');
 

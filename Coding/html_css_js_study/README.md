@@ -1,6 +1,8 @@
-# Web Studio · Commonplace (v1.26.0)
+# Web Studio · Commonplace (v1.27.0)
 
 Web Studio adds an integrated learning book and real HTML/CSS/JavaScript practice to the existing course tracker. Open the [hosted app](https://celeritas7.github.io/Commonplace/Coding/html_css_js_study/index.html) through HTTPS; localhost is for development.
+
+**1.27.0** opens each visit on **Home**: continue at your saved place, see what is due for review, and see how much you have read. **All lessons** is now a short list with search and parts that fold, and its bar counts the lessons you have read. Reloading keeps the screen you are on. Saved study data is unchanged. See [Home and the lesson list](#home-and-the-lesson-list).
 
 **1.26.0** adds **Putting it together**, **Going online** and **Your own REST API**: 24 of 30 chapters. The practice pages use small stand-ins for the server, the database and the host. The model answers were also run with the real Express 5.3.0, EJS 7.0.2 and Mongoose 9.13.7, with the same results. Nothing was put online. On a phone, the answers of **Match it** now sit below a long phrase instead of being squeezed beside it. Parts read on a slow phone in Safari now count from the moment you jump to them; before, some were missed.
 
@@ -49,9 +51,17 @@ The three-lesson sample app includes checked exercises, projects and backups, ac
 3. Use **Check exercise** for expected/observed feedback, or **Run preview** to inspect the page yourself. Hints and a possible solution are available. Select **Return to lesson** to continue reading.
 4. Finish the single five-question check (4/5 to pass), test your practice change and mark the lesson read. The reading mark is independent of quiz/practice results.
 
-Select **See all lessons** in the book header to see the review sequence, saved place and separate reading/quiz/visual-review/exercise status. Source notes are collapsed inside each chapter.
+Select **See all lessons** on Home or in the lesson header for every lesson with its saved place, check and exercise result. Source notes are collapsed inside each chapter.
 
 The integrated curriculum currently has **three source-aligned sample chapters with original explanations and exercises**: HTML elements, CSS spacing and JavaScript events. Selected HTML/CSS material has been reviewed against the Drive study books; the JavaScript bridge follows the course outline with browser APIs checked against MDN. See [sample sources and scope](docs/SAMPLE_LESSONS.md). The full learning book is deferred. It does not reproduce the full paid course. **Course index** retains all 35 sections and 453 original entries, their existing Drive/Udemy links, notes and stars. IDs are frozen in `tests/legacy-id-map.json`.
+
+## Home and the lesson list
+
+**Home** (`studio-home.js`) is the first screen of a visit. **Continue** opens the current lesson at its saved place; once that lesson is marked read, it offers the next one you have not read. **Today** shows what is due for review. **Your progress** counts lessons read, parts read and checks passed, with one row per part of the book; a row opens the list at that part.
+
+**All lessons** (`studio-shelf.js`) has one row per lesson. Search looks at lesson names first, then at the lesson text, and says which part mentions the word. Planned lessons appear after **Show planned lessons**.
+
+Reloading stays on the same screen for as long as the browser tab lives; a link into the course index opens the course index. Home is never written into the study record. Tested by `tests/shelf-browser.cjs`.
 
 ## Reading tools
 
@@ -60,7 +70,7 @@ The toolbar under each lesson title holds the reading tools. All of them save wi
 - **⚑ Saved sentences:** tap any sentence in a lesson part and choose **⚑ Bookmark sentence**. Tap it again to remove it. **⚑ Saved** lists saved sentences from every lesson: select one to return to its part, ✕ to remove it, or **Copy all**. While ▶ Scroll is running, a tap pauses it instead. Or select any text and pick a 🔖 colour, as in the Python lessons; **🔖 Colour** beside the tapped sentence does the same for all of it. **Saved** lists these too, with their lesson and part. The shared study layer keeps them (`cpx.resume`), so they are not in the Web Studio backup; tap the coloured line to recolour or remove one. **Bookmark** next to it still bookmarks the whole part.
 - **Parts read:** a part counts as read once about 55% of it has been on screen, for at least two seconds. The line in the top bar and the sidebar show how many of the 8 parts you have read and ticks them in the contents. This is separate from **Mark lesson read**.
 - **Theme:** Auto follows the device; Light and Dark override it. The shared Quiz, Scroll and highlight controls keep their own light style, and the browser result in Practice stays a white page, as a browser would show it.
-- **Reader:** hides the sidebar, Continue learning card, lesson picker and sources, and centres one narrower column.
+- **Reader:** hides the sidebar, lesson picker and sources, and centres one narrower column.
 - **A−/A+** change the reading text size, as before.
 
 `studio-reader.js` holds these tools; `tests/reader-browser.cjs` checks them in a real browser.
@@ -70,7 +80,7 @@ The toolbar under each lesson title holds the reading tools. All of them save wi
 Below 820px wide (phones, and an iPad held upright up to that width) and on phones held sideways:
 
 - **Toolbar** at the bottom while a lesson is open: **Bookmark** (this part), **Saved**, **Quiz**, **Scroll** and **More**. More adds text size, theme, Reader and reading pace, and brings back the 🔖 ★ ☰ study buttons above the bar.
-- **Shorter header:** the lesson picker is one row, and the Continue learning card is hidden because the app already opens at your saved place. The Today card shows only when something is due.
+- **Shorter header:** choosing a lesson happens on Home and All lessons, so a lesson starts with one line and its title.
 - **Lesson sources** are at the end of the lesson, at every size.
 
 `studio-phone.js` builds the toolbar. Its buttons press the existing controls, so nothing is saved twice; `tests/phone-browser.cjs` checks it in a real browser.
@@ -95,7 +105,7 @@ The predict-the-output part, the 5-question check and the lesson quiz banks (1.1
 
 ## Review and the Mistake Bank
 
-- **Today** (under Continue learning): how many items are due for review and how many exercises wait for a retry, with **Review now** and **Mistake Bank**. When nothing is due it says when the next review is; with nothing to review it stays hidden.
+- **Today** (on Home): how many items are due for review and how many exercises wait for a retry, with **Review now** and **Mistake Bank**. When nothing is due it says when the next review is; with nothing to review it stays hidden.
 - **Mistake Bank** (from Today, **My learning**, or **Mistake Bank** in Practice) lists everything that went wrong: **check questions you missed** (wrong answers in a submitted 5-question check), **drills that needed another try**, and, as before, **exercises to retry**. Each item shows when it is next due; **Practise** reviews one item now.
 - **Spaced review:** **Start review** goes through the items due today, one card at a time, using the same question or drill. Only the first answer to a card counts. A right answer moves the item up a box, so it comes back after 1, 3, 7, 14, then 30 days; after five right answers in a row it is **learned**. A wrong answer brings it back tomorrow. **Stop review** leaves the rest for later.
 
@@ -160,7 +170,7 @@ Open **Projects & backup** from Practice or My notes. Your existing working page
 
 The folder bar links directly to **Commonplace** and **Coding**, including when this section is opened from an installed app without browser history. **Course** has a top **Back to Web Studio** button. Parent links save the current study state before leaving; a failed save lets you cancel departure.
 
-On phones, the primary navigation has four study destinations plus a More menu. Chapter switching sits inside Learn instead of in a second permanent global tab row. Continue learning uses the existing saved chapter and part without creating or resetting progress. The contents summary shows the part on screen, and choosing a part brings its heading into view. Opening Practice does not automatically open the on-screen keyboard. Portrait layouts use Code/Browser result switching. Landscape iPad and desktop place the editor beside the result. Wide desktop adds **All three editors**.
+On phones, the primary navigation has Home, four study destinations and a More menu. Lessons are chosen on Home and All lessons. Continue learning uses the existing saved chapter and part without creating or resetting progress. The contents summary shows the part on screen, and choosing a part brings its heading into view. Opening Practice does not automatically open the on-screen keyboard. Portrait layouts use Code/Browser result switching. Landscape iPad and desktop place the editor beside the result. Wide desktop adds **All three editors**.
 
 ## Execution limits
 
