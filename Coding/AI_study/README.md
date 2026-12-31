@@ -18,14 +18,15 @@ Everything the pages need is loaded from `Commonplace/_lib/` (fonts, CodeMirror,
 marked, MathJax, mermaid, Pyodide), so the landing page, reader, notes, maths and flowcharts
 all work without internet. In the reader and the notes' Python boxes, **numpy, pandas,
 scipy, scikit-learn, matplotlib, seaborn and imbalanced-learn run offline**: their wheels
-are in `_lib/pyodide/` (≈ 120 MB, loaded only when a cell imports them). Anything else
-(nltk, scikit-image …) still downloads from the Pyodide CDN or PyPI and needs internet.
+are in `_lib/pyodide/` (≈ 120 MB, loaded only when a cell imports them). So do nltk, sqlite3
+and openpyxl in the chapters (`files/wheels/`). Anything else
+(scikit-image …) still downloads from the Pyodide CDN and needs internet.
 The raw JupyterLite apps (`lab/`, `notebooks/` …) still load their own Python kernel from the CDN.
 
 To bundle another Pyodide package, copy its wheel (and its dependencies') from the
 Pyodide 0.26.4 release into `_lib/pyodide/` and run `python relink_lock.py` there.
-Pure-Python PyPI wheels go in the same folder and are listed in `LOCAL_WHEELS` in
-`book/js/reader.js`.
+Packages only this section uses go in `files/wheels/` instead; list them in `EXTRA` in
+`book/js/py-worker.js`.
 
 After one visit the section also works when the server can't be reached (phone or iPad away
 from home): `study-sw.js`, registered by `book/js/sw-register.js`, keeps an offline copy.
@@ -85,7 +86,8 @@ AI_study/
 │  │  ├─ colors.css      THE palette, light and dark, for the home page and the reader
 │  │  └─ observatory-jupyter.css   dark theme for the raw JupyterLab/notebook views
 │  ├─ js/
-│  │  ├─ reader.js       renders a notebook into sections, runs cells via Pyodide
+│  │  ├─ reader.js       renders a notebook into sections, runs cells, words the short errors
+│  │  ├─ py-worker.js    runs the chapter's Python (Pyodide) in a worker, so Stop can end it
 │  │  ├─ lab.js          interactive lab plates (draggable least-squares etc.)
 │  │  ├─ motifs.js       chapter motifs / accents
 │  │  ├─ theme.js        the light / dark / auto setting, loaded first on every page
@@ -103,6 +105,8 @@ AI_study/
 │  ├─ _note.css, _note.js   look and behaviour shared by the newer notes (math/ and later)
 │  └─ _touch.css         shared by every note: colours and lettering, 44px controls, ≥12px labels
 ├─ files/                the 18 source notebooks (.ipynb) — the reader loads these
+│  ├─ data/              copies of the data files the notebooks read (see Data files)
+│  └─ wheels/            Python packages that _lib/pyodide does not have: nltk, sqlite3, openpyxl …
 ├─ study-sw.js           offline copy of the book + notes (see Offline)
 ├─ START_HERE.bat        local server launcher
 └─ (everything else)     JupyterLite runtime — api/ build/ extensions/ lab/ notebooks/
@@ -120,11 +124,22 @@ AI_study/
 
 - The notebooks were written for Jupyter. Before running a cell the reader rewrites
   IPython-only lines: `%matplotlib` is dropped, `%timeit` times one run, `!pip install`
-  goes through micropip, other `!` / `%` lines print a note. seaborn and imbalanced-learn
-  install from `_lib/pyodide/` on first import; nltk comes from PyPI (needs internet).
-- Cells that read a dataset from a URL (`pd.read_csv('https://…')`, sklearn `fetch_*`)
-  fail in the reader even online — Python in the browser can't open URLs itself. A few
-  original notebooks also load local files that were never in the source folder.
+  loads the package if the browser can, other `!` / `%` lines print a note. seaborn and
+  imbalanced-learn come from `_lib/pyodide/`; nltk, sqlite3 and openpyxl from `files/wheels/`
+  (`EXTRA` in `py-worker.js`); scikit-image (chapter 5) needs internet the first time.
+- **Running cells:** ▶ Run turns into ■ Stop. A cell started while another runs waits its turn. The cells of a
+  chapter share one Python session; Stop ends the session, so the cells above have to run again. An exercise
+  gets a copy of the variables, so it can't change them for the chapter. Errors are one plain sentence
+  (`plain()` in `reader.js`) with the full message one tap away. Warnings about future versions are hidden.
+- **Data files:** the browser can't download from the notebooks' own addresses, so `AI_DATA` in
+  `book/data/data.js` points each address to a copy in `files/data/`. Sources: HR, Titanic, films, sales and
+  adult (census) data from the course's repo (zekelabs/data-science-complete-tutorial); California housing as
+  scikit-learn builds it; `reviews.csv` and `reviews.sqlite` are 500 and 100 of the 568,454 Amazon food
+  reviews, without the reviewers' names; `photo.png` stands in for the course's `dog.png` (scikit-learn's flower).
+- **Cells that can't run** (`AI_NO_RUN`, same file): the face photos in chapters 11 and 14b are not included. Those
+  cells have no Run button and show their saved output.
+- The notebooks' code was updated where newer library versions broke it (`DataFrame.append`, `load_boston`, …), and
+  the longest searches in chapters 9 and 12 were made shorter so that they finish in a browser.
 - **Bottom bar** (`book/js/bar.js`, on every chapter, note and hub page; not the PDF reader): Text, Saved, Quiz,
   Scroll and More, in place of the site's floating buttons. Those buttons stay in the page, hidden, and the bar
   presses them, so `_lib/` and `extras.js` are unchanged. `data-text` on its `<script>` adds the Text button

@@ -41,19 +41,22 @@ Items are ordered by how much they hurt studying, worst first.
 > Then one light / dark / auto setting for the whole section, with the notes in the chapters' colours and lettering, which
 > closes item 11.
 >
-> **Still open:** cells that read data from a URL (10 cells, ch 02/03/06/10) or sklearn `fetch_*` (5 cells, ch 09/10/11/14b/16), ch 07's `reviews.csv` and ch 02's SQLite cells (files not available), written quiz banks, and cross-device sync.
+> Then the notebooks: Stop, short errors, the missing data files, and code that newer library versions had broken. All 18
+> chapters now run from top to bottom (218 cells or more failed before). See README, "Running cells" and "Data files".
+>
+> **Still open:** the face photos in ch 11 and 14b (27 cells, marked as not runnable), scikit-image offline (ch 05), written quiz banks, and cross-device sync.
 
 > ## Second review — 25 Dec 2026
 > Compared with the Python section, which already solves most of this. Planned as five phases, one pull request each. Running code was moved up on 27 Dec, to come before the landing page:
 > 1. ✅ **Reader** — compact bar with a section list, sections open at their own start, "Finish the chapter" step
-> 2. **Landing page** — continue card, chapter folders, working progress bar on phones
-> 3. **Running code** — small Run boxes inside the lessons, readable errors, a Stop button, missing data files
+> 2. ✅ **Landing page** — continue card, chapter folders, working progress bar on phones
+> 3. ✅ **Running code** — small Run boxes inside the lessons, readable errors, a Stop button, missing data files
 >    - ✅ Géron ch 4 note: eight Run boxes, plus the all-in-one cell. ✅ Notebook 04 runs from top to bottom
 >    - ✅ The other Géron notes (1–3, 5–9) and the gradient descent note: 62 more boxes, and the note template
->    - Next: Stop and readable errors in the notebooks
-> 4. **Shared controls** — labelled bottom bar instead of floating buttons, one light / dark / system setting
+>    - ✅ The notebooks: Stop, readable errors, data files; every chapter runs to the end
+> 4. ✅ **Shared controls** — labelled bottom bar instead of floating buttons, one light / dark / system setting
 >    - ✅ Bottom bar: Text, Saved, Quiz, Scroll, More on every chapter, note and hub page
->    - Next, after the landing page: the one light / dark / system setting
+>    - ✅ One light / dark / auto setting
 > 5. **Clean-up** — search, flowcharts on phones, dark-on-dark code on the Coding page
 
 ---
@@ -131,7 +134,7 @@ Also:
   - Packages like scikit-learn (used in 169 cells) still need the internet the first time, unless their wheels are copied into `_lib/pyodide/`.
   - 7 cells read local CSV files that aren't in the repo, so those cells will always fail. Either add the files or note this beside those cells.
 
-**Where ▶ Run all stops (3 Nov, network blocked; the same online unless marked):**
+**Where ▶ Run all stopped on 3 Nov (all fixed since; ch 05 needs internet the first time):**
 
 | Ch | Stops at | Why |
 |---|---|---|

@@ -289,7 +289,31 @@ window.AI_NOTES_FOR = {
   "16":  [["notes/classical-ml/geron-ch07-ensembles.html", "Géron ch 7 — Ensembles & Random Forests", "voting, bagging, boosting, stacking"]]
 };
 
-/* Small data files some notebooks read with pd.read_csv('<name>'). The reader
-   fetches them from files/data/ when Python boots and writes them into Python's
-   file system, so the notebook's own path works (offline too). */
-window.AI_DATA_FILES = ["tennis.csv", "tennis-time.csv.txt"];
+/* Data files the notebooks read. The browser can't download them from the notebooks' own web
+   addresses, so copies are in files/data/ (README, "Data files"). `url` in a cell is replaced by
+   `path`; `find` is a text that shows the cell needs the file. Written just before such a cell runs. */
+(function () {
+  var Z = "https://raw.githubusercontent.com/zekelabs/";
+  var A = Z + "data-science-complete-tutorial/master/Data/";
+  window.AI_DATA = [
+    { url: A + "HR_comma_sep.csv.txt", file: "HR_comma_sep.csv.gz", path: "HR_comma_sep.csv.gz" },
+    { url: A + "movie.json.txt", file: "movie.json", path: "movie.json" },
+    { url: A + "titanic-train.csv.txt", file: "titanic-train.csv", path: "titanic-train.csv" },
+    { url: "https://github.com/zekelabs/data-science-complete-tutorial/blob/master/Data/sales-funnel.xlsx?raw=true", file: "sales-funnel.xlsx", path: "sales-funnel.xlsx" },
+    { url: A + "adult.data.txt", file: "adult.csv.gz", path: "adult.csv.gz" },
+    { url: Z + "machine-learning-for-beginners/master/data/adult.data.txt", file: "adult.csv.gz", path: "adult.csv.gz" },
+    { find: "'tennis.csv'", file: "tennis.csv", path: "tennis.csv" },
+    { find: "'tennis-time.csv.txt'", file: "tennis-time.csv.txt", path: "tennis-time.csv.txt" },
+    { find: "'reviews.csv'", file: "reviews.csv", path: "reviews.csv" },
+    { find: "'Data/database.sqlite'", file: "reviews.sqlite", path: "Data/database.sqlite" },
+    { find: "'/content/dog.png'", file: "photo.png", path: "/content/dog.png" },
+    { find: "fetch_california_housing(", file: "cal_housing_py3.pkz", path: "/home/pyodide/scikit_learn_data/cal_housing_py3.pkz" }
+  ];
+})();
+
+/* Cells that can't run in the browser: chapter id -> [{from, to, why}], by the cell_N number.
+   They show their saved output, without a Run button, and Run all passes over them. */
+window.AI_NO_RUN = {
+  "11": [{ from: 36, to: 50, why: "The next cells use 400 photos of faces that are not included here, so they can’t run. Their saved results are shown." }],
+  "14b": [{ from: 17, to: 28, why: "The next cells use about 1,100 photos of faces that are not included here, so they can’t run. Their saved results are shown." }]
+};
