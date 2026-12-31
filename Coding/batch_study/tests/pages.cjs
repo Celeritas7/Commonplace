@@ -43,7 +43,9 @@ function audit() {   // runs in the page; the floating site tools are not part o
     await p.getByRole('button', { name: /B03/ }).click(); await p.getByRole('button', { name: '@echo off', exact: true }).first().click(); await p.waitForTimeout(200);
     const code = await p.evaluate(() => JSON.parse(localStorage.getItem('commonplace_practice_bat01_code'))); assert.match(code.B03, /^@echo off/); assert.equal(code.B01, undefined); assert.deepEqual(p.errors, []); await p.context().close();
   }, async () => {          // Module 01 on a phone: nothing lies over the Quiz and Scroll buttons
-    const p = await open(PAGES.map, 390); await p.locator('.rs-toggle').waitFor(); await p.locator('#cpa-pill').waitFor();
+    const p = await open(PAGES.map, 390); await p.locator('#bt-tools').waitFor(); await p.locator('#cpa-pill').waitFor({ state: 'attached' });
+    for (const s of ['.cpb-pill', '#cpq-pill', '#cpa-pill', '#reading-sync-bar', '#cpx-fab']) await p.locator(s).waitFor({ state: 'hidden' });   // folded away, nothing over the text
+    await p.locator('#bt-tools').click(); await p.locator('.rs-toggle').waitFor();
     await p.waitForFunction(() => ['.cpb-main', '#cpq-pill', '#cpa-pill', '.rs-toggle'].every((s) => {   // the buttons slide into place after they appear
       const e = document.querySelector(s); if (!e) return false; const b = e.getBoundingClientRect(), hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return e === hit || e.contains(hit);
     }));
