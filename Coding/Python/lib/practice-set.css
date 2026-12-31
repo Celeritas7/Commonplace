@@ -43,6 +43,20 @@
 .ps-st.failed { color: var(--bad-2); background: var(--bad-soft); border-color: var(--bad-line); }
 .ps-st.open { color: var(--ink-soft); background: var(--paper-2); border-color: var(--line); }
 
+/* folded: one line per problem; tap the line to open it */
+.ps-head { cursor: pointer; }
+.ps-tog { flex: none; width: 44px; height: 44px; margin: -6px -10px -6px -6px; padding: 0; border: 0; background: none; color: var(--ink-soft); cursor: pointer; border-radius: 10px; }
+.ps-tog::before { content: ""; display: block; width: 9px; height: 9px; margin: 0 auto; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+.ps-card.open .ps-tog::before { transform: translateY(2px) rotate(-135deg); }
+.ps-tog:focus-visible { outline: 2px solid var(--green); outline-offset: -4px; }
+.ps-card:not(.open) { padding: 8px 16px; margin-bottom: 8px; box-shadow: none; }
+.ps-card:not(.open) .ps-head { margin: 0; min-height: 40px; }
+.ps-card:not(.open) .ps-num { width: 32px; height: 32px; }
+.ps-card:not(.open) .ps-body { display: none; }
+@media (hover: hover) { .ps-card:not(.open):hover { border-color: var(--green); } }
+@media (max-width: 480px) { .ps-card:not(.open) { padding: 6px 13px; } .ps-card:not(.open) .ps-head { gap: 10px; } .ps-card:not(.open) .ps-st.open { display: none; } }
+@media print { .ps-card:not(.open) .ps-body { display: block; } .ps-tog { display: none; } }
+
 .ps-statement { font-size: 16.5px; margin: 4px 0 10px; }
 .ps-statement h1, .ps-statement h2, .ps-statement h3 { font-size: 20px; border: none; padding: 0; margin: 12px 0 4px; }
 .ps-ex { margin: 8px 0 12px; }

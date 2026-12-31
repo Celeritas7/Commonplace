@@ -193,9 +193,9 @@
         '<div class="k">Practice &#183; ' + esc(D.level || "Problem set") + '</div>' +
         '<h1>' + esc(D.title) + '</h1>' +
         '<p class="sub">Every problem from the notebook as its own card: read it, look back at your earlier attempts, then solve it again. ' +
-          'Problems without an expected output are self-checked &#8212; run it, then mark it solved or still failing.</p>' +
+          'Problems without an expected output are self-checked &#8212; run it, then mark it solved or still failing. Tap a problem to open it.</p>' +
         '<div class="meta" id="ps-meta"></div>' +
-        '<div class="acts">' + (D.page ? '<a class="np-btn" href="' + esc(D.page) + '">&#9636; View as notebook</a>' : '') + '</div>' +
+        '<div class="acts">' + (D.page ? '<a class="np-btn" href="' + esc(D.page) + '">&#9636; View as notebook</a>' : '') + '<button type="button" class="np-btn" id="ps-all">Open all</button></div>' +
       '</header>' +
       '<div class="ps-filters" role="toolbar" aria-label="Filter problems" id="ps-filters"></div>' +
       '<div id="ps-list"></div>' +
@@ -494,13 +494,22 @@
       var head = el("header", "ps-head");
       head.innerHTML = '<span class="ps-num">' + String(p._n).padStart(2, "0") + '</span>' +
         '<h3>' + esc(cleanTitle(p.title)) + '</h3><span class="ps-badge"></span>';
-      card.appendChild(head);
+      /* the arrow is a real button for the keyboard and screen readers; it holds no text (see "folded cards") */
+      var tog = el("button", "ps-tog"); tog.type = "button"; tog.setAttribute("aria-label", "Problem " + p._n + ": " + cleanTitle(p.title));
+      tog.setAttribute("aria-expanded", "false"); tog.setAttribute("aria-controls", "b-" + p.id);
+      head.appendChild(tog); card.appendChild(head);
+      var bodyEl = el("div", "ps-body"); bodyEl.id = "b-" + p.id; card.appendChild(bodyEl);
+      head.onclick = function (e) {
+        var s = root.getSelection && root.getSelection();
+        if (!e.target.closest(".ps-tog") && s && !s.isCollapsed && head.contains(s.anchorNode)) return;   // selecting the title, not tapping it
+        setOpen(p.id, !isOpen(p.id));
+      };
 
-      if (p.statement && cleanTitle(p.statement) !== cleanTitle(p.title)) { var st = el("div", "np-md ps-statement", md(p.statement)); card.appendChild(st); }
+      if (p.statement && cleanTitle(p.statement) !== cleanTitle(p.title)) { var st = el("div", "np-md ps-statement", md(p.statement)); bodyEl.appendChild(st); }
       (p.examples || []).forEach(function (ex, i) {
         var e = el("div", "ps-ex");
         e.innerHTML = '<div class="k">Example' + ((p.examples.length > 1) ? " " + (i + 1) : "") + '</div><pre>' + esc(ex) + '</pre>';
-        card.appendChild(e);
+        bodyEl.appendChild(e);
       });
 
       if (atts.length) {
@@ -520,7 +529,8 @@
           row.querySelector(".ps-att-top").appendChild(load);
           det.appendChild(row);
         });
-        card.appendChild(det);
+        bodyEl.appendChild(det);
+        det.addEventListener("toggle", moved);
       }
 
       /* editor */
@@ -535,7 +545,7 @@
       ta.rows = Math.max(4, Math.min(20, ta.value.split("\n").length + 1));
       var out = el("pre", "np-out"); out.setAttribute("data-ix", p._n); out.setAttribute("aria-live", "polite");
       cell.appendChild(top); cell.appendChild(ta); cell.appendChild(out);
-      card.appendChild(cell);
+      bodyEl.appendChild(cell);
 
       var acts = el("div", "ps-acts");
       var runB = el("button", "np-run", "&#9654; Run"); runB.type = "button"; runB.title = "Run (Shift+Enter)";
@@ -551,9 +561,9 @@
       bankB.title = "Keep this miss in the bank to drill later";
       acts.appendChild(bankB);
       var fb = el("div", "ps-fb"); fb.setAttribute("role", "status");
-      card.appendChild(acts); card.appendChild(fb);
+      bodyEl.appendChild(acts); bodyEl.appendChild(fb);
 
-      /* editor wiring: CodeMirror once the card is near the screen */
+      /* editor wiring: CodeMirror once the card is opened */
       var cm = null;
       var ed = {
         get: function () { return cm ? cm.getValue() : ta.value; },
@@ -569,6 +579,7 @@
         cm.on("change", save);
       };
       ta.addEventListener("input", save);
+      ed.show = function () { ed.upgrade(); if (cm) cm.refresh(); };   // an editor drawn while hidden has no size
       ta.addEventListener("keydown", function (e) {
         if (e.key === "Enter" && e.shiftKey) { e.preventDefault(); doRun(); }
         else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); hasExpect ? doCheck() : doRun(); }
@@ -650,6 +661,35 @@
       return { el: card, p: p, ed: ed, refresh: refresh };
     }
 
+    /* ---- folded cards ----
+       Every problem is one line until it is opened. The text stays in the page, only hidden: saved bookmarks and
+       highlights (extras.js) are found by searching the page's text, so folding must not add, move or remove any. */
+    var OPEN_KEY = P + "_open", WAS_OPEN = [];
+    try { WAS_OPEN = JSON.parse(sessionStorage.getItem(OPEN_KEY) || "[]"); } catch (e) {}
+    function isOpen(id) { return cards[id].el.classList.contains("open"); }
+    function moved() { root.dispatchEvent(new Event("resize")); }   // the cards below have moved: highlights are drawn again
+    function fold(id, on) {
+      var c = cards[id]; c.el.classList.toggle("open", on);
+      c.el.querySelector(".ps-tog").setAttribute("aria-expanded", String(on));
+      if (on) c.ed.show();
+    }
+    function foldDone() {
+      var ids = PROBS.filter(function (p) { return isOpen(p.id); }).map(function (p) { return p.id; });
+      try { sessionStorage.setItem(OPEN_KEY, JSON.stringify(ids)); } catch (e) {}
+      var all = shownProbs().every(function (p) { return isOpen(p.id); });
+      allB.textContent = all ? "Fold all" : "Open all"; moved();
+    }
+    function setOpen(id, on) { fold(id, on); foldDone(); }
+    function shownProbs() { return PROBS.filter(function (p) { return !cards[p.id].el.hidden; }); }
+    function reveal(id) {   // open it, and show it even when the filter hides it
+      if (cards[id].el.hidden) { filter = "all"; applyFilter(); }
+      if (!isOpen(id)) setOpen(id, true);
+    }
+    var allB = document.getElementById("ps-all");
+    allB.onclick = function () { var on = allB.textContent === "Open all"; shownProbs().forEach(function (p) { fold(p.id, on); }); foldDone(); };
+    /* a bookmark or highlight inside a folded card is about to be shown */
+    list.addEventListener("cpx:reveal", function (e) { var c = e.target.closest(".ps-card"); if (c) reveal(c.id.slice(2)); });
+
     /* ---- outline (rail + phone select) ---- */
     var ol = document.getElementById("np-ol"), sel = document.getElementById("np-sel");
     function buildOutline() {
@@ -671,7 +711,7 @@
       });
     }
     sel.onchange = function () { if (!sel.value) window.scrollTo({ top: 0 }); else go(sel.value); };
-    function go(id) { var c = cards[id]; if (!c) return; c.el.scrollIntoView({ block: "start", behavior: "auto" }); c.ed.upgrade(); onScroll(true); }
+    function go(id) { var c = cards[id]; if (!c) return; reveal(id); c.el.scrollIntoView({ block: "start", behavior: "auto" }); onScroll(true); }
 
     function visible(p) {
       var s = state(p);
@@ -687,7 +727,7 @@
         if (!empty) { empty = el("div", "np-note ps-empty"); empty.id = "ps-empty"; list.appendChild(empty); }
         empty.innerHTML = filter === "banked" ? "Nothing in the bank from this set. Use <b>Save to bank</b> on a problem you keep missing." : filter === "failed" ? "Nothing failing right now." : filter === "solved" ? "Nothing solved yet &#8212; pick a problem and mark it when it works." : "Every problem here is solved. &#10003;";
       } else if (empty) empty.remove();
-      paintFilters(); buildOutline(); curP = null; onScroll(true);
+      paintFilters(); buildOutline(); curP = null; onScroll(true); foldDone();
     }
 
     /* ---- scroll tracking: "Problem 7 of 60" ---- */
@@ -715,19 +755,20 @@
     window.addEventListener("scroll", function () { if (!ticking) { ticking = true; requestAnimationFrame(function () { ticking = false; onScroll(); }); } }, { passive: true });
     window.addEventListener("resize", function () { onScroll(true); });
 
-    /* lazy CodeMirror: only for cards near the screen */
-    if ("IntersectionObserver" in root) {
-      var io = new IntersectionObserver(function (es) {
-        es.forEach(function (e) { if (e.isIntersecting) { var id = e.target.id.slice(2); if (cards[id]) cards[id].ed.upgrade(); io.unobserve(e.target); } });
-      }, { rootMargin: "600px 0px" });
-      PROBS.forEach(function (p) { io.observe(cards[p.id].el); });
-    } else PROBS.forEach(function (p) { cards[p.id].ed.upgrade(); });
-
     var allRefresh = function () { paintFilters(); };
     PROBS.forEach(function (p) { cards[p.id].refresh.all = null; cards[p.id].refresh(); cards[p.id].refresh.all = allRefresh; });
     applyFilter();
     var want = /^#p-(.+)$/.exec(location.hash || "");
+    /* where to start: the problem in the link; after a reload or Back, what was open; else the first one not solved yet */
+    var nav = root.performance && performance.getEntriesByType && performance.getEntriesByType("navigation")[0], was = [];
+    if (nav && nav.type !== "navigate") was = WAS_OPEN.filter(function (id) { return cards[id]; });
     if (want && cards[want[1]]) setTimeout(function () { go(want[1]); }, 60);
+    else if (was.length) { was.forEach(function (id) { fold(id, true); }); foldDone(); }
+    else {
+      var first = shownProbs().filter(function (p) { return state(p) !== "solved"; })[0];
+      if (first && (first === shownProbs()[0] || /^#cpx-resume/.test(location.hash))) setOpen(first.id, true);   // already at the top, or a bookmark decides where to go
+      else if (first) setTimeout(function () { go(first.id); }, 60);
+    }
     setTimeout(function () { ensurePy().catch(function () {}); }, 800);
   }
 

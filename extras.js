@@ -248,6 +248,12 @@
     var segs = findOccurrence(text, occ) || findOccurrence(text, 0);
     return !!(segs && rectsOf(segs).rects.length);
   }
+  /* the text is in the page but folded away: let the page open that part ("cpx:reveal", see practice-set.js), then paint again */
+  function reveal(m, paint) {
+    var segs = m && (findOccurrence(m.text, m.occ) || findOccurrence(m.text, 0)); if (!segs) return;
+    segs[0].node.parentElement.dispatchEvent(new CustomEvent('cpx:reveal', { bubbles: true }));
+    try { paint(); } catch (e) {}
+  }
   var NOT_FOUND = 'Could not find that selection on the page, so nothing was saved. Try selecting inside one paragraph or table.';
 
   /* ---------- marks store ---------- */
@@ -399,6 +405,7 @@
     var list = pageResume(); if (!list.length) return;
     var r = id ? rsById(id) : list.slice().sort(function (a, b) { return b.ts - a.ts; })[0]; if (!r) return;
     var p = painted[r.id]; if (!p || !p.rects.length) { paintResume(); p = painted[r.id]; }
+    if (!p || !p.rects.length) { reveal(r, repaintAll); p = painted[r.id]; }
     if (!p || !p.rects.length) { cpxNote('That line is not on screen right now — open the section it was in.'); return; }
     window.scrollTo({ top: p.rects[0].t - 110, behavior: 'smooth' });
     flash(r.id);
@@ -648,6 +655,7 @@
   function scrollToMark(id) {
     var p = painted[id];
     if (!p || !p.rects.length) { try { restoreMarks(); } catch (e) {} p = painted[id]; }
+    if (!p || !p.rects.length) { reveal(pageMarks().find(function (m) { return m.id === id; }), repaintAll); p = painted[id]; }
     if (!p || !p.rects.length) { cpxNote('That passage is not on screen right now — open the section it was in.'); return; }
     window.scrollTo({ top: p.rects[0].t - window.innerHeight / 3, behavior: 'smooth' });
     flash(id);

@@ -908,13 +908,13 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "lib/practice-set.css",
-      "bytes": 13415,
-      "revision": "64dcdcaef8a521d0d343454905b1b340eeaee2b5b1d5a1f66ba40a5ede1a2489"
+      "bytes": 14632,
+      "revision": "fea9f3d186a5b7a4663f3536019fe3e10cb3dbc5cc501237122bf00456c98016"
     },
     {
       "url": "lib/practice-set.js",
-      "bytes": 44497,
-      "revision": "f9ca3c19eade12eb32f355a203ac2e4eb228a5aa1270f4ee17fd9f6fc899878e"
+      "bytes": 47721,
+      "revision": "d779126ebad64aacc781cff6fb3b9c51d3406d55463738541d6afedf5e0407e2"
     },
     {
       "url": "lib/practice-sets.js",
@@ -1493,8 +1493,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "../../extras.js",
-      "bytes": 57927,
-      "revision": "1b350d5094c32b768b42cb30880c0c3beda065ccbb6f9a2cf8057d76a4e20892"
+      "bytes": 58528,
+      "revision": "34297c782c195351c5134dbfba287bab076cc9b620caf2bfdc31647237e3aebf"
     },
     {
       "url": "../../reading-sync.js",
