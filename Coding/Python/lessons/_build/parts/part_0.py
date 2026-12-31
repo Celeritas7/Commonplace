@@ -152,7 +152,7 @@ dict(
   ]) + """
   <p>The notebook version is the same code in a cell, with one difference that matters enormously: you can run the loop cell twice. Do that and <code>total</code> becomes 110, because the second run adds to the value the first run left behind. The code did not change. The <em>state</em> did.</p>""",
 
- s4=tryit_notebook("../fundamentals/02_for_loops.html","Open the For Loops notebook",
+ s4=tryit_notebook("../fundamentals/02_for_loops.html#np-u12","Open the For Loops notebook",
    "You already have twenty-odd runnable notebook pages in this book — every cell is editable and executes real Python in your browser, no install. Open the For Loops one and try the experiment: run a cell twice and watch a counter drift."),
 
  s5=quiz(
