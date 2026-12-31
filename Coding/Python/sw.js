@@ -3,7 +3,7 @@
  * Only listed static assets are downloaded; remote APIs always use the network.
  */
 importScripts('offline-assets.js', 'lib/offline-worker.js');
-var VERSION = "cp-py-v67";
+var VERSION = "cp-py-v68";
 var CORE = [
   "offline.html",
   "lib/offline-manager.js",
@@ -101,6 +101,7 @@ var CORE = [
   "lib/python-practice-section.js",
   "lib/tokens.css",
   "lib/theme.js",
+  "lib/page-bar.js",
   "js/today-card.js",
   "js/today.js",
   "js/mistake-store.js",
