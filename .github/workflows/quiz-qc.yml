@@ -36,6 +36,7 @@ on:
       - 'Coding/Python/lib/practice-set.js'
       - 'Coding/Python/fundamentals/mistake-drill.html'
       - 'Coding/Python/tests/mistake-bank.cjs'
+      - 'tests/quiz-theme-browser.cjs'
       - 'Coding/Python/tests/dark-mode.cjs'
       - 'Coding/Python/tests/lesson-drills.cjs'
       - 'Coding/Python/lib/tokens.css'
@@ -78,6 +79,7 @@ on:
       - 'Coding/Python/lib/practice-set.js'
       - 'Coding/Python/fundamentals/mistake-drill.html'
       - 'Coding/Python/tests/mistake-bank.cjs'
+      - 'tests/quiz-theme-browser.cjs'
       - 'Coding/Python/tests/dark-mode.cjs'
       - 'Coding/Python/tests/lesson-drills.cjs'
       - 'Coding/Python/lib/tokens.css'
@@ -114,6 +116,11 @@ jobs:
           npm install --prefix /tmp/login-tests playwright@1.56.1
           /tmp/login-tests/node_modules/.bin/playwright install --with-deps chromium
       - run: node tests/quiz-qc-browser.cjs
+        env:
+          NODE_PATH: /tmp/login-tests/node_modules
+          QC_SHOTS: /tmp/qc-shots
+      # the quiz window follows the page's theme in Python, SQL, Maths and C++
+      - run: node tests/quiz-theme-browser.cjs
         env:
           NODE_PATH: /tmp/login-tests/node_modules
           QC_SHOTS: /tmp/qc-shots
