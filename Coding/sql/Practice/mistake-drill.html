@@ -9,14 +9,14 @@
 <link href="../../../_lib/fonts/gf-1a97295f.css" rel="stylesheet" />
 <link href="../../../_lib/fonts/gf-a896b6d9.css" rel="stylesheet" />
 <link rel="stylesheet" href="../lib/tokens.css?v=2" />
-<link rel="stylesheet" href="../lib/book.css?v=2" />
-<link rel="stylesheet" href="../lib/practice.css?v=1" />
+<link rel="stylesheet" href="../lib/book.css?v=3" />
+<link rel="stylesheet" href="../lib/practice.css?v=2" />
 <script src="../../../_lib/sqljs/sql-wasm.js"></script>
 <script src="sqlzoo-seed.js"></script>
 <script src="sqlzoo-exercises.js"></script>
 <script src="../lib/sql-module-seed.js?v=1"></script>
 <script src="../lib/sql-grade.js?v=1"></script>
-<script src="../lib/sql-bank.js?v=2"></script>
+<script src="../lib/sql-bank.js?v=3"></script>
 </head>
 <body>
 
@@ -119,31 +119,7 @@
   function signedIn() { return !!(window.SQLSync && SQLSync.signedIn()); }
   function gapDays(it) { return Math.max(1, SQLBank.daysUntil(it.due)); }   // days until a fixed item comes back
 
-  function view(it, state) {
-    var v = { id: it.id, src: it.src, srcLabel: it.srcLabel, title: it.title, why: it.reason, peek: it.sql_wrong || "", href: "#drill", state: state || "" };
-    v.due = SQLBank.isDue(it) ? "today" : SQLBank.when(it.due);
-    if (state === "fixed") v.next = gapDays(it) + (gapDays(it) === 1 ? " day" : " days");
-    return v;
-  }
-  function render() {
-    if (!bookReady) return;
-    var all = SQLBank.all(), items = [], later = [], due = 0;
-    all.forEach(function (it) {
-      if (justFixed[it.id]) items.push(view(it, "fixed"));
-      else if (SQLBank.isDue(it)) { items.push(view(it)); due++; }
-      else later.push(it);
-    });
-    later.sort(function (a, b) { return a.due < b.due ? -1 : 1; });
-    var counts = { due: due, later: later.length, fixed: all.filter(function (it) { return it.state === "fixed"; }).length };
-    var o = { signedIn: signedIn(), counts: counts, items: items, later: later.map(function (it) { return view(it, "later"); }) };
-    if (!all.length) o.state = "empty";
-    else if (!items.length) {
-      o.state = "none";
-      var d = later.length ? new Date(later[0].due + "T12:00:00") : null;
-      o.nextDue = d ? SQLBank.when(later[0].due) + " (" + d.toLocaleDateString("en-GB", { weekday: "short" }) + ")" : "";
-    } else o.state = "due";
-    SQLBook.bank.render("bank", o);
-  }
+  function render() { if (bookReady) SQLBook.bank.render("bank", SQLBank.model({ signedIn: signedIn(), fixed: justFixed })); }
 
   // book-ui fires sqlbook:resolve when Re-solve is tapped
   document.addEventListener("sqlbook:resolve", function (ev) {
@@ -261,7 +237,10 @@
     render();
   });
 
-  document.addEventListener("sqlbook:ready", function () { bookReady = true; render(); });
+  document.addEventListener("sqlbook:ready", function () {
+    bookReady = true; render();
+    var m = location.hash.match(/^#resolve-(.+)$/); if (m) openDrill(decodeURIComponent(m[1]));   // from the home page's Mistakes tab
+  });
   document.addEventListener("sqlsync:pulled", render);    // another device's bank arrived
   document.addEventListener("bank:auth", render);         // signed in / out: the "this device only" note
   window.addEventListener("storage", function (e) { if (e.key === SQLBank.KEY) render(); });

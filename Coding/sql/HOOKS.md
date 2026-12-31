@@ -213,6 +213,13 @@ SQLBook.check.set({ state: "passed",  score: 5, total: 5, date: "30 Oct" });
 | `#overall-prog` | Plain text: "36 / 125 challenges · 3 of 10 checked" |
 | Lab console | Same `.playground` look. Keeps `#editor #run-btn #clear-btn #results #chips #schema-tables`. Use `pg.set(document.getElementById("lab-console"), …)`. **Note:** `#schema-tables` now contains a `.hm-schema__t` title row; have the schema builder append `<button>` elements after it rather than replacing `innerHTML`, or move the title outside. |
 
+**Tabs** (`lib/home-tabs.js`). `[data-pane]` says which tab a section is in: `learn` (Today, Modules), `practice`
+(Practice cards, Lab, Funnel), `mistakes` (`#bank`, drawn from `SQLBank.model()` like the Mistake Bank page).
+`#lab`, `#funnel-top`, `#modules-top`, `#practice`, `#mistakes`, bookmarks and highlights open the tab they are in.
+The last tab is kept on this device in `cp_sql_home`. **Don't reorder the sections or put words in the tab buttons:**
+saved highlights are found by counting text down the page. `lib/home.css` sets the order on screen, and new text goes last.
+Below 1380px wide 🔖 ★ ☰ and ⇅ stand under the page instead of floating over it; 🔖 floats while text is selected.
+
 ## 7 · Sign-in chip (home, SQLZoo, Mistake Bank)
 
 - Markup: `button.bk-auth` in the bar, plus `.bk-sheet#bk-signin`. Children with
@@ -249,6 +256,8 @@ SQLBook.bank.render("bank", {
 - **Storage (proposal).** One list in `localStorage cp_sql_bank`:
   `{id, src, title, prompt, sql_wrong, reason, added, due, step}`. Merge it with Supabase
   when signed in. The view doesn't depend on that shape.
+
+`Practice/mistake-drill.html#resolve-<id>` opens that one straight away (the home page's Mistakes tab links there).
 
 ## 9 · Theme and text size
 

@@ -45,6 +45,7 @@ const server=http.createServer((req,res)=>{
   await page.screenshot({path:'/tmp/sql-offline-ipad.png',fullPage:true});
   await offline();await page.goto(base+'index.html');await page.waitForFunction(()=>window.SQLBook&&document.querySelector('#results').textContent.trim().length>0);
   assert(await page.locator('#sql-study-offline').isVisible());assert.equal(await page.locator('#cp-gate').count(),0,'saved session unlocks actual gate offline');
+  await page.locator('#tab-practice').click();   // the Lab is on the Practice tab
   await page.locator('#editor').fill('SELECT 2 + 3 AS answer;');await page.locator('#run-btn').click();await page.waitForFunction(()=>document.querySelector('#results').textContent.includes('5'));
   await page.reload();assert.equal(await page.locator('#editor').inputValue(),'SELECT 2 + 3 AS answer;');
   await page.goto(base+'Practice/sqlzoo.html');await page.waitForFunction(()=>document.querySelector('#led-text').textContent.includes('engine ready'));
