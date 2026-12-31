@@ -43,7 +43,7 @@ var CSS = ''
 + '.f-count{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--ink-soft);letter-spacing:.2px}'
 + '.f-count b{color:var(--green-dk);font-weight:700}'
 + '.f-tag{font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--fill-dk);background:var(--tint);border-radius:5px;padding:2px 7px}'
-+ '.f-go{margin-left:auto;font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--line)}'
++ '.f-go{margin-left:auto;font-family:"JetBrains Mono",monospace;font-size:18px;line-height:1;color:var(--ink-mute)}'
 + '.folder:hover .f-go{color:var(--accent)}'
 + '.folder.empty .f-name{color:var(--ink)}';
 

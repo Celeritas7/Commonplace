@@ -8,8 +8,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "css/shelf.css",
-      "bytes": 1587,
-      "revision": "7066c438b2ceab3a77a703fe3dd3192346483e7420f42dc8e567b79f34b3c676"
+      "bytes": 1637,
+      "revision": "3b192596e78ebddd8b806e310eb6e0a5a9114f8569173b1eb2f844ae520c6757"
     },
     {
       "url": "fundamentals/01_random_module.html",
@@ -63,8 +63,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "js/learn-shelf.js",
-      "bytes": 7132,
-      "revision": "11635b9be9d6383366660935b8ae933f34b4be99af67fdcc4b626a4df5ca9c4c"
+      "bytes": 7150,
+      "revision": "e00828d7bcd7fb599dc040833d8fb67d58ceae81cf6f5a7d876d8431cad54a5a"
     },
     {
       "url": "js/mistake-bank-tab.js",
@@ -93,8 +93,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "js/shelf-data.js",
-      "bytes": 10503,
-      "revision": "d7b32656431fab6905a5489efae1bd43efa5ac651bcdf5c3c3806b4159662bcf"
+      "bytes": 10540,
+      "revision": "f0a73a31924f385ff059a9cfecab1482d3eee60c17814bef8059f1b6f3986cc1"
     },
     {
       "url": "js/shelf-page.js",
@@ -993,8 +993,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "lib/tokens.css",
-      "bytes": 5800,
-      "revision": "213cbc1bee423b0d8dbf2b9e2f4f17308105f4361bc6304ca311545ecc895d54"
+      "bytes": 5962,
+      "revision": "81affc426e48f6e3b423f232f04be3bf223c61c6f9a2c29382cd8c84a73b4c6e"
     },
     {
       "url": "libraries/matplotlib.html",
@@ -1233,8 +1233,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "shelf.html",
-      "bytes": 7791,
-      "revision": "b2be8ac592d69c2cf836dd34d84bccb3016c407daf9722a3a5ffbcdcf3efe060"
+      "bytes": 7867,
+      "revision": "b59455deaaca0383af76045327925db6f9e9195a0e945739de55b94d4cb6f916"
     },
     {
       "url": "../../_lib/autoscroll.js",

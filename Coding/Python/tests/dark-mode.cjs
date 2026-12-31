@@ -56,6 +56,18 @@ function scan(sel) {
     await k.nth(1).getByRole('button', { name: /still failing|mark solved/i }).first().click().catch(() => {});
     await clean(p, '.ps-card,.ps-filters,.np-bar', theme + ': practice cards'); console.log(`PASS ${theme}: practice cards follow the theme`);
   }
-  await Promise.all([drills('dark'), drills('system'), cards('dark'), cards('system')]);
+  /* home page folders (icon and arrow, in light too) and the page behind them */
+  async function shelves(theme) {
+    let p = await open(theme, 'index.html'); await p.locator('.folder .f-mark svg').first().waitFor(); assert.ok(await p.locator('.folder').count() >= 4);
+    const low = await p.evaluate(() => {
+      const lum = c => { const f = c.match(/[\d.]+/g).slice(0, 3).map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; };
+      return [...document.querySelectorAll('.folder .f-mark,.folder .f-go')].map(e => { const a = lum(getComputedStyle(e).color), b = lum(getComputedStyle(e.closest('.folder')).backgroundColor); return [(Math.max(a, b) + .05) / (Math.min(a, b) + .05), e.className]; }).filter(x => x[0] < 3).map(x => x[0].toFixed(1) + ' ' + x[1]);
+    });
+    assert.deepEqual(low, [], theme + ': home folders'); const shot = n => process.env.QC_SHOTS && p.screenshot({ path: path.join(process.env.QC_SHOTS, `shelf-${theme}-${n}.png`), fullPage: true }); await shot('home');
+    const hrefs = await p.evaluate(() => [...document.querySelectorAll('.folder')].map(a => a.getAttribute('href')).filter(h => /shelf\.html/.test(h))); assert.ok(hrefs.length >= 3);
+    for (const h of hrefs) { p = await open(theme, h); await p.locator('.fh-mark svg').waitFor(); if (theme !== 'light') await clean(p, 'body', `${theme}: ${h}`); await shot(h.replace(/\W+/g, '_')); }
+    console.log(`PASS ${theme}: home folders and the ${hrefs.length} pages behind them`);
+  }
+  await Promise.all([drills('dark'), drills('system'), cards('dark'), cards('system'), shelves('dark'), shelves('system'), shelves('light')]);
   await browser.close(); server.close();
 })().catch(e => { console.error(e); process.exit(1); });
