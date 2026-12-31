@@ -71,6 +71,7 @@
   function tidy(d) {
     d.querySelectorAll("p > .np-emo:first-child + strong").forEach(function (s) {
       var p = s.parentNode; if (p.firstChild !== s.previousElementSibling) return;
+      if (s.textContent.length > 24) { p.classList.add("np-lead"); return; }   // the notebook's own title line
       p.classList.add("np-lab");
       var nx = p.nextElementSibling;
       if (nx && nx.tagName === "PRE" && /output/i.test(s.textContent)) {

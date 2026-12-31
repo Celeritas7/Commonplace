@@ -13,8 +13,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "fundamentals/01_random_module.html",
-      "bytes": 5633,
-      "revision": "71b7fe56ef63780b4ed7a6e8376780b541894ec569549e86d3f8e7910e01ae22"
+      "bytes": 5919,
+      "revision": "0bb14238cb7df322a72278b409d9eea194587be6fdd4f04b1324129e2578851d"
     },
     {
       "url": "fundamentals/02_for_loops.html",
@@ -23,33 +23,33 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "fundamentals/03_while_loops.html",
-      "bytes": 5422,
-      "revision": "1638669f800ecbbd22f71e6fc3eed186ccadcd91ae8292a10bbd7952b4fee942"
+      "bytes": 5438,
+      "revision": "4d61b7bb749309dace3b230ee904f2433b8b0f24626761a622eedf651e5fbc02"
     },
     {
       "url": "fundamentals/04_if_else.html",
-      "bytes": 5594,
-      "revision": "969a5c9f856fbd8315778c3376553c345935b3e9ea4a7ccffe6e97bfaa67efee"
+      "bytes": 5610,
+      "revision": "bdc8dfc5eeeaea0036ceb8ada1406acd194ef008f91110fae42c04179e86615e"
     },
     {
       "url": "fundamentals/05_lists_tuples_dicts.html",
-      "bytes": 5257,
-      "revision": "b89713ec3f23be01129ca726b75e615b48cd8e392b90322c97b2de2ad3f8674b"
+      "bytes": 5273,
+      "revision": "3f461b9468e0cb2c1d157e8cd79e344c942e2f825f722b9467c7db6f59faf777"
     },
     {
       "url": "fundamentals/06_strings.html",
-      "bytes": 5131,
-      "revision": "1fee5917ad0b3c6f526550d688a331511481691541b0196f5e0ddf8956154ff5"
+      "bytes": 5147,
+      "revision": "a926ee5c29d18ce6c1c3f627f01d759bcc502d77a069c8899a02bbc8291ce7b4"
     },
     {
       "url": "fundamentals/07_exceptions.html",
-      "bytes": 5997,
-      "revision": "68dacdce2ed7610101531bf871656cc48e1fbcc39306aa47838cd77c43ddf044"
+      "bytes": 6013,
+      "revision": "775d89411bc4a712bddb7063795c6f8295ae902365e14c9dc77f0d60a9695870"
     },
     {
       "url": "fundamentals/08_functions.html",
-      "bytes": 5551,
-      "revision": "6cc998379de9d21450adfdba27192b8527f885224bb6b816ae8969a71bfe55fe"
+      "bytes": 5567,
+      "revision": "3c215e30862e00a08d74d257d1e8d7360eb6769c10c1954ff41d00643541e712"
     },
     {
       "url": "fundamentals/mistake-drill.html",
@@ -878,13 +878,13 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "lib/notebook-player.css",
-      "bytes": 28461,
-      "revision": "37f6dcd4a5ecdd51902eca097884a2adf47a6a8b662cc34515ef400812074602"
+      "bytes": 28645,
+      "revision": "df49effa8ef3cf80041d88f6757cfe47b00bb0af374eacd538ea3ca3ab481dec"
     },
     {
       "url": "lib/notebook-player.js",
-      "bytes": 58978,
-      "revision": "85dd9e9622e88aa9a86540547aed8b6cb0adecd03d8f9d96ac7b463320ef94f5"
+      "bytes": 59090,
+      "revision": "419f76a19d3798f02f49de1613832574dc31b9247c58736b8419d6184d6eb413"
     },
     {
       "url": "lib/offline-manager.js",
@@ -953,8 +953,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "lib/random/fd.css",
-      "bytes": 8511,
-      "revision": "4e64fb7a7e51bc301c981ac5346e1bf85209c0a8d8008756426a4bf416ba88e0"
+      "bytes": 8464,
+      "revision": "264985265e88c745526017304bd9c687e515b8b9b5d0dafeeb3aa707c0dc979d"
     },
     {
       "url": "lib/random/fd.js",
