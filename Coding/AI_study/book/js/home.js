@@ -2,7 +2,8 @@
  *
  *   #learn     Today card, search, the 18 chapters in three folders, the book
  *   #notes     the study notes in folders, the book
- *   #practice  questions missed, chapters marked "read again", questions by chapter, demos, Python tools
+ *   #mistakes  the Mistake Bank (mistakes.js): questions missed, exercises failed, cards not known
+ *   #practice  chapters marked "read again", questions by chapter, demos, Python tools
  *   #/chapter/<id>   about one chapter: what it covers, notes to read with it, Done / Read again
  *
  * Everything shown is read from what the pages already save on this device; nothing is made up,
@@ -88,17 +89,19 @@
     Object.keys(S).forEach(function (i) {
       [].concat(S[i].recall || []).forEach(function (r, k) {
         var a = ans[k ? i + "." + k : String(i)];
-        out.push({ sec: +i, q: r.q, st: a === undefined ? "" : a === r.answer ? "right" : "wrong" });
+        out.push({ sec: +i, key: k ? i + "." + k : String(i), r: r, q: r.q, st: a === undefined ? "" : a === r.answer ? "right" : "wrong" });
       });
     });
     return out;
   }
-  function missed() {
-    var out = [];
-    CH.forEach(function (c) { qsOf(c).forEach(function (q) { if (q.st === "wrong") out.push({ c: c, q: q }); }); });
-    return out;
+  function anyAnswer() {
+    var b = window.AIBank.load();
+    return Object.keys(b.q).length + Object.keys(b.x).length > 0 || CH.some(function (c) { return Object.keys(reads[c.id].recall || {}).length; });
   }
-  function anyAnswer() { return CH.some(function (c) { return Object.keys(reads[c.id].recall || {}).length; }); }
+  /* an answer given here is the chapter's answer too: same record, same key */
+  function answer(c, key, opt) {
+    var k = "aistudy.reader." + c.file, r = json(k); r.recall = r.recall || {}; r.recall[key] = opt; put(k, r); load();
+  }
 
   /* the book reader's last page. Never create its database here: its stores would be missing. */
   var bookPage = 0;
@@ -146,11 +149,8 @@
       list.forEach(function (l) { var n = noteOf(l[0]); if (!pick && !(n && reviewed(n[0]))) pick = l; });
       if (pick && !(nt && pick[0] === "notes/" + nt.n[1])) rows.push(tRow({ href: pick[0], k: "Read alongside", t: pick[1].replace(/^Géron ch \d+ — /, ""), m: (/^Géron ch (\d+)/.test(pick[1]) ? "Géron chapter " + RegExp.$1 + ": " : "") + pick[2].replace(/ \(§.*\)$/, "").replace(/^[a-z]/, function (x) { return /^Géron/.test(pick[1]) ? x : x.toUpperCase(); }) }));
     }
-    var miss = window.AI_STUDY ? missed() : [];
-    if (miss.length) {
-      var from = []; miss.forEach(function (x) { if (from.indexOf(x.c.title) < 0) from.push(x.c.title); });
-      rows.push(tRow({ href: "#practice", k: "Try again", t: count(miss.length, "question") + " you missed", m: "From " + (from.length > 2 ? from[0] + " and " + (from.length - 1) + " other chapters" : from.join(" and ")) }));
-    }
+    var miss = bank.items();
+    if (miss.length) rows.push(tRow({ href: "#mistakes", k: "Mistake Bank", t: miss.length + " to fix", m: bank.words(miss) }));
     var re = CH.filter(function (c) { return prog[c.id] === "revisit" && !(cur && cur.c === c); });
     if (re.length) rows.push(tRow({ href: re.length === 1 ? url(re[0]) : "#practice", k: "Read again", t: re.length === 1 ? re[0].title : count(re.length, "chapter") + " to read again", m: re.length === 1 ? "You marked this chapter to read again" : re.map(function (c) { return c.title; }).join(", ") }));
     if (bookPage) rows.push(tRow({ href: "notes/geron/reader.html#p=" + bookPage, k: "The book", t: "Géron, Hands-On Machine Learning", m: "PDF page " + bookPage }));
@@ -213,12 +213,6 @@
   }
   function practice() {
     var out = "", re = CH.filter(function (c) { return prog[c.id] === "revisit"; });
-    if (window.AI_STUDY) {
-      var miss = missed();
-      if (miss.length) out += '<section class="sec"><h2>Try again</h2><div class="card"><ul class="list">' + miss.slice(0, 8).map(function (x) {
-        return '<li class="row"><a class="main" href="' + url(x.c, x.q.sec) + '"><span class="w">' + esc(x.q.q) + '<span class="s">' + esc(x.c.title) + "</span></span>" + GO + "</a></li>";
-      }).join("") + "</ul></div>" + (miss.length > 8 ? '<p class="dim" style="margin-top:8px">The first 8 of ' + miss.length + ".</p>" : "") + "</section>";
-    }
     if (re.length) out += '<section class="sec"><h2>Read again</h2><div class="card"><ul class="list">' + re.map(function (c) { return chRow(c, null); }).join("") + "</ul></div></section>";
     var fold = "";
     if (window.AI_STUDY) {
@@ -260,7 +254,11 @@
   }
 
   /* ---------------------------------------------------------------- draw */
-  var TABS = { learn: ["Learn", learn], notes: ["Notes", notes], practice: ["Practice", practice] };
+  var TABS = { learn: ["Learn", learn], notes: ["Notes", notes], practice: ["Practice", practice], mistakes: ["Mistakes", function () { return bank.html(); }] };
+  var bank = window.AIMistakes({ CH: CH, NOTES: NOTES, GO: GO, esc: esc, url: url, count: count, byId: byId, qsOf: qsOf, answer: answer,
+    draw: function (moved, focus) { if (moved) { draw(); toTabs(); } else redraw(); var f = root.querySelector(focus || (moved ? ".mbx h2" : "none")); if (f) f.focus({ preventScroll: true }); } });
+  /* a new screen in the same tab starts at its top */
+  function toTabs() { var top = root.querySelector(".tabs").getBoundingClientRect().top; if (top < 0 || bank.on()) window.scrollBy(0, top - 8); }
   var stopCanvas = null, still = window.matchMedia("(prefers-reduced-motion:reduce)");
   function picture(o) {
     if (stopCanvas) stopCanvas(); stopCanvas = null;
@@ -286,15 +284,17 @@
     var done = doneIn(CH);
     if (shown !== "tab") {
       root.innerHTML = '<header class="head"><canvas aria-hidden="true"></canvas><div class="wrap"><nav class="crumb mono" aria-label="Breadcrumb"><a href="../../index.html">Commonplace</a><span class="sep">/</span><a href="../index.html">Coding</a></nav><button type="button" id="themeBtn" aria-label="Switch light / dark theme" title="Light or dark"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true"><circle cx="8" cy="8" r="6.3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.7a6.3 6.3 0 0 1 0 12.6z" fill="currentColor"/></svg></button><h1>Machine Learning</h1><div class="meter" id="meter"></div></div></header>' +
-        '<main class="wrap"><nav class="tabs" aria-label="Sections">' + Object.keys(TABS).map(function (t) { return '<a href="#' + t + '" data-t="' + t + '">' + TABS[t][0] + "</a>"; }).join("") + '</nav><div id="tab"></div><p class="foot">Read a little, then run it.</p></main>';
+        '<main class="wrap"><nav class="tabs" aria-label="Sections">' + Object.keys(TABS).map(function (t) { return '<a href="#' + t + '" data-t="' + t + '">' + TABS[t][0] + (t === "mistakes" ? '<span class="c" hidden></span>' : "") + "</a>"; }).join("") + '</nav><div id="tab"></div><p class="foot">Read a little, then run it.</p></main>';
       picture({ type: "scatter", seed: 4, hero: true });
       if (moved) window.scrollTo(0, 0);
     }
     shown = "tab"; document.title = "Machine Learning · Commonplace";
     document.getElementById("meter").innerHTML = '<span class="mono">' + done + " of " + CH.length + " chapters done</span>" + bar(done / CH.length, 1);
     root.querySelectorAll(".tabs a").forEach(function (a) { if (a.dataset.t === r.tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    if (r.tab !== "mistakes") bank.leave();
+    var nb = bank.items().length, chip = root.querySelector(".tabs .c"); chip.hidden = !nb; chip.textContent = nb;
     document.getElementById("tab").innerHTML = TABS[r.tab][1]();
-    if (moved) { var top = root.querySelector(".tabs").getBoundingClientRect().top; if (top < 0) window.scrollBy(0, top - 8); }
+    if (moved) toTabs();
     if (!window.AI_STUDY && (r.tab === "practice" || anyAnswer())) questions(function () { redraw(); });
   }
   /* after late data arrives: keep the place, and leave the search box alone while it is in use */
@@ -306,6 +306,7 @@
 
   root.addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.mb) return bank.click(b);
     if (b.dataset.f) {
       var o = json(OPEN), on = b.getAttribute("aria-expanded") !== "true";
       o[b.dataset.f] = on ? 1 : 0; put(OPEN, o);
