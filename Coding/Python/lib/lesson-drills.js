@@ -44,29 +44,43 @@ window.LESSON_DRILLS = (function () {
         '<span class="lsd-pos">' + (at + 1) + " / " + data.length + "</span></div>";
     }
 
-    function draw() {
-      var f = data[at], d = done[at] || {};
-      var h = head() +
-        '<span class="lsd-name">' + esc(f.name) + "</span>" +
-        '<h3 class="lsd-title">' + f.title + "</h3>" +
-        (f.concept ? '<p class="lsd-concept">' + f.concept + "</p>" : "") +
-        '<div class="drill" id="lsd-d1"><div class="drill-head"><span class="k">' + (f.d1.kind || "Fill the blank") + '</span><span class="n">Drill 1 of 2</span></div><div id="lsd-h1"></div></div>';
+    /* Drill 2 is locked until drill 1 is answered (or "Skip ahead") */
+    function d2Open() { return allOpen || !!(done[at] || {}).d1; }
 
-      var canD2 = allOpen || !!d.d1;
-      h += '<div class="drill' + (canD2 ? "" : " is-lock") + '" id="lsd-d2"><div class="drill-head"><span class="k">' + (f.d2.kind || "Spot the bug") + '</span><span class="n">Drill 2 of 2</span></div>' +
-        (canD2 ? '<div id="lsd-h2"></div>' : '<p class="drill-lockmsg">Answer drill 1 to open this one</p>') + "</div>";
-
-      h += '<div class="lsd-nav">' +
+    function foot() {
+      return '<div class="lsd-nav">' +
         '<button type="button" class="fd-btn" data-a="prev"' + (at ? "" : " disabled") + ">&larr; Prev</button>" +
         '<span class="sp"></span>' +
         (allOpen ? "" : '<button type="button" class="fd-btn" data-a="skip">Skip ahead</button>') +
-        '<button type="button" class="fd-btn pri" data-a="next"' + (at < data.length - 1 && open(at + 1) ? "" : " disabled") + ">Next &rarr;</button></div>";
+        '<button type="button" class="fd-btn pri" data-a="next"' + (at < data.length - 1 && open(at + 1) ? "" : " disabled") + ">Next &rarr;</button></div>" +
+        (at === data.length - 1 && resolved(at) ? '<div class="lsd-done">All ' + data.length + " drills cleared</div>" : "");
+    }
 
-      if (at === data.length - 1 && resolved(at)) h += '<div class="lsd-done">All ' + data.length + " drills cleared</div>";
-
-      sec.innerHTML = h;
+    /* the whole variant, unanswered: on load and when moving to another one */
+    function draw() {
+      var f = data[at];
+      sec.innerHTML = '<div id="lsd-head"></div>' +
+        '<span class="lsd-name">' + esc(f.name) + "</span>" +
+        '<h3 class="lsd-title">' + f.title + "</h3>" +
+        (f.concept ? '<p class="lsd-concept">' + f.concept + "</p>" : "") +
+        '<div class="drill" id="lsd-d1"><div class="drill-head"><span class="k">' + (f.d1.kind || "Fill the blank") + '</span><span class="n">Drill 1 of 2</span></div><div id="lsd-h1"></div></div>' +
+        '<div class="drill is-lock" id="lsd-d2"><div class="drill-head"><span class="k">' + (f.d2.kind || "Spot the bug") + '</span><span class="n">Drill 2 of 2</span></div>' +
+        '<div id="lsd-h2"><p class="drill-lockmsg">Answer drill 1 to open this one</p></div></div>' +
+        '<div id="lsd-foot"></div>';
       FD.cloze(sec.querySelector("#lsd-h1"), spec(f.d1, "d1", f));
-      if (canD2) FD.mcq(sec.querySelector("#lsd-h2"), spec(f.d2, "d2", f));
+      refresh();
+    }
+
+    /* only what an answer changes. The answered drill is left alone, so its explanation,
+       "Try again" and "Bank it" stay on the page. */
+    function refresh() {
+      sec.querySelector("#lsd-head").innerHTML = head();
+      sec.querySelector("#lsd-foot").innerHTML = foot();
+      var box = sec.querySelector("#lsd-d2");
+      if (d2Open() && box.classList.contains("is-lock")) {
+        box.classList.remove("is-lock");
+        FD.mcq(sec.querySelector("#lsd-h2"), spec(data[at].d2, "d2", data[at]));
+      }
     }
 
     function spec(d, slot, f) {
@@ -79,9 +93,7 @@ window.LESSON_DRILLS = (function () {
         try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {}
         if (window.LESSON_XP) window.LESSON_XP(ok ? 15 : 5, ok ? "Drill cleared" : "Noted");
         else xpFallback(ok ? 15 : 5, ok ? "Drill cleared" : "Noted");
-        var y = window.scrollY;
-        draw();
-        window.scrollTo(0, y);
+        refresh();
       };
       o.onBank = function (s) {
         var B = "lsd:bank";
@@ -103,7 +115,7 @@ window.LESSON_DRILLS = (function () {
       var a = t.dataset.a;
       if (a === "prev" && at > 0) { at--; draw(); }
       else if (a === "next" && at < data.length - 1 && open(at + 1)) { at++; draw(); }
-      else if (a === "skip") { allOpen = true; draw(); }
+      else if (a === "skip") { allOpen = true; refresh(); }
     });
 
     function esc(s) { return String(s).replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; }); }

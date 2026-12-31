@@ -848,13 +848,13 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "lib/lesson-drills.css",
-      "bytes": 7515,
-      "revision": "95cece8159c2b98c082413f25fc29a86bfb009b69bcc53d5ee2b45ca82e3983d"
+      "bytes": 7531,
+      "revision": "c4bd83e0c5996d0a209239a509cbb89129b6f80c5a3d06544e21838e1352ae67"
     },
     {
       "url": "lib/lesson-drills.js",
-      "bytes": 6188,
-      "revision": "2420ed5dd8f5c33347cc2e41d177248ab240a43895f19b622f831660b0d35979"
+      "bytes": 6784,
+      "revision": "ee5cc19210ceb84e07c2025f6c154cb8e57bf31bdba771e4474c29882b7b0ae0"
     },
     {
       "url": "lib/lesson-reader.js",
