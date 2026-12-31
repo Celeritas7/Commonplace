@@ -18,8 +18,9 @@
 <link href="../../_lib/fonts/gf-1a97295f.css" rel="stylesheet" />
 <link href="../../_lib/fonts/gf-a896b6d9.css" rel="stylesheet" />
 <link rel="stylesheet" href="lib/tokens.css?v=2" />
-<link rel="stylesheet" href="lib/book.css?v=2" />
-<link rel="stylesheet" href="lib/home.css?v=1" />
+<link rel="stylesheet" href="lib/book.css?v=3" />
+<link rel="stylesheet" href="lib/practice.css?v=2" />
+<link rel="stylesheet" href="lib/home.css?v=2" />
 <script src="../../_lib/sqljs/sql-wasm.js"></script>
 <script src="lib/sql-lab-seed.js"></script>
 <script src="lib/exercises-index.js"></script>
@@ -60,9 +61,21 @@
     </dl>
   </header>
 
+  <!-- Sections keep the order they were written in: saved highlights and bookmarks are found by counting
+       text down the page. The order on screen comes from lib/home.css, and the tabs' words are drawn from
+       their attributes. Which tab a section is in: data-pane, see lib/home-tabs.js. -->
+  <div class="hm-tabs" id="hm-tabs" role="tablist" aria-label="SQL">
+    <button type="button" role="tab" id="tab-learn" data-tab="learn" data-label="Learn" aria-label="Learn" aria-controls="pane-today pane-modules" aria-selected="true"></button>
+    <button type="button" role="tab" id="tab-practice" data-tab="practice" data-label="Practice" aria-label="Practice" aria-controls="pane-lab pane-practice" aria-selected="false" tabindex="-1"></button>
+    <button type="button" role="tab" id="tab-mistakes" data-tab="mistakes" data-label="Mistakes" aria-label="Mistakes" aria-controls="pane-mistakes" aria-selected="false" tabindex="-1"></button>
+  </div>
+
+  <div class="hm-pane" id="pane-today" data-pane="learn" role="tabpanel" aria-labelledby="tab-learn">
   <section class="hm-today" id="today" aria-label="Today"></section>
+  </div>
 
   <!-- ============ THE LAB ============ -->
+  <div class="hm-pane" id="pane-lab" data-pane="practice" role="tabpanel" aria-labelledby="tab-practice">
   <div class="bk-shead" id="lab"><span class="n">§ I</span><h2>The Lab</h2><span class="ln"></span><span class="note">tap a table to peek · ⌘/Ctrl + ↵ to run</span></div>
   <div class="hm-lab">
     <aside class="hm-schema" id="schema-tables">
@@ -89,20 +102,32 @@ LIMIT 5;</textarea>
     <div class="hm-funnel-aside" id="funnel-aside"></div>
   </div>
 
+  </div>
+
   <!-- ============ MODULES ============ -->
+  <div class="hm-pane" id="pane-modules" data-pane="learn" role="tabpanel" aria-labelledby="tab-learn">
   <div class="bk-shead" id="modules-top"><span class="n">§ III</span><h2>The Modules</h2><span class="ln"></span><span class="note" id="overall-prog">—</span></div>
   <div id="mods"></div>
+  </div>
 
   <!-- ============ PRACTICE ============ -->
-  <div class="bk-shead" id="practice"><span class="n">§ IV</span><h2>Practice</h2><span class="ln"></span></div>
+  <div class="hm-pane" id="pane-practice" data-pane="practice" role="tabpanel" aria-labelledby="tab-practice">
+  <div class="bk-shead" id="practice-top"><span class="n">§ IV</span><h2>Practice</h2><span class="ln"></span></div>
   <div class="hm-pcards">
     <a class="hm-pcard" href="Practice/sqlzoo.html"><span class="bk-k">Workbook</span><h3>120 Challenges</h3><p>Every drill across all ten modules, filterable by status. Tap an exercise to jump straight into the book.</p><span class="go">Open the workbook →</span></a>
     <a class="hm-pcard" href="Practice/sqlzoo.html"><span class="bk-k">In-app · 19 graded</span><h3>SQLZoo Practice</h3><p>The classic world, nobel and football datasets running live in the browser. Free sandbox plus auto-checked exercises.</p><span class="go">Start practising →</span></a>
     <a class="hm-pcard" href="https://sqlzoo.net" target="_blank" rel="noopener"><span class="bk-k">External · 9 tutorials</span><h3>SQLZoo</h3><p>Nine classic tutorials, tracked on the book's home page. Solve them on their site, mark them off here.</p><span class="go">Visit SQLZoo ↗</span></a>
     <a class="hm-pcard" href="Practice/mistake-drill.html"><span class="bk-k">In-app · your misses</span><h3>Mistake Drill</h3><p>Every exercise you got wrong, turned into a personal quiz you re-solve by hand until it sticks.</p><span class="go">Review mistakes →</span></a>
   </div>
+  </div>
 
   <footer class="hm-foot"><i>“Read a little, then ask the database.”</i><span>SQLite · sql.js 1.10.2 · runs entirely in your browser</span></footer>
+
+  <!-- ============ MISTAKES ============ -->
+  <div class="hm-pane" id="pane-mistakes" data-pane="mistakes" role="tabpanel" aria-labelledby="tab-mistakes">
+  <div class="bk-shead" id="mistakes-top"><h2>Mistake Bank</h2><span class="ln"></span><span class="note">misses come back until you solve them cold</span></div>
+  <div id="bank"></div>
+  </div>
 </main>
 
 <div class="bk-sheet" id="bk-reading" role="dialog" aria-label="Theme" hidden>
@@ -132,6 +157,7 @@ LIMIT 5;</textarea>
 </div>
 
 <script src="lib/sql-lab.js"></script>
+<script>window.CP_AUTOSCROLL_OFF = true; /* a page to pick from, not to read: no ▶ Scroll pacer */</script>
 <script src="../../_lib/progress-backup.js"></script>
 <!-- Supabase client + magic-link sign-in (same project as Practice/sqlzoo.html) -->
 <script src="../../_lib/supabase.js"></script>
@@ -157,13 +183,14 @@ LIMIT 5;</textarea>
     }
     if (d.action === "signout") sb.auth.signOut().then(function () { paint("out", ""); SQLBook.sheet.close(); });
   });
-  function fromSession(s) { if (s && s.user) paint("in", s.user.email); else if (state !== "sent") paint("out", ""); }
+  function fromSession(s) { if (s && s.user) paint("in", s.user.email); else if (state !== "sent") paint("out", ""); document.dispatchEvent(new CustomEvent("bank:auth")); }
   sb.auth.onAuthStateChange(function (_event, session) { fromSession(session); });
   sb.auth.getSession().then(function (res) { fromSession(res.data.session); });
 })();
 </script>
-<script src="lib/sql-bank.js?v=2"></script>
+<script src="lib/sql-bank.js?v=3"></script>
 <script src="lib/sql-sync.js?v=1"></script>
+<script src="lib/home-tabs.js?v=1"></script>
 <script src="lib/book-ui.js?v=3"></script>
 </body>
 </html>

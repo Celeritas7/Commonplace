@@ -61,6 +61,22 @@
     dueItems: function () { return read().filter(isDue).sort(function (a, b) { return (a.due < b.due ? -1 : a.due > b.due ? 1 : (a.updated || 0) - (b.updated || 0)); }); },
     dueCount: function () { return read().filter(isDue).length; },
     /* "today", "tomorrow", "in 3 days" */
+    /* what SQLBook.bank.render draws. o: {signedIn, fixed: {id: 1} = fixed during this visit} */
+    model: function (o) {
+      var all = read(), fixed = o.fixed || {}, items = [], later = [], due = 0;
+      function view(it, state) {
+        var v = { id: it.id, src: it.src, srcLabel: it.srcLabel, title: it.title, why: it.reason, peek: it.sql_wrong || "", href: "#drill", state: state || "" };
+        v.due = isDue(it) ? "today" : bank.when(it.due);
+        if (state === "fixed") { var n = Math.max(1, daysUntil(it.due)); v.next = n + (n === 1 ? " day" : " days"); }
+        return v;
+      }
+      all.forEach(function (it) { if (fixed[it.id]) items.push(view(it, "fixed")); else if (isDue(it)) { items.push(view(it)); due++; } else later.push(it); });
+      later.sort(function (a, b) { return a.due < b.due ? -1 : 1; });
+      var m = { signedIn: o.signedIn, state: !all.length ? "empty" : items.length ? "due" : "none", items: items, later: later.map(function (it) { return view(it, "later"); }),
+        counts: { due: due, later: later.length, fixed: all.filter(function (it) { return it.state === "fixed"; }).length } };
+      if (m.state === "none") m.nextDue = bank.when(later[0].due) + " (" + new Date(later[0].due + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short" }) + ")";
+      return m;
+    },
     when: function (due) { var n = daysUntil(due); return n <= 0 ? "today" : n === 1 ? "tomorrow" : "in " + n + " days"; }
   };
 
