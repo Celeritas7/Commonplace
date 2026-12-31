@@ -12,13 +12,13 @@ self.SQL_OFFLINE_ASSETS = [
   },
   {
     "url": "Practice/mistake-drill.html",
-    "bytes": 17243,
-    "revision": "3856803dd8a4b9e21ea9be9b3abccd88045c5858cb9e0ee1ce135ae1289655c4"
+    "bytes": 16164,
+    "revision": "0c8bcb49e3e5f4f4dde9d8e1cd8e129acc695ff47a106659031389d9cebed5d5"
   },
   {
     "url": "Practice/sql-practice-plus.js",
-    "bytes": 36618,
-    "revision": "a54dd13ddd777ba8a4ac0fb460e04ef76407e443d1444e57511201f9a252ea90"
+    "bytes": 36902,
+    "revision": "be41c64808460dc079abc8440e878cd07155d1fe718de48f8df73fb97576d33c"
   },
   {
     "url": "Practice/sqlzoo-exercises.js",
@@ -48,7 +48,7 @@ self.SQL_OFFLINE_ASSETS = [
   {
     "url": "Practice/sqlzoo.html",
     "bytes": 9231,
-    "revision": "9a51d16d4c59b1e634321e1e7cc3e2b7edabae7e3ae7b515f95aaa1dcd020a12"
+    "revision": "ead7bf7938e254ebb78de4c8a03cf65b6ba5575f74b417dd1d586abcb9aff088"
   },
   {
     "url": "The Modules/funnel-interactive.js",
@@ -58,52 +58,52 @@ self.SQL_OFFLINE_ASSETS = [
   {
     "url": "The Modules/module-01.html",
     "bytes": 82470,
-    "revision": "bee3c46880e2a383e89f8370c15eaad715fddb5ad08e19994c71bacd99975d72"
+    "revision": "59844f1298a17c1ebed3056b63a063d436b1200ed29d77268d7e23e423fcc330"
   },
   {
     "url": "The Modules/module-02.html",
     "bytes": 87952,
-    "revision": "0b99dad1c769cd2ccd93217499c152e156d6ff5d2b87b0064c96a9e2de286f18"
+    "revision": "92008a94c6edefd64c56ee9e52163d7c70d8ce8bf5705ea946fb3a69482a7d2c"
   },
   {
     "url": "The Modules/module-03.html",
     "bytes": 99615,
-    "revision": "8a5982f37192615a03bee6409e611480cd86665075d4607322260054186d75a8"
+    "revision": "4913ea9c22d7a1a957b11ecd694be507bb9c9cd239fe087d3ae9457de2c0486e"
   },
   {
     "url": "The Modules/module-04.html",
     "bytes": 115864,
-    "revision": "5f4cbda9d69d9b4840f2d7b45d6f4d6179430a66383e69ea5daecb59b2cbb972"
+    "revision": "49535e5e2640356083bee064b0988fe3b6584cc84cda70bfeb5da638fb8ee9c2"
   },
   {
     "url": "The Modules/module-05.html",
     "bytes": 123415,
-    "revision": "8f324bacde672acf4a53ee00ed57b3bf374d54bc1abaca423128d3f7ce959709"
+    "revision": "8bef876cfc747db59965a12e68048f85399dafec54f5a51a6ae25a5d8b9f32fa"
   },
   {
     "url": "The Modules/module-06.html",
     "bytes": 112959,
-    "revision": "eba1668253ba1251895543b5af53d9935762aa3f6fc94cb06d815439a12f67bb"
+    "revision": "52f2f62924a3f7961b66f4482dd3b3e009c9177617c0cde894c7febfc4fb18ee"
   },
   {
     "url": "The Modules/module-07.html",
     "bytes": 108632,
-    "revision": "8f86aa3a299b7ac421cf4d918db869b23188f27f365b7690d21385aa4683146e"
+    "revision": "bc9d4d82424d907da3384e5647ec0d15e0402f2b82b73d38b67f46c1e686c21d"
   },
   {
     "url": "The Modules/module-08.html",
     "bytes": 85616,
-    "revision": "e4792c4d11d86d9108f2a0724cf0a2cf82904de05a7143c4a67eb0fd444af0d6"
+    "revision": "3fea093f08c73823f7e1e245f0f1b85fbc68d16b68e018418fd1cd843378dcbc"
   },
   {
     "url": "The Modules/module-09.html",
     "bytes": 111646,
-    "revision": "adfc84976a1e556f944e03972addfb463f3bdf1061431eda97369741b1862bec"
+    "revision": "70e8fda386b3c05c9bbc834b6923e3f7f94af768f8ac8df7a8f26394eb64cd56"
   },
   {
     "url": "The Modules/module-10.html",
     "bytes": 108291,
-    "revision": "ac8c544e9a21290448df7acd8b3cc4deb3018a7acd0cf190ef75b53373664290"
+    "revision": "634d98f49e1564adc32a0da4278cc37c721e6b0d56b45b672f0cb74c6098f5d1"
   },
   {
     "url": "The Modules/module-check.js",
@@ -232,8 +232,8 @@ self.SQL_OFFLINE_ASSETS = [
   },
   {
     "url": "index.html",
-    "bytes": 10803,
-    "revision": "313f1c041e636e61602c3c7742c737ddc05bba9d571cb6898065e335215d105d"
+    "bytes": 12841,
+    "revision": "84eb974e66863928596cf2dd5712715b1c085f05352f16dbdc32a31ef259de1f"
   },
   {
     "url": "lib/book-ui.js",
@@ -242,8 +242,8 @@ self.SQL_OFFLINE_ASSETS = [
   },
   {
     "url": "lib/book.css",
-    "bytes": 33995,
-    "revision": "bc4715879542da50ebe4542323c394e8fd2466dab6a0c3b4cafe3a8594f258d2"
+    "bytes": 34277,
+    "revision": "c7f110642445b356d949334acfcdfeaca290b019424984e6945e2e4b4256f415"
   },
   {
     "url": "lib/exercises-index.js",
@@ -251,9 +251,14 @@ self.SQL_OFFLINE_ASSETS = [
     "revision": "a1b2532626b06a88e1db06d560d33472c6f62605b0f003b63c3e45561ccc0060"
   },
   {
+    "url": "lib/home-tabs.js",
+    "bytes": 5870,
+    "revision": "94dbd6926fb678e8c5f000c377ba608362b7258463959103af4859a31dbb3206"
+  },
+  {
     "url": "lib/home.css",
-    "bytes": 10147,
-    "revision": "e437235f401c8dd70743103955620c24d096dfcba9b546d0f3b810f1a04869da"
+    "bytes": 12533,
+    "revision": "1d26e759881a25995b16f3ba17f9998d82437e43bbe1c968350b785f4201048e"
   },
   {
     "url": "lib/lesson-audio.js",
@@ -282,13 +287,13 @@ self.SQL_OFFLINE_ASSETS = [
   },
   {
     "url": "lib/practice.css",
-    "bytes": 7293,
-    "revision": "44687ba4ad66fe12d853b5e00c9efb16d018fdfcb8e36baadc49485cc2b588c1"
+    "bytes": 7457,
+    "revision": "8cc0af89439825746e424d0a5145bf0c542522bcaa244f6083ce434886550301"
   },
   {
     "url": "lib/sql-bank.js",
-    "bytes": 5390,
-    "revision": "74f29764eb0cdb0a66eb88d31fa1e3ed163581d5458325232aaf5ac66f07dc0c"
+    "bytes": 6717,
+    "revision": "3f4cd70db5fd4ea0276a0b61f1fe4877c90a2b62980a5fbfe0bc817a8f9066d9"
   },
   {
     "url": "lib/sql-engine-boot.js",
