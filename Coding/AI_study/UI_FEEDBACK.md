@@ -62,7 +62,7 @@ Items are ordered by how much they hurt studying, worst first.
 > **Agreed on 31 Dec 2026** (UI before new lessons), one pull request each:
 > 1. ✅ Same ending on every note: practise, mark reviewed, previous and next
 > 2. ✅ Section list and progress in the notes, as in the chapters; notes reopen where you stopped
-> 3. Mistake Bank: missed questions, failed exercises and "didn't know" cards in one place
+> 3. ✅ Mistake Bank: missed questions, failed exercises and "didn't know" cards in one place
 > 4. Jupyter pages follow the light / dark setting
 
 ---

@@ -42,7 +42,7 @@ from home): `study-sw.js`, registered by `book/js/sw-register.js`, keeps an offl
 ### The home page
 
 - **Learn** (`#learn`): the Today card, search, the 18 chapters in three folders, the book. **Notes** (`#notes`) and
-  **Practice** (`#practice`): questions missed, chapters to read again, questions by chapter, demos, Python tools.
+  **Mistakes** (`#mistakes`): the Mistake Bank, below. **Practice** (`#practice`): chapters to read again, questions by chapter, demos, Python tools.
   The ⓘ next to a chapter opens a page about it (`#/chapter/04`), with **Done** and **Read again**.
 - The Today card shows only what is saved on the device: the chapter opened last and its section, the first matching
   note not yet reviewed, questions answered wrong, chapters marked to read again, the page in the Géron reader.
@@ -103,6 +103,7 @@ AI_study/
 │  ├─ deep-learning/     Géron ch 10 on; Keras / TensorFlow code is shown to read, Run boxes use NumPy / scikit-learn
 │  ├─ _run.js            Run boxes inside a note (see Notes); _run-worker.js runs their Python
 │  ├─ _end.js            "Finish the note" at the end of every note: practise, mark reviewed, previous / next
+│  ├─ _cards.js          "Knew it" / "Didn't know" under the Test yourself cards
 │  ├─ _sections.js       section list, progress line and "back where you stopped" on every note
 │  ├─ _note.css, _note.js   look and behaviour shared by the newer notes (math/ and later)
 │  └─ _touch.css         shared by every note: colours and lettering, 44px controls, ≥12px labels
@@ -152,6 +153,10 @@ AI_study/
 - **Sections and progress in a note** (`notes/_sections.js`, after `_end.js`): a bar at the top names the section
   and opens the list, built from the page's `h2` and `h3`. The place is kept under `aistudy.note.<mark name>`; the
   note reopens there and the home page offers "Continue the note". Marking the note reviewed clears it.
+- **Mistake Bank** (`book/js/bank.js` keeps it under `aistudy.bank.v1`; `book/js/mistakes.js` draws the tab):
+  questions missed in the chapters, exercises that failed their check (with your code) and cards marked "Didn't know"
+  in the notes (`notes/_cards.js`). Each stays until it is answered right, in the bank or where it came from.
+  Running an exercise's starter code unchanged, or before the cells it needs, does not count.
 - **Run boxes in the study notes** (`notes/_run.js`, in every Géron chapter note, the gradient descent note
   and `_template.html`): a small program next to
   the idea it shows, with Stop, plots and short error messages. Each box runs on its own. The markup is

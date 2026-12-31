@@ -174,8 +174,8 @@
     Object.keys(SSTUDY).forEach((k) => {
       /* exercise can be one object or a list of them */
       const i = +k; if (!secOf[i]) return;
-      [].concat(SSTUDY[k].exercise || []).forEach((ex) => {
-        cells.push({ type: "code", src: ex.code, orig: ex.code, sec: i, ran: false, outs: [], live: null, exercise: ex, n: ++codeN });
+      [].concat(SSTUDY[k].exercise || []).forEach((ex, x) => {
+        cells.push({ type: "code", src: ex.code, orig: ex.code, sec: i, ran: false, outs: [], live: null, exercise: ex, exKey: ch.id + "|" + i + "." + x, n: ++codeN });
         secOf[i].push(cells.length - 1);
       });
     });
@@ -185,12 +185,23 @@
     keepPlace();
     if (want !== null && prefs.view === "page" && sec > 0) openSection(sec);
     if (prefs.view === "focus" && sec > 0) window.scrollTo(0, 0);
+    fromBank();
     document.addEventListener("keydown", (e) => {
       if (e.target.closest && e.target.closest(".CodeMirror,textarea,input")) return;
       if (prefs.view !== "focus" || (sheet && sheet.open)) return;
       if (e.key === "ArrowRight") go(sec + 1);
       if (e.key === "ArrowLeft") go(sec - 1);
     });
+  }
+
+  /* &ex=<n>: opened from the Mistake Bank. Put back the code that failed, and go to that exercise. */
+  function fromBank() {
+    const n = qs.get("ex"), key = ch.id + "|" + sec + "." + n, j = n === null ? -1 : cells.findIndex((c) => c.exKey === key);
+    if (j < 0) return;
+    const old = window.AIBank.load().x[key];
+    if (old && old.src) { cells[j].src = old.src; if (cms[j]) cms[j].setValue(old.src); }
+    const plate = document.querySelector('.plate-code[data-i="' + j + '"]'), head = plate && plate.previousElementSibling;
+    if (plate) { scrollToEl(head || plate); setTimeout(() => scrollToEl(head || plate), 350); }
   }
 
   /* ------------------------------------------------------------------ header */
@@ -266,6 +277,9 @@
     const el = document.querySelector('[data-s="' + i + '"]');
     if (el) scrollToEl(el);
   }
+
+  /* back from the Mistake Bank with the browser's Back button: answers may have been given there */
+  window.addEventListener("pageshow", (e) => { if (e.persisted && cells.length) { saved = store.load(); recall = saved.recall || {}; render(); } });
 
   /* where you are, for the next visit and for the home page's "Continue" row */
   function keepPlace() {
@@ -506,11 +520,14 @@
     document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => go(+b.dataset.go)));
     document.querySelectorAll("[data-recall]").forEach((b) => (b.onclick = () => {
       const y = window.scrollY;
-      recall[b.dataset.recall] = +b.dataset.opt; saved.recall = recall; store.save(saved); render();
+      const key = b.dataset.recall, q = allQs().find((x) => x.key === key), id = ch.id + "|" + key;
+      recall[key] = +b.dataset.opt; saved.recall = recall; store.save(saved); render();
+      if (q && recall[key] === q.r.answer) window.AIBank.fix("q", id); else window.AIBank.add("q", id);
       window.scrollTo(0, y);
     }));
     document.querySelectorAll("[data-retry]").forEach((b) => (b.onclick = () => {
       const y = window.scrollY;
+      window.AIBank.add("q", ch.id + "|" + b.dataset.retry);   /* trying again is not yet getting it right */
       delete recall[b.dataset.retry]; saved.recall = recall; store.save(saved); render();
       window.scrollTo(0, y);
     }));
@@ -756,8 +773,19 @@
         store.save(saved);
       }
     }
+    if (c.exercise && !live.stopped) bankExercise(c, live);
     kstate(worker ? "is-ready" : "", worker ? "python ready" : "python stopped");
     return (c.live = live);
+  }
+
+  /* a failed exercise waits in the Mistake Bank until its check passes. Running the starter code
+     unchanged, or before the cells it needs, is not a mistake. */
+  function bankExercise(c, live) {
+    if (!live.err) { if (window.AIBank.fix("x", c.exKey)) say("Solved. It has left your Mistake Bank."); return; }
+    if (!live.err.type || c.src.trim() === c.orig.trim()) return;
+    const p = plain(live.err, c) || {};
+    if (p.above || live.err.failed || /^(ModuleNotFoundError|URLError|HTTPError|MemoryError)$/.test(live.err.type)) return;   /* not your code's fault */
+    window.AIBank.add("x", c.exKey, { msg: p.t || live.err.type, src: c.src });
   }
 
   /* ----------------------------------------------- running: one list at a time */
