@@ -249,7 +249,8 @@
       while (n && hops++ < 4) {
         var s = txt(n);
         if (/^H[1-4]$/.test(n.tagName)) break;
-        if (n.tagName !== 'PRE' && s.length >= 30 && !n.querySelector('pre,.CodeMirror')) { add(t, s.replace(/^📘\s*Concept\s*/i, ''), 'heading', h); break; }
+        var said = s.replace(/^(?:📘\s*[Cc]oncept|CONCEPT\b)\s*/, ''); // the label is "📘 Concept" or, in the quiet notebook look, "CONCEPT"
+        if (n.tagName !== 'PRE' && (s.length >= 30 || (said !== s && said.length >= 19)) && !n.querySelector('pre,.CodeMirror')) { add(t, said, 'heading', h); break; }
         n = n.nextElementSibling;
       }
     });

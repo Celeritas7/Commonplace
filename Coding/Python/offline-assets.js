@@ -18,8 +18,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "fundamentals/02_for_loops.html",
-      "bytes": 6146,
-      "revision": "8de0b2a52984f428b5d6ab449b5c5d61062fdfac1526386051d41efa96dadfd6"
+      "bytes": 6162,
+      "revision": "9b2bc6f721bfa06c76d8b53469e1a16182a8239362c79334212b80b8af5cc94e"
     },
     {
       "url": "fundamentals/03_while_loops.html",
@@ -878,13 +878,13 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "lib/notebook-player.css",
-      "bytes": 25999,
-      "revision": "de00d3969493e58ce56629a2f57cb52492cf1f63464793a5dbb3787dcdd088a7"
+      "bytes": 28461,
+      "revision": "37f6dcd4a5ecdd51902eca097884a2adf47a6a8b662cc34515ef400812074602"
     },
     {
       "url": "lib/notebook-player.js",
-      "bytes": 57372,
-      "revision": "bb45e9fa8e8aa5d9d07cfaa30a77be1368c20df4ab5426117e15ef99eca21fea"
+      "bytes": 58978,
+      "revision": "85dd9e9622e88aa9a86540547aed8b6cb0adecd03d8f9d96ac7b463320ef94f5"
     },
     {
       "url": "lib/offline-manager.js",
@@ -898,8 +898,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "lib/page-bar.js",
-      "bytes": 10484,
-      "revision": "a537a454529e5c5ffc238a58259973a6a35df48891753b097f69cd46961f1777"
+      "bytes": 10481,
+      "revision": "1c2e1a199c235152186e69f3d96a4468944a7a470c38a741bdba93de923e7e48"
     },
     {
       "url": "lib/practice-engine.js",
@@ -1478,8 +1478,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "../../_lib/quiz/quiz.js",
-      "bytes": 69760,
-      "revision": "44ba8d559742a99324af47148719c6a2261ddfea40e709237cb4dba3471c268b"
+      "bytes": 69913,
+      "revision": "f75ab614e978f0457aec9f219721f3bb8c95a1a5304846995fec64067961650b"
     },
     {
       "url": "../../_lib/study-sync.js",
@@ -1493,8 +1493,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "../../extras.js",
-      "bytes": 58528,
-      "revision": "34297c782c195351c5134dbfba287bab076cc9b620caf2bfdc31647237e3aebf"
+      "bytes": 58799,
+      "revision": "5fef876f0a0a03d1173a63b66a4bf8a5bfa037db6fff38f0ad0c66f5c4057d24"
     },
     {
       "url": "../../reading-sync.js",

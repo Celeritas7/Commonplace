@@ -51,7 +51,7 @@
         ".sheet{left:auto;bottom:calc(100% + 8px);width:300px;border:1px solid var(--line);border-radius:14px}}" +
       "</style>" +
       '<div class="sheet" role="group" aria-label="More" hidden>' + row("star", "") + row("all", "All saved pages and marks") + row("pace", "Reading pace") + row("ex", "Export progress") + row("im", "Import progress") + "</div>" +
-      '<div class="bar" role="toolbar" aria-label="Study tools">' + b("theme", "○", "Light") + b("saved", "⚑", "Saved") + b("quiz", "🧠", "Quiz") + b("scroll", "▶", "Scroll") + b("more", "⋯", "More") + "</div>";
+      '<div class="bar" role="toolbar" aria-label="Study tools">' + b("theme", "○", "Light") + b("saved", "⚑", "Saved") + b("quiz", "?", "Quiz") + b("scroll", "▶", "Scroll") + b("more", "⋯", "More") + "</div>";
     document.body.appendChild(host);
     /* room under the last line, so the bar never covers the end of the page */
     var gap = document.createElement("div"); gap.id = "py-bar-gap"; gap.setAttribute("aria-hidden", "true"); document.body.appendChild(gap);
