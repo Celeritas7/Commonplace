@@ -66,6 +66,23 @@
     if (root.marked) { try { return wrapEmoji(root.marked.parse(s)); } catch (e) {} }
     return "<pre>" + esc(s) + "</pre>";
   }
+  /* cfg.clean: the quiet look. The text itself never changes (saved highlights are found by the page's exact text);
+     it only marks what is there: "emoji + bold" lines become small labels, short lists under them a row, example outputs fold. */
+  function tidy(d) {
+    d.querySelectorAll("p > .np-emo:first-child + strong").forEach(function (s) {
+      var p = s.parentNode; if (p.firstChild !== s.previousElementSibling) return;
+      p.classList.add("np-lab");
+      var nx = p.nextElementSibling;
+      if (nx && nx.tagName === "PRE" && /output/i.test(s.textContent)) {
+        var box = el("details", "np-exp"), sum = el("summary");
+        p.parentNode.insertBefore(box, p); sum.appendChild(p); box.appendChild(sum);
+        while (box.nextSibling && box.lastChild !== nx) box.appendChild(box.nextSibling);
+      } else if (nx && nx.tagName === "UL") nx.classList.add("np-tags");
+    });
+    d.querySelectorAll("ul").forEach(function (u) {
+      if ([].every.call(u.children, function (li) { return li.firstElementChild && li.firstElementChild === li.firstChild && li.firstChild.className === "np-emo"; })) u.classList.add("np-tags");
+    });
+  }
   // Wrap emoji in prose (not inside <pre>/<code>) so CSS can size and align them.
   var EMO = /(?:\uD83C[\uDF00-\uDFFF]|\uD83D[\uDC00-\uDEFF]|\uD83E[\uDD00-\uDFFF]|[\u2600-\u27BF]|\u2B50|\u2B55)\uFE0F?/g;
   function wrapEmoji(html) {
@@ -371,6 +388,12 @@
 
     /* ---- cells ---- */
     var host = document.getElementById("np-cells");
+    if (cfg.clean) {
+      body.classList.add("np-clean");
+      /* a saved highlight inside a folded output: extras.js asks for it to be opened */
+      host.addEventListener("cpx:reveal", function (e) { var x = e.target.closest("details"); if (x) x.open = true; });
+      host.addEventListener("toggle", function () { root.dispatchEvent(new Event("resize")); }, true);   // text below moved: redraw highlights
+    }
     var editors = [], unitEls = [], cms = [];
     var codeIdx = 0, unitByCell = {};
     A.units.forEach(function (u, k) { unitByCell[u.cell] = k; });
@@ -386,6 +409,7 @@
         }
         var d = el("div", "np-md", renderMd(src));
         if (unitByCell[i] !== undefined) { d.classList.add("np-unit"); d.id = "np-u" + (unitByCell[i] + 1); unitEls[unitByCell[i]] = d; }
+        if (cfg.clean) tidy(d);
         host.appendChild(d);
         return;
       }

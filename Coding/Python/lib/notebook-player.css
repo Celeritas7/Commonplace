@@ -279,6 +279,32 @@ textarea.np-ta { display: block; width: 100%; border: none; outline: none; resiz
   gap: 16px; flex-wrap: wrap; font-family: var(--f-mono); font-size: 12.5px; color: var(--ink-mute); }
 .np-colophon a { color: var(--green); text-decoration: none; }
 
+/* ===== the quiet look (cfg.clean) ===== */
+.np-clean { counter-reset: np-sec; }
+.np-clean .np-md .np-emo { display: none; }
+.np-clean .np-md { font-size: 18px; line-height: 1.6; }
+.np-clean .np-unit { margin-top: 52px; counter-increment: np-sec; }
+.np-clean .np-unit h2 { display: flex; align-items: baseline; gap: 14px; font-size: 30px; margin: 0 0 14px; padding-bottom: 10px; }
+.np-clean .np-unit h2::before { content: counter(np-sec, decimal-leading-zero); flex: none; font-family: var(--f-mono); font-size: 14px; font-weight: 700; letter-spacing: 1px; color: var(--green); }
+.np-clean .np-lab strong { display: block; font-family: var(--f-mono); font-size: 12px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; color: var(--ink-mute); margin-bottom: 3px; }
+.np-clean .np-lab { margin: 14px 0 4px; }
+.np-clean .np-tags { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 6px 0 16px; }
+.np-clean .np-tags li { font-size: 16px; line-height: 1.35; padding: 5px 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink-soft); }
+.np-clean .np-cell { margin-bottom: 0; }
+.np-clean .np-cell + .np-md { margin-top: 10px; }
+.np-clean .np-cell + .np-unit { margin-top: 52px; }
+.np-clean .np-exp { margin: 0; padding: 0; background: none; border: 0; border-radius: 0; }
+.np-clean .np-exp summary { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 4px; list-style: none; letter-spacing: 0; text-transform: none; }
+.np-clean .np-exp summary::-webkit-details-marker { display: none; }
+.np-clean .np-exp summary::before { content: "\25B8"; color: var(--green); transition: transform .15s; }
+.np-clean .np-exp[open] summary::before { transform: rotate(90deg); }
+.np-clean .np-exp summary .np-lab { margin: 0; }
+.np-clean .np-exp summary strong { margin: 0; color: var(--green-dk); }
+.np-clean .np-exp summary:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.np-clean .np-exp:not([open]) pre { display: none; }  /* browsers keep the position of folded text: without this a highlight in it is drawn over the next section */
+.np-clean .np-exp pre { margin: 2px 0 8px; line-height: 1.5; background: var(--paper-2); color: var(--ink); border: 1px solid var(--line); }
+@media (max-width: 480px) { .np-clean .np-unit, .np-clean .np-cell + .np-unit { margin-top: 42px; } .np-clean .np-unit h2 { font-size: 27px; gap: 11px; } }
+
 /* phone: Reset collapses to its glyph so Run/Stop never wraps */
 @media (max-width: 400px) { .np-mini { padding: 0 10px; } .np-mini .w { display: none; } .np-cell .top { padding-left: 11px; gap: 5px; } }
 @media (prefers-reduced-motion: reduce) {

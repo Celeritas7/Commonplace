@@ -463,7 +463,11 @@
   }
   /* ✎ beside every bookmark: opens the label/colour editor even when the line is not painted on the page */
   function edBtn(id, path) { return '<button class="cpx-x cpx-ed" data-rsed="' + id + '" data-rsedp="' + esc(path) + '" title="Edit label / colour">✎</button>'; }
-  function nfTag(id) { return painted[id] ? '' : '<span class="cpx-tag cpx-nf">not found on this page</span>'; }
+  function nfTag(id) { // folded text is still in the page: tapping the entry opens it (see reveal)
+    if (painted[id]) return '';
+    var m = pageMarks().concat(pageResume()).find(function (x) { return x.id === id; });
+    return m && findOccurrence(m.text, 0) ? '<span class="cpx-tag">folded, tap to open</span>' : '<span class="cpx-tag cpx-nf">not found on this page</span>';
+  }
   function wireEd(root) {
     root.querySelectorAll('[data-rsed]').forEach(function (b) {
       b.onclick = function (e) { e.preventDefault(); e.stopPropagation(); closeRsMenu(); openRsPop(b.dataset.rsed, b.dataset.rsedp); };
