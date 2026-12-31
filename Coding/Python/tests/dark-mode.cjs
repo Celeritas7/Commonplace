@@ -68,6 +68,17 @@ function scan(sel) {
     for (const h of hrefs) { p = await open(theme, h); await p.locator('.fh-mark svg').waitFor(); if (theme !== 'light') await clean(p, 'body', `${theme}: ${h}`); await shot(h.replace(/\W+/g, '_')); }
     console.log(`PASS ${theme}: home folders and the ${hrefs.length} pages behind them`);
   }
-  await Promise.all([drills('dark'), drills('system'), cards('dark'), cards('system'), shelves('dark'), shelves('system'), shelves('light')]);
+  /* the Random Module page: fresh, and with a drill answered wrong and right */
+  async function random(theme) {
+    const p = await open(theme, 'fundamentals/01_random_module.html'), q = () => p.locator('#stage'); await q().locator('.cell-run').first().waitFor();
+    assert.ok(await p.evaluate(() => getComputedStyle(document.body).backgroundColor.match(/\d+/g).slice(0, 3).every(v => v < 60)), theme + ': random module is dark');
+    await clean(p, '.wrap', theme + ': random module, new');
+    await p.evaluate(() => document.querySelectorAll('.block.shut').forEach(b => b.classList.remove('shut'))); await clean(p, '.wrap', theme + ': random module, all open');
+    await p.evaluate(() => { const FD = window.FD, st = document.getElementById('stage'); if (!FD) throw new Error('no FD'); for (const n of [0, 1]) { const h = document.createElement('div'); h.className = 'drill'; st.appendChild(h); FD.mcq(h, { id: 't:m', ask: 'q', code: 'x = 1', options: ['<code>a</code> one', 'two'], answer: 0, why: 'see <code>x</code>' }); h.querySelectorAll('.fd-opt')[n].click(); } });
+    assert.equal(await p.locator('.fd-v.ok').count(), 1); assert.equal(await p.locator('.fd-v.no').count(), 1); await clean(p, '.wrap', theme + ': random module, answered');
+    if (process.env.QC_SHOTS) await p.screenshot({ path: path.join(process.env.QC_SHOTS, 'random-' + theme + '.png') });
+    console.log(`PASS ${theme}: Random Module page follows the theme`);
+  }
+  await Promise.all([drills('dark'), drills('system'), cards('dark'), cards('system'), shelves('dark'), shelves('system'), shelves('light'), random('dark'), random('system')]);
   await browser.close(); server.close();
 })().catch(e => { console.error(e); process.exit(1); });
