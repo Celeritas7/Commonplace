@@ -10,6 +10,7 @@
  *   aistudy.progress.v1          {chapter id: "done" | "revisit"}   (written here too)
  *   aistudy.reader.<notebook>    {sec, n, name, at, ran, recall}    (book/js/reader.js)
  *   reviewed-<note>              date                               (each study note)
+ *   aistudy.note.<note>          {at, s, h, u, f, p}                   (where you stopped in a note, _sections.js)
  *   geron-reader (IndexedDB)     pos:<book> -> PDF page             (notes/geron/reader.html)
  * Written only here: aistudy.home.open.v1, which folders are open.
  */
@@ -35,6 +36,14 @@
   function reviewed(id) { return get("reviewed-" + id); }
   function count(n, one, many) { return n + " " + (n === 1 ? one : many || one + "s"); }
   function byId(id) { return CH.filter(function (c) { return c.id === id; })[0]; }
+  function place(id) { var r = json("aistudy.note." + id); return r.at && r.p < 97 ? r : null; }
+  /* the unfinished note opened last */
+  function noteOn() {
+    var hit = null;
+    NOTES.forEach(function (g) { g.items.forEach(function (n) { var r = place(n[0]); if (r && (!hit || r.at > hit.r.at)) hit = { n: n, r: r }; }); });
+    return hit;
+  }
+
   /* the note behind a path such as notes/math/vectors.html, for its "reviewed" date */
   function noteOf(path) {
     var hit = null;
@@ -121,17 +130,21 @@
       (o.m ? '<span class="m">' + esc(o.m) + "</span>" : "") + (o.v != null ? bar(o.v) : "") + "</span>" + GO + "</a>";
   }
   function today() {
-    var rows = [], cur = current();
+    var rows = [], cur = current(), nt = noteOn(), noteRowT = nt && {
+      href: "notes/" + nt.n[1], k: "Continue the note", t: nt.n[2].replace(/^\d+ · /, ""), m: String(nt.r.h || "").replace(/^\d+\s*·\s*/, "") + (nt.r.u ? ", " + nt.r.u : ""), v: Math.min(1, nt.r.p / 100)
+    }, noteFirst = nt && !(cur && cur.on && (reads[cur.c.id].at || 0) > nt.r.at);
+    if (noteFirst) { noteRowT.lead = 1; rows.push(tRow(noteRowT)); }
     if (cur) {
       var c = cur.c, r = reads[c.id], w = cur.on ? where(r) : "";
       rows.push(tRow({
-        lead: 1, href: url(c), k: cur.on ? "Continue" : doneIn(CH) ? "Next chapter" : "Start here", t: c.title,
+        lead: noteFirst ? 0 : 1, href: url(c), k: cur.on ? (nt ? "Continue the chapter" : "Continue") : doneIn(CH) ? "Next chapter" : "Start here", t: c.title,
         m: cur.on ? (w ? w + (r.name && r.sec < r.n ? ", " + r.name : "") : c.tag) : c.tag + ", about " + c.time + " minutes",
         v: cur.on && r.n > 1 ? Math.min(1, ((r.sec || 0) + (r.sec >= r.n ? 0 : 1)) / r.n) : null
       }));
+      if (nt && !noteFirst) rows.push(tRow(noteRowT));
       var list = FOR[c.id] || [], pick = null;
       list.forEach(function (l) { var n = noteOf(l[0]); if (!pick && !(n && reviewed(n[0]))) pick = l; });
-      if (pick) rows.push(tRow({ href: pick[0], k: "Read alongside", t: pick[1].replace(/^Géron ch \d+ — /, ""), m: (/^Géron ch (\d+)/.test(pick[1]) ? "Géron chapter " + RegExp.$1 + ": " : "") + pick[2].replace(/ \(§.*\)$/, "").replace(/^[a-z]/, function (x) { return /^Géron/.test(pick[1]) ? x : x.toUpperCase(); }) }));
+      if (pick && !(nt && pick[0] === "notes/" + nt.n[1])) rows.push(tRow({ href: pick[0], k: "Read alongside", t: pick[1].replace(/^Géron ch \d+ — /, ""), m: (/^Géron ch (\d+)/.test(pick[1]) ? "Géron chapter " + RegExp.$1 + ": " : "") + pick[2].replace(/ \(§.*\)$/, "").replace(/^[a-z]/, function (x) { return /^Géron/.test(pick[1]) ? x : x.toUpperCase(); }) }));
     }
     var miss = window.AI_STUDY ? missed() : [];
     if (miss.length) {
@@ -154,8 +167,8 @@
       '<a class="info" href="#/chapter/' + c.id + '" aria-label="About ' + esc(c.title) + '" title="About this chapter">' + INFO + "</a></li>";
   }
   function noteRow(n) {
-    var d = reviewed(n[0]);
-    return '<li class="row"><a class="main" href="notes/' + n[1] + '"><span class="w">' + esc(n[2]) + '<span class="s">' + esc(n[3]) + "</span></span>" + (d ? '<span class="st mono ok">Reviewed</span>' : "") + "</a></li>";
+    var d = reviewed(n[0]), r = place(n[0]);
+    return '<li class="row"><a class="main" href="notes/' + n[1] + '"><span class="w">' + esc(n[2]) + '<span class="s">' + esc(n[3]) + "</span></span>" + (r ? '<span class="st mono on">' + r.p + "%</span>" : d ? '<span class="st mono ok">Reviewed</span>' : "") + "</a></li>";
   }
   function folder(o) {
     var open = isOpen(o.id, o.def);
