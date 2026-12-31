@@ -18,8 +18,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "fundamentals/02_for_loops.html",
-      "bytes": 5483,
-      "revision": "60fafa9b2756222c462aec6f4a38efa48899bfbcc0059a79e6983a0bae537a74"
+      "bytes": 6146,
+      "revision": "8de0b2a52984f428b5d6ab449b5c5d61062fdfac1526386051d41efa96dadfd6"
     },
     {
       "url": "fundamentals/03_while_loops.html",
@@ -123,8 +123,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "lessons/Py_Lesson_0_3.html",
-      "bytes": 37849,
-      "revision": "715d5138faa662285cce47708fad58c8bc6c07e81946a25f584dfd7a88cf73e0"
+      "bytes": 37863,
+      "revision": "e39e6f542f114c9f2c05d430fd31f95f6c21569128b291e52f064ebc5f35e4e9"
     },
     {
       "url": "lessons/Py_Lesson_0_4.html",
