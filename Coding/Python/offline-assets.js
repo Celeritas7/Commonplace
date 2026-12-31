@@ -63,8 +63,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "js/learn-shelf.js",
-      "bytes": 7133,
-      "revision": "58c7e274d075ea7c322cac6c6585ccb6a6ea97ea850ad3159e4079cd11cc598a"
+      "bytes": 7132,
+      "revision": "11635b9be9d6383366660935b8ae933f34b4be99af67fdcc4b626a4df5ca9c4c"
     },
     {
       "url": "js/mistake-bank-tab.js",
@@ -848,8 +848,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "lib/lesson-drills.css",
-      "bytes": 7171,
-      "revision": "ef149d59adc2b7a1abeda1f11dee2b003e84c7a7a3a95cf0d4d727b2e0e39d0e"
+      "bytes": 7515,
+      "revision": "95cece8159c2b98c082413f25fc29a86bfb009b69bcc53d5ee2b45ca82e3983d"
     },
     {
       "url": "lib/lesson-drills.js",
@@ -903,8 +903,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "lib/practice-set.css",
-      "bytes": 13249,
-      "revision": "51f7062108b71b1efb43d6dad9d2599cdc72816460471294ec6cd9e1f2210302"
+      "bytes": 13415,
+      "revision": "64dcdcaef8a521d0d343454905b1b340eeaee2b5b1d5a1f66ba40a5ede1a2489"
     },
     {
       "url": "lib/practice-set.js",
@@ -1188,8 +1188,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "practice/set.html",
-      "bytes": 1237,
-      "revision": "665e7a7a2b9ccaf8a54820f4f041a4b532f9a7a65e0561ae3a604cfad93bb0a2"
+      "bytes": 1277,
+      "revision": "216871a0e440acd907b75fcfd71ed80c0664ee209c77020c4e4e07e33b1751ff"
     },
     {
       "url": "practice_import/README.md",
