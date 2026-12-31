@@ -184,7 +184,8 @@
     if (active) {
       if (isDone(active)) addNextButton(active);   // already-solved cards keep a Next →
       var t = track && track.querySelector(".pp-tab.active");
-      if (t && t.scrollIntoView) t.scrollIntoView({ block: "nearest", inline: "center" });
+      // slide the strip only: scrollIntoView also moved the whole page, so SQLZoo opened halfway down
+      if (t) track.scrollLeft += t.getBoundingClientRect().left - track.getBoundingClientRect().left - (track.clientWidth - t.offsetWidth) / 2;
     }
   }
 
@@ -374,6 +375,7 @@
     .pp-tab.active .pp-tab-id{color:#fff;} .pp-tab.active .pp-tab-t{color:var(--paper);}
     .pp-tab-chk{color:var(--ok);font-size:11px;flex:0 0 auto;} .pp-tab.active .pp-tab-chk{color:#8fe0b0;}
     @media (max-width:680px){ .pp-tabs-label{display:none;} }
+    @media (max-width:720px),(pointer:coarse){ .pp-tab,.pp-tok,.pp-keys-toggle{min-height:44px;} .pp-tab{border-radius:22px;} }
 
     /* attempts log */
     .pp-att{margin-top:16px;border-top:1px dashed var(--rule);padding-top:13px;}
