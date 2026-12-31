@@ -1,30 +1,27 @@
 <!DOCTYPE html>
-<html lang="en" data-skin="paper">
+<html lang="en">
 <head>
 <script src="../../../_lib/gate.js"></script>
+<script src="js/theme.js"></script>
 <script src="js/bar.js" data-text></script>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Chapter · Classical ML</title>
-<script>try{var p=JSON.parse(localStorage.getItem("aistudy.reader.prefs.v1")||"{}");var r=document.documentElement;r.dataset.skin=p.skin||"paper";r.dataset.motion=p.motion||"alive";r.dataset.view=p.view||"focus"}catch(e){}</script>
+<script>try{var p=JSON.parse(localStorage.getItem("aistudy.reader.prefs.v1")||"{}");var r=document.documentElement;r.dataset.motion=p.motion||"alive";r.dataset.view=p.view||"focus"}catch(e){}</script>
 <link href="../../../_lib/fonts/gf-1e9c8d7d.css" rel="stylesheet" />
 <link rel="stylesheet" href="../../../_lib/codemirror/codemirror.min.css" />
 <link rel="stylesheet" href="./css/colors.css" />
 <style>
-/* ---------- skins: base palette + syntax colours come from css/colors.css; only reader-specific vars here ---------- */
-:root{--acc-dark:#7c9bf0;--cyan:#5fd0e6;--coral:#e07a5a;--green:#5fd0a0;--solar:#f0c46a;
+/* ---------- light and dark: base palette + syntax colours come from css/colors.css; only reader-specific vars here ---------- */
+:root{--acc-dark:#7c9bf0;
 --mono:"JetBrains Mono",monospace;--disp:"Cormorant Garamond",Georgia,serif;--body:"EB Garamond",Georgia,serif}
-html[data-skin="dark"]{--acc:var(--acc-dark);--code:var(--ink-2);--figbg:var(--panel-2);--tdone:rgba(95,208,160,.12);--tno:rgba(224,122,90,.12)}
-html[data-skin="paper"]{--bg:#e8eaee;--bg-2:#e1e4e9;--panel:#f5f6f8;--panel-2:#eef0f3;--panel-hi:#fff;
---ink-bright:#0e1320;--ink:#1c2130;--ink-2:#2a3142;--ink-soft:#4b5367;--ink-mute:#535c72;--ink-faint:#5e6678;
---rule:#c6cad4;--rule-soft:#d6d9e0;--acc:#3b56c4;--code:#1c2130;--figbg:#f5f6f8;--green:#1f8a5b;--coral:#c4533a;--solar:#a5741b;
---tdone:rgba(31,138,91,.10);--tno:rgba(196,83,58,.10);
---syn-kw:#6b3fb8;--syn-fn:#2b4bb8;--syn-str:#0f6b47;--syn-num:#8a5a00;--syn-com:#5f6878;--syn-op:#a3248f;--syn-prop:#0f5f74;--syn-dec:#6b3fb8;--syn-self:#a3248f}
+html[data-theme="dark"]{--acc:var(--acc-dark);--code:var(--ink-2);--figbg:var(--panel-2);--tdone:rgba(95,208,160,.12);--tno:rgba(224,122,90,.12)}
+html[data-theme="light"]{--code:#1c2130;--figbg:#f5f6f8;--tdone:rgba(31,138,91,.10);--tno:rgba(196,83,58,.10)}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px}
 body{min-height:100vh;transition:background .3s,color .3s}
-html[data-skin="dark"] body{background-image:radial-gradient(1100px 620px at 10% -8%,rgba(124,155,240,.09),transparent 60%),radial-gradient(900px 560px at 96% 2%,rgba(224,106,212,.05),transparent 62%)}
-html[data-skin="paper"] body{background-image:radial-gradient(900px 500px at 50% -10%,#f2f3f6,transparent 70%)}
+html[data-theme="dark"] body{background-image:radial-gradient(1100px 620px at 10% -8%,rgba(124,155,240,.09),transparent 60%),radial-gradient(900px 560px at 96% 2%,rgba(224,106,212,.05),transparent 62%)}
+html[data-theme="light"] body{background-image:radial-gradient(900px 500px at 50% -10%,#f2f3f6,transparent 70%)}
 html[data-motion="still"] *{transition:none!important;animation:none!important}
 a{color:var(--acc);text-decoration:none}a:hover{color:var(--ink)}
 .mono{font-family:var(--mono)}
@@ -70,7 +67,7 @@ a{color:var(--acc);text-decoration:none}a:hover{color:var(--ink)}
 .meta b{color:var(--ink);font-weight:500}
 .fig{margin:0}
 .figplate{position:relative;border:1px solid var(--rule);border-radius:4px;background:#0b101b;overflow:hidden}
-html[data-skin="paper"] .figlab{color:#98a3b8}
+html[data-theme="light"] .figlab{color:#98a3b8}
 .figplate canvas{display:block;width:100%;height:270px}
 .figlab{position:absolute;left:14px;top:12px;font-family:var(--mono);font-size:12px;letter-spacing:2.2px;text-transform:uppercase;color:var(--ink-faint)}
 .figspec{position:absolute;right:14px;top:12px;display:flex;gap:3px}
@@ -138,7 +135,7 @@ background-image:repeating-linear-gradient(transparent 0 26px,var(--rule-soft) 2
 .CodeMirror-linenumber{color:var(--ink-faint);font-size:12px}
 .CodeMirror-cursor{border-left:2px solid var(--acc)}
 .CodeMirror-selected{background:color-mix(in srgb,var(--acc) 16%,transparent)!important}
-/* one syntax palette, read from the skin — the editor and the static page view match */
+/* one syntax palette, read from the theme — the editor and the static page view match */
 .cm-keyword,.t-kw{color:var(--syn-kw)}
 .cm-builtin,.cm-def,.t-fn,.t-bi{color:var(--syn-fn)}
 .cm-string,.cm-string-2,.t-str{color:var(--syn-str)}
@@ -392,7 +389,7 @@ a.fbtn b{font-weight:500}a.fbtn span{font-weight:400;font-size:16px;line-height:
     <div class="opts" id="opts">
     <div class="segs">
       <div class="seg" title="View"><button data-pref="view" data-val="focus">focus</button><button data-pref="view" data-val="page">page</button></div>
-      <div class="seg" title="Skin"><button data-pref="skin" data-val="paper">paper</button><button data-pref="skin" data-val="dark">dark</button></div>
+      <div class="seg" title="Colours"><button data-look="light">light</button><button data-look="dark">dark</button><button data-look="auto">auto</button></div>
       <div class="seg" title="Motion"><button data-pref="motion" data-val="alive">alive</button><button data-pref="motion" data-val="still">still</button></div>
     </div>
     <div id="prog"></div>

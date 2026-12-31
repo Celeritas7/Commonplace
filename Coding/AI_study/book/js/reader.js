@@ -1,7 +1,7 @@
 /* reader.js — Observatory chapter reader, study edition.
    Loads files/<nb>.ipynb, groups its cells into the notebook's own sections, and
    presents one section at a time (or the whole chapter) with:
-     · paper / dark skins, focus / page views, alive / still motion — all remembered
+     · light / dark (theme.js), focus / page views, alive / still motion — all remembered
      · a margin per section: printed aside + a note you write (hover to reveal)
      · recall questions and checked exercises from study-data.js
      · an optional interactive lab (lab.js) whose points Python can read
@@ -28,11 +28,11 @@
 
   /* ---------------------------------------------------------------- prefs */
   const PK = "aistudy.reader.prefs.v1";
-  let prefs = { skin: "paper", view: "focus", motion: "alive" };
+  let prefs = { view: "focus", motion: "alive" };
   try { prefs = Object.assign(prefs, JSON.parse(localStorage.getItem(PK) || "{}")); } catch (e) {}
   function applyPrefs() {
     const r = document.documentElement;
-    r.dataset.skin = prefs.skin; r.dataset.motion = prefs.motion; r.dataset.view = prefs.view;
+    r.dataset.motion = prefs.motion; r.dataset.view = prefs.view;
     document.querySelectorAll("[data-pref]").forEach((b) => {
       b.classList.toggle("on", prefs[b.dataset.pref] === b.dataset.val);
     });
@@ -46,6 +46,10 @@
     });
   });
   applyPrefs();
+  /* light, dark or auto: theme.js keeps the choice, for the whole section */
+  function paintLook() { document.querySelectorAll("[data-look]").forEach((b) => b.classList.toggle("on", b.dataset.look === AITheme.get())); }
+  document.querySelectorAll("[data-look]").forEach((b) => b.addEventListener("click", () => { AITheme.set(b.dataset.look); paintLook(); }));
+  AITheme.on(paintLook); paintLook();
 
   /* phones and tablets: view settings live behind the gear, and the bar slides away while you
      scroll down (back as soon as you scroll up), so code cells get the screen */
@@ -108,7 +112,7 @@
 
   /* ------------------------------------------------- static python highlighter
      Page-view cells aren't CodeMirror, so they get the same palette by hand.
-     Token classes (.t-*) are coloured by reader.html from the skin's --syn-* vars. */
+     Token classes (.t-*) are coloured by reader.html from the theme's --syn-* vars. */
   const PY_KW = /^(False|None|True|and|as|assert|async|await|break|class|continue|def|del|elif|else|except|finally|for|from|global|if|import|in|is|lambda|nonlocal|not|or|pass|raise|return|try|while|with|yield|match|case)$/;
   const PY_BI = /^(abs|all|any|bool|dict|enumerate|filter|float|format|getattr|hasattr|input|int|isinstance|iter|len|list|map|max|min|next|open|print|range|repr|reversed|round|set|setattr|slice|sorted|str|sum|super|tuple|type|zip)$/;
   function sp(cls, t) { return '<span class="t-' + cls + '">' + esc(t) + "</span>"; }
@@ -455,7 +459,7 @@
       const c = cells[j];
       const host = document.querySelector('[data-ed="' + j + '"]');
       if (host) {
-        const cm = CodeMirror(host, { value: c.src, mode: "python", theme: prefs.skin === "paper" ? "obs-paper" : "obs", lineNumbers: true, indentUnit: 4, viewportMargin: Infinity });
+        const cm = CodeMirror(host, { value: c.src, mode: "python", theme: "obs", lineNumbers: true, indentUnit: 4, viewportMargin: Infinity });
         cm.on("change", () => { c.src = cm.getValue(); });
         cm.setOption("extraKeys", { "Shift-Enter": () => runCell(j) });
         cms[j] = cm;
@@ -684,7 +688,7 @@
     py.setStdout({ batched: (t) => { stdout += t + "\n"; } });
     py.setStderr({ batched: (t) => { stdout += t + "\n"; } });
     const live = { stdout: "", result: "", err: "", imgs: [] };
-    const figBg = prefs.skin === "paper" ? "#f5f6f8" : "#0e1422";
+    const figBg = "#f5f6f8";   /* light in both looks: matplotlib writes its axes and labels in black */
     try {
       const code = toPython(c.src);
       await py.loadPackagesFromImports(code);

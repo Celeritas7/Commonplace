@@ -8,6 +8,7 @@
 -->
 <head>
 <script src="../../../../_lib/gate.js"></script>
+<script src="../../book/js/theme.js"></script>
 <script src="../../book/js/bar.js" data-text></script>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -776,8 +777,7 @@ const NOTE_ID='geron-ch09';
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
 const root=document.documentElement;
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-if((ls.get('theme-'+NOTE_ID)||ls.get('gr-theme'))==='dark')root.setAttribute('data-theme','dark');
-$('#themeBtn').onclick=()=>{const d=root.getAttribute('data-theme')==='dark';root.setAttribute('data-theme',d?'light':'dark');ls.set('theme-'+NOTE_ID,d?'light':'dark');redrawAll();};
+AITheme.on(()=>redrawAll());
 const rb=$('#reviewBtn');
 function refreshReview(){const t=ls.get('reviewed-'+NOTE_ID);rb.textContent=t?('Reviewed '+t):'Mark reviewed';}
 rb.onclick=()=>{ls.set('reviewed-'+NOTE_ID,new Date().toISOString().slice(0,10));refreshReview();};refreshReview();
@@ -994,7 +994,6 @@ dbData();
 function redrawAll(){drawKM();drawDB();}
 let rzT;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(redrawAll,120);});
 kmReset();drawDB();
-
 </script>
 <script src="../_run.js"></script>
 <script src="../../../../_lib/progress-backup.js"></script>
