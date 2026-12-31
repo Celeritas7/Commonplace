@@ -102,6 +102,7 @@ AI_study/
 │  ├─ math/              vectors, slopes, probability: groundwork for the neural-network chapters
 │  ├─ deep-learning/     Géron ch 10 on; Keras / TensorFlow code is shown to read, Run boxes use NumPy / scikit-learn
 │  ├─ _run.js            Run boxes inside a note (see Notes); _run-worker.js runs their Python
+│  ├─ _end.js            "Finish the note" at the end of every note: practise, mark reviewed, previous / next
 │  ├─ _note.css, _note.js   look and behaviour shared by the newer notes (math/ and later)
 │  └─ _touch.css         shared by every note: colours and lettering, 44px controls, ≥12px labels
 ├─ files/                the 18 source notebooks (.ipynb) — the reader loads these
@@ -144,6 +145,9 @@ AI_study/
   Scroll and More, in place of the site's floating buttons. Those buttons stay in the page, hidden, and the bar
   presses them, so `_lib/` and `extras.js` are unchanged. `data-text` on its `<script>` adds the Text button
   (size kept in `aistudy.text.v1`). It is drawn in a shadow root so saved highlights keep their place.
+- **The end of a note** (`notes/_end.js`, on every note and in `_template.html`): the chapters to practise in, Mark
+  reviewed (the same date as the button at the top) and the previous and next note. It reads `AI_NOTES`
+  (`home-data.js`) for the order, so a new note needs no links of its own. Drawn in a shadow root, like the bar.
 - **Run boxes in the study notes** (`notes/_run.js`, in every Géron chapter note, the gradient descent note
   and `_template.html`): a small program next to
   the idea it shows, with Stop, plots and short error messages. Each box runs on its own. The markup is
