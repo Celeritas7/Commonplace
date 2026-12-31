@@ -18,48 +18,48 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "fundamentals/02_for_loops.html",
-      "bytes": 5434,
-      "revision": "43ec300f25aded0aafa076c423d8d508e77fba9206a71dd1a6dd680f1b42d10d"
+      "bytes": 5483,
+      "revision": "60fafa9b2756222c462aec6f4a38efa48899bfbcc0059a79e6983a0bae537a74"
     },
     {
       "url": "fundamentals/03_while_loops.html",
-      "bytes": 5373,
-      "revision": "e314cf393a90ba4707e6467b9bc764a0485ec29e2cf894102bbc445cd758e925"
+      "bytes": 5422,
+      "revision": "1638669f800ecbbd22f71e6fc3eed186ccadcd91ae8292a10bbd7952b4fee942"
     },
     {
       "url": "fundamentals/04_if_else.html",
-      "bytes": 5545,
-      "revision": "37509b9cd792a83cb824c1d51b16b4750379d0e0c1734f967d5fcc39239180d4"
+      "bytes": 5594,
+      "revision": "969a5c9f856fbd8315778c3376553c345935b3e9ea4a7ccffe6e97bfaa67efee"
     },
     {
       "url": "fundamentals/05_lists_tuples_dicts.html",
-      "bytes": 5208,
-      "revision": "8e1f967d796b67b1538c53eac8544a711a84a05244b37637dec33559cef89c4c"
+      "bytes": 5257,
+      "revision": "b89713ec3f23be01129ca726b75e615b48cd8e392b90322c97b2de2ad3f8674b"
     },
     {
       "url": "fundamentals/06_strings.html",
-      "bytes": 5082,
-      "revision": "3b5d24ef5123a27727feeaf7e9fa4a440004162a413cabdf1b78934617366449"
+      "bytes": 5131,
+      "revision": "1fee5917ad0b3c6f526550d688a331511481691541b0196f5e0ddf8956154ff5"
     },
     {
       "url": "fundamentals/07_exceptions.html",
-      "bytes": 5948,
-      "revision": "1d3eb19fbc6b53bfc7f3f4aa811df1e4e1d1ddce0478a1ee6d3726725ee3c1a0"
+      "bytes": 5997,
+      "revision": "68dacdce2ed7610101531bf871656cc48e1fbcc39306aa47838cd77c43ddf044"
     },
     {
       "url": "fundamentals/08_functions.html",
-      "bytes": 5502,
-      "revision": "bc8b95f4b5c3925bb7ac31ffc015a3ff470ad051fbc0ff3be2a52159f5d5fd12"
+      "bytes": 5551,
+      "revision": "6cc998379de9d21450adfdba27192b8527f885224bb6b816ae8969a71bfe55fe"
     },
     {
       "url": "fundamentals/mistake-drill.html",
-      "bytes": 38063,
-      "revision": "f8c9da29b48b6053f02331103fe519ee2f4380a226f2cc456c11828f51bd6238"
+      "bytes": 38112,
+      "revision": "0d5ba56b6e9bb98f7c3b9ba13310dec36003163f1e8d4d290b00286d3a5b4249"
     },
     {
       "url": "index.html",
-      "bytes": 95249,
-      "revision": "51e0979ab7dd8b6e6a8dcc1da39f44bf756d24dc4a4bcad476ceced5071a5be5"
+      "bytes": 95295,
+      "revision": "531bb55f9d79c9760026d5ed604fb6b5dae176696964aeb4e1773f78cb7ed262"
     },
     {
       "url": "js/learn-shelf.js",
@@ -897,6 +897,11 @@ self.CP_OFFLINE_ASSETS = {
       "revision": "7f1dd0611b9a16011c831f7c096ff216677d3d1c1191e221a4ace0526034abc3"
     },
     {
+      "url": "lib/page-bar.js",
+      "bytes": 10484,
+      "revision": "a537a454529e5c5ffc238a58259973a6a35df48891753b097f69cd46961f1777"
+    },
+    {
       "url": "lib/practice-engine.js",
       "bytes": 66474,
       "revision": "b1828211e90d1382e0d8652b4e15fb4e07797452d96e04ecabc54f4455449243"
@@ -993,23 +998,23 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "libraries/matplotlib.html",
-      "bytes": 12545,
-      "revision": "1070b9f61cfad4532b2f67179b256ced7df46c6886814b0681114a311cf8acc7"
+      "bytes": 12594,
+      "revision": "6cafa56ca3cb3e74e6d360d141d2344192a3ac4f92fd7e0320ec8f1f2bb7f9e3"
     },
     {
       "url": "libraries/numpy.html",
-      "bytes": 30231,
-      "revision": "94d571e8ffd413e3b44380bcbadd04b75fb30674d298a56a5dfb572ec9c7f7c6"
+      "bytes": 30280,
+      "revision": "5c281b28a147ac511ee38b52dcd40700bba3c293dd14267e9bbf082719cfd378"
     },
     {
       "url": "libraries/pandas.html",
-      "bytes": 35469,
-      "revision": "4597267d85862716952c384160d3b2045098be2a5a5c9733b6fd89c0efaf688a"
+      "bytes": 35518,
+      "revision": "1a023ed9fe7b7b9aadebac372731c0cadd41d171b7c4ee6ac4bd6e0927faebbf"
     },
     {
       "url": "libraries/pandas_practice.html",
-      "bytes": 3942,
-      "revision": "28a4126d43c31aa451aae8a7041548c558c967fc227bc50bd4cae49905f24267"
+      "bytes": 3991,
+      "revision": "a530ad95fbffe2cab0627b2dbd0f98d37caea55f409f1956198def93739a6450"
     },
     {
       "url": "my_scripts/01_image_shrink/notes.md",
@@ -1053,8 +1058,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "my_scripts/index.html",
-      "bytes": 22337,
-      "revision": "3c9a6ed41f0ad9694bcdb5ed32e5c0e6537b626dc0d4b8ac3cf39b781aa66d91"
+      "bytes": 22386,
+      "revision": "bb1e7b6a61a43bc9e042cb22d34411863c8366cf9592a3c3c8430aa30c8e2837"
     },
     {
       "url": "my_scripts/log.md",
@@ -1148,48 +1153,48 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "practice/golden_problem_template.html",
-      "bytes": 2565,
-      "revision": "67a308b546e4690cc2feab6f8720d2bad5ca9abaddf480ba665e86bf16eb078d"
+      "bytes": 2614,
+      "revision": "0eafe5a303cbd2d07f461996910e2241f4e952c9c844332661d0cb135b7216e2"
     },
     {
       "url": "practice/random_module_practice.html",
-      "bytes": 9436,
-      "revision": "25dc969a8d5bed4ffcd208c71a9f7b6243335871c699ec0619252643a122d9fb"
+      "bytes": 9485,
+      "revision": "b41196da546830e1335f08f64af04c4e34a53b864a8d2f0aaf750cf2ab5a6e3f"
     },
     {
       "url": "practice/random_module_practice_2.html",
-      "bytes": 4617,
-      "revision": "ab14bbbb494b1a959a18d5a65307305802d523ea372f101fbae5faa958c96231"
+      "bytes": 4666,
+      "revision": "4d2c232da3a203877d192c425bbccb7d6116b2786692091dfe61b8af251fd358"
     },
     {
       "url": "practice/section_3_14.html",
-      "bytes": 2692,
-      "revision": "dabd8410dadfdbba791dba8bf7778d7fe27c0bc7b3af5bf82c2f2b770e6c8943"
+      "bytes": 2741,
+      "revision": "7d69c3ea1ac946a61d24baeaf08976af93667a98f1e4f6548bbedde32f31104b"
     },
     {
       "url": "practice/self_practice_beginner.html",
-      "bytes": 160968,
-      "revision": "8a8fd40c68643eeaf43c4e91164fb067c7226180d8797a364b1006bee71a5f54"
+      "bytes": 161017,
+      "revision": "b6c347182bc12a42018a1dc9520ff39c469c070a5d1d82d080c510fe6fbf137e"
     },
     {
       "url": "practice/self_practice_beginner_from_aistudy.html",
-      "bytes": 161934,
-      "revision": "30a432bcf62d1c3f657184d32ef72c126bf529a6f668daf1c567c335adf799ce"
+      "bytes": 161983,
+      "revision": "299bdd1cc144fdfcf6e864d754bef000d305c3f9aa0703186532a5c24d648787"
     },
     {
       "url": "practice/self_practice_intermediate.html",
-      "bytes": 13898,
-      "revision": "b1a3a2dca814a402e63f8871dc68a89531bfeabfc3114d706327ed7797829154"
+      "bytes": 13947,
+      "revision": "df3a1a973d8fa484e67d24221e4ef6fad5df2daca97cc7e0d7a42cc4a84ad144"
     },
     {
       "url": "practice/self_practice_intermediate_structured.html",
-      "bytes": 23497,
-      "revision": "e8d600c07841c82097a931be9109a7bd79d4a2c2322f20b88d38ad29b3d6d5ba"
+      "bytes": 23546,
+      "revision": "0345158c0a71d6f02f0ddb99bb654d19dec5b8fe95d26d26c5ad83d20d3dc4f2"
     },
     {
       "url": "practice/set.html",
-      "bytes": 1277,
-      "revision": "216871a0e440acd907b75fcfd71ed80c0664ee209c77020c4e4e07e33b1751ff"
+      "bytes": 1326,
+      "revision": "60a75bbf6e70cd16ff9898d8dc0439799a8505c3c0158f8082c861731a28ab07"
     },
     {
       "url": "practice_import/README.md",

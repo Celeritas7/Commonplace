@@ -30,7 +30,8 @@ const server = http.createServer((req, res) => {
     corrupt = true;
     await page.click('#basic-download');
     await page.waitForFunction(()=>document.querySelector('#message').textContent.includes('Download paused'),null,{timeout:90000});
-    assert.match(await page.locator('#basic-status').innerText(), /incomplete/);
+    /* the message shows first; the status line follows once the saved files have been counted again */
+    await page.waitForFunction(()=>/incomplete/.test(document.querySelector('#basic-status').textContent),null,{timeout:20000});
     assert.equal(await page.locator('#science-download').isDisabled(),true);
     corrupt = false;
     await page.click('#basic-download');
