@@ -30,7 +30,7 @@ async function startServer() {
 }
 async function open(options, record) {
   const context = await browser.newContext(options);
-  await context.route('**/_lib/gate.js', route => route.fulfill({ status: 200, contentType: 'text/javascript', body: '/* synthetic test gate; never used in production */' }));
+  await context.route('**/_lib/gate.js', route => route.fulfill({ status: 200, contentType: 'text/javascript', body: '/* synthetic test gate; never used in production */ sessionStorage.getItem("web-studio-at-home")||sessionStorage.setItem("web-studio-at-home","0")' }));
   const page = await context.newPage(), errors = []; page.setDefaultTimeout(8000);
   page.on('pageerror', e => errors.push(String(e)));
   if (record) await page.addInitScript(([k, v]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify(v)); }, [KEY, record]);
@@ -41,7 +41,7 @@ const saved = page => page.evaluate(k => JSON.parse(localStorage.getItem(k)), KE
 const book = page => page.click('.wb-app-tabs [data-view="book"]');
 const practice = page => page.click('.wb-app-tabs [data-view="practice"]');
 async function lesson(page, key) {
-  await page.evaluate(() => document.querySelector('#web-book [data-view=library]').click()); await page.click('#wb-library-list [data-lesson="' + key + '"]');
+  await page.evaluate(() => document.querySelector('#web-book [data-view=library]').click()); await page.evaluate(k => document.querySelector('#wb-shelf [data-lesson="' + k + '"]').click(), key);
   await page.waitForFunction(k => document.querySelector('#web-book').dataset.lesson === k, key);
 }
 async function check(page, id, status) {
@@ -134,7 +134,7 @@ async function layoutAndOldRecord() {
         await page.evaluate(p => document.querySelector('#web-book .wb-toc [data-part="' + p + '"]').click(), p);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), key + ' part ' + (p + 1) + ' scrolls sideways at ' + width);
       }
-      const small = await page.$$eval('#wb-lesson-list button', list => list.filter(b => b.getBoundingClientRect().height < 40).length);
+      const small = await page.$$eval('#wb-lesson-list button', list => list.filter(b => b.getClientRects().length && b.getBoundingClientRect().height < 40).length);
       assert.equal(small, 0, 'lesson buttons are easy to tap');
     }
     assert.deepEqual(errors, []);

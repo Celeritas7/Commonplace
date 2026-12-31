@@ -53,7 +53,7 @@ async function startServer() {
 }
 async function open(options) {
   const context = await browser.newContext(options);
-  await context.route('**/_lib/gate.js', route => route.fulfill({ status: 200, contentType: 'text/javascript', body: '/* synthetic test gate; never used in production */' }));
+  await context.route('**/_lib/gate.js', route => route.fulfill({ status: 200, contentType: 'text/javascript', body: '/* synthetic test gate; never used in production */ sessionStorage.getItem("web-studio-at-home")||sessionStorage.setItem("web-studio-at-home","0")' }));
   const page = await context.newPage(), errors = []; page.setDefaultTimeout(8000);
   page.on('pageerror', e => errors.push(String(e)));
   await page.goto(origin + APP); await page.waitForSelector('#wb-prose .wb-s');
@@ -61,7 +61,7 @@ async function open(options) {
 }
 async function go(page, key, part = 2) {
   await page.evaluate(() => document.querySelector('#web-book [data-view=library]').click());
-  await page.evaluate(k => document.querySelector('#wb-library-list [data-lesson="' + k + '"]').click(), key);
+  await page.evaluate(k => document.querySelector('#wb-shelf [data-lesson="' + k + '"]').click(), key);
   await page.waitForFunction(k => document.querySelector('#web-book').dataset.lesson === k, key);
   await page.evaluate(p => document.querySelector('.wb-toc [data-part="' + p + '"]').click(), part);
 }

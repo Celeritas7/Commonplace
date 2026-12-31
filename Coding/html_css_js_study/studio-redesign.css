@@ -265,31 +265,55 @@ html[data-wb-dark=true] #web-book .wb-app-tabs>button[aria-pressed=true]{color:v
 #web-book[data-reader=on] .wb-today{display:none}
 @media (max-width:560px){#web-book .wb-review-item{grid-template-columns:1fr auto}#web-book .wb-review-item .wb-review-when{grid-column:1}}
 
-/* ---- 1.14 The book shelf (studio-shelf.js) ---- */
-#web-book #wb-shelf{margin:22px 0 28px}
+/* ---- 1.27 Home (studio-home.js) and the lesson list (studio-shelf.js) ---- */
+#web-book .wb-home h2{margin-bottom:14px}
+#web-book .wb-home .wb-resume{margin-bottom:12px}
+#web-book .wb-resume-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#web-book .wb-home-progress h3{margin:22px 0 10px;font:600 17px/1.3 Georgia,serif}
+#web-book .wb-home-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 14px}
+#web-book .wb-home-stats>div{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:2px;padding:12px 14px;border:1px solid var(--wb-line);border-radius:12px}
+#web-book .wb-home-stats dt{font-size:13px;color:var(--wb-muted)}
+#web-book .wb-home-stats dd{margin:0;font:700 24px/1.2 system-ui,sans-serif;color:var(--wb-brand)}
+#web-book .wb-home-stats small{font:500 13px/1 system-ui,sans-serif;color:var(--wb-muted);white-space:nowrap}
+#web-book .wb-home-parts{list-style:none;margin:0;padding:0;border-top:1px solid var(--wb-line)}
+#web-book .wb-home-parts button{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(60px,30%);gap:4px 14px;align-items:center;width:100%;min-height:48px;padding:8px 4px;border:0;border-bottom:1px solid var(--wb-line);border-radius:0;background:transparent;color:var(--wb-ink);text-align:left}
+#web-book .wb-home-part{font:600 15px/1.35 system-ui,sans-serif}
+#web-book .wb-home-part small{font-weight:400;font-size:13px;color:var(--wb-muted)}
+#web-book .wb-home-count,#web-book .wb-shelf-count{font-size:13px;color:var(--wb-muted);white-space:nowrap}
+#web-book .wb-home-bar,#web-book .wb-shelf-bar{display:block;height:8px;border-radius:999px;background:var(--wb-line);overflow:hidden}
+#web-book .wb-home-bar span,#web-book .wb-shelf-bar span{display:block;height:100%;background:var(--wb-brand)}
+#web-book .wb-home-all{margin-top:16px}
+#web-book .wb-home-tab{gap:6px}
+#web-book #wb-shelf{margin:4px 0 24px}
 #web-book .wb-shelf-head p{margin:4px 0 8px}
-#web-book .wb-shelf-bar{display:flex;height:8px;border-radius:999px;background:var(--wb-line);overflow:hidden}
-#web-book .wb-shelf-bar-read{background:var(--wb-brand)}
-#web-book .wb-shelf-bar-written{background:color-mix(in srgb,var(--wb-brand) 35%,transparent)}
-#web-book .wb-shelf-filter{display:inline-flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;min-height:44px}
-#web-book .wb-shelf-part h3{margin:22px 0 6px;font:600 17px/1.3 Georgia,serif}
-#web-book .wb-shelf-part h3 span{font:600 12px/1 ui-monospace,monospace;letter-spacing:.8px;text-transform:uppercase;color:var(--wb-accent);margin-right:6px}
-#web-book .wb-shelf-part h3 small{font:400 13px/1 system-ui,sans-serif;color:var(--wb-muted);margin-left:4px}
-#web-book .wb-shelf-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--wb-line)}
-#web-book .wb-shelf-ch{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--wb-line);min-height:44px}
-#web-book .wb-shelf-copy{display:flex;flex-direction:column;min-width:0}
-#web-book .wb-shelf-title{font:500 15px/1.35 system-ui,sans-serif;overflow-wrap:anywhere}
-#web-book .wb-shelf-meta{font-size:12px;color:var(--wb-muted)}
-#web-book .wb-shelf-state{font-size:12px;white-space:nowrap;padding:3px 9px;border-radius:999px;border:1px solid var(--wb-line);color:var(--wb-muted)}
+#web-book #wb-shelf-search{display:block;width:100%;min-height:46px;margin:14px 0 0;padding:10px 14px;border:1.5px solid var(--wb-line);border-radius:12px;background:var(--wb-paper);color:var(--wb-ink);font:400 16px/1.3 system-ui,sans-serif}
+#web-book #wb-shelf-found{min-height:20px;margin:6px 0 0;font-size:13px;color:var(--wb-muted)}
+#web-book .wb-shelf-part{border-bottom:1px solid var(--wb-line)}
+#web-book .wb-shelf-part summary{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 2px;cursor:pointer;list-style:none}
+#web-book .wb-shelf-part summary::-webkit-details-marker{display:none}
+#web-book .wb-shelf-part summary::before{content:"";flex:none;width:7px;height:7px;margin:0 4px;border:solid var(--wb-muted);border-width:0 2px 2px 0;transform:rotate(-45deg)}
+#web-book .wb-shelf-part[open] summary::before{transform:rotate(45deg)}
+#web-book .wb-shelf-part h3{flex:1;min-width:0;margin:0;font:600 17px/1.3 Georgia,serif}
+#web-book .wb-shelf-part h3 small{font:400 13px/1.3 system-ui,sans-serif;color:var(--wb-muted);margin-left:4px}
+#web-book .wb-shelf-list{list-style:none;margin:0 0 10px;padding:0}
+#web-book .wb-shelf-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:8px 10px 8px 23px;border:0;border-radius:10px;background:transparent;color:var(--wb-ink);text-align:left}
+#web-book button.wb-shelf-row:hover{background:var(--wb-tint)}
+#web-book .wb-shelf-copy{display:flex;flex-direction:column;gap:1px;flex:1;min-width:0}
+#web-book .wb-shelf-title{font:600 15px/1.35 system-ui,sans-serif;overflow-wrap:anywhere}
+#web-book .wb-shelf-meta{font:400 13px/1.4 system-ui,sans-serif;color:var(--wb-muted)}
+#web-book .wb-shelf-state{flex:none;font:600 12px/1.3 system-ui,sans-serif;white-space:nowrap;padding:4px 9px;border-radius:999px;border:1px solid var(--wb-line);color:var(--wb-muted)}
 #web-book .wb-shelf-planned .wb-shelf-title{color:var(--wb-muted);font-weight:400}
-#web-book .wb-shelf-planned{grid-template-columns:1fr auto}
-#web-book .wb-shelf-written .wb-shelf-state{color:var(--wb-ink)}
 #web-book .wb-shelf-started .wb-shelf-state{color:var(--wb-accent);border-color:color-mix(in srgb,var(--wb-accent) 40%,var(--wb-line))}
 #web-book .wb-shelf-read .wb-shelf-state{color:var(--wb-paper);background:var(--wb-brand);border-color:var(--wb-brand)}
-#web-book .wb-shelf-hide-planned .wb-shelf-planned{display:none}
-#web-book .wb-shelf-hide-planned .wb-shelf-part:not(:has(.wb-shelf-ch:not(.wb-shelf-planned))){display:none}
-#web-book .wb-library-heading{margin:8px 0 10px;font:600 15px/1.3 system-ui,sans-serif}
-@media (max-width:560px){#web-book .wb-shelf-ch{grid-template-columns:1fr auto}#web-book .wb-shelf-ch button{grid-column:1 / -1;justify-self:start}}
+#web-book .wb-shelf-filter{display:inline-flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;min-height:44px}
+#web-book .wb-shelf-filter input{margin:0}
+html.wb-phone #web-book .wb-app-tabs{gap:2px;flex-wrap:nowrap}
+html.wb-phone #web-book .wb-app-tabs>button,html.wb-phone #web-book .wb-more-menu{flex:1 1 auto;width:auto}
+html.wb-phone #web-book .wb-app-tabs>.wb-home-tab{flex:0 0 40px}
+@media(max-width:350px){html.wb-phone #web-book .wb-app-tabs>.wb-home-tab{flex-basis:32px}html.wb-phone #web-book .wb-app-tabs>button,html.wb-phone #web-book .wb-more-menu>summary{padding:0 2px!important}}
+html.wb-phone #web-book .wb-home-tab span{display:none}
+html.wb-phone #web-book .wb-home-stats{gap:6px}
+html.wb-phone #web-book .wb-home-stats>div{padding:10px}
 
 /* ---- 1.15 Phone layout (studio-phone.js sets html.wb-phone) ---- */
 /* Check exercise sits beside Run preview at every size, with its result under it, above the editor. */
@@ -343,33 +367,14 @@ html.wb-phone #web-book .wb-sidebar{padding:2px 14px!important;border-radius:12p
 html.wb-phone #web-book .wb-sidebar:not([open])>:not(summary){display:none}
 html.wb-phone #web-book .wb-book-head{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;padding:12px 18px 14px}
 html.wb-phone #web-book .wb-book-head>*{flex:0 0 100%;min-width:0;margin-block:0}
-html.wb-phone #web-book:not([data-place=later]) .wb-resume{display:none}
-html.wb-phone #web-book .wb-resume{flex-wrap:nowrap;padding:8px 8px 8px 14px;margin-bottom:10px}
-html.wb-phone #web-book .wb-resume .wb-eyebrow,html.wb-phone #web-book #wb-resume-chapter{display:none}
-html.wb-phone #web-book .wb-resume-copy{flex:1 1 0}
-html.wb-phone #web-book .wb-resume #wb-resume-action{width:auto;padding:8px 14px}
-html.wb-phone #web-book .wb-book-head>.wb-chapter-picker{flex:1 1 0}
 html.wb-phone #web-book .wb-book-head>.wb-samples-link{flex:0 0 auto;margin:0;font-size:13px!important}
-html.wb-phone #web-book .wb-samples-link span,html.wb-phone #web-book .wb-chapter-picker .wb-eyebrow{display:none}
-html.wb-phone #web-book .wb-language-tabs{display:flex!important;gap:6px}
-html.wb-phone #web-book .wb-language-tabs button{flex:1 1 auto;min-height:44px;padding:4px 6px!important;align-items:center;justify-content:center;font-size:13px!important;border-radius:10px!important}
-html.wb-phone #web-book .wb-language-tabs button::before{content:none!important}
+/* Choosing a lesson happens on Home and All lessons: one line here, then the title */
+html.wb-phone #web-book .wb-chapter-picker{display:none}
+html.wb-phone #web-book .wb-book-head>.wb-chapter-label{order:-2;flex:1 1 0;margin:0}
+html.wb-phone #web-book .wb-book-head>.wb-samples-link{order:-1}
 #web-book .wb-tab-short{display:none}
-/* Four tabs stay on one row on the narrowest phones, so the lesson text still starts on the first screen. */
-@media(max-width:380px){
- html.wb-phone #web-book .wb-language-tabs{gap:4px;flex-wrap:nowrap}
- html.wb-phone #web-book .wb-language-tabs button{padding:4px!important;font-size:12px!important;white-space:nowrap}
- html.wb-phone #web-book .wb-tab-long{display:none}
- html.wb-phone #web-book .wb-tab-short{display:inline}
-}
-html.wb-phone #web-book .wb-book-head>.wb-chapter-label{margin-top:12px}
 html.wb-phone #web-book h1{font-size:28px!important;margin:4px 0 0!important;letter-spacing:-.5px}
 html.wb-phone #web-book .wb-book-head>.wb-objective{margin-top:6px;font-size:15px!important}
-html.wb-phone #web-book .wb-book-head>.wb-today{flex-wrap:nowrap;margin-bottom:10px;padding:6px 8px 6px 12px}
-html.wb-phone #web-book .wb-today .wb-eyebrow,html.wb-phone #web-book .wb-today[data-due="0"]{display:none}
-html.wb-phone #web-book .wb-today-copy strong{font-size:14px}
-html.wb-phone #web-book .wb-today-acts{flex-wrap:nowrap;gap:4px}
-html.wb-phone #web-book .wb-today-acts button{font-size:13px;padding:8px 10px}
 html.wb-phone #web-book .wb-part{padding:16px 18px 20px}
 html.wb-phone #web-book .wb-part h2{margin-top:4px;margin-bottom:10px}
 #web-book .wb-book>.wb-sources{margin:4px 32px 14px}
@@ -458,10 +463,6 @@ html.wb-phone #web-book .wb-seg button{padding:8px 12px;font-size:13px!important
 #web-book .wb-starter-note p{flex:1 1 260px;margin:0;font-size:15px;line-height:1.45}
 #web-book .wb-starter-note button{min-height:44px}
 #web-book .wb-prose table{border-collapse:collapse}
-html.wb-phone #web-book .wb-lesson-list{flex-wrap:nowrap;overflow-x:auto;gap:6px;margin-top:6px;scrollbar-width:none}
-html.wb-phone #web-book .wb-lesson-list button{flex:none;min-height:40px;padding:4px 12px;font-size:13px;white-space:nowrap}
-html.wb-phone #web-book .wb-chapter-picker:has(.wb-lesson-list:not([hidden]))~.wb-chapter-label{display:none}
-html.wb-phone #web-book .wb-chapter-picker:has(.wb-lesson-list:not([hidden]))~h1{margin-top:4px!important}
 html.wb-phone #web-book .wb-starter-note{margin-inline:14px}
 #web-book .wb-preview-widths{display:flex;gap:4px;margin-left:auto}
 #web-book .wb-preview-widths button{min-height:40px;padding:4px 12px;border:1px solid transparent;border-radius:10px;background:none;color:inherit;font-size:13px}

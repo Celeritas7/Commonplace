@@ -31,7 +31,7 @@ async function startServer() {
 }
 async function open(options) {
   const context = await browser.newContext(options);
-  await context.route('**/_lib/gate.js', route => route.fulfill({ status: 200, contentType: 'text/javascript', body: '/* synthetic test gate; never used in production */' }));
+  await context.route('**/_lib/gate.js', route => route.fulfill({ status: 200, contentType: 'text/javascript', body: '/* synthetic test gate; never used in production */ sessionStorage.getItem("web-studio-at-home")||sessionStorage.setItem("web-studio-at-home","0")' }));
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
@@ -48,7 +48,7 @@ async function matcherFits() {
   try {
     const keys = await page.evaluate(() => Object.keys(window.WebStudioLessons.chapters)), squeezed = [];
     for (const key of keys) {
-      await page.evaluate(k => { document.querySelector('#web-book [data-view=library]').click(); document.querySelector('#wb-library-list [data-lesson="' + k + '"]').click(); }, key);
+      await page.evaluate(k => { document.querySelector('#web-book [data-view=library]').click(); document.querySelector('#wb-shelf [data-lesson="' + k + '"]').click(); }, key);
       await page.waitForFunction(k => document.querySelector('#web-book').dataset.lesson === k && document.querySelector('.wb-match'), key);
       for (const width of [320, 390, 768]) {
         await page.setViewportSize({ width, height: 844 });

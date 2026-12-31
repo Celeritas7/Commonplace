@@ -31,7 +31,7 @@ async function startServer() {
 }
 async function open(options) {
   const context = await browser.newContext(options);
-  await context.route('**/_lib/gate.js', route => route.fulfill({ status: 200, contentType: 'text/javascript', body: '/* synthetic test gate; never used in production */' }));
+  await context.route('**/_lib/gate.js', route => route.fulfill({ status: 200, contentType: 'text/javascript', body: '/* synthetic test gate; never used in production */ sessionStorage.getItem("web-studio-at-home")||sessionStorage.setItem("web-studio-at-home","0")' }));
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
@@ -50,7 +50,7 @@ async function review() {
     await page.evaluate(() => document.querySelector('.wb-toc [data-part="1"]').click()); await page.evaluate(() => document.querySelector('.wb-toc [data-part="0"]').click());   // creates the saved record
     // Two wrong check answers and a fill-the-blank drill that needed another try
     await edit(page, "const L = s.lessons['html-elements']; L.answers = quiz.map((q, i) => i < 2 ? (q.correct + 1) % q.a.length : q.correct); L.submitted = true; L.drills = { 'element-anatomy': { d1: 0.5, d2: 1, misses: 1 } };");
-    await page.reload(); await page.waitForSelector('#wb-today:not([hidden])');
+    await page.reload(); await page.click('.wb-home-tab'); await page.waitForSelector('#wb-today:not([hidden])');
     assert.equal(await page.textContent('#wb-today-summary'), '3 to review');
 
     await page.click('[data-today=review]');
@@ -80,13 +80,13 @@ async function review() {
     assert.equal(r['drill:html:element-anatomy:d1'].box, 1);
 
     // Nothing due now: the Today card says when the next review is
-    await page.click('#web-book .wb-app-tabs [data-view=book]');
+    await page.click('#web-book .wb-home-tab');
     assert.match(await page.textContent('#wb-today-summary'), /^Nothing due\. Next review /);
     assert.equal(await page.locator('[data-today=review]').count(), 0);
 
     // A few days later: one item is one step from learned
     await edit(page, "for (const id in s.review) s.review[id].due = '" + day(-1) + "'; s.review['check:html:0'].box = 4;");
-    await page.reload(); await page.waitForSelector('#wb-today:not([hidden])');
+    await page.reload(); await page.click('.wb-home-tab'); await page.waitForSelector('#wb-today:not([hidden])');
     assert.equal(await page.textContent('#wb-today-summary'), '3 to review');
     await page.click('[data-today=bank]'); await page.waitForSelector('.wb-review-list');
     await page.click('[data-review-one="check:html:0"]');
