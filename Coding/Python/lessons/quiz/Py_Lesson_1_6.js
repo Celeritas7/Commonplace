@@ -19,3 +19,4 @@ window.CP_QUIZ_BANK = [
   { type: 'match', sec: 8, ask: 'Match each conversion to its result',
     pairs: { 'int(" 25 ")': '25 — surrounding spaces are fine', 'int("25.0")': 'ValueError', 'float("1e6")': '1000000.0', 'int(3.9)': '3 — truncated, not rounded', 'str(25)': "'25'" } }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_1_6.js';   // questions that change each time

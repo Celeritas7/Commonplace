@@ -19,3 +19,4 @@ window.CP_QUIZ_BANK = [
   { type: 'match', sec: 8, ask: 'Match each format spec to what it does',
     pairs: { '.2f': 'two decimal places', ',': 'thousands separator', '.1%': 'a percentage with one decimal', '<10': 'left-align in 10 characters', '^10': 'centre in 10 characters' } }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_1_5.js';   // questions that change each time

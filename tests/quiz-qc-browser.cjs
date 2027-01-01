@@ -186,7 +186,7 @@ const server = http.createServer((req, res) => {
       /* ---- 3. ⚑ Report in a Python lesson check (no start screen) ---- */
       await page.goto(BASE + 'Coding/Python/lessons/Py_Lesson_1_1.html');
       await page.waitForFunction(() => window.CPQuiz && window.CPQuiz.check);
-      await page.evaluate(() => window.CPQuiz.check({ count: 5, pass: 4 }));
+      await page.evaluate(() => { window.CP_QUIZ_VARY = null; window.CPQuiz.check({ count: 5, pass: 4 }); });   // the fixed questions: the changing ones have no ID to report
       await page.locator('#cpq-card .cpq-rep').waitFor();
       await press(page.locator('#cpq-card .cpq-rep'));
       s = await store();

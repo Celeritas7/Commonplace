@@ -19,3 +19,4 @@ window.CP_QUIZ_BANK = [
   { type: 'match', sec: 2, ask: 'Match each keyword or rule to what it does',
     pairs: { 'break': 'leave the loop entirely, now', 'continue': 'skip the rest of this pass, start the next', 'for ... else': 'runs only if the loop finished without a break', 'nested inner loop': 'runs to completion on every outer pass', 'print(x, end="")': 'prints without adding a newline' } }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_2_5.js';   // questions that change each time

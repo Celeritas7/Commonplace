@@ -19,3 +19,4 @@ window.CP_QUIZ_BANK = [
   { type: 'match', sec: 2, ask: 'Match each operator to what it does',
     pairs: { '==': 'same value?', 'is': 'same object?', 'or': 'returns the first truthy operand, or the last', '&': 'bitwise AND — not the logical one', 'in': 'membership test' } }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_1_7.js';   // questions that change each time

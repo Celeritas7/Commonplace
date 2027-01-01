@@ -19,3 +19,4 @@ window.CP_QUIZ_BANK = [
   { type: 'match', sec: 4, ask: 'Match each English sentence to its Python line',
     pairs: { 'If the name is not in the list, add it': 'if name not in names: names.append(name)', 'For every score, print it doubled': 'for score in scores: print(score * 2)', 'Keep asking until the answer is not empty': 'while not answer: answer = input("Name? ")', 'Close the file even if something goes wrong': 'with open("log.txt") as f:' } }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_0_1.js';   // questions that change each time

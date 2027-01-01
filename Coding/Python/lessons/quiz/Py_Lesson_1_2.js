@@ -19,3 +19,4 @@ window.CP_QUIZ_BANK = [
   { type: 'match', sec: 3, ask: 'Match each expression to its result',
     pairs: { '7 / 2': '3.5', '7 // 2': '3', '7 % 2': '1', '7 ** 2': '49', '-7 // 2': '-4' } }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_1_2.js';   // questions that change each time

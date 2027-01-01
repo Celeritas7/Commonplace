@@ -19,3 +19,4 @@ window.CP_QUIZ_BANK = [
   { type: 'match', sec: 7, ask: 'Match each C-style condition to its idiomatic Python version',
     pairs: { 'if len(s) != 0:': 'if s:', 'if flag == True:': 'if flag:', 'if len(items) == 0:': 'if not items:', 'if reading: (when 0 is a valid value)': 'if reading is not None:' } }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_2_2.js';   // questions that change each time
