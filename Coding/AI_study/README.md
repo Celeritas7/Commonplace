@@ -122,6 +122,9 @@ AI_study/
 - `index.html` → `book/reader.html?nb=<file>` is the canonical way to read.
 - `book/js/jupyter.js` (in the `<head>` of each JupyterLite page, after `theme.js`) gives those pages the section's
   light / dark setting and a strip with the way back. After a JupyterLite update, put its two lines back.
+- The home page's search also looks inside the chapters and notes. **After changing or adding one, run
+  `python3 Coding/AI_study/book/build_search.py`**: it writes `book/data/search-data.js` and nothing else
+  (`--check` says whether it is up to date). `book/js/find.js` does the matching and marks the words on the opened page.
 - `notebooks/`, `lab/`, `tree/`, `repl/` are the raw JupyterLite apps — reachable from
   the home page's Practice tab when you want the full notebook UI.
 

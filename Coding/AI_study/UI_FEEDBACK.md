@@ -64,6 +64,7 @@ Items are ordered by how much they hurt studying, worst first.
 > 2. ✅ Section list and progress in the notes, as in the chapters; notes reopen where you stopped
 > 3. ✅ Mistake Bank: missed questions, failed exercises and "didn't know" cards in one place
 > 4. ✅ Jupyter pages follow the light / dark setting
+> 5. ✅ Search looks inside the chapters and notes, and opens the right place with the words marked
 
 ---
 

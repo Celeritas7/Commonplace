@@ -10,6 +10,8 @@
  *   - The place is saved as aistudy.note.<mark name> = {at, s, h, u, f, p}: when, the section's number and
  *     name, the heading inside it, how far into the section (0 to 1), how far into the note (0 to 100). home.js reads it too.
  *     Reaching the end or marking the note reviewed clears it; so does going back to the top.
+ *   - #at-<n>&q=<words>: opened from the home page's search. n counts the h1, h2 and h3 of the note
+ *     (book/build_search.py); the words are marked from there on (find.js).
  *   - An address with a # (a demo, a saved highlight) always wins over the saved place.
  *   - Drawn in a shadow root: text added to the page would move saved highlights.
  */
@@ -173,6 +175,32 @@
     addEventListener("load", place);
     setTimeout(tick, 250, 9);
   } else ready = true;
+
+  /* ---- from the search ---- */
+  var hit = /^#at-(\d+)(?:&q=(.*))?$/.exec(location.hash);
+  if (hit) {
+    var heads = [].slice.call(wrap.querySelectorAll("h1, h2, h3")), from = heads[+hit[1]], q = "", r = null;
+    try { q = decodeURIComponent(hit[2] || ""); } catch (e) {}
+    var find = function () {
+      if (!from) return;
+      /* what stands between this heading and the next one */
+      var till = heads[+hit[1] + 1], range = document.createRange(), parts = [];
+      range.setStartBefore(from); if (till) range.setEndBefore(till); else range.setEndAfter(wrap.lastElementChild);
+      (function walk(el) {
+        if (!range.intersectsNode(el) || el.id === "noteEnd") return;
+        var a = range.comparePoint(el, 0), z = range.comparePoint(el, el.childNodes.length);
+        if (a === 0 && z === 0) parts.push(el); else [].forEach.call(el.children, walk);
+      })(wrap);
+      r = q && window.AIFind ? AIFind.show(parts, q) : null;
+    }, moved = false, goTo = function () {
+      if (moved || !from) return;
+      var near = r && r.getBoundingClientRect().height ? r : null;
+      if (near) { hold = Date.now() + 400; scrollTo({ top: Math.max(0, near.getBoundingClientRect().top + scrollY - innerHeight * .3), behavior: "instant" }); paint(); show(cur >= 0); } else to(from);
+    };
+    ["pointerdown", "wheel", "touchstart", "keydown"].forEach(function (t) { addEventListener(t, function () { moved = true; }, { once: true, passive: true, capture: true }); });
+    find(); goTo(); [300, 900, 1800].forEach(function (t) { setTimeout(goTo, t); });
+    addEventListener("load", function () { find(); goTo(); });
+  }
   paint();
   if (cur >= 0 && scrollY > 5) show(true);
 })();

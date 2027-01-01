@@ -11,7 +11,7 @@
   const qs = new URLSearchParams(location.search);
   /* &sec=3 (links from the home page's Practice tab) opens that section once. It is taken out of the address
      at once: saved highlights and bookmarks are kept under the address, which must stay ?nb=<file>. */
-  const want = qs.get("sec");
+  const want = qs.get("sec"), find = qs.get("q");   /* find: words searched for on the home page */
   if (want !== null) { qs.delete("sec"); history.replaceState(null, "", "?nb=" + encodeURIComponent(qs.get("nb") || "") + location.hash); }
   const CHAPTERS = window.AI_CHAPTERS || [];
   const file = qs.get("nb") || (CHAPTERS[0] && CHAPTERS[0].file) || "";
@@ -188,12 +188,21 @@
     if (want !== null && prefs.view === "page" && sec > 0) openSection(sec);
     if (prefs.view === "focus" && sec > 0) window.scrollTo(0, 0);
     fromBank();
+    if (find) setTimeout(fromSearch, 60);
     document.addEventListener("keydown", (e) => {
       if (e.target.closest && e.target.closest(".CodeMirror,textarea,input")) return;
       if (prefs.view !== "focus" || (sheet && sheet.open)) return;
       if (e.key === "ArrowRight") go(sec + 1);
       if (e.key === "ArrowLeft") go(sec - 1);
     });
+  }
+
+  /* &q=<words>: opened from the search. Mark them in the section and go to the first. */
+  function fromSearch() {
+    const box = document.querySelector('.section[data-s="' + sec + '"]') || app, at = window.AIFind.show(box, find);
+    if (!at) return;
+    const go = () => scrollToEl({ getBoundingClientRect: () => { const r = at.getBoundingClientRect(); return { top: r.top - window.innerHeight * 0.2 }; } });
+    go(); setTimeout(go, 350);
   }
 
   /* &ex=<n>: opened from the Mistake Bank. Put back the code that failed, and go to that exercise. */
