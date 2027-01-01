@@ -116,8 +116,8 @@ var NBFOLDERS = [
   items:["r01","r02","r03","r04","r05","r06","r07","r08"]},
  {id:"nb-libraries",t:"Data libraries",sub:"arrays, frames, plots",n:4,
   items:["np","pd","pdp","mpl"]},
- {id:"nb-practice",t:"Practice logs",sub:"your own runnable sets",n:9,items:[],
-  links:[["●","Beginner","practice/self_practice_beginner.html"],["●","Beginner (AI study)","practice/self_practice_beginner_from_aistudy.html"],["◐","Intermediate","practice/self_practice_intermediate.html"],["◐","Intermediate (structured)","practice/self_practice_intermediate_structured.html"],["✦","Random Module","practice/random_module_practice.html"],["✦","Random Module 2","practice/random_module_practice_2.html"],["§","Section 3–14","practice/section_3_14.html"],["★","Golden Template","practice/golden_problem_template.html"],["100","100 Days","100_days/index.html"]]}
+ {id:"nb-practice",t:"Practice logs",sub:"your own runnable sets",n:8,items:[],
+  links:[["●","Beginner","practice/self_practice_beginner.html"],["◐","Intermediate","practice/self_practice_intermediate.html"],["◐","Intermediate (structured)","practice/self_practice_intermediate_structured.html"],["✦","Random Module","practice/random_module_practice.html"],["✦","Random Module 2","practice/random_module_practice_2.html"],["§","Section 3–14","practice/section_3_14.html"],["★","Golden Template","practice/golden_problem_template.html"],["100","100 Days","100_days/index.html"]]}
 ];
 
 /* Written lessons. Regenerate with lessons/_build/build.py, which lists what is on disk. */
