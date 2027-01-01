@@ -9,3 +9,4 @@ window.CP_QUIZ_BANK = [
   { type: "fill", sec: 3, ask: "Forward a whole call unchanged.", code: "def logged(fn, *args, **kwargs):\n    return fn({{1}}args, {{2}}kwargs)", blanks: ["*", "**"] },
   { type: "match", sec: 3, ask: "Match the stars to what they do", pairs: {"*args in a def": "packs extra positionals into a tuple", "**kwargs in a def": "packs extra keywords into a dict", "*seq in a call": "spreads a sequence into positionals", "**d in a call": "spreads a dict into keywords"} }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_4_3.js';   // questions that change each time

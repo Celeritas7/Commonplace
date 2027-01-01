@@ -9,3 +9,4 @@ window.CP_QUIZ_BANK = [
   { type: "mcq", sec: 6, ask: "When do you retire an entry?", options: ["After re-solving it cleanly twice", "Never", "After a week", "When the bank has 50 entries"], answer: 0, html: false },
   { type: "match", sec: 3, ask: "Match each mistake to its category", pairs: {"\"5\" * 3 giving 555": "type confusion", "range(5) missing the 5": "off-by-one", "b = a not copying": "aliasing", "a valid 0 treated as missing": "truthiness", "UnboundLocalError": "scope"} }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_5_4.js';   // questions that change each time

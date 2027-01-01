@@ -9,3 +9,4 @@ window.CP_QUIZ_BANK = [
   { type: "fill", sec: 3, ask: "Add several items at the end in one call.", code: "parts = [\"bolt\"]\nparts.{{1}}([\"nut\", \"pin\"])", blanks: ["extend"] },
   { type: "match", sec: 2, ask: "Match each list operation to what it does", pairs: {".append(x)": "adds x as one item, in place", ".remove(x)": "deletes the first x by value", ".pop(i)": "removes and returns the item at i", "sorted(a)": "returns a new sorted list", "a + b": "builds a new list"} }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_3_1.js';   // questions that change each time

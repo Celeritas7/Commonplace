@@ -9,3 +9,4 @@ window.CP_QUIZ_BANK = [
   { type: "fill", sec: 3, ask: "Sort by quantity, highest first.", code: "top = sorted(stock, key=lambda d: d[\"qty\"], {{1}}=True)", blanks: ["reverse"] },
   { type: "match", sec: 6, ask: "Match each situation to the better choice", pairs: {"a one-off sort key": "an inline lambda", "a function you will name": "a def", "str.lower already exists": "pass the function by name", "nested ternaries in a lambda": "a small def above it"} }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_4_6.js';   // questions that change each time

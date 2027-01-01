@@ -537,8 +537,8 @@ self.SQL_OFFLINE_ASSETS = [
   },
   {
     "url": "../../_lib/quiz/quiz.js",
-    "bytes": 77093,
-    "revision": "1f88857f126e1c14cc31d38053e730fc655b1e3289ef1a52659d4dad76e91b93"
+    "bytes": 77394,
+    "revision": "aa5a2933c6a500b1919ca5b8f2ed716ee960412962207501399a42955f523ca1"
   },
   {
     "url": "../../_lib/sqljs/sql-wasm.js",

@@ -9,3 +9,4 @@ window.CP_QUIZ_BANK = [
   { type: "fill", sec: 2, ask: "A set of remainders.", code: "nums = [1, 2, 3, 4]\nrems = {{1}}n % 3 for n in nums{{2}}", blanks: ["{", "}"] },
   { type: "match", sec: 2, ask: "Match each part of a comprehension to its job", pairs: {"the expression on the left": "what to keep", "for … in …": "where items come from", "if … at the end": "which items to keep", "[ ]": "build a list", "{k: v …}": "build a dict"} }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_3_6.js';   // questions that change each time
