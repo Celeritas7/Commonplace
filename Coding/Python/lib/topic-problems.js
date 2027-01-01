@@ -6,7 +6,7 @@
    - Solved problems are kept on this device: localStorage nbp:<file> = {"<problem id>": 1}. Your code: lesson-run.js. */
 (function () {
   'use strict';
-  var LIST = window.NB_PROBLEMS, box = window.LessonRunBox, main = document.querySelector('.np-main'); if (!LIST || !box || !main) return;
+  var LIST = window.NB_PROBLEMS, box = window.LessonRunBox, main = document.querySelector('.np-main, .wrap'); if (!LIST || !box || !main) return;
   var KEY = 'nbp:' + location.pathname.split('/').pop(), COUNT = LIST.length + ' problems';
   function read() { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
@@ -52,12 +52,12 @@
       inn.innerHTML = '<p>' + text(p.ask) + '</p><div class="code"></div>' +
         '<details class="more"><summary>Hint</summary><p>' + text(p.hint) + '</p></details>' +
         '<details class="more"><summary>Show the answer</summary><pre>' + esc(p.answer) + '</pre><p>' + text(p.why) + '</p></details>';
-      box(inn.querySelector('.code'), p.id, { title: p.title, start: p.start, tests: p.tests, solved: function () {
+      box(inn.querySelector('.code'), p.id, { title: p.title, start: p.start, tests: p.tests, judge: p.judge, solved: function () {
         try { var s = read(); s[p.id] = 1; localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} paint();
       } });
     });
   });
-  main.insertBefore(host, main.querySelector('.np-colophon')); paint();
+  main.insertBefore(host, main.querySelector('.np-colophon, .colophon')); paint();
 
   /* ways in: a button at the top, the last line of the outline, the last entry of the phone's section list */
   var css = document.createElement('style');
@@ -66,6 +66,8 @@
   function link(cls, label) { var a = document.createElement('a'); a.href = '#problems'; a.className = cls; a.setAttribute('aria-label', 'Problems to solve: ' + LIST.length); a.onclick = go; if (label) a.setAttribute('data-nbp', label); return a; }
   var reset = document.getElementById('np-resetall'), ol = document.getElementById('np-ol'), sel = document.getElementById('np-sel');
   if (reset) reset.parentNode.insertBefore(link('np-btn nbp-go', COUNT), reset.nextSibling);
+  var group = document.querySelector('.grouprow');   // the Random Module page
+  if (group) group.appendChild(link('fd-btn nbp-go', COUNT));
   if (ol) { var li = document.createElement('li'), a = link(''), s = document.createElement('span'); s.setAttribute('data-nbp', 'Problems to solve'); a.appendChild(s); li.appendChild(a); ol.appendChild(li); }
   if (sel) { var o = document.createElement('option'); o.value = 'problems'; o.label = 'Problems to solve (' + LIST.length + ')'; sel.appendChild(o); sel.addEventListener('change', function () { if (sel.value === 'problems') go(); }); }
   if (location.hash === '#problems') setTimeout(go, 250);   // after the player has gone back to the last section

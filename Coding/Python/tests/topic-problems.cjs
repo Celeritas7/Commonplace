@@ -20,16 +20,17 @@ const load = b => { const w = {}; new Function('window', fs.readFileSync(path.jo
   const raw = p => p.evaluate(() => { const w = document.createTreeWalker(document.body, 4, { acceptNode: n => n.parentElement.closest('script,style,textarea,[id^=cpx],[id^=cpq],[id^=cpa],.cpb-pill,.np-bar') ? 2 : 1 }); let s = ''; while (w.nextNode()) s += w.currentNode.nodeValue; return s; });
   async function book(b, i) {
     const LIST = load(b), file = 'fundamentals/' + b + '.html', [p, old] = await Promise.all([open(file, i % 2 ? 'dark' : 'light'), open(file + '?old')]);
-    await p.locator('#problems .p').first().waitFor(); await old.locator('.np-colophon').waitFor();
+    await p.locator('#problems .p').first().waitFor(); await old.locator('.np-colophon, .colophon').waitFor();
     assert.equal(await raw(p), await raw(old), b + ': the page text changed'); await old.context().close();
     const card = q => p.locator(`#problems [data-id="${q.id}"]`), write = (q, code) => card(q).locator('textarea').fill(code);
     const check = async q => { await card(q).locator('.check').click(); const v = card(q).locator('.verdict'); await v.waitFor({ timeout: 60000 }); return v.innerText(); };
     await p.locator('.nbp-go').click(); assert.ok(await p.evaluate(() => Math.abs(document.getElementById('problems').getBoundingClientRect().top) < 200), b + ': the button goes to the problems');
     for (const q of LIST) {
       await card(q).locator('summary').first().click(); assert.equal(await card(q).locator('textarea').inputValue(), q.start + '\n\n');
-      assert.equal(await card(q).getByText(q.why.slice(0, 12)).first().isVisible(), false, 'the answer is hidden at first');
+      assert.equal(await card(q).locator('.more pre').isVisible(), false, 'the answer is hidden at first');
       await card(q).locator('.check').click(); assert.match(await card(q).locator('.say').innerText(), /Write your code/);
-      await write(q, q.start + '\nprint(' + JSON.stringify(q.tests[0].out.trim()) + ')'); const fake = await check(q); assert.match(fake, /Not yet/, b + ' ' + q.id + ': a typed-in result passed'); assert.match(fake, /works with the given values/);
+      await write(q, q.start + '\nprint(' + JSON.stringify((q.tests[0].out || '3 + 5 = 8').trim()) + ')'); const fake = await check(q); assert.match(fake, /Not yet/, b + ' ' + q.id + ': a typed-in result passed');
+      assert.match(fake, q.judge ? /should|never came up/ : q.tests[0].add ? /The check ran this[^]*NameError/ : /works with the given values/, b + ' ' + q.id);
       assert.ok(!(await card(q).getAttribute('class')).includes('done'));
       await write(q, q.answer); assert.match(await check(q), /^Correct\./, b + ' ' + q.id);
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'page too wide');
@@ -37,23 +38,24 @@ const load = b => { const w = {}; new Function('window', fs.readFileSync(path.jo
     const q = LIST[0], name = q.start.split(' ')[0];
     if (!i) { await write(q, q.start + '\nwhile True:\n    pass'); assert.match(await check(q), /does not end/); }
     await write(q, q.start + '\nprint(nope)'); assert.match(await check(q), /NameError/);
-    await write(q, 'print(1)\n'); await write(q, q.answer.replace(q.start, '').replace(new RegExp('\\b' + name + '\\b', 'g'), q.start.split('\n')[0].split(' = ')[1])); assert.match(await check(q), /Keep the given line|Not yet/);
+    if (!q.judge && !q.tests[0].add) { await write(q, 'print(1)\n'); await write(q, q.answer.replace(q.start, '').replace(new RegExp('\\b' + name + '\\b', 'g'), q.start.split('\n')[0].split(' = ')[1])); assert.match(await check(q), /Keep the given line|Not yet/); }
+    if (q.tests[0].add) { await write(q, q.answer.replace('return', 'print("x") or')); assert.match(await check(q), /Yours prints:[^]*None/); }
     assert.match(await p.locator('#problems .n').innerText(), new RegExp(`^${LIST.length} of ${LIST.length} solved`));
     if (process.env.QC_SHOTS) { await write(q, q.start + '\nprint("?")'); await check(q); await p.evaluate(() => document.getElementById('problems').scrollIntoView()); await p.screenshot({ path: path.join(process.env.QC_SHOTS, `problems-${b}.png`) }); }
     /* saved on the device, and the link with #problems lands there */
     await write(LIST[1], LIST[1].start + '\n# mine'); await p.goto(PY + 'index.html'); await p.goto(PY + file + '#problems'); await p.locator('#problems .p.done').nth(LIST.length - 1).waitFor(); await p.waitForTimeout(600);
     assert.ok(await p.evaluate(() => Math.abs(document.getElementById('problems').getBoundingClientRect().top) < 200), b + ': #problems');
     await card(LIST[1]).locator('summary').first().click(); assert.match(await card(LIST[1]).locator('textarea').inputValue(), /# mine/);
-    await p.locator('#np-sel').selectOption('0'); await p.locator('#np-sel').selectOption('problems'); await p.waitForTimeout(200); assert.ok(await p.evaluate(() => Math.abs(document.getElementById('problems').getBoundingClientRect().top) < 200));
+    if (await p.locator('#np-sel').count()) { await p.locator('#np-sel').selectOption('0'); await p.locator('#np-sel').selectOption('problems'); await p.waitForTimeout(200); assert.ok(await p.evaluate(() => Math.abs(document.getElementById('problems').getBoundingClientRect().top) < 200)); }
     assert.deepEqual(p.errors, []); await p.context().close(); console.log(`PASS ${b}: ${LIST.length} problems, answers pass, wrong code does not`);
   }
   async function lessons() {
-    for (const [l, want] of [['2_3', '02_for_loops'], ['2_4', '03_while_loops'], ['2_1', '04_if_else'], ['3_2', '05_lists_tuples_dicts'], ['0_3', ''], ['4_1', '']]) {
+    for (const [l, want] of [['2_3', '02_for_loops'], ['2_4', '03_while_loops'], ['2_1', '04_if_else'], ['3_2', '05_lists_tuples_dicts'], ['1_5', '06_strings'], ['4_1', '08_functions'], ['5_2', '07_exceptions'], ['7_1', '01_random_module'], ['0_3', ''], ['1_3', ''], ['7_2', '']]) {
       const p = await open(`lessons/Py_Lesson_${l}.html`), a = p.locator('.lr-solve'); await p.locator('.eol-step').first().waitFor(); await p.waitForTimeout(300);
       if (!want) assert.equal(await a.count(), 0, l); else { assert.ok((await a.getAttribute('href')).endsWith(want + '.html#problems')); assert.equal(await a.textContent(), ''); assert.equal(await a.getAttribute('data-say'), `\u270E Solve ${load(want).length} problems`); assert.ok((await a.boundingBox()).width > 120); }
       await p.context().close();
     }
-    console.log('PASS the lessons of Parts II and III link to their problems');
+    console.log('PASS the lessons link to the problems of their notebook');
   }
   await Promise.all([lessons(), ...BOOKS.map(book)]);
   await browser.close(); server.close();
