@@ -123,8 +123,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "js/practice-shelf.js",
-      "bytes": 10225,
-      "revision": "bbcbe07209589a3d0c85c877e73e70bbe09a99e823555ced83fc382b254280b8"
+      "bytes": 10456,
+      "revision": "a774c384a58a430ee0a5f79bc67fd06ae0f47a7ab79d129762c61e3e5c2da02b"
     },
     {
       "url": "js/progress-adapter.js",
@@ -133,8 +133,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "js/shelf-data.js",
-      "bytes": 10540,
-      "revision": "f0a73a31924f385ff059a9cfecab1482d3eee60c17814bef8059f1b6f3986cc1"
+      "bytes": 10458,
+      "revision": "e9eb18441291b76bdee8114225d6ea2d9135a14ffacf87f3de02f4408c762ca4"
     },
     {
       "url": "js/shelf-page.js",
