@@ -27,7 +27,7 @@
   var NAME = (PAGE.split('/').pop() || '').replace(/\.html?$/i, '');
   /* one page can hold several lessons (Web Studio): window.CP_QUIZ_SCOPE names the open one, so each keeps its own best */
   function bestKey() { return 'cpq:best:' + PAGE + (window.CP_QUIZ_SCOPE ? '#' + window.CP_QUIZ_SCOPE : ''); }
-  var LS_BANK = 'cpq:bank', LS_PREF = 'cpq:prefs', LS_QC = 'cpq:qc';
+  var LS_BANK = 'cpq:bank', LS_PREF = 'cpq:prefs', LS_QC = 'cpq:qc', LS_SEEN = 'cpq:seen';
   /* where this page's authored bank lives, relative to the site root (the folder that holds _lib):
      the QC page (_lib/quiz/qc.html) keys verdicts by this path, so ⚑ Report must use the same one */
   var ROOT_PATH = '/'; try { if (ME) ROOT_PATH = decodeURIComponent(new URL('../../', ME).pathname); } catch (e) {}
@@ -392,6 +392,27 @@
     }).filter(function (q) { return /^(mcq|fill|match)$/.test(q.type); });
   }
 
+  /* ---------------- what you answered before ----------------
+     localStorage 'cpq:seen' = { "<bank path>": { "<hash from the QC id>": [1 right | 0 wrong, minutes since 1970] } }, the last
+     answer to each written question. An edited question has a new hash, so it counts as new. */
+  function seenKey(q) { return q._qcid ? q._qcid.slice(q._qcid.lastIndexOf('#') + 1) : ''; }
+  function seenHere() { return load(LS_SEEN, {})[bankPath()] || {}; }
+  function remember(q, ok) {
+    var k = seenKey(q); if (!k) return;
+    var all = load(LS_SEEN, {}), old = all[bankPath()] || {}, now = {};
+    fromBank(window.CP_QUIZ_BANK).forEach(function (b) { var h = seenKey(b); if (old[h]) now[h] = old[h]; });   // forget questions that are gone
+    now[k] = [ok ? 1 : 0, Math.floor(Date.now() / 60000)]; all[bankPath()] = now; save(LS_SEEN, all);
+  }
+  /* the order to ask in: missed last time (at most `some` of them, so new ones keep coming), new, the other missed ones,
+     then the ones you got right, the longest ago first */
+  function inOrder(list, some) {
+    var seen = seenHere(), miss = [], fresh = [], right = [];
+    shuffle(list).forEach(function (q) { var s = seen[seenKey(q)]; q._was = s ? (s[0] ? 'right' : 'missed') : ''; (!s ? fresh : s[0] ? right : miss).push(q); });
+    function old(a, b) { return seen[seenKey(a)][1] - seen[seenKey(b)][1]; }
+    miss.sort(old); right.sort(old);
+    return miss.slice(0, some).concat(fresh, miss.slice(some), right);
+  }
+
   function buildDeck(types, count) {
     var bank = fromBank(window.CP_QUIZ_BANK).concat(fromDrills());
     var snips = harvestCode(), pairs = harvestPairs(), cpairs = commentPairs(snips);
@@ -401,10 +422,10 @@
       fill: bank.filter(function (q) { return q.type === 'fill'; }).concat(want.fill ? genFill(snips, want.fill * 2) : []),
       match: bank.filter(function (q) { return q.type === 'match'; }).concat(want.match ? genMatch(pairs, cpairs, want.match) : [])
     };
-    // authored questions first (shuffled among themselves), then generated ones
+    // written questions first (missed and new ones before the rest), then generated ones
     Object.keys(pools).forEach(function (k) {
       var a = pools[k].filter(function (q) { return !q.auto; }), g = pools[k].filter(function (q) { return q.auto; });
-      pools[k] = shuffle(a).concat(shuffle(g));
+      pools[k] = inOrder(a, Math.ceil(count / types.length / 2)).concat(shuffle(g));
     });
     var deck = [], i = 0, guard = 0;
     while (deck.length < count && guard++ < count * 6) {
@@ -442,7 +463,8 @@
     '.cpq-timer i.cpq-low{background:#dc2626}' +
     '.cpq-body{padding:22px 22px 8px}' +
     '.cpq-kind{display:inline-block;' + MONO + 'font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);background:var(--acc-bg);border-radius:999px;padding:3px 10px;margin-bottom:10px}' +
-    '.cpq-kindrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.cpq-kindrow .cpq-kind{margin-bottom:0}' +
+    '.cpq-was{font-size:13px;white-space:nowrap;color:var(--soft);margin-right:auto}' +
+    '.cpq-kindrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.cpq-kindrow .cpq-kind{margin-bottom:0;white-space:nowrap}' +
     '.cpq-rep{flex:none;border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:999px;padding:3px 11px;' + MONO + 'font-size:11.5px;cursor:pointer;touch-action:manipulation}' +
     '.cpq-rep:hover{color:var(--ink);border-color:var(--mute)}.cpq-rep.cpq-on{color:var(--warn);border-color:var(--warn)}' +
     '@media (pointer:coarse){.cpq-rep{min-height:36px;padding:0 13px;font-size:12.5px}}' +
@@ -545,7 +567,7 @@
     clearInterval(tick); S = null;
     var best = load(bestKey(), null);
     card.innerHTML = topBar('🧠 Quiz · ' + esc(pageTitle())) +
-      '<div class="cpq-body cpq-setup"><h2>Test what you just read</h2><p class="cpq-sub">Questions come from this page — authored ones first, the rest generated from its code and definitions.</p>' +
+      '<div class="cpq-body cpq-setup"><h2>Test what you just read</h2><p class="cpq-sub">Questions come from this page. New ones and ones you missed come first.</p>' +
       '<div class="cpq-row"><b>Question types</b><div class="cpq-chips">' +
       ['mcq', 'fill', 'match'].map(function (t) { return '<button class="cpq-chip' + (prefs.types.indexOf(t) >= 0 ? ' cpq-on' : '') + '" data-t="' + t + '">' + KIND[t] + '</button>'; }).join('') + '</div></div>' +
       '<div class="cpq-row"><b>How many</b><div class="cpq-chips">' +
@@ -570,7 +592,7 @@
     var built;
     if (CHECK) {   // a lesson check uses only written questions when there are enough; the page is harvested only as a fallback
       var authored = fromBank(window.CP_QUIZ_BANK);
-      built = authored.length >= CHECK.count ? { deck: shuffle(authored).slice(0, CHECK.count), stats: { authored: authored.length, code: 0, pairs: 0 } }
+      built = authored.length >= CHECK.count ? { deck: shuffle(inOrder(authored, Math.ceil(CHECK.count / 2)).slice(0, CHECK.count)), stats: { authored: authored.length, code: 0, pairs: 0 } }
                                              : buildDeck(order, CHECK.count);
     } else built = buildDeck(order, prefs.count);
     if (CHECK && !built.deck.length) { var c = CHECK; c.reported = true; close(); if (c.onDone) c.onDone({ pass: true, right: 0, asked: 0, empty: true, action: 'continue' }); return; }
@@ -597,7 +619,7 @@
     var html = topBar('🧠 ' + esc(pageTitle()), hud()) +
       '<div class="cpq-bar"><i style="width:' + (S.i / S.deck.length * 100) + '%"></i></div>' +
       (S.stress ? '<div class="cpq-timer"><i id="cpq-tm" style="width:100%"></i></div>' : '') +
-      '<div class="cpq-body"><div class="cpq-kindrow"><span class="cpq-kind">' + KIND[q.type] + '</span>' +
+      '<div class="cpq-body"><div class="cpq-kindrow"><span class="cpq-kind">' + KIND[q.type] + '</span>' + (q._was === 'missed' ? '<span class="cpq-was">Missed last time</span>' : '') +
       (q._qcid ? '<button type="button" class="cpq-rep' + (reported(q) ? ' cpq-on' : '') + '" data-a="report" title="Flag this question as unclear or wrong, for review on the QC page">⚑ ' + (reported(q) ? 'Reported' : 'Report') + '</button>' : '') +
       '</div><div class="cpq-ask">' + (q.ask || '') + '</div>';
     if (q.quote) html += '<div class="cpq-quote">' + esc(q.quote) + '</div>';
@@ -732,6 +754,7 @@
   /* --- scoring --- */
   function grade(ok, timeout, answerText, why, note, partial) {
     var q = S.q, pts = 0;
+    remember(q, ok);
     if (ok) { S.right++; S.streak++; S.bestStreak = Math.max(S.bestStreak, S.streak); pts = Math.round(10 * mult() * (partial == null ? 1 : partial)); }
     else { S.streak = 0; if (S.stress) S.lives--; recordMiss(q, answerText); }
     if (ok && S.stress) { var bar = card.querySelector('#cpq-tm'); if (bar) pts += Math.round(parseFloat(bar.style.width) / 20); }
@@ -814,10 +837,13 @@
         return '<div class="cpq-miss"><div>' + ask + '</div><div class="cpq-a" style="white-space:pre-line">' + esc(m.answer) + '</div>' + where + '</div>';
       }).join('') + '</div>';
     }
+    var bank = fromBank(window.CP_QUIZ_BANK), seen = seenHere(), known = bank.filter(function (q) { var s = seen[seenKey(q)]; return s && s[0]; }).length;
+    var left = bank.length > asked && known < bank.length;   // there is something new or missed to ask
+    if (bank.length > asked) h += '<div class="cpq-meta cpq-known">' + (left ? 'You have ' + known + ' of the ' + bank.length + ' questions of this lesson right so far.' : 'You have all ' + bank.length + ' questions of this lesson right.') + '</div>';
     // lesson checks open straight on the questions (no start screen), so the review link sits here
-    if (qcUrl() && fromBank(window.CP_QUIZ_BANK).length) h += '<div class="cpq-meta"><a class="cpq-qclink" href="' + esc(qcUrl()) + '" target="_blank" rel="noopener">Check the questions</a></div>';
+    if (qcUrl() && bank.length) h += '<div class="cpq-meta"><a class="cpq-qclink" href="' + esc(qcUrl()) + '" target="_blank" rel="noopener">Check the questions</a></div>';
     h += '</div><div class="cpq-foot cpq-foot-check">';
-    if (pass) h += '<button class="cpq-btn" data-a="go">' + esc(c.continueLabel || 'Continue') + ' →</button><button class="cpq-btn cpq-ghost" data-a="again">Try again</button>';
+    if (pass) h += '<button class="cpq-btn" data-a="go">' + esc(c.continueLabel || 'Continue') + ' →</button><button class="cpq-btn cpq-ghost" data-a="again">' + (left ? 'More questions' : 'Try again') + '</button>';
     else h += '<button class="cpq-btn" data-a="review">' + (secs.length && c.secName ? 'Review ' + (secs.length === 1 ? 'that section' : 'those sections') : 'Review the lesson') + '</button>' +
               '<button class="cpq-btn cpq-ghost" data-a="again">Try again</button><button class="cpq-btn cpq-ghost" data-a="go">' + esc(c.anywayLabel || 'Continue anyway') + '</button>';
     h += '</div>';
