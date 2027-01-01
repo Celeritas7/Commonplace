@@ -9,3 +9,4 @@ window.CP_QUIZ_BANK = [
   { type: "fill", sec: 3, ask: "Handle two errors the same way.", code: "try:\n    data = load(path)\nexcept ({{1}}, PermissionError):\n    data = {}", blanks: ["FileNotFoundError"] },
   { type: "match", sec: 2, ask: "Match each clause to when it runs", pairs: {"try": "always — the guarded block", "except": "only when that exception is raised", "else": "only when nothing failed", "finally": "always, even after return"} }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_5_1.js';   // questions that change each time

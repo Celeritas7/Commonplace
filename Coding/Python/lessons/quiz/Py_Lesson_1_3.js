@@ -19,3 +19,4 @@ window.CP_QUIZ_BANK = [
   { type: 'match', sec: 8, ask: "Match each expression (s = 'PYTHON') to what it gives",
     pairs: { 's[-1]': 'the last character', 's[:3]': 'the first three characters', 's[3:]': 'everything from index 3 to the end', 's[::-1]': 'the whole string reversed', "'TH' in s": 'True — a substring test' } }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_1_3.js';   // questions that change each time

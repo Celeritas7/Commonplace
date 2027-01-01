@@ -9,3 +9,4 @@ window.CP_QUIZ_BANK = [
   { type: "fill", sec: 3, ask: "Read the time from a log, and print the day and month.", code: "t = datetime.{{1}}(\"2026-03-05\", \"%Y-%m-%d\")\nprint(t.{{2}}(\"%d %b\"))", blanks: ["strptime", "strftime"] },
   { type: "match", sec: 3, ask: "Match each code to its meaning", pairs: {"%Y": "the year", "%m": "the month", "%M": "the minute", "%H": "the hour"} }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_7_3.js';   // questions that change each time

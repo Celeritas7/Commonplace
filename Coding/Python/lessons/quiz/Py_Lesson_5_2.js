@@ -9,3 +9,4 @@ window.CP_QUIZ_BANK = [
   { type: "fill", sec: 3, ask: "Define your own exception type.", code: "class OutOfStockError({{1}}):\n    \"\"\"Raised when an order exceeds stock.\"\"\"", blanks: ["Exception"] },
   { type: "match", sec: 3, ask: "Match each failure to the exception to raise", pairs: {"right type, wrong value": "ValueError", "wrong type entirely": "TypeError", "key not found": "KeyError", "a failure specific to your program": "your own Exception subclass"} }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_5_2.js';   // questions that change each time

@@ -9,3 +9,4 @@ window.CP_QUIZ_BANK = [
   { type: "fill", sec: 3, ask: "Make precision keyword-only.", code: "def report(values, {{1}}, precision=2):\n    ...", blanks: ["*"], why: "Everything after a bare <code>*</code> must be passed by name." },
   { type: "match", sec: 2, ask: "Match each call style to how it matches parameters", pairs: {"positional": "by position, left to right", "keyword": "by name, any order", "default": "used when the caller leaves it out", "keyword-only": "after a bare * in the def"} }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_4_2.js';   // questions that change each time

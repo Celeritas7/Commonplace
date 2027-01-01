@@ -19,3 +19,4 @@ window.CP_QUIZ_BANK = [
   { type: 'match', sec: 6, ask: 'Match the problem to what Python does',
     pairs: { 'Tabs and spaces mixed in one block': 'TabError: inconsistent use of tabs and spaces', 'No colon after the condition': "SyntaxError: expected ':'", 'if x = 5:': 'SyntaxError: no assignment in a condition', 'A broad elif placed above a narrow one': 'no error; the narrow branch silently never runs' } }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_2_1.js';   // questions that change each time

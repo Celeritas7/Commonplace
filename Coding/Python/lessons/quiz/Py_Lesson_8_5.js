@@ -9,3 +9,4 @@ window.CP_QUIZ_BANK = [
   { type: "fill", sec: 3, ask: "The loop that plays the quiz.", code: "while quiz.{{1}}():\n    question = quiz.current()\n    given = {{2}}(question.text + \" \")\n    quiz.give(given)", blanks: ["has_next", "input"] },
   { type: "match", sec: 2, ask: "Match each part to what it knows", pairs: {"Question": "its text and its answer", "Quiz": "the list, the place and the score", "play()": "nothing; it talks to the person"} }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_8_5.js';   // questions that change each time

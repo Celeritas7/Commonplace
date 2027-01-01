@@ -9,3 +9,4 @@ window.CP_QUIZ_BANK = [
   { type: "fill", sec: 2, ask: "Add a new key, then remove it.", code: "part[\"supplier\"] = \"X\"\n{{1}} part[\"supplier\"]", blanks: ["del"] },
   { type: "match", sec: 3, ask: "Match each dict operation to what it does", pairs: {"d[\"k\"]": "the value, or KeyError if absent", "d.get(\"k\")": "the value, or None if absent", "\"k\" in d": "is k a key?", "d.items()": "(key, value) pairs", "d.values()": "just the values"} }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_3_4.js';   // questions that change each time

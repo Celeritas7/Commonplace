@@ -45,14 +45,16 @@ const CASES = [
     const p = await c.newPage(); await p.goto(BASE + url, { waitUntil: 'domcontentloaded' });
     await p.waitForFunction(() => window.CPQuiz, null, { timeout: 15000 });
     if (typeof saved === 'string') await p.evaluate(t => document.documentElement.setAttribute('data-theme', t), saved);
-    const seen = new Set(), look = async what => { const s = await p.evaluate(scan); assert.equal(s.dark, dark, `${name}: ${what} should be ${dark ? 'dark' : 'light'}`); assert.deepEqual(s.bad, [], `${name}: ${what}`); seen.add(what); };
+    const seen = new Set(), look = async what => { await p.evaluate(() => document.getAnimations().forEach(a => { try { a.finish(); } catch (e) { /* an endless one */ } })); const s = await p.evaluate(scan); assert.equal(s.dark, dark, `${name}: ${what} should be ${dark ? 'dark' : 'light'}`); assert.deepEqual(s.bad, [], `${name}: ${what}`); seen.add(what); };
     const shot = async n => { if (process.env.QC_SHOTS) await p.screenshot({ path: path.join(process.env.QC_SHOTS, `quiz-${name}-${n}.png`) }); };
     /* sample questions in the bank's own shape, with code inside the text; only the drawing is tested */
     await p.evaluate(() => {
       const mcq = i => ({ type: 'mcq', html: true, q: `What does <code>__init__</code> return? (${i})`, options: ['<code>None</code>', 'self', 'a tuple'], answer: 0, why: 'It returns <code>None</code>.' });
       const sample = [mcq(1), mcq(2), { type: 'fill', q: 'Fill it', parts: ['x = ', { blank: 0 }], blanks: [{ a: '1' }], why: 'One.' }, { type: 'fill', q: 'Fill it in', prose: true, parts: ['A class is a ', { blank: 0 }], blanks: [{ a: 'plan' }], why: 'A plan.' },
         { type: 'match', q: 'Match', codeLeft: true, pairs: [['a', 'one'], ['b', 'two'], ['c', 'three']], why: 'Done.' }];
-      Object.defineProperty(window, 'CP_QUIZ_BANK', { configurable: true, get: () => sample, set() {} });   // the page's own bank may still be loading
+      Object.defineProperty(window, 'CP_QUIZ_BANK', { configurable: true, get: () => sample, set() {} });
+      Object.defineProperty(window, 'CP_QUIZ_VARY', { configurable: true, get: () => null, set() {} });   // and its changing questions: only the samples here
+        // the page's own bank may still be loading
     });
     await p.evaluate(() => { const lc = window.CPLessonCheck; window.CPLessonCheck = null; CPQuiz.open(); window.CPLessonCheck = lc; });
     await p.locator('.cpq-setup').waitFor(); await look('settings'); await p.locator('.cpq-stress').click(); await look('stress mode on'); await p.locator('.cpq-stress').click();

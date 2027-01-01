@@ -19,3 +19,4 @@ window.CP_QUIZ_BANK = [
   { type: 'match', sec: 8, ask: 'Match each loop header to what it is for',
     pairs: { 'for n in names:': 'walk the items; the default', 'for i, n in enumerate(names):': 'you also need the position', 'for n, q in zip(names, qty):': 'two lists in step, stopping at the shorter', 'for _ in range(3):': 'repeat a fixed number of times, item unused' } }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_2_3.js';   // questions that change each time

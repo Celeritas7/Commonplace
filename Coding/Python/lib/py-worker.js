@@ -23,6 +23,40 @@ var SHIM =
   "        raise RuntimeError('input() needs this page to be reloaded once (the first visit sets it up). Reload, then run the cell again.')\n" +
   "    return str(__nbw_input(str(prompt)))\n" +
   "builtins.input=__input\n";
+/* Python in the browser has no sockets, so urlopen() fails for every web address, and with it pd.read_csv("https://...").
+   Fetch the file with the browser instead (a blocking request is allowed in a worker). Set up by the first cell that
+   has a web address in it. The site must allow it (CORS), as raw.githubusercontent.com does. */
+var NETSHIM =
+  "def __net_setup():\n" +
+  "    import io, urllib.request, urllib.error\n" +
+  "    from email.message import Message\n" +
+  "    from js import XMLHttpRequest\n" +
+  "    plain = urllib.request.urlopen\n" +
+  "    if getattr(plain, 'by_browser', False): return\n" +
+  "    class Reply(io.BytesIO):\n" +
+  "        def geturl(self): return self.url\n" +
+  "        def info(self): return self.headers\n" +
+  "        def getcode(self): return self.status\n" +
+  "    def urlopen(url, data=None, timeout=None, **kw):\n" +
+  "        req = url if isinstance(url, urllib.request.Request) else None\n" +
+  "        address = req.full_url if req else url\n" +
+  "        if data is not None or (req and req.get_method() != 'GET') or not str(address).lower().startswith(('http://', 'https://')):\n" +
+  "            return plain(url, data, **kw)\n" +
+  "        x = XMLHttpRequest.new()\n" +
+  "        x.open('GET', address, False)\n" +
+  "        x.responseType = 'arraybuffer'\n" +
+  "        try: x.send()\n" +
+  "        except Exception: raise urllib.error.URLError('could not get ' + address + ' - check your internet connection. Some sites also do not let a web page read their files.') from None\n" +
+  "        head = Message()\n" +
+  "        head['Content-Type'] = x.getResponseHeader('Content-Type') or 'application/octet-stream'\n" +
+  "        body = x.response.to_bytes()\n" +
+  "        if x.status >= 400: raise urllib.error.HTTPError(address, x.status, x.statusText or 'error', head, io.BytesIO(body))\n" +
+  "        r = Reply(body); r.headers = head; r.status = r.code = x.status; r.url = x.responseURL or address\n" +
+  "        return r\n" +
+  "    urlopen.by_browser = True\n" +
+  "    urllib.request.urlopen = urlopen\n" +
+  "__net_setup()\n" +
+  "del __net_setup\n";
 /* same capture as FIGCODE in notebook-player.js's built-in engine */
 var FIGCODE =
   "def __nbx_capture_figs():\n" +
@@ -96,6 +130,7 @@ function run(m) {
   py.setStdout({ batched: function (s) { postMessage({ t: "out", id: id, s: s }); } });
   py.setStderr({ batched: function (s) { postMessage({ t: "err", id: id, s: s }); } });
   py.loadPackagesFromImports(m.code).catch(function () {}).then(function () {
+    if (/https?:\/\//i.test(m.code)) py.runPython(NETSHIM);
     return py.runPythonAsync(m.code);
   }).then(function (res) {
     var repr = null;

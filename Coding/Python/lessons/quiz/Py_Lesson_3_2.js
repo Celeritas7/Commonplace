@@ -9,3 +9,4 @@ window.CP_QUIZ_BANK = [
   { type: "fill", sec: 6, ask: "Everything except the last item.", code: "most = a[{{1}}]", blanks: [{"a": ":-1", "alt": ["0:-1"]}], why: "The stop is already exclusive, so <code>a[:-1]</code> drops exactly one. <code>a[:len(a)-1]</code> works too but is the off-by-one habit to avoid." },
   { type: "match", sec: 2, ask: "Match each slice to what it gives", pairs: {"a[:2]": "the first two items", "a[2:]": "everything from index 2 on", "a[::2]": "every second item", "a[:]": "a shallow copy of the whole list", "a[i:i]": "an empty list"} }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_3_2.js';   // questions that change each time

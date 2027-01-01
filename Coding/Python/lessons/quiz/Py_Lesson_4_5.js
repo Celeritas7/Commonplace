@@ -9,3 +9,4 @@ window.CP_QUIZ_BANK = [
   { type: "fill", sec: 3, ask: "Say you mean the module-level name.", code: "def bump():\n    {{1}} count\n    count = count + 1", blanks: ["global"] },
   { type: "match", sec: 2, ask: "Match each scope to an example", pairs: {"Local": "a parameter or a name assigned in the body", "Enclosing": "an outer function around this one", "Global": "a name at the top of the file", "Built-in": "print, len, sum"} }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_4_5.js';   // questions that change each time

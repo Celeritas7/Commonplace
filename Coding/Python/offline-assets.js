@@ -123,8 +123,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "js/practice-shelf.js",
-      "bytes": 10225,
-      "revision": "bbcbe07209589a3d0c85c877e73e70bbe09a99e823555ced83fc382b254280b8"
+      "bytes": 10456,
+      "revision": "a774c384a58a430ee0a5f79bc67fd06ae0f47a7ab79d129762c61e3e5c2da02b"
     },
     {
       "url": "js/progress-adapter.js",
@@ -133,8 +133,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "js/shelf-data.js",
-      "bytes": 10540,
-      "revision": "f0a73a31924f385ff059a9cfecab1482d3eee60c17814bef8059f1b6f3986cc1"
+      "bytes": 10458,
+      "revision": "e9eb18441291b76bdee8114225d6ea2d9135a14ffacf87f3de02f4408c762ca4"
     },
     {
       "url": "js/shelf-page.js",
@@ -393,243 +393,483 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "lessons/quiz/Py_Lesson_0_1.js",
-      "bytes": 3109,
-      "revision": "8ccd97e2701c3085c116846846e94d02915b464c2537b5233ce14f13a347b6ff"
+      "bytes": 3198,
+      "revision": "e3ccc2681ec5a6bae1c3a713e6652ae5f9ab974f9b6ad0e3ec9b83446bb69ab6"
     },
     {
       "url": "lessons/quiz/Py_Lesson_0_2.js",
-      "bytes": 3513,
-      "revision": "687c199300dec7486d335d71b12a6d4ddac98937713e1e2ed2020b3494eafcf1"
+      "bytes": 3602,
+      "revision": "dc8a7caf2fe6c42886a58e5a069e269ced0edc36215fea223a443b042e6f2b6c"
     },
     {
       "url": "lessons/quiz/Py_Lesson_0_3.js",
-      "bytes": 2666,
-      "revision": "70ed4a7e10e6c104a8e8243ecbac874313e44051a3e599c54bb76b766975f228"
+      "bytes": 2755,
+      "revision": "67fae3a3558ed1ef746faf669c6fa9f88e9b8865a15537e926976a5a1a8cbd84"
     },
     {
       "url": "lessons/quiz/Py_Lesson_0_4.js",
-      "bytes": 3199,
-      "revision": "7b59c7d61237759b9ce628661160f8af1d3ea895faa1c2345eca355910a86c59"
+      "bytes": 3288,
+      "revision": "c934402357b9ae7701ff5ab84381d6679f576a14a32742cb6d14bda9e44972c6"
     },
     {
       "url": "lessons/quiz/Py_Lesson_1_1.js",
-      "bytes": 3313,
-      "revision": "3b8e421c7f73fece478391360bf8ea8cd9cd77b4f94e55ce13195983ec4065be"
+      "bytes": 3402,
+      "revision": "10915f15bf7e60e0da681b339216feb08ae0d80c3a0563c70f13e1883ac5a646"
     },
     {
       "url": "lessons/quiz/Py_Lesson_1_2.js",
-      "bytes": 2361,
-      "revision": "5bde95186a1d7eec8193942a9e0a363dd788fd23e84ff0f5f5c02ee3c33bb108"
+      "bytes": 2450,
+      "revision": "9004e40aed0b20607b452004d8bbd1941fe3124a3bd1889fa2e2d10d8006f771"
     },
     {
       "url": "lessons/quiz/Py_Lesson_1_3.js",
-      "bytes": 2235,
-      "revision": "133db960443bd03f960100163ef018976cf5988a922a6d2471e1d746858f0e88"
+      "bytes": 2324,
+      "revision": "ab763c2e1f31af885d6c8147536e7ec7a98b7d42b482448fd50e3a5b24b0c250"
     },
     {
       "url": "lessons/quiz/Py_Lesson_1_4.js",
-      "bytes": 2583,
-      "revision": "755bae033755040980334e438fa0d839a2de3067f6d788dee2bb00e8a419b448"
+      "bytes": 2672,
+      "revision": "7023795ae33d687ac446087a1c542cf252cf92911a97aa7fbc9c064ae6c8d349"
     },
     {
       "url": "lessons/quiz/Py_Lesson_1_5.js",
-      "bytes": 2202,
-      "revision": "c40c9bf8cee930a08d9e15f53826978ab8fe5f697f9eae4e4efa67f96a2ae62e"
+      "bytes": 2291,
+      "revision": "846cda1db4e0c407c055923e6878c763138d85cd0ac34732e9d230e270ee641d"
     },
     {
       "url": "lessons/quiz/Py_Lesson_1_6.js",
-      "bytes": 2465,
-      "revision": "e04d0c856bb3ef0f80d76b25050dfcf80c7e53872180286e269c8d9cfaf70629"
+      "bytes": 2554,
+      "revision": "661d3cd54236cfa97f6c4995c5a2e71af0a613f4f4aa4408f5e91b8e6fe57381"
     },
     {
       "url": "lessons/quiz/Py_Lesson_1_7.js",
-      "bytes": 2332,
-      "revision": "7bd214ed55a3c27da3d6a95ceabe62f3fc1111d5832d0a7f44d81fc3b3c262e5"
+      "bytes": 2421,
+      "revision": "f2f8b0357b6dc0cd23d713b1d40b4ef88fa4fe5abcfd0cc8241dba5cd87a309a"
     },
     {
       "url": "lessons/quiz/Py_Lesson_2_1.js",
-      "bytes": 2759,
-      "revision": "e6fcc785e02467c1455a21f70c425b6ff2bf8f92af5767cb1d944072787041b9"
+      "bytes": 2848,
+      "revision": "b3e6b7a61d14d8eb79d50e5b771e4e02a84c7a35a69bab3386609439ec729cc2"
     },
     {
       "url": "lessons/quiz/Py_Lesson_2_2.js",
-      "bytes": 2293,
-      "revision": "2ea9a686a79074a9eec2b50b7329a7741e70bb61df2ea36e266b0d221baa6649"
+      "bytes": 2382,
+      "revision": "691b2b96d26178a54dc5784ebc2ee8155d20dade83e77d00089331cb8ddb05df"
     },
     {
       "url": "lessons/quiz/Py_Lesson_2_3.js",
-      "bytes": 2504,
-      "revision": "22168d5a1912fd2f0f75690745bc3809a1163370c12c3f90fc54a17feb79f7e5"
+      "bytes": 2593,
+      "revision": "b380fb3c6eb1825bdd2131762716c7847e9054c6dd7c60e11514a919b712c5ef"
     },
     {
       "url": "lessons/quiz/Py_Lesson_2_4.js",
-      "bytes": 2627,
-      "revision": "e77d76476dc37ba86d16bf6b6015b3e52bee7e181f351651be3cd89ee55e61cb"
+      "bytes": 2716,
+      "revision": "1ed119395d6d44957c0405c92207e6ee4a82790b52e3ea7d94ec0f8ffc90f3c7"
     },
     {
       "url": "lessons/quiz/Py_Lesson_2_5.js",
-      "bytes": 2679,
-      "revision": "9fa81eeb99d240dd36d6c1e661be7c21a01f7f67951137354dacd1f785b089a3"
+      "bytes": 2768,
+      "revision": "1b8a74f2161b2469cbfe858162385c72214017ddfd0872d31ad96ffffb872ff7"
     },
     {
       "url": "lessons/quiz/Py_Lesson_3_1.js",
-      "bytes": 2157,
-      "revision": "96e1426ee6effacd37656cec24760e7cb5f50496bac4e605bae329402cd80c00"
+      "bytes": 2246,
+      "revision": "8ef298774974d01a5b38ce95c939aee106edda5bc5fa5082c49600c38ea4e552"
     },
     {
       "url": "lessons/quiz/Py_Lesson_3_2.js",
-      "bytes": 2099,
-      "revision": "c044d580ba2ae6b98892c26602f8e02e10d64b7d51ba91bcafa76244ed72f370"
+      "bytes": 2188,
+      "revision": "93177a2a2d22e66c894c4936397695ac9d49ce030b4d201691b33cbe9f536d98"
     },
     {
       "url": "lessons/quiz/Py_Lesson_3_3.js",
-      "bytes": 2139,
-      "revision": "2c244dc422c3d3f66731b390c5d41b47d61e4064b4b41e0d93c1ed66e5be60a0"
+      "bytes": 2228,
+      "revision": "4a578db63e3f5ceefb7363d32a54eae498bcd5940a69a4a5271e9419e702e9f9"
     },
     {
       "url": "lessons/quiz/Py_Lesson_3_4.js",
-      "bytes": 2044,
-      "revision": "55e57c8a6835d39eb5693dda7d6093b4e1ff18b57834c4ad64624c54e5760a28"
+      "bytes": 2133,
+      "revision": "fd9f0771eadd358f0caf60eeee30a7d44932603b670e4cded38885bb1b172ee7"
     },
     {
       "url": "lessons/quiz/Py_Lesson_3_5.js",
-      "bytes": 2108,
-      "revision": "6c957d1b63bbf3904d619663ab4f953de6bd1ab2b0eeb87cc0b79651b77f84f3"
+      "bytes": 2197,
+      "revision": "eb497926738fca556ab7d1c048f50f10cac929aa77e2fcf3fe5fdb07e84b4e66"
     },
     {
       "url": "lessons/quiz/Py_Lesson_3_6.js",
-      "bytes": 2272,
-      "revision": "5072a1e11ac1320a61deca706b485db326c50105be63f36ea552dbdcff379d5f"
+      "bytes": 2361,
+      "revision": "a334e74f9f0205c5fd5b5b648ad3779fa063e87d0d7b590f0f7d21edebb8ede2"
     },
     {
       "url": "lessons/quiz/Py_Lesson_4_1.js",
-      "bytes": 2198,
-      "revision": "cfb412984711ce2ad879ae49dc25507eedf2bd692619132a54d2063ebe536d32"
+      "bytes": 2287,
+      "revision": "201c99bb32d59e0cb17e1c63a7d946a5dfc52164431f07d1773f7b6887498ba0"
     },
     {
       "url": "lessons/quiz/Py_Lesson_4_2.js",
-      "bytes": 2153,
-      "revision": "9a1bba71d1dd78a64cd9b81077fec096828f4a9c1aff6ad859937389f477f989"
+      "bytes": 2242,
+      "revision": "63dfb360fbcfb2752dc6a1bffa41a090f1d888d0b1dc690da09155ca17f853d9"
     },
     {
       "url": "lessons/quiz/Py_Lesson_4_3.js",
-      "bytes": 2136,
-      "revision": "aac09fd619c95706005e1d80c97754bd7b77528bc2c24c03fae889797ff2e094"
+      "bytes": 2225,
+      "revision": "afdc3d91bf971bdf5e420d2076c63fb7097c4609be56dbb35e3ffb4a3b30a089"
     },
     {
       "url": "lessons/quiz/Py_Lesson_4_4.js",
-      "bytes": 1989,
-      "revision": "96a023094288a36f30c42597307997f7c966de73624b1b4aa05f74eeb9c325fc"
+      "bytes": 2078,
+      "revision": "227899d81a43043e8b1bd70955c6b08037d32a597034841ba57ab09f41dd8de4"
     },
     {
       "url": "lessons/quiz/Py_Lesson_4_5.js",
-      "bytes": 2094,
-      "revision": "69478b82b6a887df39ca9145d3de57a15bbf32ceedc2ee30d6eaa4f957aa3be4"
+      "bytes": 2183,
+      "revision": "a79d69bc6d9c3a768839660b624b9a19b36940e3d4eb012cb9d9bb1291c10e53"
     },
     {
       "url": "lessons/quiz/Py_Lesson_4_6.js",
-      "bytes": 2065,
-      "revision": "9266a0de2b12941b314266b7224a237f86f3dbea6dfecb106e837d6daafc7722"
+      "bytes": 2154,
+      "revision": "e0ed5bfa6688a379f7e5b757ff65c595faa22e42d5d7793ef2491e911a421f84"
     },
     {
       "url": "lessons/quiz/Py_Lesson_5_1.js",
-      "bytes": 2229,
-      "revision": "180965a75f1d26850f7545674f2f7869bcc8c74de00b40e4974a29c3416d4199"
+      "bytes": 2318,
+      "revision": "3c370993d69e8e8462647ca3193e605bbad0ed11d1ed3ac7746c8fef259a3280"
     },
     {
       "url": "lessons/quiz/Py_Lesson_5_2.js",
-      "bytes": 2180,
-      "revision": "0e3468548451c9e640a84ebc952eb11e01b4c76507a510a42c55ed44ac25b2b1"
+      "bytes": 2269,
+      "revision": "2eb02f10d6246468bf9adb8934a5eede1f6e3a9dd55aa8f436eec143b9ed831f"
     },
     {
       "url": "lessons/quiz/Py_Lesson_5_3.js",
-      "bytes": 2148,
-      "revision": "aaa531c27921668fd4e3323d08defacb08cf5dcc6342aa2eedd0c00f98c81371"
+      "bytes": 2237,
+      "revision": "3bbac58dd36ad914e93b2b644a73d528df2517405939b2d1c6fb8311a1b28576"
     },
     {
       "url": "lessons/quiz/Py_Lesson_5_4.js",
-      "bytes": 2111,
-      "revision": "9a502bd69f0f705c63741e387b82c39b538b10a343cc4d1100c4348dd959836f"
+      "bytes": 2200,
+      "revision": "ac30ffff915753dfc96fab9274bb279e3f29fede12df059369fd38aa2b293648"
     },
     {
       "url": "lessons/quiz/Py_Lesson_6_1.js",
-      "bytes": 2811,
-      "revision": "2aab8180a0aff13b85934fecaad2160e7bcfd1fd955129788171a0c8d03794a9"
+      "bytes": 2900,
+      "revision": "5e78acd73db13506bbb21525719c42d567dd4abe462713a970bd8e292525e30f"
     },
     {
       "url": "lessons/quiz/Py_Lesson_6_2.js",
-      "bytes": 2583,
-      "revision": "49c4626d0d808fa21e9f323fadbe0c23065870df6a2e30c4a74fc908a6bbecf1"
+      "bytes": 2672,
+      "revision": "22319fcd6846ec53ddc20725454487e2f2afda2f892d16124a84dc8f50ed7e1d"
     },
     {
       "url": "lessons/quiz/Py_Lesson_6_3.js",
-      "bytes": 2381,
-      "revision": "120f7d4c92adf3df689832ddf17c39e50c107ad0742cdc5b5f66e125ba29aa60"
+      "bytes": 2470,
+      "revision": "4a8590a02579381153469fc7a16d3d7226bed9c2a2adb07cce80451a93e57969"
     },
     {
       "url": "lessons/quiz/Py_Lesson_6_4.js",
-      "bytes": 2478,
-      "revision": "99150b0e65606150eed6a2db243c21179fb0319b443e4b235ce29b2effbc76f3"
+      "bytes": 2567,
+      "revision": "65b6222a5e8ce6eed8e12cce4648958ffe5f311269d580c697ab4fe35ff874cf"
     },
     {
       "url": "lessons/quiz/Py_Lesson_7_1.js",
-      "bytes": 2176,
-      "revision": "a73887454169b6d343f65162b4a4c1989490cc4d7daab23b5d72d0fb8ce9a637"
+      "bytes": 2265,
+      "revision": "4e7ffbe493c382ea86253fad1465e5d085e5db70fa9ae125fd69ad61b8312a7f"
     },
     {
       "url": "lessons/quiz/Py_Lesson_7_2.js",
-      "bytes": 1885,
-      "revision": "7905bc5ec0c59679276730b17382e66cb0b2eaf6dc50d7d71947ff63a8208f48"
+      "bytes": 1974,
+      "revision": "30352a2f6c580e6a0f4633df96a7577957b045959bbb96bf1413eaa78cd58aca"
     },
     {
       "url": "lessons/quiz/Py_Lesson_7_3.js",
-      "bytes": 2063,
-      "revision": "6b3b24afd69511eba90435c1146b7e250f003e8d24f9432c93cfe9ed42cc3b47"
+      "bytes": 2152,
+      "revision": "c4089882f93f94fd4dd788a8a19ec0c464c9e6752309a28c56c6398d4fc997d2"
     },
     {
       "url": "lessons/quiz/Py_Lesson_7_4.js",
-      "bytes": 2073,
-      "revision": "e546bc020d8408853d31d4c6e3c0ff471e98fe62ecde5fc7b105c3def2c1b15a"
+      "bytes": 2162,
+      "revision": "c88394f9a7af2f8e653988502edc28fc7bedfbb8cc9857a062d4c9a234497fe7"
     },
     {
       "url": "lessons/quiz/Py_Lesson_7_5.js",
-      "bytes": 2195,
-      "revision": "01f6f74c45d41740a77c43ae8ac6d263022139a034b4206fb6dd3ddf8e454f11"
+      "bytes": 2284,
+      "revision": "4a7617f882c07b7792786f145274685f014e4b1190b17eea497aaf5993849762"
     },
     {
       "url": "lessons/quiz/Py_Lesson_7_6.js",
-      "bytes": 1951,
-      "revision": "8c668b84aa46caec5c0469583131377e880e3afce1517adf2331d9cc9df9587c"
+      "bytes": 2040,
+      "revision": "65949485bcaf74efc4845eb92327e3587e37c5d3861391632fa06795b166bf3a"
     },
     {
       "url": "lessons/quiz/Py_Lesson_7_7.js",
-      "bytes": 2196,
-      "revision": "35e020a7d854ecae4f7915ebdf9190a13265d74ae5d6fee06ecfa693151e5265"
+      "bytes": 2285,
+      "revision": "d636dcc068a224e5bc02988888523fd2a4d926a82fb7d706f76de3048fef0510"
     },
     {
       "url": "lessons/quiz/Py_Lesson_8_1.js",
-      "bytes": 2064,
-      "revision": "7cd232e2e8fcc9ef9af96bbacb61ec28c0cfe1efe216ad8df8b554c5fe7dea83"
+      "bytes": 2153,
+      "revision": "06073a53ddb6b84728f0b3805852ccbce94bc0562028dd2e25e0b70a3d91b224"
     },
     {
       "url": "lessons/quiz/Py_Lesson_8_2.js",
-      "bytes": 2115,
-      "revision": "2ed785f890dcbc83d6aa23a13a6038389cc84170484b7e10ab8f0bf05cdd137e"
+      "bytes": 2204,
+      "revision": "b5ddc32a2f56dbdca8e828e5f87388241c8046a6d3fff077649e33eb7dcb2617"
     },
     {
       "url": "lessons/quiz/Py_Lesson_8_3.js",
-      "bytes": 2269,
-      "revision": "f4ce76cdfd7656298712be7711c3b00ce36aa37fcb61c13b76a6d83aaaaefa99"
+      "bytes": 2358,
+      "revision": "da48abb22bd205e626719f7f0b40caeb653aff1710d7488e47515d65df47f57d"
     },
     {
       "url": "lessons/quiz/Py_Lesson_8_4.js",
-      "bytes": 2465,
-      "revision": "f789ca433ce6f23fdef7bd330ca1ecae2b2c0d77a7b7a9c26b5306403bb7bd02"
+      "bytes": 2554,
+      "revision": "4525cdeccf15c262b5e3b9ddeb46451477164679502efad24aa1dfe096a370be"
     },
     {
       "url": "lessons/quiz/Py_Lesson_8_5.js",
-      "bytes": 2092,
-      "revision": "7ee57a05d733129258d9bb4df8e6ffdd2a1a59ebc63242c3f101474505143285"
+      "bytes": 2181,
+      "revision": "d07ec3dab2847f52a43ecd2455af5bbc6bba74720095f2c6ca8c0f898015efb9"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_0_1.js",
+      "bytes": 34879,
+      "revision": "74b234f5c1948a3402356c3e0b4230e6ea0d155efe738a0dc14ef7102ab1b831"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_0_2.js",
+      "bytes": 34721,
+      "revision": "bff50ff40f19c25e58223b03480fef3b234cb5c3a7b9897238cc0feff7322667"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_0_3.js",
+      "bytes": 27217,
+      "revision": "bd1fcf3ebab16391d63100c70a8d09a9437d2e2a21b516b9e8ca74d08426ce13"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_0_4.js",
+      "bytes": 38755,
+      "revision": "69f0b990607da2607955515c48b219cf45b897c10dc1cf56b4be6d5f33dd06dc"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_1_1.js",
+      "bytes": 31207,
+      "revision": "d95b708558d7f8b256735005c961446efca22e674a7a0be36d38cf76196183bc"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_1_2.js",
+      "bytes": 24040,
+      "revision": "63a31900c05d7f43483b61d1ec733ce09d3b46a525fbc7aa3b4dd4b23fbfbb6d"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_1_3.js",
+      "bytes": 27306,
+      "revision": "8b7781ddcb47f41b306dbaff04a87679821c3372a738141f1c730fd550869ba5"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_1_4.js",
+      "bytes": 27089,
+      "revision": "308eee2d12e80db6a2ecf9c62bd8ad8a830e73f57bf4301816ed4ccbecee6000"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_1_5.js",
+      "bytes": 25419,
+      "revision": "a1f403fec31f761c7ee008c283bf8265a2d089a06dc6925d676a59db40485afb"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_1_6.js",
+      "bytes": 30833,
+      "revision": "1ffb5704cf541905bafb9014cb82a72f437353d1b2c5798bb066ab7a6bc5e5d7"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_1_7.js",
+      "bytes": 31518,
+      "revision": "9dd1ee8b962d02715614b82cb1e1e17f576a75015a971cff0b72517c6d572f8d"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_2_1.js",
+      "bytes": 33055,
+      "revision": "afabe4e663e28e2574b07f5f9cb457a882462ad9e355537d6e27c203e0fd7836"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_2_2.js",
+      "bytes": 33286,
+      "revision": "cd909416933c4a3bc3f712a7b844b02e1db0061e6bde5b187d4e4ddacfc61d65"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_2_3.js",
+      "bytes": 28569,
+      "revision": "e4cd2ef1460a15bd1e6c3e0c0aba7f12672470cf0aac3349e6c44543dfb7c931"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_2_4.js",
+      "bytes": 34324,
+      "revision": "5aedc5a6c3f066bd2f54fc6e2cc778711f68a668c4d643003f9f1cff525f2815"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_2_5.js",
+      "bytes": 46070,
+      "revision": "c88196c2cac18fcd9cf218470961a823a5191d26ef0a5450209bd9331b74f296"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_3_1.js",
+      "bytes": 35636,
+      "revision": "c9bc2054595243c7dd7bf6da8b387bb1e689aa2757cc02f6fff6870ecde9e498"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_3_2.js",
+      "bytes": 22178,
+      "revision": "3fc7ad8ff1f3d38b28a869bdee4fa0294ea959ad9de09e0138842c65e3508e78"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_3_3.js",
+      "bytes": 29107,
+      "revision": "66e3ea62833c85469b848c0a974cd2058fe9c2d18c9648c0b0ad6eb7286ed978"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_3_4.js",
+      "bytes": 31159,
+      "revision": "edc1ed99c90faa842834e7316cdba88d510f42aaaab12d9f5dabcb7e44424bdb"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_3_5.js",
+      "bytes": 27462,
+      "revision": "c00fffa7874f70d89ba86751997b376bcfa05f0ff42f4b20049c3aed4f636f65"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_3_6.js",
+      "bytes": 32679,
+      "revision": "7adc4acd839c590ed9bb3ebee198345b0282745fff657cd8e95b2b2c258b55a3"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_4_1.js",
+      "bytes": 35196,
+      "revision": "124841d701ee5baaad2d3d794a822f109118f380f7d5d01673fb3ad39da9ba31"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_4_2.js",
+      "bytes": 29651,
+      "revision": "688853e05c5ff207a878f8da4cfe074f4dd6e3d4b780ca9f342221b62d32205b"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_4_3.js",
+      "bytes": 35547,
+      "revision": "f009daa971692e4b4f27d549640b0631143b8a429015bf727f59f7362d24b265"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_4_4.js",
+      "bytes": 33887,
+      "revision": "c8e564dc08cd512a2a8d4484b9a6097a1d4220af4636c6e51962acc15f070eeb"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_4_5.js",
+      "bytes": 36770,
+      "revision": "664f242ac375960f33967d21fdc6194d55f89e171646cd20fffab85ab7d64709"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_4_6.js",
+      "bytes": 42076,
+      "revision": "5381b2b48cd7a42faa40df13ffe15bae1e891261e95c329a28141ed541a282e9"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_5_1.js",
+      "bytes": 38710,
+      "revision": "79a10915421ea6f70c78199273882814047179be5ea41f3c47f980201a1dc21c"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_5_2.js",
+      "bytes": 53631,
+      "revision": "ed1eab912f979ae08c9ac5ab3221f5c8c8a9ae06345da36db35adf63abe48268"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_5_3.js",
+      "bytes": 45159,
+      "revision": "b457ec0a62f95f3bc4d653b3046b9168cf7a4c64b0fce41a2e39bfb778200e7c"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_5_4.js",
+      "bytes": 32339,
+      "revision": "0f6408767afeeb92bed3a65b21a4cf5c2c4d8a9fad7a632cb65f69376dda6dd9"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_6_1.js",
+      "bytes": 57775,
+      "revision": "190353eb56bc90519aeedb5ea17d67ed30f6cdd5879249317bcbfaa616e58fc6"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_6_2.js",
+      "bytes": 45123,
+      "revision": "3414c55db7ef9a9aa1733ce967d5f5b605a54f3bb61c4730b31ae3d283337d22"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_6_3.js",
+      "bytes": 46982,
+      "revision": "4dc83cda93a5b1e80462cf151ea8bcd10899bbdf42c494d498027b88468902b7"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_6_4.js",
+      "bytes": 43005,
+      "revision": "2ac033aafa343f08f910581588b27b4ccf09b4eb61a70b75327e9b0302883f4e"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_7_1.js",
+      "bytes": 41620,
+      "revision": "dd83de0e231cb8b1b1811b7def838a811edb82268cbacad056d0679aecf4e0be"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_7_2.js",
+      "bytes": 30367,
+      "revision": "e4d42e40d734f0c3e9f3631938daac8785544112e150d23cafeb10dd23e0ad44"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_7_3.js",
+      "bytes": 37612,
+      "revision": "8f517544cb3bf052a6eab41ed57bc4f53ac59aa796e3077b7252ce3e3e495725"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_7_4.js",
+      "bytes": 39744,
+      "revision": "af6a96b8dba5399b060c12e49df014e7e633888994d25ea5d955c4c34558aa7f"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_7_5.js",
+      "bytes": 34791,
+      "revision": "ec46ca4c9ddf113f8b49a968be2d6d01ce4a94e6ea11480788b5c6b2d14619f2"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_7_6.js",
+      "bytes": 31576,
+      "revision": "c8fca6b9bcb29ee48e13de2c8d6a9260ace4ce2f8abd2b345d338ae2001d4890"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_7_7.js",
+      "bytes": 48696,
+      "revision": "a9962abd26ead3faef94b6cab7f0e72f872b8911cab87d2267090e10cd8bd9a5"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_8_1.js",
+      "bytes": 47823,
+      "revision": "e5af06ec127f30460f34e68a0082afd00a10bd0590114e4d18f760d0d70abf93"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_8_2.js",
+      "bytes": 49569,
+      "revision": "d3d7f5a7a98f73dd8a4c58cf6aeacff1a7f60e21ec1db26c684f0492132c3a3c"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_8_3.js",
+      "bytes": 49506,
+      "revision": "2bedc312b871e4564dfcc5ee2a2664cab529864ed74aea9ba3177b13805e79a3"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_8_4.js",
+      "bytes": 45728,
+      "revision": "9f029700f0503902e44196133e74efc05e8fa5e946e63c2823e355b3d5b3dd38"
+    },
+    {
+      "url": "lessons/quiz/vary/Py_Lesson_8_5.js",
+      "bytes": 50990,
+      "revision": "acb906769af82777c9ba0d27c1a5f2def4ab34ebabf853dedeebe294ea05204f"
     },
     {
       "url": "lib/HOOKS.md",
@@ -883,8 +1123,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "lib/lesson-audio.js",
-      "bytes": 16465,
-      "revision": "f461d6ffe56f227666be8cab0e1a7e7f04294c5cd04f349ef8b61efd9842bcde"
+      "bytes": 16464,
+      "revision": "697eb4d4ca942c8fc2f34bde2cb0f33a5131d5c1f5bc146d52036035e94f8032"
     },
     {
       "url": "lib/lesson-drills.css",
@@ -898,8 +1138,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "lib/lesson-reader.js",
-      "bytes": 30317,
-      "revision": "77bd76adb42166b856e9ae6ca733ae1b4084d754e4cff001929024d25ebb955c"
+      "bytes": 31839,
+      "revision": "ac872fb4fc6d80806d6624d085fded1eca324aa4678159e43afef0c220560786"
     },
     {
       "url": "lib/lesson-run.js",
@@ -918,13 +1158,13 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "lib/notebook-player.css",
-      "bytes": 28645,
-      "revision": "df49effa8ef3cf80041d88f6757cfe47b00bb0af374eacd538ea3ca3ab481dec"
+      "bytes": 29973,
+      "revision": "8846f112c0b7b9ebc348ba4342920b61975ac9651885471d137ea3bd6c01dcd3"
     },
     {
       "url": "lib/notebook-player.js",
-      "bytes": 59090,
-      "revision": "419f76a19d3798f02f49de1613832574dc31b9247c58736b8419d6184d6eb413"
+      "bytes": 60881,
+      "revision": "c5f3e082b7c3ba4615968a772c38fea160f807cfe57e28f5dab54df48be6ad1e"
     },
     {
       "url": "lib/offline-manager.js",
@@ -938,8 +1178,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "lib/page-bar.js",
-      "bytes": 10481,
-      "revision": "1c2e1a199c235152186e69f3d96a4468944a7a470c38a741bdba93de923e7e48"
+      "bytes": 13306,
+      "revision": "8d95ccdfaa964864822dbe07590a8e7c061cbf76f84b08808f4f5ad710a5a61b"
     },
     {
       "url": "lib/practice-engine.js",
@@ -948,13 +1188,13 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "lib/practice-set.css",
-      "bytes": 14632,
-      "revision": "fea9f3d186a5b7a4663f3536019fe3e10cb3dbc5cc501237122bf00456c98016"
+      "bytes": 14659,
+      "revision": "02cbc681ecd6c80aaff78e1dc988f00cb5f1842d716329de9a136e4f5e12adb7"
     },
     {
       "url": "lib/practice-set.js",
-      "bytes": 47721,
-      "revision": "d779126ebad64aacc781cff6fb3b9c51d3406d55463738541d6afedf5e0407e2"
+      "bytes": 48138,
+      "revision": "9e9109308ef9fa5567f8e42c95a8dac5461f4d01739717e010dc7564ad8d1689"
     },
     {
       "url": "lib/practice-sets.js",
@@ -978,8 +1218,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "lib/py-worker.js",
-      "bytes": 5048,
-      "revision": "2af305552fd9feb20ed998622915f6c1f4ab983c8b54f4318bdcb1cc8e71ea01"
+      "bytes": 7249,
+      "revision": "5859b3da68415e5acccbed201aa626aaf4cbb72c16f14394e340079ee80acea8"
     },
     {
       "url": "lib/python-practice-data.js",
@@ -1043,23 +1283,23 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "libraries/matplotlib.html",
-      "bytes": 12594,
-      "revision": "6cafa56ca3cb3e74e6d360d141d2344192a3ac4f92fd7e0320ec8f1f2bb7f9e3"
+      "bytes": 12687,
+      "revision": "de611f212313ba8ea2365111f689346e60092f109d5b6e83fa1ab32cc4c2baa9"
     },
     {
       "url": "libraries/numpy.html",
-      "bytes": 30280,
-      "revision": "5c281b28a147ac511ee38b52dcd40700bba3c293dd14267e9bbf082719cfd378"
+      "bytes": 30608,
+      "revision": "9ec74bbc0de6b0560c0e08916df7754c295371ad2cdb4f9706829440c08ae53c"
     },
     {
       "url": "libraries/pandas.html",
-      "bytes": 35518,
-      "revision": "1a023ed9fe7b7b9aadebac372731c0cadd41d171b7c4ee6ac4bd6e0927faebbf"
+      "bytes": 36505,
+      "revision": "3c064bb3de2c664e847fed0aa2fc8cdfabeb6d43ebc0474bedd212d627402201"
     },
     {
       "url": "libraries/pandas_practice.html",
-      "bytes": 3991,
-      "revision": "a530ad95fbffe2cab0627b2dbd0f98d37caea55f409f1956198def93739a6450"
+      "bytes": 4007,
+      "revision": "b11d27e478db988f40fa92ae0c0a90ad66358a70fd647bbc7a45e4800573d88d"
     },
     {
       "url": "my_scripts/01_image_shrink/notes.md",
@@ -1198,43 +1438,43 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "practice/golden_problem_template.html",
-      "bytes": 2614,
-      "revision": "0eafe5a303cbd2d07f461996910e2241f4e952c9c844332661d0cb135b7216e2"
+      "bytes": 2630,
+      "revision": "810fc852c1560ff858a3546cb91fbf6677b113baaea5e2ce1d1a63fd32fb8495"
     },
     {
       "url": "practice/random_module_practice.html",
-      "bytes": 9485,
-      "revision": "b41196da546830e1335f08f64af04c4e34a53b864a8d2f0aaf750cf2ab5a6e3f"
+      "bytes": 9501,
+      "revision": "54dfaf12e21855b88d2442d8ac61f1f7153734cbf09dc505b4ca9e01a244fe02"
     },
     {
       "url": "practice/random_module_practice_2.html",
-      "bytes": 4666,
-      "revision": "4d2c232da3a203877d192c425bbccb7d6116b2786692091dfe61b8af251fd358"
+      "bytes": 4682,
+      "revision": "c6f05eadac2d08d1c220d7eca40938e79d7d17c3ba5ce244458f96a42b6bc4c6"
     },
     {
       "url": "practice/section_3_14.html",
-      "bytes": 2741,
-      "revision": "7d69c3ea1ac946a61d24baeaf08976af93667a98f1e4f6548bbedde32f31104b"
+      "bytes": 2757,
+      "revision": "eec095c1076eda18ef5bc4c99a4add682b2d35d0fad07e3fbfdef5becd6bacf1"
     },
     {
       "url": "practice/self_practice_beginner.html",
-      "bytes": 161017,
-      "revision": "b6c347182bc12a42018a1dc9520ff39c469c070a5d1d82d080c510fe6fbf137e"
+      "bytes": 161033,
+      "revision": "7cf12fdc7df87072e23e9e4d350094622ab6138032f8fdcaf177eb23afed5fa3"
     },
     {
       "url": "practice/self_practice_beginner_from_aistudy.html",
-      "bytes": 161983,
-      "revision": "299bdd1cc144fdfcf6e864d754bef000d305c3f9aa0703186532a5c24d648787"
+      "bytes": 161999,
+      "revision": "961cc09e2064207962fff741f60b4d1c2b2d0643fe3656e648771edff1f8317a"
     },
     {
       "url": "practice/self_practice_intermediate.html",
-      "bytes": 13947,
-      "revision": "df3a1a973d8fa484e67d24221e4ef6fad5df2daca97cc7e0d7a42cc4a84ad144"
+      "bytes": 13963,
+      "revision": "109056286f7278ba974cc77423cfa72cb536070c9a43583f641b5da9586e1847"
     },
     {
       "url": "practice/self_practice_intermediate_structured.html",
-      "bytes": 23546,
-      "revision": "0345158c0a71d6f02f0ddb99bb654d19dec5b8fe95d26d26c5ad83d20d3dc4f2"
+      "bytes": 23562,
+      "revision": "c3324353ec521f2eec2375db7e1a156d74a061f7f2f07abfefb342769eb65f65"
     },
     {
       "url": "practice/set.html",
@@ -1283,8 +1523,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "../../_lib/autoscroll.js",
-      "bytes": 32058,
-      "revision": "74c90778fc834dacf9d58b67e6330cb132e4570506e995e8ece42e71508aa1b5"
+      "bytes": 32043,
+      "revision": "f353c5bd5b98e8cb85c65dbfaa14802821ef54ea83c5824451693e94e668aabc"
     },
     {
       "url": "../../_lib/codemirror/codemirror.min.css",
@@ -1483,8 +1723,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "../../_lib/pyodide/pyodide-lock.json",
-      "bytes": 112972,
-      "revision": "71a49e3b7b13c1e4e6e055911adc8b597c7fab8e3d89d86f0c71112dfca5c4ce"
+      "bytes": 113552,
+      "revision": "f7bfe10c095b8418bbc1553d6f04dd999e4b5e9a8d0ba3f3c21ded818b2e4ef2"
     },
     {
       "url": "../../_lib/pyodide/pyodide.asm.js",
@@ -1523,8 +1763,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "../../_lib/quiz/quiz.js",
-      "bytes": 69913,
-      "revision": "f75ab614e978f0457aec9f219721f3bb8c95a1a5304846995fec64067961650b"
+      "bytes": 77428,
+      "revision": "daed7d554eeaff6a9aa704cc7a131b846ef206b2c29cf0e95d6e0015fccdf8d5"
     },
     {
       "url": "../../_lib/study-sync.js",
@@ -1552,6 +1792,11 @@ self.CP_OFFLINE_ASSETS = {
       "url": "../../_lib/pyodide/cycler-0.12.1-py3-none-any.whl",
       "bytes": 23552,
       "revision": "decbe5b1367b9890a30d8b1f0d5d5a062af628d3b3ccc59112cf3c53f7c6b84b"
+    },
+    {
+      "url": "../../_lib/pyodide/et_xmlfile-2.0.0-py3-none-any.whl",
+      "bytes": 18059,
+      "revision": "7a91720bc756843502c3b7504c77b8fe44217c85c537d85037f0f536151b2caa"
     },
     {
       "url": "../../_lib/pyodide/fonttools-4.51.0-py3-none-any.whl",
@@ -1599,6 +1844,11 @@ self.CP_OFFLINE_ASSETS = {
       "revision": "3c0afcaaabec774f5fa739b908ae08672eacf3c8fe265328da2d632a04ba3cd3"
     },
     {
+      "url": "../../_lib/pyodide/openpyxl-3.1.5-py2.py3-none-any.whl",
+      "bytes": 250910,
+      "revision": "5282c12b107bffeef825f4617dc029afaf41d0ea60823bbb665ef3079dc79de2"
+    },
+    {
       "url": "../../_lib/pyodide/packaging-23.2-py3-none-any.whl",
       "bytes": 194236,
       "revision": "3c30fe6689a35520f2040f4963eae8dbdf6aaa8e326674a13bca3f11514c674a"
@@ -1642,6 +1892,11 @@ self.CP_OFFLINE_ASSETS = {
       "url": "../../_lib/pyodide/six-1.16.0-py2.py3-none-any.whl",
       "bytes": 38737,
       "revision": "f359c3850331f250d1a5e394aae58193774c6358676340aba992718589b9dcf1"
+    },
+    {
+      "url": "../../_lib/pyodide/sqlite3-1.0.0.zip",
+      "bytes": 1454039,
+      "revision": "e05c4defc15eac256607c87c3533af267fc072f3a1749a4f6b8bfe074e1be7f6"
     },
     {
       "url": "../../_lib/pyodide/threadpoolctl-3.4.0-py3-none-any.whl",

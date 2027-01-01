@@ -276,12 +276,31 @@
   moreBtn.classList.add('lr-phone', 'lr-more'); moreBtn.setAttribute('aria-expanded', 'false');
   var brk = document.createElement('span'); brk.className = 'lr-break'; brk.setAttribute('aria-hidden', 'true');
   ui.appendChild(moreBtn); ui.appendChild(brk);
+  /* quiet look: the lessons' emojis are hidden, not removed. Saved highlights are found again by the page's exact text,
+     so that text must stay as it is. The pictures beside the common mistakes become one small mark. */
+  (function () {
+    var EMO = /[\u{1F000}-\u{1FAFF}\u2728]\uFE0F?\s*/u, st = document.createElement('style');
+    st.textContent = '.lr-emo{display:none}.mistake-icon{font-size:0!important;width:20px;height:20px;margin-top:3px;border:1.5px solid var(--warn);border-radius:50%;display:grid;place-items:center}' +
+      '.mistake-icon::before{content:"!";font:700 13px/1 var(--mono,monospace);color:var(--warn)}';
+    document.head.appendChild(st);
+    function hide(el) {
+      var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), list = [], n;
+      while ((n = w.nextNode())) if (EMO.test(n.nodeValue) && n.parentNode.className !== 'lr-emo') list.push(n);
+      list.forEach(function (t) {
+        var m = EMO.exec(t.nodeValue), e = t.splitText(m.index), s = document.createElement('span'); e.splitText(m[0].length);
+        s.className = 'lr-emo'; s.setAttribute('aria-hidden', 'true'); e.parentNode.insertBefore(s, e); s.appendChild(e);
+      });
+    }
+    document.querySelectorAll('.src-tag').forEach(hide);
+    /* the steps at the end change their words when the check is passed */
+    document.querySelectorAll('.eol-step').forEach(function (b) { hide(b); new MutationObserver(function () { hide(b); }).observe(b, { childList: true, subtree: true, characterData: true }); });
+  })();
   /* the quiz's floating pill becomes a toolbar button on phones */
   var quizBtn = null;
   function dockQuiz() {
     var pill = document.getElementById('cpq-pill');
     if (!pill || quizBtn) return;
-    quizBtn = btn('🧠', 'Quiz', function () { pill.click(); });
+    quizBtn = btn('?', 'Quiz', function () { pill.click(); });
     quizBtn.classList.add('lr-phone');
     ui.insertBefore(quizBtn, flagBtn.nextSibling);
   }

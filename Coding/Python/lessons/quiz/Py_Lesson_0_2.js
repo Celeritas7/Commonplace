@@ -19,3 +19,4 @@ window.CP_QUIZ_BANK = [
   { type: 'match', sec: 2, ask: 'Match each piece to what it is',
     pairs: { 'The interpreter': 'python.exe, the program that reads and runs your source', 'The standard library': 'math, json, pathlib: ships with Python, no install', 'site-packages': 'where pip and conda installs land, one per interpreter', 'Anaconda': 'a distribution: an interpreter plus about 250 packages', 'conda': 'the tool to prefer for installs and for making new environments' } }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_0_2.js';   // questions that change each time

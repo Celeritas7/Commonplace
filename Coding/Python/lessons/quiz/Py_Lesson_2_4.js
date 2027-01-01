@@ -19,3 +19,4 @@ window.CP_QUIZ_BANK = [
   { type: 'match', sec: 2, ask: 'Match each pattern or tool to what it does',
     pairs: { 'Accumulator': 'builds a total or list across passes', 'Sentinel': 'loops until a signal value such as "quit" appears', 'while True + break': 'tests in the middle, so the read is not duplicated', 'Ctrl-C': 'stops a runaway loop' } }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_2_4.js';   // questions that change each time

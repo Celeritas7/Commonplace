@@ -9,3 +9,4 @@ window.CP_QUIZ_BANK = [
   { type: "fill", sec: 3, ask: "Read rows by column name, and turn the quantity into a number.", code: "with open(\"parts.csv\", newline=\"\", encoding=\"utf-8-sig\") as f:\n    for row in csv.{{1}}(f):\n        qty = {{2}}(row[\"qty\"])", blanks: ["DictReader", "int"] },
   { type: "match", sec: 2, ask: "Match each tool to its job", pairs: {"csv.reader": "gives each row as a list", "csv.DictReader": "gives each row as a dictionary", "csv.writer": "writes lists to a file", "csv.DictWriter": "writes dictionaries to a file"} }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_6_3.js';   // questions that change each time

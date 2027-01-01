@@ -9,3 +9,4 @@ window.CP_QUIZ_BANK = [
   { type: "fill", sec: 3, ask: "The fix for the trace above.", code: "for i in range(1, {{1}}):\n    total += i", blanks: [{"a": "n + 1", "alt": ["n+1"]}] },
   { type: "match", sec: 2, ask: "Match each step to what it rules out", pairs: {"Describe": "vagueness", "Reproduce": "chasing something intermittent", "Play computer": "your assumption about what the code does", "Read the error": "guessing when you were told", "Print": "where the data first goes wrong"} }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_5_3.js';   // questions that change each time

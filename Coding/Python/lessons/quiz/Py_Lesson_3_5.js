@@ -9,3 +9,4 @@ window.CP_QUIZ_BANK = [
   { type: "fill", sec: 2, ask: "Remove an item, with no error if it is missing.", code: "tools.{{1}}(\"saw\")", blanks: ["discard"], why: "<code>.remove()</code> raises KeyError if the item is absent; <code>.discard()</code> does not." },
   { type: "match", sec: 3, ask: "Match each set operator to its meaning", pairs: {"a & b": "in both", "a | b": "in either", "a - b": "in a but not b", "a ^ b": "in one but not both"} }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_3_5.js';   // questions that change each time

@@ -6,6 +6,15 @@ global.window = {}; require(path.join(ROOT, 'Coding/Python/practice/data', SET +
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2' };
 const server = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPE[path.extname(f)] || 'application/octet-stream' }); r.end(e ? '' : b); }); });
 
+/* the copy of the Beginner set is off the shelf and out of the counts; its page and data stay */
+{
+  const COPY = 'self_practice_beginner_from_aistudy', DIR = path.join(ROOT, 'Coding/Python'); global.localStorage = { getItem: () => null };
+  require(path.join(DIR, 'practice/data/index.js')); require(path.join(DIR, 'js/practice-shelf.js')); const shelf = window.PRACTICE_SHELF, sets = window.PRACTICE_SET_INDEX;
+  assert.ok(sets.some(x => x.set === COPY) && fs.existsSync(path.join(DIR, 'practice', COPY + '.html')));
+  assert.ok(!JSON.stringify(shelf.items()).includes(COPY)); assert.ok(shelf.items().some(i => i.href.endsWith('=' + SET)));
+  assert.equal(shelf.totals().problems, sets.filter(x => x.set !== COPY).reduce((n, x) => n + x.problems.length, 0)); assert.ok(!fs.readFileSync(path.join(DIR, 'js/shelf-data.js'), 'utf8').includes(COPY));
+}
+
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const BASE = 'http://127.0.0.1:' + server.address().port, browser = await chromium.launch({ headless: true });

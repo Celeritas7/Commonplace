@@ -25,12 +25,14 @@ window.PRACTICE_SHELF = (function () {
   // Friendlier names than the notebook titles; anything not listed keeps its own title.
   var NAMES = {
     self_practice_beginner: "Beginner",
-    self_practice_beginner_from_aistudy: "Beginner (from AI study)",
     self_practice_intermediate: "Intermediate",
     self_practice_intermediate_structured: "Intermediate (structured)",
     random_module_practice: "Random Module",
     random_module_practice_2: "Random Module 2"
   };
+  // Not on the shelf: the same 60 problems and code as self_practice_beginner. Its page still opens by address,
+  // with everything saved on it. Take the name out of here to show it again.
+  var HIDDEN = { self_practice_beginner_from_aistudy: 1 };
   // Pages that are not problem sets (yet): shown on the shelf as plain links.
   var EXTRA = [
     { level: "Projects", icon: "100", title: "100 Days (Angela Yu)", sub: "attempt chains — every try, diffed", href: "100_days/index.html", kind: "project", tag: "signed in" },
@@ -55,7 +57,7 @@ window.PRACTICE_SHELF = (function () {
   }
 
   function items() {
-    var out = (window.PRACTICE_SET_INDEX || []).map(function (st) {
+    var out = (window.PRACTICE_SET_INDEX || []).filter(function (st) { return !HIDDEN[st.set]; }).map(function (st) {
       var pr = progress(st);
       return { level: st.level || "Projects", icon: ICON[st.level] || "●", title: NAMES[st.set] || st.title,
         href: "practice/set.html?s=" + encodeURIComponent(st.set), nb: "practice/" + st.page, kind: "set",

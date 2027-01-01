@@ -345,7 +345,7 @@
       '<div class="cpa-why">' + esc(reason(r)) + (change ? ' Next time: about ' + wpmOf(r.next) + ' wpm.' : '') + '</div>' +
       '<div class="cpa-nums"><span><b>' + r.wpm + '</b>wpm</span><span><b>' + r.focus + '</b>focus</span><span><b>' + mins(r.act) + '</b>reading</span><span><b>' + (r.quiz != null ? r.quiz + '%' : '—') + '</b>quiz</span></div>' +
       '<div class="cpa-acts">' +
-        (r.quiz == null && window.CPQuiz && !(window.CPLessonCheck && window.CPLessonCheck.passed()) ? '<button type="button" data-a="q">🧠 ' + (window.CPLessonCheck ? 'Check this lesson' : 'Quiz me now') + '</button>' : '') +
+        (r.quiz == null && window.CPQuiz && !(window.CPLessonCheck && window.CPLessonCheck.passed()) ? '<button type="button" data-a="q">' + (window.CPLessonCheck ? 'Check this lesson' : 'Quiz me now') + '</button>' : '') +
         '<button type="button" data-a="h">History</button>' +
         (change ? '<button type="button" class="pri" data-a="s">Use ' + (r.step > 0 ? 'faster' : 'slower') + ' speed</button>' : '') +
       '</div>');
@@ -370,9 +370,9 @@
     var good = log.filter(function (r) { return r.quiz != null && r.quiz >= 80; });
     var sweet = avg(good.slice(0, 10), function (r) { return r.wpm; });
     var recentF = avg(log.slice(0, 5), function (r) { return r.focus; }), prevF = avg(log.slice(5, 10), function (r) { return r.focus; });
-    var tip = !log.length ? 'No sessions yet. Read with ▶ Scroll for at least ' + MIN_SESSION + ' seconds, then take the 🧠 quiz: each session is judged on pace, focus and score.'
+    var tip = !log.length ? 'No sessions yet. Read with ▶ Scroll for at least ' + MIN_SESSION + ' seconds, then take the quiz: each session is judged on pace, focus and score.'
       : sweet ? 'Your sweet spot: about <b>' + sweet + ' wpm</b> — the average pace of your sessions that scored 80%+ on the quiz.'
-      : 'Take the 🧠 quiz after reading: once a few sessions score 80%+, this shows the pace that works for you.';
+      : 'Take the quiz after reading: once a few sessions score 80%+, this shows the pace that works for you.';
     if (recentF != null && prevF != null) tip += '<br>Focus, last 5 sessions: <b>' + recentF + '</b> (before: ' + prevF + ') ' + (recentF > prevF + 3 ? '— improving.' : recentF < prevF - 3 ? '— slipping.' : '— steady.');
     var COL = { fast: '#b42318', drift: '#b45309', push: '#4f46e5', good: '#047857' };
     var rows = log.slice(0, 40).map(function (r) {
