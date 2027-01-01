@@ -9,3 +9,4 @@ window.CP_QUIZ_BANK = [
   { type: "fill", sec: 3, ask: "Extend the parent's __init__.", code: "class BoughtPart({{1}}):\n    def __init__(self, code, price):\n        {{2}}().__init__(code)\n        self.price = price", blanks: ["Part", "super"] },
   { type: "match", sec: 2, ask: "Match each word to its meaning", pairs: {"parent": "the class you start from", "child": "the class that adds the differences", "overriding": "writing your own version of a method", "super()": "reaches the version you replaced"} }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_8_4.js';   // questions that change each time

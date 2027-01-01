@@ -9,3 +9,4 @@ window.CP_QUIZ_BANK = [
   { type: "fill", sec: 3, ask: "A private generator, so other code cannot disturb it.", code: "rng = random.{{1}}(7)\nwinners = rng.{{2}}(names, 3)   # three different names", blanks: ["Random", "sample"] },
   { type: "match", sec: 2, ask: "Match each function to what it picks", pairs: {"random()": "a decimal from 0 up to 1", "uniform(10, 20)": "a decimal between two numbers", "randint(1, 6)": "a whole number, both ends included", "choice(items)": "one item from a list"} }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_7_1.js';   // questions that change each time

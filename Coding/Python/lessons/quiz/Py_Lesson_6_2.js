@@ -9,3 +9,4 @@ window.CP_QUIZ_BANK = [
   { type: "fill", sec: 3, ask: "Go through everything in the folder, and pick out the pictures.", code: "for p in folder.{{1}}():\n    if p.{{2}}.lower() == \".jpg\":\n        print(p.name)", blanks: ["iterdir", "suffix"] },
   { type: "match", sec: 2, ask: "For the path reports/2026/parts.txt, match each one to what it gives", pairs: {"p.name": "parts.txt", "p.stem": "parts", "p.suffix": ".txt", "p.parent": "reports/2026"} }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_6_2.js';   // questions that change each time

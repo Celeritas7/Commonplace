@@ -9,3 +9,4 @@ window.CP_QUIZ_BANK = [
   { type: "fill", sec: 3, ask: "Take the first four numbers from a counter that never ends.", code: "from itertools import count, {{1}}\nprint(list(islice({{2}}(100, 5), 4)))", blanks: ["islice", "count"] },
   { type: "match", sec: 2, ask: "Match each tool to what it makes", pairs: {"product": "one from each list, in every way", "combinations": "groups where order is ignored", "permutations": "groups where every order counts", "chain": "several lists, one after the other"} }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_7_5.js';   // questions that change each time

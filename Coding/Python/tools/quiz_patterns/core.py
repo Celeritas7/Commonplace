@@ -1,6 +1,6 @@
 """Helpers for the changing quiz questions. A pattern is a function that gets a random generator and returns one question, or None
 to skip that draw. Every answer comes from running the code in run(), never from a typed-in value."""
-import contextlib, io, itertools, sys, traceback
+import contextlib, io, itertools, os, sys, tempfile, traceback
 
 PATTERNS = []          # (lesson, id, section, function)
 NAMES = ["Mia", "Ken", "Ravi", "Sara", "Yuki", "Omar", "Lena", "Tom"]
@@ -27,22 +27,27 @@ class TooLong(BaseException):
 
 
 def run(code, typed=(), name="code.py"):
-    """Run a program: what it prints, and the error it stops with, if any. typed: the answers to input()."""
+    """Run a program: what it prints, and the error it stops with, if any. typed: the answers to input().
+    Each run gets an empty folder of its own, so that a program may make files."""
     out, typed, steps = io.StringIO(), list(typed), [0]
 
     def ask(prompt=""):
         return typed.pop(0)
 
     def watch(frame, event, arg):
+        if frame.f_code.co_filename != name:        # the standard library: not counted
+            return None
         steps[0] += 1
         if steps[0] > 20000:
             raise TooLong
         return watch
     error = line = message = None
-    text = ""
+    text, home = "", os.getcwd()
+    folder = tempfile.TemporaryDirectory()
+    os.chdir(folder.name)
     try:
         compiled = compile(code, name, "exec")
-        with contextlib.redirect_stdout(out):
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
             sys.settrace(watch)
             try:
                 exec(compiled, {"__name__": "__main__", "input": ask})
@@ -50,6 +55,8 @@ def run(code, typed=(), name="code.py"):
                 sys.settrace(None)
     except TooLong:
         error, message = "TooLong", ""
+    except SystemExit as e:
+        error, message = "SystemExit", str(e.code)
     except SyntaxError as e:
         error, line, message = type(e).__name__, e.lineno, e.msg
     except Exception as e:
@@ -58,6 +65,9 @@ def run(code, typed=(), name="code.py"):
         src = code.split("\n")
         text = "Traceback (most recent call last):\n" + "".join(
             f'  File "{name}", line {f.lineno}, in {f.name}\n    {src[f.lineno - 1].strip()}\n' for f in frames) + f"{error}: {message}"
+    finally:
+        os.chdir(home)
+        folder.cleanup()
     return Ran(out.getvalue().rstrip("\n"), error, line, message, text)
 
 

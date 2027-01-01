@@ -9,3 +9,4 @@ window.CP_QUIZ_BANK = [
   { type: "fill", sec: 3, ask: "Find the year in a file name, if there is one.", code: "m = re.{{1}}(r\"(\\d{4})\", name)\nif m:\n    print(m.{{2}}(1))", blanks: ["search", "group"] },
   { type: "match", sec: 2, ask: "Match each symbol to its meaning", pairs: {"\\d": "one digit", "\\s": "one space, tab or newline", "+": "one or more", "?": "none or one"} }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_7_6.js';   // questions that change each time

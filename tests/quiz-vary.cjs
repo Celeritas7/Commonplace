@@ -1,8 +1,9 @@
 /* Lesson checks with questions that change (window.CP_QUIZ_VARY, lessons/quiz/vary/*.js): three of five change, a version does not
-   come back while there are others, every kind of question can be answered. Run: node tests/quiz-vary.cjs */
+   come back while there are others, every kind of question can be answered. Run: node tests/quiz-vary.cjs (all), or with PART=1/3 a third of the lessons */
 const { chromium, devices } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert/strict');
 const ROOT = path.resolve(__dirname, '..'), DIR = path.join(ROOT, 'Coding/Python/lessons/quiz/vary'), TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2' };
-const LESSONS = fs.readdirSync(DIR).map(f => f.replace('.js', ''));
+const [PART, PARTS] = (process.env.PART || '1/1').split('/').map(Number);
+const LESSONS = fs.readdirSync(DIR).map(f => f.replace('.js', '')).filter((l, i) => i % PARTS === PART - 1);
 /* the files themselves */
 for (const l of LESSONS) {
   const w = {}; new Function('window', fs.readFileSync(path.join(DIR, l + '.js'), 'utf8'))(w);
@@ -21,7 +22,7 @@ const server = http.createServer((q, r) => { const f = path.join(ROOT, decodeURI
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const ORIGIN = 'http://127.0.0.1:' + server.address().port, browser = await chromium.launch({ headless: true }), kinds = {};
   async function lesson(l, n) {
-    const c = await browser.newContext({ ...devices['Pixel 7'], serviceWorkers: 'block', reducedMotion: 'reduce' }); await c.route(u => !u.href.startsWith(ORIGIN), r => r.abort());
+    const c = await browser.newContext({ ...devices['Pixel 7'], deviceScaleFactor: 1, serviceWorkers: 'block', reducedMotion: 'reduce' }); await c.route(u => !u.href.startsWith(ORIGIN), r => r.abort());
     await c.addInitScript(t => localStorage.setItem('cp-py-theme', t), n % 2 ? 'dark' : 'light');
     const p = await c.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message)); await p.goto(ORIGIN + '/Coding/Python/lessons/' + l + '.html'); await p.waitForFunction(() => window.CPQuiz && window.CP_QUIZ_VARY);
     const card = p.locator('#cpq-card'), had = new Set();
@@ -57,7 +58,7 @@ const server = http.createServer((q, r) => { const f = path.join(ROOT, decodeURI
     assert.ok(back.some(q => q.vary && bad.some(b => b.vary === q.vary)), l + ': a missed pattern comes back');
     assert.deepEqual(errors, []); await c.close();
   }
-  const queue = LESSONS.map((l, n) => [l, n]); await Promise.all([1, 2, 3, 4, 5, 6].map(async () => { for (let x; (x = queue.shift());) await lesson(...x); }));
+  const queue = LESSONS.map((l, n) => [l, n]); await Promise.all(Array.from({ length: 6 }, async () => { for (let x; (x = queue.shift());) await lesson(...x); }));
   assert.deepEqual(Object.keys(kinds).sort(), ['fill', 'match', 'mcq', 'order']);
   await browser.close(); server.close(); console.log(`PASS ${LESSONS.length} lessons: questions change, and every kind works`);
 })().catch(e => { console.error(e); process.exit(1); });
