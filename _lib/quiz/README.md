@@ -35,6 +35,13 @@ are skipped. To turn it off on one page, set `window.CP_QUIZ_OFF = true` before 
 
 Generated questions are only as good as the page. Write a bank for the pages you care about most.
 
+## Which questions come first
+
+The last answer to every written question is kept in `localStorage['cpq:seen']` (bank path, then the hash from the
+question's QC ID). Each quiz asks, in this order: questions you missed last time (up to half of the quiz), new ones, and then
+the ones you had right, the longest ago first. An edited question has a new hash, so it counts as new.
+A lesson check shows how many of the lesson's questions you have right. Test: `node tests/quiz-order.cjs`.
+
 ## Writing a bank
 
 ```js
