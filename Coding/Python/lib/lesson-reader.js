@@ -456,10 +456,10 @@
   if (window.speechSynthesis) load(LIB + 'lesson-audio.js', function () {});
   load(LIB + 'lesson-run.js', function () {});
 
-  /* Parts II and III: a way from the lesson's last steps to the problems under its notebook (topic-problems.js).
+  /* A way from the lesson's last steps to the problems under its notebook (topic-problems.js).
      Its words come from CSS, so the lesson's text, where saved highlights are looked up, stays the same. */
-  var PROBLEMS = { '02_for_loops': 5, '03_while_loops': 4, '04_if_else': 4, '05_lists_tuples_dicts': 5 };
-  var nbLink = /^[23]_/.test(LID || '') && document.querySelector('.eol-step a.eol-btn[href*="fundamentals/"]');
+  var PROBLEMS = { '02_for_loops': 5, '03_while_loops': 4, '04_if_else': 4, '05_lists_tuples_dicts': 5, '06_strings': 5, '07_exceptions': 5, '08_functions': 5, '01_random_module': 5 };
+  var nbLink = /^(1_[45]|[2-5]_\d|7_1)$/.test(LID || '') && document.querySelector('.eol-step a.eol-btn[href*="fundamentals/"]');
   var nbName = nbLink && (nbLink.getAttribute('href').match(/([^\/]+)\.html$/) || [])[1];
   if (PROBLEMS[nbName]) {
     var solve = document.createElement('a'); solve.className = 'eol-btn ghost lr-solve'; solve.href = nbLink.getAttribute('href') + '#problems';

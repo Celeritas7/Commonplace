@@ -4,8 +4,11 @@ It runs every answer with every set of values and writes fundamentals/problems/<
 
 A problem: id (never change it: what you solved is saved under it), level, title, ask, start (the lines given, one value per line),
 hint, answer (must start with the given lines), why, also (other values the check tries, so a typed-in result does not pass).
+F: the task is a function; the check adds each of `calls` under the code and looks at what that prints.
+R: the result is random; `judge` runs the code many times, go(times, name=value) gives what each run printed, and no(reason, output)
+says what is wrong. `wrong` are programs that must not pass; they are tried here only.
 """
-import contextlib, io, json, re
+import ast, contextlib, io, json, random, re
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parents[1] / "fundamentals" / "problems"
@@ -13,6 +16,34 @@ OUT = Path(__file__).resolve().parents[1] / "fundamentals" / "problems"
 
 def P(id, level, title, ask, start, hint, body, why, also):
     return dict(id=id, level=level, title=title, ask=ask, start=start, hint=hint, body=body, why=why, also=also)
+
+
+
+def F(id, level, title, ask, start, hint, body, why, calls):
+    return P(id, level, title, ask, start, hint, body, why, []) | {"calls": calls}
+
+
+def R(id, level, title, ask, start, hint, body, why, judge, wrong):
+    return P(id, level, title, ask, start, hint, body, why, []) | {"judge": JUDGE + judge, "wrong": wrong}
+
+
+# runs in the page (lesson-run.js) under a line SRC = "<the code>"; what it prints is the reason, then \x1e, then the output
+JUDGE = """import ast, contextlib, io, random, re
+def no(reason, out=""):
+    print(reason + "\\x1e" + out)
+    raise SystemExit
+def go(times, **values):
+    src = SRC
+    for name, value in values.items():
+        src, n = re.subn(rf"(?m)^{name}[ \\t]*=(?!=).*$", lambda m: f"{name} = {value!r}", src, count=1)
+        if not n: no("Keep the given line that sets " + name + ". The check puts other values there.")
+    code = compile(src, "your_code.py", "exec")
+    for seed in range(times):
+        random.seed(seed)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out): exec(code, {"__name__": "__main__"})
+        yield "\\n".join(line.rstrip() for line in out.getvalue().rstrip().split("\\n"))
+"""
 
 
 BANK = {
@@ -150,6 +181,214 @@ BANK = {
    "`counts[word] += 1` alone raises a KeyError for a new word, because it has no value yet. A dictionary keeps the order in which you added the keys.",
    [{"words": '["a", "a", "b"]'}]),
 ],
+"06_strings": [
+ P("file-name", "Easy", "Make a file name",
+   "Turn `title` into a file name: no spaces at the ends, small letters only, and `_` in place of each space. Print it. Here it is `my_holiday_photos`.",
+   'title = "  My Holiday Photos "',
+   "`strip()`, `lower()` and `replace()` each give back a new string, so you can write them one after the other.",
+   'print(title.strip().lower().replace(" ", "_"))',
+   "`strip()` comes before `replace()`. The other way round, the spaces at the ends also become `_`.",
+   [{"title": '"Trip Plan"'}, {"title": '" A  B "'}]),
+ P("initials", "Easy", "Initials",
+   "`name` is a first name and a last name. Print the two first letters as capitals. Here that is `AL`.",
+   'name = "ada lovelace"',
+   "`name.split()` gives a list with the two words. `[0]` on a word gives its first letter.",
+   "first, last = name.split()\nprint((first[0] + last[0]).upper())",
+   "`split()` with nothing in the brackets cuts at spaces.",
+   [{"name": '"Ravi Shah"'}]),
+ P("receipt-line", "Medium", "Receipt line",
+   "Print one line with the item, the quantity and the total. The total always has two decimals. Here the line is `rice x 3 = 1351.50`.",
+   'item = "rice"\nprice = 450.5\nquantity = 3',
+   "In an f-string, `:.2f` after a value shows it with two decimals: `{total:.2f}`.",
+   'total = price * quantity\nprint(f"{item} x {quantity} = {total:.2f}")',
+   "Without `:.2f` Python prints 1351.5. The format changes only how the number looks, not its value.",
+   [{"item": '"milk"', "price": "210", "quantity": "2"}]),
+ P("palindrome", "Medium", "Same both ways",
+   "Print `yes` if the word reads the same from both ends. Print `no` if it does not. Capital and small letters count as the same.",
+   'word = "Level"',
+   "`word[::-1]` is the word backwards. Make the letters small before you compare.",
+   'small = word.lower()\nif small == small[::-1]:\n    print("yes")\nelse:\n    print("no")',
+   "Without `lower()`, `Level` and `leveL` are different strings.",
+   [{"word": '"Python"'}, {"word": '"noon"'}]),
+ P("longest-word", "Hard", "The longest word",
+   "Print the longest word in `sentence` and its length. If two words are equally long, take the first one. Here it is `powerful 8`.",
+   'sentence = "python is powerful and easy to read"',
+   "You need a loop over `sentence.split()`. Keep the longest word so far in a variable that starts as an empty string.",
+   'longest = ""\nfor word in sentence.split():\n    if len(word) > len(longest):\n        longest = word\nprint(longest, len(longest))',
+   "With `>` a word of the same length does not replace the first one. With `>=` you would get the last one.",
+   [{"sentence": '"one two six"'}, {"sentence": '"a bb ccc dd"'}]),
+],
+"07_exceptions": [
+ P("safe-division", "Easy", "Safe division",
+   "Print `a / b`. If `b` is 0, print `cannot divide by zero`. Use `try` and `except`.",
+   "a = 10\nb = 0",
+   "Dividing by 0 raises a `ZeroDivisionError`. Put the division inside `try`.",
+   'try:\n    print(a / b)\nexcept ZeroDivisionError:\n    print("cannot divide by zero")',
+   "When `a / b` raises the error, the `print` around it does not happen. Python goes straight to `except`.",
+   [{"b": "4"}]),
+ P("double-it", "Easy", "Double it, if you can",
+   "Turn `text` into a whole number and print it times 2. If it is not a whole number, print `not a number`.",
+   'text = "abc"',
+   "`int(text)` raises a `ValueError` when the text is not a whole number.",
+   'try:\n    number = int(text)\nexcept ValueError:\n    print("not a number")\nelse:\n    print(number * 2)',
+   "`else` runs only when nothing went wrong. So only the risky line stands in `try`.",
+   [{"text": '"21"'}, {"text": '"-4"'}]),
+ P("skip-bad", "Medium", "Skip the bad ones",
+   "Add up the values that are whole numbers. Skip the others, but count them. Print the total on the first line and the number of skipped values on the second.",
+   'values = ["10", "x", "5", "", "7"]',
+   "Put the `try` inside the loop, so that one bad value does not end the loop.",
+   "total = 0\nskipped = 0\nfor value in values:\n    try:\n        total += int(value)\n    except ValueError:\n        skipped += 1\nprint(total)\nprint(skipped)",
+   "With `try` around the whole loop, the first bad value would stop everything after it.",
+   [{"values": '["1", "2"]'}, {"values": '["a", "b"]'}]),
+ P("two-errors", "Medium", "Two kinds of error",
+   "Look up `item` in `prices`, turn its price into a whole number and print it. If the item is not there, print `no such item`. If the price is not a number, print `bad price`.",
+   'prices = {"rice": "450", "milk": "two hundred"}\nitem = "milk"',
+   "A missing key raises a `KeyError`. Bad text in `int()` raises a `ValueError`. One `try` can have two `except` parts.",
+   'try:\n    print(int(prices[item]))\nexcept KeyError:\n    print("no such item")\nexcept ValueError:\n    print("bad price")',
+   "Name the errors you expect. A bare `except:` would hide every other mistake too, also a wrong variable name.",
+   [{"item": '"rice"'}, {"item": '"eggs"'}]),
+ F("set-speed", "Hard", "Refuse a bad speed",
+   "Write a function `set_speed(speed)` that returns the speed. If it is below 0 or above 120, raise a `ValueError` with the message `speed must be 0 to 120`.",
+   "# write set_speed(speed) here",
+   "Test first, and use `raise ValueError(\"...\")`. The `return` comes after that.",
+   'def set_speed(speed):\n    if speed < 0 or speed > 120:\n        raise ValueError("speed must be 0 to 120")\n    return speed\n\nprint(set_speed(80))',
+   "`raise` ends the function at once, so `return` is reached only with a good speed. The caller decides what to do about the error.",
+   ["print(set_speed(80))", "print(set_speed(0), set_speed(120))",
+    "try:\n    set_speed(-5)\nexcept ValueError as e:\n    print(e)", "try:\n    set_speed(121)\nexcept ValueError as e:\n    print(e)"]),
+],
+"08_functions": [
+ F("fahrenheit", "Easy", "Celsius to Fahrenheit",
+   "Write a function `to_fahrenheit(c)` that returns the temperature in Fahrenheit: `c` times 9, divided by 5, plus 32. Then call it to try it out.",
+   "# write to_fahrenheit(c) here",
+   "Use `return`, not `print`, inside the function.",
+   "def to_fahrenheit(c):\n    return c * 9 / 5 + 32\n\nprint(to_fahrenheit(100))",
+   "A function that only prints gives back `None`. With `return` you can use the result in the next sum.",
+   ["print(to_fahrenheit(100))", "print(to_fahrenheit(0))", "print(to_fahrenheit(-40))"]),
+ F("greeting", "Easy", "A greeting with a default",
+   "Write a function `greeting(name)` that returns `Hello, Mia!` for the name Mia. Without a name it returns `Hello, friend!`",
+   "# write greeting(name) here",
+   "Give the parameter a default value in the first line: `name=\"friend\"`.",
+   'def greeting(name="friend"):\n    return f"Hello, {name}!"\n\nprint(greeting("Mia"))\nprint(greeting())',
+   "The default is used only when the call leaves the value out.",
+   ['print(greeting("Mia"))', "print(greeting())", 'print(greeting(name="Ken"))']),
+ F("average", "Medium", "Average of any amount",
+   "Write a function `average(...)` that takes any amount of numbers and returns their average. With no numbers it returns 0.",
+   "# write average here",
+   "`*numbers` collects all the values in a tuple. `sum()` and `len()` work on it.",
+   "def average(*numbers):\n    if not numbers:\n        return 0\n    return sum(numbers) / len(numbers)\n\nprint(average(4, 8, 9))",
+   "The test for no numbers comes first. Without it, `average()` divides by zero.",
+   ["print(average(4, 8, 9))", "print(average(5))", "print(average())"]),
+ F("low-high", "Medium", "Two results at once",
+   "Write a function `low_high(numbers)` that takes a list and returns two values: the smallest and the largest.",
+   "# write low_high(numbers) here",
+   "`return a, b` gives back both values as a tuple. `min()` and `max()` find them.",
+   "def low_high(numbers):\n    return min(numbers), max(numbers)\n\nlow, high = low_high([3, 9, 1])\nprint(low, high)",
+   "A second `return` line would never run. Both values go in the same `return`.",
+   ["low, high = low_high([3, 9, 1])\nprint(low, high)", "low, high = low_high([-2])\nprint(low, high)"]),
+ F("cheapest", "Hard", "The cheapest ones",
+   "`items` is a list of tuples: a name and a price. Write a function `cheapest(items, count)` that returns a list with the names of the `count` cheapest items, cheapest first. If the call leaves `count` out, it is 1.",
+   '# write cheapest(items, count) here\nshop = [("rice", 450), ("milk", 210), ("eggs", 280)]',
+   "`sorted(items, key=lambda item: item[1])` sorts by price. Then take a slice and keep only the names.",
+   "def cheapest(items, count=1):\n    by_price = sorted(items, key=lambda item: item[1])\n    names = []\n    for name, price in by_price[:count]:\n        names.append(name)\n    return names\n\nprint(cheapest(shop, 2))",
+   "`sorted()` makes a new list, so `shop` stays as it was. `shop.sort()` would change the caller's list.",
+   ["print(cheapest(shop, 2))", "print(cheapest(shop))", 'print(cheapest([("pen", 90), ("cup", 300), ("bag", 50)], 3))', "cheapest(shop, 3)\nprint(shop)"]),
+],
+"01_random_module": [
+ R("two-dice", "Easy", "Roll two dice",
+   "Roll two dice, 1 to 6 each. Print both and their sum on one line, like `3 + 5 = 8`.",
+   "import random",
+   "`random.randint(1, 6)` can give 1, 6 and everything between. Keep each roll in a variable, because you need it twice.",
+   'a = random.randint(1, 6)\nb = random.randint(1, 6)\nprint(f"{a} + {b} = {a + b}")',
+   "If you call `randint` again for the sum, you get new rolls and the sum is wrong.",
+   """
+seen = set()
+for out in go(300):
+    m = re.fullmatch(r"(-?\\d+) \\+ (-?\\d+) = (-?\\d+)", out)
+    if not m: no("The line should look like 3 + 5 = 8.", out)
+    a, b, total = map(int, m.groups())
+    if not (1 <= a <= 6 and 1 <= b <= 6): no("A die shows 1 to 6.", out)
+    if a + b != total: no("The sum does not fit the two dice.", out)
+    seen |= {("first", a), ("second", b)}
+if len(seen) < 12: no("In 300 runs, some of the numbers 1 to 6 never came up on a die.", out)
+""",
+   ['print("3 + 5 = 8")', 'a = random.randrange(1, 6)\nb = random.randrange(1, 6)\nprint(f"{a} + {b} = {a + b}")',
+    'a = random.randint(1, 6)\nb = random.randint(1, 6)\nprint(f"{a} + {b} = {random.randint(2, 12)}")']),
+ R("winner", "Easy", "Pick a winner",
+   "Pick one name at random and print it like this: `Winner: Ken`. Every name must have a chance.",
+   'import random\nnames = ["Mia", "Ken", "Ravi", "Sara"]',
+   "`random.choice()` takes a list and gives back one item.",
+   'print("Winner:", random.choice(names))',
+   "`names[random.randint(0, 4)]` looks right, but it sometimes asks for position 4, which does not exist.",
+   """
+for names in (["Mia", "Ken", "Ravi", "Sara"], ["Ana", "Bo"]):
+    seen = set()
+    for out in go(200, names=names):
+        if out not in ["Winner: " + n for n in names]: no("It should print Winner: and one name from the list. The list was " + str(names) + ".", out)
+        seen.add(out)
+    if len(seen) < len(names): no("In 200 runs, not every name in " + str(names) + " was picked.", out)
+""",
+   ['print("Winner: Ken")', 'print("Winner:", names[random.randint(0, 1)])', 'print("Winner:", names[random.randint(0, 4)])']),
+ R("lottery", "Medium", "Lottery numbers",
+   "Print a list with 5 different numbers from 1 to 30, from small to large.",
+   "import random",
+   "`random.sample(range(1, 31), 5)` picks 5 items and never the same one twice. `sorted()` puts them in order.",
+   "print(sorted(random.sample(range(1, 31), 5)))",
+   "`random.choices` can pick the same number twice. `sample` cannot.",
+   """
+seen = set()
+for out in go(300):
+    try: numbers = ast.literal_eval(out)
+    except Exception: no("It should print one list of numbers, like [2, 9, 14, 20, 27].", out)
+    if not isinstance(numbers, list) or len(numbers) != 5: no("It should be a list with 5 numbers.", out)
+    if len(set(numbers)) < 5: no("The same number came up twice.", out)
+    if not set(numbers) <= set(range(1, 31)): no("The numbers should be 1 to 30.", out)
+    if numbers != sorted(numbers): no("The numbers should go from small to large.", out)
+    seen |= set(numbers)
+if len(seen) < 30: no("In 300 runs, some of the numbers 1 to 30 never came up.", out)
+""",
+   ["print([1, 2, 3, 4, 5])", "print(random.sample(range(1, 31), 5))", "print(sorted(random.choices(range(1, 31), k=5)))", "print(sorted(random.sample(range(1, 30), 5)))"]),
+ R("shuffled-copy", "Medium", "Shuffle a copy",
+   "Print the cards in a random order, as a list. On the next line print `cards`, still in the first order.",
+   'import random\ncards = ["A", "K", "Q", "J", "10"]',
+   "`random.shuffle()` changes the list itself. Make a copy first with `cards.copy()`.",
+   "mixed = cards.copy()\nrandom.shuffle(mixed)\nprint(mixed)\nprint(cards)",
+   "`mixed = cards` is not a copy. Both names would point to the same list, and both would be shuffled.",
+   """
+for cards in (["A", "K", "Q", "J", "10"], [1, 2, 3, 4, 5, 6]):
+    seen = set()
+    for out in go(60, cards=cards):
+        lines = out.split("\\n")
+        if len(lines) != 2: no("It should print two lines.", out)
+        try: mixed = ast.literal_eval(lines[0])
+        except Exception: no("The first line should be a list.", out)
+        if lines[1] != str(cards): no("The second line should be the cards in their first order: " + str(cards), out)
+        if not isinstance(mixed, list) or sorted(map(str, mixed)) != sorted(map(str, cards)): no("The first line should have every card once.", out)
+        seen.add(lines[0])
+    if len(seen) < 10: no("The order is the same in too many runs.", out)
+""",
+   ["mixed = cards\nrandom.shuffle(mixed)\nprint(mixed)\nprint(cards)", "print(cards)\nprint(cards)", "print(random.choices(cards, k=len(cards)))\nprint(cards)"]),
+ R("password", "Hard", "Password with a digit",
+   "Print a random password with `length` characters. Use only `letters` and `digits`, with at least one digit. The digit must not always be in the same place.",
+   'import random\nletters = "abcdefghijklmnopqrstuvwxyz"\ndigits = "0123456789"\nlength = 8',
+   "Pick one digit first and fill up the rest from `letters + digits`. Then shuffle the list and join it.",
+   'chars = [random.choice(digits)]\nchars += random.choices(letters + digits, k=length - 1)\nrandom.shuffle(chars)\nprint("".join(chars))',
+   "Picking everything from `letters + digits` gives a digit most of the time, but not always. For real passwords use the `secrets` module: `random` can be predicted.",
+   """
+for length in (8, 5, 12):
+    seen, places = set(), set()
+    for out in go(200, length=length):
+        if len(out) != length: no("With length = " + str(length) + " it should have " + str(length) + " characters.", out)
+        if not re.fullmatch("[a-z0-9]+", out): no("Use only the letters and digits given.", out)
+        places |= {i for i, c in enumerate(out) if c.isdigit() and sum(map(str.isdigit, out)) == 1}
+        if not re.search("[0-9]", out): no("This one has no digit.", out)
+        if not re.search("[a-z]", "".join(seen) + out) and len(seen) > 20: no("There are no letters.", out)
+        seen.add(out)
+    if len(seen) < 100: no("The password is the same in too many runs.", out)
+    if len(places) < 3: no("The digit is always in the same place.", out)
+""",
+   ['print("abcdefg1")', 'print("".join(random.choices(letters + digits, k=length)))',
+    'print(random.choice(digits) + "".join(random.choices(letters, k=length - 1)))', 'print("".join(random.choices(letters, k=length)))']),
+],
 }
 
 
@@ -160,6 +399,18 @@ def run(src):
     return out.getvalue()
 
 
+def judged(p, code):
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        try:
+            exec(p["judge"], {"__name__": "__main__", "SRC": code})
+        except SystemExit:
+            pass
+        except Exception as e:
+            print(type(e).__name__)
+    return out.getvalue()
+
+
 def main():
     OUT.mkdir(exist_ok=True)
     for book, items in BANK.items():
@@ -167,6 +418,19 @@ def main():
         rows = []
         for p in items:
             code = p["start"] + "\n\n" + p["body"]
+            row = {k: p[k] for k in ("id", "level", "title", "ask", "start", "hint")} | {"answer": code, "why": p["why"]}
+            if "judge" in p:
+                assert judged(p, code) == "", (p["id"], judged(p, code))
+                for w in p["wrong"]:
+                    said = judged(p, p["start"] + "\n" + w)
+                    assert said, (p["id"], "passes but should not", w)
+                    print("  ", p["id"], "|", said.split("\x1e")[0].strip())
+                rows.append(row | {"tests": [{"set": {}}], "judge": p["judge"]})
+                continue
+            if "calls" in p:
+                run(code)
+                rows.append(row | {"tests": [{"set": {}, "add": c, "out": run(code + '\nprint("\x1e")\n' + c).split("\x1e\n")[1]} for c in p["calls"]]})
+                continue
             tests = []
             for values in [{}] + p["also"]:
                 src = code
@@ -175,7 +439,7 @@ def main():
                     assert n == 1, (p["id"], name)
                 tests.append({"set": values, "out": run(src)})
             assert len({t["out"] for t in tests}) > 1, p["id"]
-            rows.append({k: p[k] for k in ("id", "level", "title", "ask", "start", "hint")} | {"answer": code, "why": p["why"], "tests": tests})
+            rows.append(row | {"tests": tests})
         (OUT / f"{book}.js").write_text("/* made by tools/gen_topic_problems.py: change the problems there */\nwindow.NB_PROBLEMS = "
                                         + json.dumps(rows, ensure_ascii=False, indent=1) + ";\n", encoding="utf-8", newline="\n")
         print(book, len(rows), "problems", sum(len(r["tests"]) for r in rows), "checks")

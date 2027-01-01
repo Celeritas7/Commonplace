@@ -3,7 +3,7 @@
  * Only listed static assets are downloaded; remote APIs always use the network.
  */
 importScripts('offline-assets.js', 'lib/offline-worker.js');
-var VERSION = "cp-py-v74";
+var VERSION = "cp-py-v75";
 var CORE = [
   "offline.html",
   "lib/offline-manager.js",
@@ -66,6 +66,9 @@ var CORE = [
   "fundamentals/problems/03_while_loops.js",
   "fundamentals/problems/04_if_else.js",
   "fundamentals/problems/05_lists_tuples_dicts.js",
+  "fundamentals/problems/06_strings.js",
+  "fundamentals/problems/07_exceptions.js",
+  "fundamentals/problems/08_functions.js",
   "fundamentals/02_for_loops.html",
   "fundamentals/03_while_loops.html",
   "fundamentals/04_if_else.html",

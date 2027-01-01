@@ -5,7 +5,7 @@
      same random numbers. So it needs no SharedArrayBuffer, whose page headers would block the lesson's other scripts.
    - ■ Stop ends the worker; the next run gets a new one. Printing stops at 20,000 characters.
    - What you write is kept on this device: localStorage lr:run:<lesson file> = {"1": code, ...}.
-   Also used by topic-problems.js (the problems under the topic notebooks): LessonRunBox(element, name, {start, tests, solved}) is the
+   Also used by topic-problems.js (the problems under the topic notebooks): LessonRunBox(element, name, {start, tests, judge, solved}) is the
    same box with given lines and a ✓ Check button, which runs the code once per test, each time with other values in the given lines.
    The box lives in a shadow root on purpose: extras.js finds saved highlights and bookmarks by the page's text, and text
    added in the middle of a lesson would move them. For the same reason the host element must stay empty. */
@@ -317,27 +317,44 @@
       });
     }
     function check() {
-      var src = ta.value, i = 0, off = false;
+      var src = ta.value, i = 0;
       if (!norm(src) || norm(src) === norm(given)) { say.textContent = 'Write your code under the given lines first.'; ta.focus(); return; }
       out.hidden = true; form.hidden = true; verdict.hidden = true;
       function done(ok, parts) { busy(false); say.textContent = ''; tell(ok, parts); if (ok && opts.solved) opts.solved(); }
       function next() {
-        if (i >= opts.tests.length) return done(true, ['Correct.', 'It also works with other values.']);
+        if (i >= opts.tests.length) return opts.judge ? judge() : done(true, ['Correct.', 'It also works with other values.']);
         var t = opts.tests[i++], code = src, lost = '', names = Object.keys(t.set);
         names.forEach(function (k) { var re = new RegExp('^' + k + '[ \\t]*=(?!=).*$', 'm'); if (!re.test(code)) lost = k; else code = code.replace(re, function () { return k + ' = ' + t.set[k]; }); });
         if (lost) return done(false, ['Almost.', 'Keep the given line that sets ' + lost + '. The check puts other values there.']);
         var when = names.length ? names.map(function (k) { return k + ' = ' + t.set[k]; }).join('\n') : '';
+        if (t.add) code += '\nprint("\\x1e")\n' + t.add;   // a call to the function the task asks for; only what it prints counts
+        ask(code, i > 1, function (r) {
+          var given2 = t.add ? [['The check ran this under your code:', t.add]] : when ? [['It works with the given values, but not with these:', when]] : [];
+          if (!r.ok) return done(false, ['Not yet.', 'Your code raised an error.'].concat(given2, [['Python says:', norm(r.err).split('\n').pop()]]));
+          if (opts.judge) return next();
+          var got = t.add ? r.out.slice(r.out.lastIndexOf('\x1e') + 2) : r.out;
+          if (norm(got) !== norm(t.out)) return done(false, ['Not yet.'].concat(given2, [['It should print:', t.out], ['Yours prints:', got]]));
+          next();
+        }, when && [['It works with the given values, but not with these:', when]]);
+      }
+      /* a random result: the judge runs the code many times and looks at all the output */
+      function judge() {
+        ask('SRC = ' + JSON.stringify(src) + '\n' + opts.judge, true, function (r) {
+          if (!r.ok) return done(false, ['Not yet.', 'In some runs your code raises an error.', ['Python says:', norm(r.err).split('\n').pop()]]);
+          var said = r.out.split('\x1e');
+          if (said.length > 1) return done(false, ['Not yet.', said[0]].concat(said[1].trim() ? [['One run printed:', said[1]]] : []));
+          done(true, ['Correct.', 'The check ran it many times.']);
+        });
+      }
+      function ask(code, warm, then, more) {
         var p = silent(code, { note: function (pc) { say.textContent = 'Getting Python ready, first time only (about 14 MB): ' + pc + '%'; } });
-        job = cur; busy(true); say.textContent = up && i > 1 ? 'Checking…' : 'Starting Python…';
+        job = cur; busy(true); say.textContent = up && warm ? 'Checking…' : 'Starting Python…';
         p.then(function (r) {
           if (r.halt === 'stop') { busy(false); say.textContent = 'Stopped.'; return; }
           if (r.halt === 'load' || r.halt === 'crash') { busy(false); say.textContent = r.halt === 'load' ? 'Python did not load. Check the connection, then press Check again.' : 'Python stopped working on that. Press Check to try again.'; return; }
-          var given2 = when ? [['It works with the given values, but not with these:', when]] : [];
           if (r.halt === 'ask') return done(false, ['Not yet.', 'This one does not need input(). Use the given lines.']);
-          if (r.halt) return done(false, ['Not yet.', 'The program does not end. Look at what should stop your loop.'].concat(given2));
-          if (!r.ok) return done(false, ['Not yet.', 'Your code raised an error.'].concat(given2, [['Python says:', norm(r.err).split('\n').pop()]]));
-          if (norm(r.out) !== norm(t.out)) return done(false, ['Not yet.'].concat(given2, [['It should print:', t.out], ['Yours prints:', r.out]]));
-          next();
+          if (r.halt) return done(false, ['Not yet.', 'The program does not end. Look at what should stop your loop.'].concat(more || []));
+          then(r);
         });
       }
       next();
