@@ -67,22 +67,26 @@ Items are ordered by how much they hurt studying, worst first.
 > 5. ✅ Search looks inside the chapters and notes, and opens the right place with the words marked
 > 6. ✅ Revision maps on phones: a list to open branch by branch; readable boxes in the light look
 
-> ## Third review — 1 Jan 2027
+> ## Third review — 1 Jan 2027: the plan in phases
 > Compared with the Python section as it is now (topic notebooks with folded outputs, one bar everywhere, Listen in the
-> lessons). **UI and UX only. No new lessons, chapters or quiz questions for now.** One pull request each, in this order:
-> 1. **Long outputs fold.** Chapter 09 is 144 phone screens long and one output alone is 77; chapter 02 is 57, and 34
->    of them are outputs. Show the first lines and a "Show all" button, as Python folds its example outputs.
-> 2. **Every chapter in steps.** 13 of the 18 chapters have one section in the list, because their parts are `###`
->    headings, so they show as one long page. Cut those at `###`. Saved places, bookmarks, answers and search results
->    must still lead to the right spot.
-> 3. **A shorter top on the notes.** On a phone the path, tag and two buttons take about 230 px before the title. One
->    line with the way back, as in the chapters. The theme is already in the Text button, Mark reviewed at the end.
-> 4. **Listen** in the notes and chapters: reads the text aloud with the device's own voice, marks the sentence and skips
->    code and formulas. Python, SQL and Web Studio have it.
-> 5. **Reviewed dates in the Notes tab** ("Reviewed 3 weeks ago"). Shows what is already saved; no schedule.
+> lessons). **UI and UX first; lessons are low priority.** One pull request per phase, in this order:
 >
-> **Not in this plan:** lessons and quiz questions; review reminders (a new feature); the same progress on every device
-> (needs sign-in).
+> | Phase | What | Why |
+> |---|---|---|
+> | 1 ✅ | **Long outputs fold**; tables keep their columns | Chapter 09 was 144 phone screens, one output alone 77. Now 46 |
+> | 2 | **Better quizzes**: use the whole chapter, skip links, headings and printed results, include the 99 recall questions if they fit | Chapters 01, 04, 05 and 07 start with 0–3 questions; some questions are about the page's own links |
+> | 3 | **Every chapter in steps**: cut at `###` where a chapter has one section | 13 of the 18 chapters are one long page |
+> | 4 | **A shorter top on the notes**: one line with the way back | Path, tag and two buttons take about 230 px before the title |
+> | 5 | **Listen** in the notes and chapters, with the device's own voice; skips code and formulas | Python, SQL and Web Studio have it |
+> | 6 | **Reviewed dates in the Notes tab** ("Reviewed 3 weeks ago") | Shows what is already saved; no schedule |
+> | 7 | **Last check** of every page against Python, on phone and iPad, in both looks | Catches what the phases left uneven |
+>
+> - Phase 2 comes before 3: the quiz sees only the open section, so steps would empty more quizzes. It may need a change in
+>   the shared quiz (`_lib/quiz`); ask first.
+> - Phase 3: saved places, bookmarks, answers and search results must still lead to the right spot.
+>
+> **Low priority, only when asked:** lessons (ch 14–19 of the book, the short chapters 01b, 03, 08, 15), written quiz
+> banks, review reminders, the same progress on every device (needs sign-in).
 
 ---
 
