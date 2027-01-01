@@ -236,7 +236,7 @@
   });
   window.addEventListener('pagehide', hush);
 
-  var btn = LR.btn('🔊', 'Listen', function () { if (active) close(); else open(); });
+  var btn = LR.btn('♪', 'Listen', function () { if (active) close(); else open(); });
   btn.classList.add('lr-listen');
   LR.ui.insertBefore(btn, LR.after ? LR.after.nextSibling : LR.ui.firstChild);
   loadClips().then(function () { recDone = true; });

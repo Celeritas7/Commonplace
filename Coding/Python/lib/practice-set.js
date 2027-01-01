@@ -31,9 +31,15 @@
       return l.replace(/^(\s{0,3}#{1,6})(?=[^#\s])/, "$1 ");
     }).join("\n");
   }
+  /* emojis in the problem texts are hidden, not removed: saved highlights are found by the page's exact text */
+  function quiet(html) {
+    return html.split(/(<pre[\s\S]*?<\/pre>|<code[\s\S]*?<\/code>|<[^>]+>)/).map(function (x, i) {
+      return i % 2 ? x : x.replace(/(?:[\u{1F000}-\u{1FAFF}\u2600-\u2604\u2614\u2615\u26A0-\u27BF\u2B50])\uFE0F?/gu, '<span class="ps-emo">$&</span>');
+    }).join("");
+  }
   function md(src) {
     var s = normMd(src);
-    if (root.marked) { try { return root.marked.parse(s); } catch (e) {} }
+    if (root.marked) { try { return quiet(root.marked.parse(s)); } catch (e) {} }
     return "<p>" + esc(s).replace(/\n\n+/g, "</p><p>").replace(/\n/g, "<br>") + "</p>";
   }
   var ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV"];

@@ -357,8 +357,8 @@ self.SQL_OFFLINE_ASSETS = [
   },
   {
     "url": "../../_lib/autoscroll.js",
-    "bytes": 32058,
-    "revision": "74c90778fc834dacf9d58b67e6330cb132e4570506e995e8ece42e71508aa1b5"
+    "bytes": 32043,
+    "revision": "f353c5bd5b98e8cb85c65dbfaa14802821ef54ea83c5824451693e94e668aabc"
   },
   {
     "url": "../../_lib/fonts/f/0de96079d9.woff2",
@@ -537,8 +537,8 @@ self.SQL_OFFLINE_ASSETS = [
   },
   {
     "url": "../../_lib/quiz/quiz.js",
-    "bytes": 77458,
-    "revision": "22906d16527bee054ea559a7463851e7016e89902013c264666443f6b6579b93"
+    "bytes": 77428,
+    "revision": "daed7d554eeaff6a9aa704cc7a131b846ef206b2c29cf0e95d6e0015fccdf8d5"
   },
   {
     "url": "../../_lib/sqljs/sql-wasm.js",
