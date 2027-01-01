@@ -17,3 +17,4 @@ window.CP_QUIZ_BANK = [
   { type: 'match', sec: 2, ask: 'Match each way of running code to what survives',
     pairs: { 'script': 'nothing: every run starts and ends empty', 'REPL': 'everything, until you close the window', 'notebook': 'everything, plus outputs saved into the file', '... prompt in the REPL': 'waiting for the rest of an indented block' } }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_0_3.js';   // questions that change each time

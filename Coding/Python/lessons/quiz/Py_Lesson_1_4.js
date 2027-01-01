@@ -19,3 +19,4 @@ window.CP_QUIZ_BANK = [
   { type: 'match', sec: 8, ask: 'Match each call to what it does',
     pairs: { '.find(x) when x is absent': 'returns -1', '.index(x) when x is absent': 'raises ValueError', '.replace(a, b)': 'changes every occurrence of a', '.strip("ab")': 'removes any a or b characters from both ends', '" ".join(words)': 'one string with spaces between the words' } }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_1_4.js';   // questions that change each time

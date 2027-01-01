@@ -42,6 +42,15 @@ question's QC ID). Each quiz asks, in this order: questions you missed last time
 the ones you had right, the longest ago first. An edited question has a new hash, so it counts as new.
 A lesson check shows how many of the lesson's questions you have right. Test: `node tests/quiz-order.cjs`.
 
+## Questions that change each time
+
+A bank can name a second file: `window.CP_QUIZ_BANK.vary = 'vary/<name>.js'`. It sets `window.CP_QUIZ_VARY`, a list of patterns
+with about 20 versions each (other numbers, words and code). A lesson check then asks three changing questions and two fixed
+ones, and a version does not come back until you have had all the others. Types: `mcq`, `fill` (type the answer) and `order`
+(put the lines of a program in order). The Python files in `Coding/Python/lessons/quiz/vary/` are generated: write the patterns in
+`Coding/Python/tools/quiz_patterns/part_*.py` and run `python3 Coding/Python/tools/gen_quiz_patterns.py`, which runs every
+program in Python to get the answer. Test: `node tests/quiz-vary.cjs`.
+
 ## Writing a bank
 
 ```js

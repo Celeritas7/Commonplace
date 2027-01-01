@@ -26,3 +26,4 @@ window.CP_QUIZ_BANK = [
     pairs: { 'Expecting b = a to copy a list': 'changing b also changes a', 'Shadowing a built-in like list': "'list' object is not callable",
       'Defining a name only inside an if': 'NameError when the branch did not run', '"3" + 4': 'TypeError' } }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_1_1.js';   // questions that change each time

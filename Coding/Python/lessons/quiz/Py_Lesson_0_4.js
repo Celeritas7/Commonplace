@@ -18,3 +18,4 @@ window.CP_QUIZ_BANK = [
   { type: 'match', sec: 4, ask: 'Match each mistake to the error it raises',
     pairs: { 'Typing widht instead of width': "NameError: name 'widht' is not defined", '"3" + 4': 'TypeError: can only concatenate str (not "int") to str', 'if x > 5   (no colon)': "SyntaxError: expected ':'", 'sum(values) / len(values) with an empty list': 'ZeroDivisionError: division by zero' } }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_0_4.js';   // questions that change each time
