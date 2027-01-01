@@ -104,6 +104,7 @@ AI_study/
 │  ├─ _run.js            Run boxes inside a note (see Notes); _run-worker.js runs their Python
 │  ├─ _end.js            "Finish the note" at the end of every note: practise, mark reviewed, previous / next
 │  ├─ _cards.js          "Knew it" / "Didn't know" under the Test yourself cards
+│  ├─ _map.js            a revision map as a list to open branch by branch, next to its drawing
 │  ├─ _sections.js       section list, progress line and "back where you stopped" on every note
 │  ├─ _note.css, _note.js   look and behaviour shared by the newer notes (math/ and later)
 │  └─ _touch.css         shared by every note: colours and lettering, 44px controls, ≥12px labels
@@ -158,6 +159,9 @@ AI_study/
 - **Sections and progress in a note** (`notes/_sections.js`, after `_end.js`): a bar at the top names the section
   and opens the list, built from the page's `h2` and `h3`. The place is kept under `aistudy.note.<mark name>`; the
   note reopens there and the home page offers "Continue the note". Marking the note reviewed clears it.
+- **Revision maps** (`notes/_map.js`): the list is made from the same Mermaid text (`SRC`) as the drawing. Phones start
+  with the list; the choice is kept under `aistudy.map.v1`. Don't name a Mermaid class `root`: Mermaid uses that name
+  itself, and the class's colours then spread to every box.
 - **Mistake Bank** (`book/js/bank.js` keeps it under `aistudy.bank.v1`; `book/js/mistakes.js` draws the tab):
   questions missed in the chapters, exercises that failed their check (with your code) and cards marked "Didn't know"
   in the notes (`notes/_cards.js`). Each stays until it is answered right, in the bank or where it came from.
