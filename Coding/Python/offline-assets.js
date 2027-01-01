@@ -18,23 +18,23 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "fundamentals/02_for_loops.html",
-      "bytes": 6162,
-      "revision": "9b2bc6f721bfa06c76d8b53469e1a16182a8239362c79334212b80b8af5cc94e"
+      "bytes": 6305,
+      "revision": "90ed584aa3f2a775f632cbf110d0d81dc49191252aa8469a671e733cdb1365a8"
     },
     {
       "url": "fundamentals/03_while_loops.html",
-      "bytes": 5438,
-      "revision": "4d61b7bb749309dace3b230ee904f2433b8b0f24626761a622eedf651e5fbc02"
+      "bytes": 5583,
+      "revision": "a9b9288fa92827ee02f4de9625c5d69cf8b36b3add1e9418641d91d692fd91fc"
     },
     {
       "url": "fundamentals/04_if_else.html",
-      "bytes": 5610,
-      "revision": "bdc8dfc5eeeaea0036ceb8ada1406acd194ef008f91110fae42c04179e86615e"
+      "bytes": 5751,
+      "revision": "c43c0ec7d20a5d5702b51ec49e7288500ec6c7aaa2192aea16dac47c29eef28e"
     },
     {
       "url": "fundamentals/05_lists_tuples_dicts.html",
-      "bytes": 5273,
-      "revision": "3f461b9468e0cb2c1d157e8cd79e344c942e2f825f722b9467c7db6f59faf777"
+      "bytes": 5425,
+      "revision": "666d30e60986305581edc55f307e68240341a034dbaf29f0b8a4955246e11e9c"
     },
     {
       "url": "fundamentals/06_strings.html",
@@ -55,6 +55,26 @@ self.CP_OFFLINE_ASSETS = {
       "url": "fundamentals/mistake-drill.html",
       "bytes": 38112,
       "revision": "0d5ba56b6e9bb98f7c3b9ba13310dec36003163f1e8d4d290b00286d3a5b4249"
+    },
+    {
+      "url": "fundamentals/problems/02_for_loops.js",
+      "bytes": 3952,
+      "revision": "c722c8c11e7dd4c646516d499b7d498ba97f18206954def81512f4746763de81"
+    },
+    {
+      "url": "fundamentals/problems/03_while_loops.js",
+      "bytes": 3392,
+      "revision": "aca08a360bfe1880d26f5867ec31424e9b7e17e24006d04c102a3236d2eeb729"
+    },
+    {
+      "url": "fundamentals/problems/04_if_else.js",
+      "bytes": 3706,
+      "revision": "454043863afc48e65739658e2bd980066973f5e8d3fec302db57b44541cce3f9"
+    },
+    {
+      "url": "fundamentals/problems/05_lists_tuples_dicts.js",
+      "bytes": 4091,
+      "revision": "4494c97691df6d17b2f1e813c253c894327251cb3ffb0696dc33b5905ee56bcd"
     },
     {
       "url": "index.html",
@@ -858,13 +878,13 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "lib/lesson-reader.js",
-      "bytes": 29055,
-      "revision": "07f90ad16723393f381a8492476110977513570b9dcbc4f9460fa2942182b1c0"
+      "bytes": 30239,
+      "revision": "e9446e339c0e387422a077bbe2fef0d0e9f58d02a094180f7a826404e281a32d"
     },
     {
       "url": "lib/lesson-run.js",
-      "bytes": 20087,
-      "revision": "0d078953903cb88e978e49edcc85b0260725c33cfd2a14c06697d12f2d87a82f"
+      "bytes": 26227,
+      "revision": "aa6ae4f0549a925686667d42341bb4c3ba6305f4f0f675ba6e0113bb89ca7063"
     },
     {
       "url": "lib/my-scripts-data.js",
@@ -995,6 +1015,11 @@ self.CP_OFFLINE_ASSETS = {
       "url": "lib/tokens.css",
       "bytes": 5962,
       "revision": "81affc426e48f6e3b423f232f04be3bf223c61c6f9a2c29382cd8c84a73b4c6e"
+    },
+    {
+      "url": "lib/topic-problems.js",
+      "bytes": 6845,
+      "revision": "6b6e73f2a7167ea0ef46b1dc0863f48367a8dab264ac14915bb0872f6ea72add"
     },
     {
       "url": "libraries/matplotlib.html",

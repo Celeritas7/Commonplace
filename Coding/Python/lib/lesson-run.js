@@ -5,6 +5,8 @@
      same random numbers. So it needs no SharedArrayBuffer, whose page headers would block the lesson's other scripts.
    - ■ Stop ends the worker; the next run gets a new one. Printing stops at 20,000 characters.
    - What you write is kept on this device: localStorage lr:run:<lesson file> = {"1": code, ...}.
+   Also used by topic-problems.js (the problems under the topic notebooks): LessonRunBox(element, name, {start, tests, solved}) is the
+   same box with given lines and a ✓ Check button, which runs the code once per test, each time with other values in the given lines.
    The box lives in a shadow root on purpose: extras.js finds saved highlights and bookmarks by the page's text, and text
    added in the middle of a lesson would move them. For the same reason the host element must stay empty. */
 (function () {
@@ -14,7 +16,7 @@
   var ME = document.currentScript && document.currentScript.src; if (!ME) return;
   var WORKER = new URL('py-worker.js', ME).href, INDEX = new URL('../../../_lib/pyodide/', ME).href;
   var FILE = location.pathname.split('/').pop(), LID = (FILE.match(/Py_Lesson_([0-9]+_[0-9]+)\.html$/) || [])[1];
-  if (!LID) return;
+  if (!LID && !window.NB_PROBLEMS) return;
   /* exercises with nothing to run here: written answers, commands for your own PC, work in your notebooks */
   var NO_CODE = { '0_1': [1, 2, 3], '0_2': [1, 2, 3], '0_3': [3], '0_4': [3], '1_1': [3], '2_2': [3], '5_3': [2, 3], '5_4': [1, 2, 3] };
   var KEY = 'lr:run:' + FILE, SEEN = 'cp-py-pyodide-seen';
@@ -109,6 +111,31 @@
     names = Object.keys(names); return names.length ? 'if False: import ' + names.join(', ') + '\n' : '';
   }
 
+  /* one run without showing it, for the check: -> {out, err, ok, halt} */
+  function silent(src, own) {
+    if (cur) cur.stop('Stopped: another box is running.');
+    return new Promise(function (res) {
+      var id = ++rid, out = '', err = '', ok = false, halt = '', t = 0, over = false, me;
+      function fin(why) { if (over) return; over = true; clearTimeout(t); if (why) { halt = why; kill(); } if (cur === me) cur = null; res({ out: out, err: err, ok: ok, halt: halt }); }
+      me = cur = {
+        stop: function () { fin('stop'); }, note: own.note,
+        on: function (m) {
+          if (m.t === 'crash' || (m.t === 'error' && m.id === id)) return fin('crash');
+          if (m.t === 'done' && m.id === id) return fin('');
+          if (m.rid !== id) return;
+          if (m.t === 'text') { if (m.kind === 'err') err += m.s; else out += m.s; }
+          else if (m.t === 'ask' || m.t === 'limit') fin(m.t);
+          else if (m.t === 'end') ok = m.ok;
+        }
+      };
+      start(function (pc) { if (cur) cur.note(pc); }).then(function () {
+        if (cur !== me) return;
+        t = setTimeout(function () { fin('time'); }, 6000);
+        w.postMessage({ t: 'run', id: id, code: imports(src) + '__cp_run(' + JSON.stringify(src) + ', [], 1, ' + id + ')' });
+      }, function () { fin('load'); });
+    });
+  }
+
   /* ---------- the box ---------- */
   var CSS = [
     ':host{display:block;margin:10px 0 4px}',
@@ -129,24 +156,28 @@
     '.say{flex:1 1 auto;min-width:0;color:var(--code-dim,#84a090);font:500 13px/1.35 var(--f-mono,ui-monospace,monospace)}',
     '.out{margin:0;padding:12px 14px;border-top:1px solid var(--code-line,#284736);max-height:340px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--code-ink,#dceadf);font:400 14px/1.55 var(--f-mono,ui-monospace,monospace)}',
     '.out .err{color:var(--err,#e79088)}.out img{display:block;max-width:100%;background:#fff;border-radius:6px;margin-top:8px}',
+    '.check{background:var(--code-bg-2,#1b3029);border-color:var(--mint,#6fce9a);color:var(--code-ink,#dceadf)}button:disabled{opacity:.55}',
+    '.verdict{padding:12px 14px;border-top:1px solid var(--code-line,#284736);background:var(--bad-soft,#f9ece7);color:var(--ink,#1a2820);font:400 17px/1.5 var(--f-serif,"EB Garamond",Georgia,serif)}.verdict.ok{background:var(--ok-soft,#e8f4ec)}',
+    '.verdict b{font-weight:700}.verdict pre{margin:4px 0 8px;padding:8px 10px;max-height:160px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--line,#d2dacb);border-radius:8px;background:var(--card,#fbfcf6);font:400 13px/1.5 var(--f-mono,ui-monospace,monospace)}',
     'form{display:flex;gap:8px;padding:8px 10px;border-top:1px solid var(--code-line,#284736)}',
     'form input{flex:1 1 auto;min-width:0;height:44px;padding:0 12px;border:1px solid var(--mint,#6fce9a);border-radius:10px;background:var(--code-bg-2,#1b3029);color:var(--code-ink,#dceadf);font:400 16px/1 var(--f-mono,ui-monospace,monospace)}'
   ].join('\n');
   var KEYS = [['⇥', '    ', 'Indent'], [':', ':'], ['( )', '()'], ['[ ]', '[]'], ['" "', '""'], ['=', '='], ['_', '_'], ['{ }', '{}'], ['#', '# '], ["' '", "''"]];
 
-  function mount(ex, n) {
+  function mount(ex, n, opts) {
+    opts = opts || {}; var given = opts.start ? opts.start + '\n\n' : '';
     var host = document.createElement('div'); host.className = 'lrun';
     var root = host.attachShadow({ mode: 'open' });
     root.innerHTML = '<style>' + CSS + '</style><button type="button" class="open go">▶ Write and run it here</button>' +
       '<div class="box" hidden><textarea rows="5" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>' +
-      '<div class="keys"' + (coarse ? '' : ' hidden') + '></div><pre class="out" tabindex="0" aria-label="Output" hidden></pre>' +
+      '<div class="keys"' + (coarse ? '' : ' hidden') + '></div><pre class="out" tabindex="0" aria-label="Output" hidden></pre><div class="verdict" role="status" hidden></div>' +
       '<form hidden><input type="text" aria-label="Your answer to input()" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button type="submit" class="go">Enter</button></form>' +
-      '<div class="bar"><button type="button" class="run">▶ Run</button><button type="button" class="stop" hidden>■ Stop</button>' +
+      '<div class="bar"><button type="button" class="run">▶ Run</button><button type="button" class="check" hidden>✓ Check</button><button type="button" class="stop" hidden>■ Stop</button>' +
       '<span class="say" role="status"></span><button type="button" class="clear">Clear</button></div></div>';
     ex.appendChild(host);
     var $ = function (s) { return root.querySelector(s); };
     var ta = $('textarea'), out = $('.out'), say = $('.say'), runB = $('.run'), stopB = $('.stop'), clearB = $('.clear'), form = $('form'), ans = $('form input');
-    var tag = ex.querySelector('.ex-tag'), name = tag ? tag.textContent.trim() : 'Exercise ' + n;
+    var tag = ex.querySelector('.ex-tag'), name = opts.title || (tag ? tag.textContent.trim() : 'Exercise ' + n);
     ta.setAttribute('aria-label', 'Your code, ' + name); ta.placeholder = '# your code here';
     if (!coarse) runB.title = 'Ctrl+Enter';
     // the page's own shortcuts (scroll pacer, quiz) must not fire while typing here
@@ -170,8 +201,9 @@
         ta.value = ta.value.replace(/[“”]/g, '"').replace(/[‘’]/g, "'"); ta.setSelectionRange(a, b);
       }
       if (gone !== null && ta.value) { gone = null; clearB.textContent = 'Clear'; }
-      fit(); keep(n, ta.value);
+      fit(); save();
     }
+    function save() { keep(n, ta.value.trim() === given.trim() ? '' : ta.value); }
     ta.addEventListener('input', changed);
     function lineBefore() { var v = ta.value.slice(0, ta.selectionStart); return v.slice(v.lastIndexOf('\n') + 1); }
     ta.addEventListener('beforeinput', function (e) {
@@ -200,15 +232,15 @@
     });
     clearB.onclick = function () {
       if (gone !== null) { ta.value = gone; gone = null; clearB.textContent = 'Clear'; }
-      else if (ta.value) { gone = ta.value; ta.value = ''; clearB.textContent = 'Undo'; }
-      fit(); keep(n, ta.value);
+      else if (ta.value && ta.value !== given) { gone = ta.value; ta.value = given; clearB.textContent = 'Undo'; }
+      fit(); save(); verdict.hidden = true;
       if (!mine()) { out.hidden = true; form.hidden = true; say.textContent = ''; }
     };
 
     /* ---- running ---- */
-    var job = null;
+    var job = null, checkB = $('.check'), verdict = $('.verdict');
     function mine() { return !!job && cur === job; }
-    function busy(on) { runB.hidden = on; stopB.hidden = !on; }
+    function busy(on) { runB.hidden = on; stopB.hidden = !on; checkB.hidden = on || !opts.tests; }
     function run(answers, seed) {
       var src = ta.value; if (answers.src != null) src = answers.src;
       if (!src.trim()) { say.textContent = 'Write some code first.'; ta.focus(); return; }
@@ -259,7 +291,7 @@
           }
         }
       };
-      busy(true); form.hidden = true;
+      busy(true); form.hidden = true; verdict.hidden = true;
       if (!answers.length) { out.hidden = true; out.textContent = ''; }
       say.textContent = up ? 'Running…' : 'Starting Python…';
       start(function (pc) { if (cur) cur.note(pc); }).then(function () {
@@ -274,10 +306,49 @@
       me.note = function (pc) { say.textContent = 'Getting Python ready, first time only (about 14 MB): ' + pc + '%'; };
     }
     runB.onclick = function () { run([]); };
+
+    /* ---- the check: the code runs once per test, with that test's values in the given lines ---- */
+    function norm(s) { return String(s).replace(/[ \t]+$/gm, '').replace(/\s+$/, ''); }
+    function tell(ok, parts) { // parts: 'text' or ['label', 'text in a box']
+      verdict.textContent = ''; verdict.className = 'verdict' + (ok ? ' ok' : ''); verdict.hidden = false;
+      parts.forEach(function (p, i) {
+        if (typeof p === 'string') { var s = document.createElement(i ? 'span' : 'b'); s.textContent = p + ' '; verdict.appendChild(s); return; }
+        var l = document.createElement('div'), b = document.createElement('pre'); l.textContent = p[0]; b.textContent = norm(p[1]) || '(nothing)'; verdict.appendChild(l); verdict.appendChild(b);
+      });
+    }
+    function check() {
+      var src = ta.value, i = 0, off = false;
+      if (!norm(src) || norm(src) === norm(given)) { say.textContent = 'Write your code under the given lines first.'; ta.focus(); return; }
+      out.hidden = true; form.hidden = true; verdict.hidden = true;
+      function done(ok, parts) { busy(false); say.textContent = ''; tell(ok, parts); if (ok && opts.solved) opts.solved(); }
+      function next() {
+        if (i >= opts.tests.length) return done(true, ['Correct.', 'It also works with other values.']);
+        var t = opts.tests[i++], code = src, lost = '', names = Object.keys(t.set);
+        names.forEach(function (k) { var re = new RegExp('^' + k + '[ \\t]*=(?!=).*$', 'm'); if (!re.test(code)) lost = k; else code = code.replace(re, function () { return k + ' = ' + t.set[k]; }); });
+        if (lost) return done(false, ['Almost.', 'Keep the given line that sets ' + lost + '. The check puts other values there.']);
+        var when = names.length ? names.map(function (k) { return k + ' = ' + t.set[k]; }).join('\n') : '';
+        var p = silent(code, { note: function (pc) { say.textContent = 'Getting Python ready, first time only (about 14 MB): ' + pc + '%'; } });
+        job = cur; busy(true); say.textContent = up && i > 1 ? 'Checking…' : 'Starting Python…';
+        p.then(function (r) {
+          if (r.halt === 'stop') { busy(false); say.textContent = 'Stopped.'; return; }
+          if (r.halt === 'load' || r.halt === 'crash') { busy(false); say.textContent = r.halt === 'load' ? 'Python did not load. Check the connection, then press Check again.' : 'Python stopped working on that. Press Check to try again.'; return; }
+          var given2 = when ? [['It works with the given values, but not with these:', when]] : [];
+          if (r.halt === 'ask') return done(false, ['Not yet.', 'This one does not need input(). Use the given lines.']);
+          if (r.halt) return done(false, ['Not yet.', 'The program does not end. Look at what should stop your loop.'].concat(given2));
+          if (!r.ok) return done(false, ['Not yet.', 'Your code raised an error.'].concat(given2, [['Python says:', norm(r.err).split('\n').pop()]]));
+          if (norm(r.out) !== norm(t.out)) return done(false, ['Not yet.'].concat(given2, [['It should print:', t.out], ['Yours prints:', r.out]]));
+          next();
+        });
+      }
+      next();
+    }
+    checkB.onclick = check; checkB.hidden = !opts.tests;
     stopB.onclick = function () { if (mine()) job.stop('Stopped.'); };
 
     var saved = read()[n]; if (typeof saved === 'string' && saved) { ta.value = saved; show(false); }
+    else if (given) { ta.value = given; show(false); }
   }
+  if (!LID) { window.LessonRunBox = mount; window.addEventListener('pagehide', function () { if (cur) cur.stop('Stopped.'); }); return; }
 
   var skip = NO_CODE[LID] || [];
   document.querySelectorAll('.exercise').forEach(function (ex, i) { if (skip.indexOf(i + 1) < 0) mount(ex, i + 1); });

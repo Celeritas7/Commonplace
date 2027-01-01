@@ -3,7 +3,7 @@
  * Only listed static assets are downloaded; remote APIs always use the network.
  */
 importScripts('offline-assets.js', 'lib/offline-worker.js');
-var VERSION = "cp-py-v73";
+var VERSION = "cp-py-v74";
 var CORE = [
   "offline.html",
   "lib/offline-manager.js",
@@ -62,6 +62,10 @@ var CORE = [
   "lessons/Py_Lesson_8_3.html",
   "lessons/Py_Lesson_8_4.html",
   "lessons/Py_Lesson_8_5.html",
+  "fundamentals/problems/02_for_loops.js",
+  "fundamentals/problems/03_while_loops.js",
+  "fundamentals/problems/04_if_else.js",
+  "fundamentals/problems/05_lists_tuples_dicts.js",
   "fundamentals/02_for_loops.html",
   "fundamentals/03_while_loops.html",
   "fundamentals/04_if_else.html",
@@ -87,6 +91,7 @@ var CORE = [
   "lib/lesson-audio.js",
   "lib/lesson-reader.js",
   "lib/lesson-run.js",
+  "lib/topic-problems.js",
   "lib/notebook-player.css",
   "lib/notebook-player.js",
   "lib/py-worker-engine.js",
