@@ -1,61 +1,55 @@
-/* ============================================================================
-   Observatory — JupyterLite theme override for Classical ML
-   Retunes the bundled "JupyterLab Dark" theme to the deep-indigo / hyperspectrum
-   palette of the Classical ML landing page. Drop this file in the AI_study root
-   and load it from each app shell (see install note in chat).
-   Variables are scoped to `body` so they outrank the theme's :root defaults
-   regardless of load order.
-   ========================================================================== */
-
-/* Book fonts — used by rendered markdown + code. Falls back to system fonts
-   when offline (Google Fonts unreachable). */
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=JetBrains+Mono:wght@400;500;700&display=swap');
+/* observatory-jupyter.css — the section's look for the JupyterLite pages (lab, tree, repl, notebooks, edit, consoles).
+   Load after colors.css: every colour is one of its names, so light and dark both follow <html data-theme>
+   (book/js/theme.js). book/js/jupyter.js keeps Jupyter's own light / dark theme in step.
+   The variables sit on `body`, so they win over the theme's :root values whatever loads first. */
+@import url("../../../../_lib/fonts/gf-1e9c8d7d.css");
 
 body.jp-ThemedContainer,
 body {
   /* ---- surfaces (darkest → lightest) ---- */
-  --jp-layout-color0: #0a0d15;
-  --jp-layout-color1: #0d1320;
-  --jp-layout-color2: #111726;
-  --jp-layout-color3: #161d2f;
-  --jp-layout-color4: #222b3e;
+  --jp-layout-color0: var(--bg);
+  --jp-layout-color1: var(--bg-2);
+  --jp-layout-color2: var(--panel);
+  --jp-layout-color3: var(--panel-hi);
+  --jp-layout-color4: var(--rule);
 
-  --jp-inverse-layout-color0: #e9edf6;
-  --jp-inverse-layout-color1: #aeb8cc;
-  --jp-inverse-layout-color2: #6f7a92;
-  --jp-inverse-layout-color3: #515b72;
-  --jp-inverse-layout-color4: #515b72;
+  --jp-inverse-layout-color0: var(--ink);
+  --jp-inverse-layout-color1: var(--ink-soft);
+  --jp-inverse-layout-color2: var(--ink-mute);
+  --jp-inverse-layout-color3: var(--ink-mute);
+  --jp-inverse-layout-color4: var(--ink-mute);
 
   /* ---- UI text ---- */
-  --jp-ui-font-color0: #e9edf6;
-  --jp-ui-font-color1: #cdd5e4;
-  --jp-ui-font-color2: #8b96ad;
-  --jp-ui-font-color3: #6f7a92;
+  --jp-ui-font-color0: var(--ink);
+  --jp-ui-font-color1: var(--ink-2);
+  --jp-ui-font-color2: var(--ink-soft);
+  --jp-ui-font-color3: var(--ink-mute);
 
   /* ---- rendered-content text ---- */
-  --jp-content-font-color0: #e9edf6;
-  --jp-content-font-color1: #dde3ef;
-  --jp-content-font-color2: #aeb8cc;
-  --jp-content-font-color3: #6f7a92;
+  --jp-content-font-color0: var(--ink);
+  --jp-content-font-color1: var(--ink-2);
+  --jp-content-font-color2: var(--ink-soft);
+  --jp-content-font-color3: var(--ink-mute);
 
   /* ---- borders ---- */
-  --jp-border-color0: #222b3e;
-  --jp-border-color1: #222b3e;
-  --jp-border-color2: #19212f;
-  --jp-border-color3: #131a27;
+  --jp-border-color0: var(--rule);
+  --jp-border-color1: var(--rule);
+  --jp-border-color2: var(--rule-soft);
+  --jp-border-color3: var(--rule-faint);
 
   /* ---- brand / accent → hyperspectrum cyan ---- */
-  --jp-brand-color0: #3fa9c4;
-  --jp-brand-color1: #5fd0e6;
-  --jp-brand-color2: #86ddec;
-  --jp-brand-color3: #b6ecf4;
-  --jp-accent-color1: #9b8cf0;
-  --jp-accent-color2: #b3a7f4;
+  --jp-brand-color0: var(--cyan);
+  --jp-brand-color1: var(--cyan);
+  --jp-brand-color2: color-mix(in srgb, var(--cyan) 70%, var(--panel));
+  --jp-brand-color3: color-mix(in srgb, var(--cyan) 35%, var(--panel));
+  --jp-accent-color1: var(--violet);
+  --jp-accent-color2: var(--violet);
 
-  --jp-warn-color1: #f0c46a;
-  --jp-error-color1: #e07a5a;
-  --jp-success-color1: #5fd0a0;
-  --jp-info-color1: #7c9bf0;
+  --md-blue-500: var(--cyan); --md-blue-700: var(--cyan);
+  --jp-warn-color1: var(--gold);
+  --jp-error-color1: var(--coral);
+  --jp-success-color1: var(--done);
+  --jp-info-color1: var(--blue);
 
   /* ---- fonts ---- */
   --jp-ui-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
@@ -66,50 +60,55 @@ body {
   --jp-content-line-height: 1.62;
 
   /* ---- cells / editor ---- */
-  --jp-cell-editor-background: #0e1422;
-  --jp-cell-editor-border-color: #1c2436;
-  --jp-cell-editor-active-background: #10182a;
-  --jp-cell-prompt-not-active-font-color: #515b72;
-  --jp-cell-inprompt-font-color: #5fd0e6;
-  --jp-cell-outprompt-font-color: #e07a5a;
-  --jp-notebook-multiselected-color: rgba(95, 208, 230, 0.10);
+  --jp-cell-editor-background: var(--panel-2);
+  --jp-cell-editor-border-color: var(--rule);
+  --jp-cell-editor-active-background: var(--panel-2);
+  --jp-cell-prompt-not-active-font-color: var(--ink-mute);
+  --jp-cell-inprompt-font-color: var(--cyan);
+  --jp-cell-outprompt-font-color: var(--coral);
+  --jp-notebook-multiselected-color: color-mix(in srgb, var(--cyan) 10%, transparent);
 
   /* ---- toolbar / inputs ---- */
-  --jp-toolbar-background: #0d1320;
-  --jp-toolbar-border-color: #222b3e;
-  --jp-input-active-border-color: #5fd0e6;
-  --jp-input-border-color: #222b3e;
-  --jp-input-background: #0e1422;
-  --jp-editor-selected-background: #16223a;
-  --jp-editor-selected-focused-background: #1b2b49;
+  --jp-toolbar-background: var(--bg-2);
+  --jp-toolbar-border-color: var(--rule);
+  --jp-input-active-border-color: var(--cyan);
+  --jp-input-border-color: var(--rule);
+  --jp-input-background: var(--panel-2);
+  --jp-editor-selected-background: color-mix(in srgb, var(--cyan) 18%, var(--panel-2));
+  --jp-editor-selected-focused-background: color-mix(in srgb, var(--cyan) 26%, var(--panel-2));
 
   /* ---- syntax (CodeMirror) → threaded through the spectrum ---- */
-  --jp-mirror-editor-keyword-color: #9b8cf0;
-  --jp-mirror-editor-atom-color: #7c9bf0;
-  --jp-mirror-editor-number-color: #f0c46a;
-  --jp-mirror-editor-def-color: #5fd0e6;
-  --jp-mirror-editor-variable-color: #e9edf6;
-  --jp-mirror-editor-variable-2-color: #aeb8cc;
-  --jp-mirror-editor-punctuation-color: #8b96ad;
-  --jp-mirror-editor-property-color: #5fd0e6;
-  --jp-mirror-editor-operator-color: #e06ad4;
-  --jp-mirror-editor-comment-color: #566079;
-  --jp-mirror-editor-string-color: #5fd0a0;
-  --jp-mirror-editor-string-2-color: #86ddc8;
-  --jp-mirror-editor-builtin-color: #7c9bf0;
-  --jp-mirror-editor-tag-color: #5fd0e6;
-  --jp-mirror-editor-attribute-color: #f0c46a;
-  --jp-mirror-editor-meta-color: #b39bf0;
+  --jp-mirror-editor-keyword-color: var(--syn-kw);
+  --jp-mirror-editor-atom-color: var(--syn-kw);
+  --jp-mirror-editor-number-color: var(--syn-num);
+  --jp-mirror-editor-def-color: var(--syn-fn);
+  --jp-mirror-editor-variable-color: var(--ink);
+  --jp-mirror-editor-variable-2-color: var(--ink-2);
+  --jp-mirror-editor-punctuation-color: var(--ink-soft);
+  --jp-mirror-editor-property-color: var(--syn-prop);
+  --jp-mirror-editor-operator-color: var(--syn-op);
+  --jp-mirror-editor-comment-color: var(--syn-com);
+  --jp-mirror-editor-string-color: var(--syn-str);
+  --jp-mirror-editor-string-2-color: var(--syn-str);
+  --jp-mirror-editor-builtin-color: var(--syn-fn);
+  --jp-mirror-editor-tag-color: var(--syn-fn);
+  --jp-mirror-editor-attribute-color: var(--syn-num);
+  --jp-mirror-editor-bracket-color: var(--ink-soft);
+  --jp-mirror-editor-qualifier-color: var(--ink-soft);
+  --jp-mirror-editor-quote-color: var(--syn-str);
+  --jp-mirror-editor-link-color: var(--blue);
+  --jp-mirror-editor-error-color: var(--coral);
+  --jp-mirror-editor-meta-color: var(--syn-dec);
 }
 
 /* Subtle indigo aura on the main scroll surface — a whisper of the landing's field. */
-body.jp-mod-dark .jp-Notebook,
-body.jp-mod-dark .jp-MainAreaWidget,
-body.jp-mod-dark #main {
-  background-color: #0a0d15;
+body .jp-Notebook,
+body .jp-MainAreaWidget,
+body #main {
+  background-color: var(--bg);
   background-image:
-    radial-gradient(1100px 600px at 12% -6%, rgba(95, 208, 230, 0.06), transparent 60%),
-    radial-gradient(900px 560px at 96% 4%, rgba(224, 106, 212, 0.05), transparent 62%);
+    radial-gradient(1100px 600px at 12% -6%, color-mix(in srgb, var(--cyan) 6%, transparent), transparent 60%),
+    radial-gradient(900px 560px at 96% 4%, color-mix(in srgb, var(--magenta) 5%, transparent), transparent 62%);
 }
 
 /* Rendered markdown — read it like the book it is. */
@@ -124,54 +123,54 @@ body.jp-mod-dark #main {
   font-family: "Cormorant Garamond", Georgia, serif;
   font-weight: 600;
   letter-spacing: -0.3px;
-  color: #f3f6fc;
+  color: var(--ink-bright);
 }
 .jp-RenderedHTMLCommon h1 {
   font-size: 2.35em;
   line-height: 1.04;
   margin: 0.2em 0 0.5em;
   padding-bottom: 0.24em;
-  border-bottom: 1px solid #222b3e;
+  border-bottom: 1px solid var(--rule);
 }
-.jp-RenderedHTMLCommon h1::first-letter { color: #5fd0e6; }
+.jp-RenderedHTMLCommon h1::first-letter { color: var(--cyan); }
 .jp-RenderedHTMLCommon h2 {
   font-size: 1.72em;
   margin-top: 1.5em;
-  color: #eaf1fb;
+  color: var(--ink-bright);
 }
-.jp-RenderedHTMLCommon h3 { font-size: 1.32em; color: #dbe4f2; }
-.jp-RenderedHTMLCommon a { color: #5fd0e6; text-decoration: none; }
-.jp-RenderedHTMLCommon a:hover { color: #86ddec; text-decoration: underline; }
-.jp-RenderedHTMLCommon strong { color: #f3f6fc; font-weight: 600; }
+.jp-RenderedHTMLCommon h3 { font-size: 1.32em; color: var(--ink); }
+.jp-RenderedHTMLCommon a { color: var(--cyan); text-decoration: none; }
+.jp-RenderedHTMLCommon a:hover { color: var(--cyan); text-decoration: underline; }
+.jp-RenderedHTMLCommon strong { color: var(--ink-bright); font-weight: 600; }
 .jp-RenderedHTMLCommon code {
   font-family: "JetBrains Mono", monospace;
   font-size: 0.86em;
-  color: #86ddec;
-  background: rgba(95, 208, 230, 0.09);
-  border: 1px solid rgba(95, 208, 230, 0.16);
+  color: var(--cyan);
+  background: color-mix(in srgb, var(--cyan) 9%, transparent);
+  border: 1px solid color-mix(in srgb, var(--cyan) 16%, transparent);
   border-radius: 4px;
   padding: 0.08em 0.4em;
 }
 .jp-RenderedHTMLCommon blockquote {
-  border-left: 3px solid #5fd0e6;
-  color: #aeb8cc;
+  border-left: 3px solid var(--cyan);
+  color: var(--ink-soft);
   font-style: italic;
 }
 .jp-RenderedHTMLCommon table thead th {
-  border-bottom: 1px solid #2c3752;
-  color: #cdd5e4;
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink-2);
 }
 
 /* Prompts in JetBrains Mono, tuned to the accent temperatures. */
-.jp-InputPrompt { color: #5fd0e6 !important; font-family: "JetBrains Mono", monospace; }
-.jp-OutputPrompt { color: #e07a5a !important; font-family: "JetBrains Mono", monospace; }
+.jp-InputPrompt { color: var(--cyan) !important; font-family: "JetBrains Mono", monospace; }
+.jp-OutputPrompt { color: var(--coral) !important; font-family: "JetBrains Mono", monospace; }
 
 /* Active cell gets a faint cyan spine instead of the default flat bar. */
 .jp-Notebook .jp-Cell.jp-mod-active.jp-mod-selected {
-  background: rgba(95, 208, 230, 0.03);
+  background: color-mix(in srgb, var(--cyan) 3%, transparent);
 }
 .jp-Notebook .jp-Cell.jp-mod-active .jp-InputArea-editor {
-  border-color: rgba(95, 208, 230, 0.35);
+  border-color: color-mix(in srgb, var(--cyan) 35%, transparent);
 }
 
 /* =============================================================== BOOK MODE
@@ -179,7 +178,7 @@ body.jp-mod-dark #main {
    code cells as distinct runnable console panels. */
 
 /* Centered reading column */
-.jp-Notebook { padding: 2.2rem 0 7rem !important; }
+.jp-Notebook { padding: 0 !important; }   /* it scrolls inside: padding here would be a blank band */
 .jp-Notebook > .jp-Cell,
 .jp-Notebook > .jp-WindowedPanel-outer > .jp-WindowedPanel-inner .jp-Cell,
 .jp-Notebook .jp-WindowedPanel-viewport > .jp-Cell {
@@ -193,35 +192,35 @@ body.jp-mod-dark #main {
 .jp-RenderedHTMLCommon { padding-right: 12px; }
 
 /* Code cells: a "runnable console" plate */
-.jp-CodeCell { margin: 1.1rem auto 1.4rem; }
-.jp-CodeCell .jp-Cell-inputWrapper {
+.jp-Notebook .jp-CodeCell { margin: 1.1rem auto 1.4rem; }
+.jp-Notebook .jp-CodeCell .jp-Cell-inputWrapper {
   position: relative;
-  border: 1px solid #1e2940;
-  border-left: 3px solid rgba(95, 208, 230, 0.55);
+  border: 1px solid var(--rule);
+  border-left: 3px solid color-mix(in srgb, var(--cyan) 55%, transparent);
   border-radius: 10px;
-  background: #0e1422;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  background: var(--panel-2);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .12);
   overflow: hidden;
   padding-top: 26px;
 }
-.jp-CodeCell .jp-Cell-inputWrapper::before {
-  content: "▶ RUNNABLE · SHIFT+ENTER";
+.jp-Notebook .jp-CodeCell .jp-Cell-inputWrapper::before {
+  content: "Shift + Enter to run";
   position: absolute; top: 7px; right: 12px;
   font-family: "JetBrains Mono", monospace;
-  font-size: 9px; letter-spacing: 1.6px;
-  color: #3c4a66;
+  font-size: 12px; letter-spacing: .4px;
+  color: var(--ink-mute);
   pointer-events: none;
 }
-.jp-CodeCell .jp-InputArea-editor {
+.jp-Notebook .jp-CodeCell .jp-InputArea-editor {
   border: none !important;
   background: transparent !important;
 }
-.jp-CodeCell.jp-mod-active .jp-Cell-inputWrapper {
-  border-left-color: #5fd0e6;
-  border-color: rgba(95, 208, 230, 0.35);
-  box-shadow: 0 6px 28px rgba(95, 208, 230, 0.07), 0 6px 24px rgba(0, 0, 0, 0.35);
+.jp-Notebook .jp-CodeCell.jp-mod-active .jp-Cell-inputWrapper {
+  border-left-color: var(--cyan);
+  border-color: color-mix(in srgb, var(--cyan) 35%, transparent);
+  box-shadow: 0 6px 28px color-mix(in srgb, var(--cyan) 7%, transparent), 0 6px 24px rgba(0, 0, 0, .12);
 }
-.jp-CodeCell.jp-mod-active .jp-Cell-inputWrapper::before { color: #5fd0e6; }
+.jp-Notebook .jp-CodeCell.jp-mod-active .jp-Cell-inputWrapper::before { color: var(--cyan); }
 
 /* Output: quiet, indented result panel */
 .jp-Cell-outputWrapper { margin-top: 6px; }
@@ -229,26 +228,32 @@ body.jp-mod-dark #main {
   background: transparent;
   font-family: "JetBrains Mono", monospace;
   font-size: 12.5px;
-  color: #aeb8cc;
+  color: var(--ink-soft);
 }
-.jp-OutputArea-child { border-left: 2px solid #222b3e; margin-left: 4px; }
+.jp-OutputArea-child { border-left: 2px solid var(--rule); margin-left: 4px; }
 
 /* Chrome: keep it, but make it recede */
 #jp-top-panel, .jp-NotebookPanel-toolbar {
-  background: #0a0d15 !important;
-  border-bottom: 1px solid #161d2f !important;
+  background: var(--bg) !important;
+  border-bottom: 1px solid var(--panel-hi) !important;
 }
 #jp-title h1 {
   font-family: "Cormorant Garamond", Georgia, serif !important;
-  font-size: 20px !important; color: #cdd5e4 !important;
+  font-size: 20px !important; color: var(--ink-2) !important;
 }
 .jp-NotebookPanel-toolbar { opacity: 0.75; transition: opacity 0.2s; }
 .jp-NotebookPanel-toolbar:hover { opacity: 1; }
 
 /* Slimmer, cooler scrollbars. */
-body.jp-mod-dark ::-webkit-scrollbar { width: 11px; height: 11px; }
-body.jp-mod-dark ::-webkit-scrollbar-track { background: #0a0d15; }
-body.jp-mod-dark ::-webkit-scrollbar-thumb {
-  background: #222b3e; border-radius: 6px; border: 2px solid #0a0d15;
+body ::-webkit-scrollbar { width: 11px; height: 11px; }
+body ::-webkit-scrollbar-track { background: var(--bg); }
+body ::-webkit-scrollbar-thumb {
+  background: var(--rule); border-radius: 6px; border: 2px solid var(--bg);
 }
-body.jp-mod-dark ::-webkit-scrollbar-thumb:hover { background: #33405c; }
+body ::-webkit-scrollbar-thumb:hover { background: var(--ink-faint); }
+
+/* buttons filled with the accent: its text colour comes from the palette too */
+.jp-Dialog-button.jp-mod-accept.jp-mod-styled, .jp-Dialog-button.jp-mod-styled.jp-mod-accept:hover { background: var(--cyan) !important; color: var(--on-acc) !important; }
+.jp-ToolbarButtonComponent[data-command="filebrowser:create-main-launcher"], jp-button[data-command="filebrowser:create-main-launcher"] { --accent-fill-rest: var(--cyan); --accent-fill-hover: var(--cyan); --foreground-on-accent-rest: var(--on-acc); }
+.jp-DirListing-item.jp-mod-selected, .jp-mod-running .jp-DirListing-item.jp-mod-selected { background: color-mix(in srgb, var(--cyan) 22%, var(--panel)) !important; color: var(--ink-bright) !important; }
+body { background-color: var(--bg) !important; color: var(--ink) !important; }
