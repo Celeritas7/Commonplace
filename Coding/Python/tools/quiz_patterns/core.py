@@ -117,6 +117,19 @@ def choose_output(code, others, why, ask="What does this print?", given=()):
     return choose(ask, code, " / ".join(r.lines), [w.replace("\n", " / ") for w in wrong if w], why)
 
 
+def told(x):
+    """A run in words: what it prints and how it ends."""
+    shown = " / ".join(x.lines)
+    if x.error:
+        return f"It prints {shown}, then stops with {x.error}" if shown else f"It stops with {x.error}"
+    return f"It prints {shown}" if shown else "It prints nothing"
+
+
+def happens(code, others, why, ask="What happens?", given=()):
+    """The same as choose_output, for programs that may stop with an error."""
+    return choose(ask, code, told(run(code, given)), [o if isinstance(o, str) else told(run(o[0], given)) for o in others], why)
+
+
 def choose_code(ask, right, wrong, why, target=None, before=""):
     """Which code does it? Only the right one may print the target."""
     want = run(before + right)

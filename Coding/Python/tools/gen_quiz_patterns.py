@@ -26,21 +26,24 @@ def versions(lesson, id, f):
             out.append(q)
         if len(out) == WANT:
             break
-    assert len(out) >= LEAST, f"{lesson} {id}: only {len(out)} versions"
     return out
 
 
 def main():
     for f in sorted((HERE / "quiz_patterns").glob("part_*.py")):
         importlib.import_module("quiz_patterns." + f.stem)
-    books, total = {}, 0
+    books, total, short = {}, 0, []
     for lesson, id, sec, f in core.PATTERNS:
         made = versions(lesson, id, f)
+        if len(made) < LEAST:
+            short.append(f"{lesson} {id}: only {len(made)} versions")
+            continue
         answers = {json.dumps(q.get("blanks") or (q["options"][q["answer"]] if "options" in q else q["lines"])) for q in made}
         assert len(answers) > 1 or "ALWAYS" in (f.__doc__ or ""), f"{lesson} {id}: the answer is always the same"
         same = {k: v for k, v in made[0].items() if all(k in q and q[k] == v for q in made)}
         books.setdefault(lesson, []).append({"id": id, "sec": sec, "html": False} | same | {"v": [{k: v for k, v in q.items() if k not in same} for q in made]})
         total += len(made)
+    assert not short, "\n".join(short)
     (LESSONS / "vary").mkdir(exist_ok=True)
     for lesson, rows in books.items():
         assert len({p["id"] for p in rows}) == len(rows), lesson

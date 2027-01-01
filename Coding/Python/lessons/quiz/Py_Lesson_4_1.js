@@ -9,3 +9,4 @@ window.CP_QUIZ_BANK = [
   { type: "fill", sec: 2, ask: "Define a function that hands back its result.", code: "{{1}} double(n):\n    {{2}} n * 2", blanks: ["def", "return"] },
   { type: "match", sec: 3, ask: "Match each name to the convention it follows", pairs: {"calculate_total": "a verb, lowercase with underscores", "is_valid": "answers yes or no", "has_stock": "also answers yes or no", "RATE": "a constant at module level"} }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_4_1.js';   // questions that change each time

@@ -9,3 +9,4 @@ window.CP_QUIZ_BANK = [
   { type: "fill", sec: 3, ask: "Print a function's docstring.", code: "{{1}}(average)", blanks: ["help"] },
   { type: "match", sec: 3, ask: "Match each piece to its job", pairs: {"return x": "hands x back and ends the function", "no return": "the function gives None", "\"\"\"Return the mean…\"\"\"": "the docstring", "help(f)": "prints the docstring"} }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_4_4.js';   // questions that change each time

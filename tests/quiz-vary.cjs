@@ -26,17 +26,18 @@ const server = http.createServer((q, r) => { const f = path.join(ROOT, decodeURI
     const p = await c.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message)); await p.goto(ORIGIN + '/Coding/Python/lessons/' + l + '.html'); await p.waitForFunction(() => window.CPQuiz && window.CP_QUIZ_VARY);
     const card = p.locator('#cpq-card'), had = new Set();
     const answer = async (right) => {
-      const q = await p.evaluate(() => { const q = CPQuiz._debug.now(); return { type: q.type, vary: q._vary, v: q._v, answer: q.answer, blanks: q.blanks, pairs: q.pairs, lines: q.lines, code: q.codeText }; });
+      const q = await p.evaluate(() => { const q = CPQuiz._debug.now(); return { type: q.type, options: q.options, vary: q._vary, v: q._v, answer: q.answer, blanks: q.blanks, pairs: q.pairs, lines: q.lines, code: q.codeText }; });
       kinds[q.type] = 1;
       if (q.type === 'mcq') assert.equal((await card.locator('.cpq-hint').innerText()).trim(), 'Keys 1–' + await card.locator('.cpq-opt').count(), l);
       if (q.type === 'mcq') await card.locator(`[data-o="${right ? q.answer : (q.answer + 1) % 4}"]`).click();
-      else if (q.type === 'fill') { const b = card.locator('.cpq-in'); for (let i = 0; i < q.blanks.length; i++) await b.nth(i).fill(right ? q.blanks[i].a : 'zzz'); await card.locator('[data-a=check]').click(); }
+      else if (q.type === 'fill') { const b = card.locator('.cpq-in'); for (let i = 0; i < q.blanks.length; i++) await b.nth(i).fill(right ? (q.vary ? String(q.blanks[i].a || q.blanks[i]).replace(/'/g, '\u201d') : q.blanks[i].a) : 'zzz'); await card.locator('[data-a=check]').click(); }
       else if (q.type === 'order') {
         if (right) { await card.locator('[data-ln="1"]').click(); await card.locator('[data-ln="1"]').click(); await card.locator('[data-ln="0"]').click(); await card.locator('[data-a=check]').click(); assert.match(await card.locator('.cpq-hint').innerText(), /Tap every line/); for (let i = 1; i < q.lines.length; i++) await card.locator(`[data-ln="${i}"]`).click(); }
         else for (let i = q.lines.length; i--;) await card.locator(`[data-ln="${i}"]`).click();
         await card.locator('[data-a=check]').click();
       } else for (let i = 0; i < q.pairs.length; i++) { if (!right) { await card.locator('[data-a=skip]').click(); break; } await card.locator(`[data-l="${i}"]`).click(); await card.locator(`[data-r="${i}"]`).click(); }
       assert.equal(await card.locator('.cpq-why.cpq-ok').count(), right ? 1 : 0, l + ' ' + JSON.stringify(q));
+      if (q.type === 'mcq' && q.vary && !right) assert.ok((await card.locator('.cpq-why').innerText()).replace(/\s+/g, '').includes(q.options[q.answer].replace(/\s+/g, '')), l + ' ' + q.vary + ': the right answer is shown');
       assert.ok(await p.evaluate(() => { const c = document.getElementById('cpq-card'); return c.scrollWidth <= c.clientWidth + 1; }), l + ' ' + q.vary + ': too wide');
       await card.locator('[data-a=next]').click(); return q;
     };
@@ -56,7 +57,7 @@ const server = http.createServer((q, r) => { const f = path.join(ROOT, decodeURI
     assert.ok(back.some(q => q.vary && bad.some(b => b.vary === q.vary)), l + ': a missed pattern comes back');
     assert.deepEqual(errors, []); await c.close();
   }
-  const queue = LESSONS.map((l, n) => [l, n]); await Promise.all([1, 2, 3, 4].map(async () => { for (let x; (x = queue.shift());) await lesson(...x); }));
+  const queue = LESSONS.map((l, n) => [l, n]); await Promise.all([1, 2, 3, 4, 5, 6].map(async () => { for (let x; (x = queue.shift());) await lesson(...x); }));
   assert.deepEqual(Object.keys(kinds).sort(), ['fill', 'match', 'mcq', 'order']);
   await browser.close(); server.close(); console.log(`PASS ${LESSONS.length} lessons: questions change, and every kind works`);
 })().catch(e => { console.error(e); process.exit(1); });

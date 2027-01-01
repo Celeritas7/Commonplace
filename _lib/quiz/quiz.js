@@ -700,7 +700,7 @@
       if (o === q.answer) b.classList.add('cpq-ok'); else if (o === chosen) b.classList.add('cpq-bad');
     });
     if (q.parts) { var slot = card.querySelector('.cpq-slot'); if (slot) { slot.textContent = q.options[q.answer]; slot.style.color = '#4ade80'; slot.style.borderColor = '#4ade80'; } }
-    var plainAns = String(q.options[q.answer]).replace(/<[^>]+>/g, '');
+    var plainAns = q.html === false ? String(q.options[q.answer]) : String(q.options[q.answer]).replace(/<[^>]+>/g, '');   // code such as <class 'int'> is not a tag
     grade(ok, chosen === -1, plainAns, q.why);
   }
 
@@ -716,8 +716,10 @@
     });
     return prose ? '<div class="cpq-prose">' + body + '</div>' : '<div class="cpq-code">' + body + '</div>';
   }
-  function same(a, b, ci) {
+  var QUOTES = /["\u2018\u2019\u201c\u201d]/g;
+  function same(a, b, ci, loose) {
     var x = norm(a), y = norm(b);
+    if (loose) { x = x.replace(QUOTES, "'"); y = y.replace(QUOTES, "'"); }   // ['a'] and ["a"] are the same list, and phones type curly quotes
     if (ci) { x = x.toLowerCase(); y = y.toLowerCase(); }
     return x === y || x.replace(/\s+/g, '') === y.replace(/\s+/g, '');
   }
@@ -726,7 +728,7 @@
     var q = S.q, ins = card.querySelectorAll('.cpq-in'), allOk = true, got = 0;
     ins.forEach(function (inp) {
       var b = q.blanks[+inp.dataset.b] || { a: '' }, accepted = [b.a].concat(b.alt || []);
-      var ok = accepted.some(function (a) { return same(inp.value, a, q.ci); });
+      var ok = accepted.some(function (a) { return same(inp.value, a, q.ci, q._vary); });
       inp.readOnly = true; inp.classList.add(ok ? 'cpq-ok' : 'cpq-bad');
       if (ok) got++; else { allOk = false; inp.insertAdjacentHTML('afterend', '<span class="cpq-fix">' + esc(b.a) + '</span>'); }
     });

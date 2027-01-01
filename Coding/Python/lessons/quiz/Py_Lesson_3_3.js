@@ -9,3 +9,4 @@ window.CP_QUIZ_BANK = [
   { type: "fill", sec: 3, ask: "Return two values and unpack them.", code: "def min_max(values):\n    return min(values), max(values)\n\nlo, {{1}} = min_max([4, 9, 2])", blanks: ["hi"], why: "A function “returning two values” returns one tuple, which you unpack." },
   { type: "match", sec: 2, ask: "Match each value to its type", pairs: {"(3, 4)": "a tuple of two", "3, 4": "also a tuple of two", "(3,)": "a tuple of one", "(3)": "just the int 3", "()": "an empty tuple"} }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_3_3.js';   // questions that change each time
