@@ -588,13 +588,13 @@
   function setup() {
     clearInterval(tick); S = null;
     var best = load(bestKey(), null);
-    card.innerHTML = topBar('🧠 Quiz · ' + esc(pageTitle())) +
+    card.innerHTML = topBar('Quiz · ' + esc(pageTitle())) +
       '<div class="cpq-body cpq-setup"><h2>Test what you just read</h2><p class="cpq-sub">Questions come from this page. New ones and ones you missed come first.</p>' +
       '<div class="cpq-row"><b>Question types</b><div class="cpq-chips">' +
       ['mcq', 'fill', 'match'].map(function (t) { return '<button class="cpq-chip' + (prefs.types.indexOf(t) >= 0 ? ' cpq-on' : '') + '" data-t="' + t + '">' + KIND[t] + '</button>'; }).join('') + '</div></div>' +
       '<div class="cpq-row"><b>How many</b><div class="cpq-chips">' +
       [5, 10, 20].map(function (n) { return '<button class="cpq-chip' + (prefs.count === n ? ' cpq-on' : '') + '" data-n="' + n + '">' + n + '</button>'; }).join('') + '</div></div>' +
-      '<div class="cpq-row"><label class="cpq-stress' + (prefs.stress ? ' cpq-on' : '') + '"><input type="checkbox" id="cpq-st"' + (prefs.stress ? ' checked' : '') + '><span><b>🔥 Stress mode</b>' +
+      '<div class="cpq-row"><label class="cpq-stress' + (prefs.stress ? ' cpq-on' : '') + '"><input type="checkbox" id="cpq-st"' + (prefs.stress ? ' checked' : '') + '><span><b>Stress mode</b>' +
       '<small>A clock on every question (' + TIME.mcq + 's / ' + TIME.fill + 's / ' + TIME.match + 's), three lives, and a streak multiplier. Run out of time and it counts as wrong.</small></span></label></div>' +
       '<div class="cpq-meta" id="cpq-meta">' + (best ? 'Best on this page: ' + best.pct + '% · ' + best.score + ' pts' + (best.stress ? ' (stress)' : '') : 'No attempts on this page yet.') +
       (qcUrl() ? ' · <a class="cpq-qclink" href="' + esc(qcUrl()) + '" target="_blank" rel="noopener">Check the questions</a>' : '') + '</div>' +
@@ -631,14 +631,14 @@
   function hud() {
     if (!S) return '';
     return '<div class="cpq-hud">' + (S.stress ? '<span class="cpq-lives">' + '♥♥♥'.slice(0, Math.max(0, S.lives)) + '<span style="opacity:.25">' + '♥♥♥'.slice(0, 3 - Math.max(0, S.lives)) + '</span></span>' : '') +
-      (S.streak >= 2 ? '<span class="cpq-streak">×' + mult() + ' 🔥' + S.streak + '</span>' : '') + '<span>' + S.score + ' pts</span><span>' + (S.i + 1) + '/' + S.deck.length + '</span></div>';
+      (S.streak >= 2 ? '<span class="cpq-streak">×' + mult() + ' · ' + S.streak + ' in a row</span>' : '') + '<span>' + S.score + ' pts</span><span>' + (S.i + 1) + '/' + S.deck.length + '</span></div>';
   }
   function mult() { return S.streak >= 6 ? 3 : S.streak >= 3 ? 2 : 1; }
 
   function show() {
     clearInterval(tick);
     var q = S.deck[S.i]; S.q = q; S.answered = false;
-    var html = topBar('🧠 ' + esc(pageTitle()), hud()) +
+    var html = topBar(esc(pageTitle()), hud()) +
       '<div class="cpq-bar"><i style="width:' + (S.i / S.deck.length * 100) + '%"></i></div>' +
       (S.stress ? '<div class="cpq-timer"><i id="cpq-tm" style="width:100%"></i></div>' : '') +
       '<div class="cpq-body"><div class="cpq-kindrow"><span class="cpq-kind">' + (q._vary && q.type === 'fill' ? 'Type the answer' : KIND[q.type]) + '</span>' + (q._was === 'missed' ? '<span class="cpq-was">Missed last time</span>' : '') +
@@ -846,7 +846,7 @@
     announce(S.right, asked);
     var grade = pct >= 90 ? 'You own this page.' : pct >= 70 ? 'Solid — skim the misses below.' : pct >= 50 ? 'Halfway there. Re-read, then run it again.' : 'Worth another read before moving on.';
     if (S.stress && S.lives <= 0) grade = 'Out of lives after ' + asked + ' of ' + S.deck.length + '. ' + grade;
-    var h = topBar('🧠 Results · ' + esc(pageTitle())) + '<div class="cpq-body"><div class="cpq-score"><div class="cpq-big">' + pct + '%</div><div class="cpq-grade">' + esc(grade) + (isBest ? ' <b style="color:var(--warn)">New best!</b>' : '') + '</div></div>' +
+    var h = topBar('Results · ' + esc(pageTitle())) + '<div class="cpq-body"><div class="cpq-score"><div class="cpq-big">' + pct + '%</div><div class="cpq-grade">' + esc(grade) + (isBest ? ' <b style="color:var(--warn)">New best!</b>' : '') + '</div></div>' +
       '<div class="cpq-stats"><span><b>' + S.right + '/' + asked + '</b>correct</span><span><b>' + S.score + '</b>points</span><span><b>' + S.bestStreak + '</b>best streak</span><span><b>' + Math.floor(secs / 60) + ':' + ('0' + secs % 60).slice(-2) + '</b>time</span></div>';
     if (S.misses.length) {
       h += '<div class="cpq-review"><h3>Review your misses (' + S.misses.length + ')</h3>' + S.misses.map(function (m) {
@@ -876,7 +876,7 @@
     var head = pass ? '✓ ' + (c.passTitle || 'Checked') : 'Not quite yet';
     var line = pass ? (S.right === asked ? 'All ' + asked + ' right.' : S.right + ' of ' + asked + ' right — good enough to move on.')
                     : S.right + ' of ' + asked + ' right. You need ' + need + '. The misses below show what to look at again.';
-    var h = topBar('🧠 ' + esc(c.title || pageTitle())) + '<div class="cpq-body"><div class="cpq-score"><div class="cpq-big" style="color:var(' + (pass ? '--ok' : '--bad') + ')">' + S.right + '/' + asked + '</div>' +
+    var h = topBar(esc(c.title || pageTitle())) + '<div class="cpq-body"><div class="cpq-score"><div class="cpq-big" style="color:var(' + (pass ? '--ok' : '--bad') + ')">' + S.right + '/' + asked + '</div>' +
       '<div class="cpq-grade"><b>' + esc(head) + '</b> · ' + esc(line) + '</div></div>';
     if (S.misses.length) {
       h += '<div class="cpq-review"><h3>What you missed (' + S.misses.length + ')</h3>' + S.misses.map(function (m) {
@@ -982,7 +982,7 @@
     if (document.getElementById('cpq-pill')) return;
     var pill = document.createElement('button');
     pill.id = 'cpq-pill'; pill.type = 'button'; pill.title = 'Quiz yourself on this page';
-    pill.innerHTML = '<span aria-hidden="true">🧠</span>Quiz';
+    pill.innerHTML = '<span aria-hidden="true">?</span>Quiz';
     pill.onclick = open;
     document.body.appendChild(pill);
   }

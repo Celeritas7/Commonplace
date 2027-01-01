@@ -15,7 +15,7 @@ const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{20E3}]/u;
   const ORIGIN = 'http://127.0.0.1:' + server.address().port, browser = await chromium.launch({ headless: true });
   const open = async (device, f, old, marks) => {
     const c = await browser.newContext({ ...device, serviceWorkers: 'block', reducedMotion: 'reduce' }); await c.route(u => !u.href.startsWith(ORIGIN), r => r.abort());
-    const url = '/Coding/Python/' + (BOOKS.includes(f) ? 'libraries/' : 'fundamentals/') + f;
+    const url = '/Coding/Python/' + (f.includes('/') ? f : (BOOKS.includes(f) ? 'libraries/' : 'fundamentals/') + f);
     if (marks) await c.addInitScript(([k, m]) => { if (!localStorage.getItem('cpx.marks')) localStorage.setItem('cpx.marks', JSON.stringify({ [k]: m })); }, [url, marks]);
     const p = await c.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(e.message));
     await p.goto(ORIGIN + url + (old ? '?old' : '')); await p.waitForFunction(() => window.__cpx && document.querySelector('.np-cell') && document.getElementById('cpx-layer')); return p;
@@ -96,6 +96,34 @@ const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{20E3}]/u;
     assert.deepEqual(p.errors.filter(e => !/loadPyodide|pyodide/i.test(e)), []);
     console.log(`PASS ${tag}: no emoji, same text, highlights in place, ${places.length} places reached`); await old.context().close(); await p.context().close();
   }
+  /* the practice notebooks: no emoji, same text, same quiz questions */
+  const LOGS = [...fs.readdirSync(path.join(ROOT, 'Coding/Python/practice')).filter(f => f.endsWith('.html') && f !== 'set.html').map(f => 'practice/' + f), 'libraries/pandas_practice.html']; assert.equal(LOGS.length, 9);
+  async function log(f) {
+    const [old, p] = await Promise.all([open(devices['Pixel 7'], f, true), open(devices['Pixel 7'], f)]); assert.ok(await p.evaluate(() => document.body.classList.contains('np-clean')), f + ': not in the quiet look');
+    assert.equal(await raw(p), await raw(old), f + ': the text underneath changed');
+    assert.doesNotMatch(await p.evaluate(() => { document.getElementById('np-cells').querySelectorAll('.np-cell').forEach(e => e.remove()); return document.getElementById('np-cells').innerText; }), EMOJI, f + ': emoji on screen');   // emojis inside his own code stay
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), f + ': page is too wide'); assert.deepEqual(p.errors.filter(e => !/loadPyodide|pyodide/i.test(e)), []);
+    console.log('PASS ' + f + ': no emoji, same text'); await old.context().close(); await p.context().close();
+  }
+  for (let i = 0; i < LOGS.length; i += 3) await Promise.all(LOGS.slice(i, i + 3).map(log));
+  /* the lessons, and the quiz window over one: emojis hidden, the words in the page as written */
+  const LESSONS = fs.readdirSync(path.join(ROOT, 'Coding/Python/lessons')).filter(f => /^Py_Lesson_.*html$/.test(f)), PIC = /[\u{1F000}-\u{1FAFF}\u2728]/u; assert.equal(LESSONS.length, 48);
+  await Promise.all([0, 1, 2, 3].map(async w => {
+    const c = await browser.newContext({ ...devices['Pixel 7'], serviceWorkers: 'block', reducedMotion: 'reduce' }); await c.route(u => !u.href.startsWith(ORIGIN), r => r.abort()); const p = await c.newPage();
+    for (const f of LESSONS.filter((_, i) => i % 4 === w)) {
+      await p.goto(ORIGIN + '/Coding/Python/lessons/' + f); await p.waitForSelector('.lr-ui .lr-g');
+      const r = await p.evaluate(async () => {
+        const d = new DOMParser().parseFromString(await (await fetch(location.href)).text(), 'text/html'), get = (x, s) => [...x.querySelectorAll(s)].map(e => e.textContent.replace(/\s+/g, ' '));
+        const S = '.src-tag,.mistake,#eol-check'; return { same: JSON.stringify(get(d, S)) === JSON.stringify(get(document, S)), marks: [...document.querySelectorAll('.mistake-icon')].every(e => getComputedStyle(e).fontSize === '0px' && /!/.test(getComputedStyle(e, '::before').content)),
+          seen: (document.querySelectorAll('.mistake-icon').forEach(e => { e.style.display = 'none'; }), document.body.innerText) };   // the mark itself is checked above
+      });
+      assert.ok(r.same, f + ': the text changed'); assert.ok(r.marks, f + ': mistake marks'); assert.doesNotMatch(r.seen, PIC, f + ': emoji on screen');
+    }
+    if (w === 0) { await p.waitForFunction(() => window.CPQuiz); await p.evaluate(() => CPQuiz.open()); await p.locator('#cpq-card').waitFor(); assert.doesNotMatch(await p.locator('#cpq-card').innerText(), PIC, 'quiz window');
+      await p.evaluate(() => { CPQuiz.close(); const b = document.getElementById('eol-check'); b.textContent = '🧠 Take it again'; }); await p.waitForTimeout(50); assert.equal(await p.locator('#eol-check').innerText(), 'Take it again'); }
+    await c.close();
+  }));
+  console.log('PASS 48 lessons and the quiz window: no emoji, same text');
   for (const f of BOOKS) await Promise.all([book('phone', devices['Pixel 7'], f), book('desktop', { viewport: { width: 1280, height: 900 } }, f)]);
   for (const f of PAGES) await Promise.all([check('phone', devices['Pixel 7'], f), check('desktop', { viewport: { width: 1280, height: 900 } }, f)]);
   await browser.close(); server.close();
