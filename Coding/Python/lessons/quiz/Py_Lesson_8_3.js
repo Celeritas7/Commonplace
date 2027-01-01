@@ -9,3 +9,4 @@ window.CP_QUIZ_BANK = [
   { type: "fill", sec: 3, ask: "One method uses another.", code: "def take(self, n):\n    if not {{1}}.has(n):\n        {{2}} ValueError(\"not enough\")\n    self.amount -= n", blanks: ["self", "raise"] },
   { type: "match", sec: 6, ask: "Match the message to the likely cause", pairs: {"takes 0 positional arguments but 1 was given": "self is missing in the brackets", "name 'answer' is not defined": "self. is missing inside the method", "no attribute 'question'": "the attribute is spelled in two ways"} }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_8_3.js';   // questions that change each time

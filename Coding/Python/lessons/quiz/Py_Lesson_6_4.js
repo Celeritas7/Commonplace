@@ -9,3 +9,4 @@ window.CP_QUIZ_BANK = [
   { type: "fill", sec: 3, ask: "Save the settings so that a person can read the file.", code: "with open(\"settings.json\", \"w\", encoding=\"utf-8\") as f:\n    json.{{1}}(settings, f, {{2}}=2, ensure_ascii=False)", blanks: ["dump", "indent"] },
   { type: "match", sec: 2, ask: "Match each function to what it does", pairs: {"json.dumps": "Python data to a string", "json.loads": "a string to Python data", "json.dump": "Python data into an open file", "json.load": "an open file to Python data"} }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_6_4.js';   // questions that change each time

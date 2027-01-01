@@ -9,3 +9,4 @@ window.CP_QUIZ_BANK = [
   { type: "fill", sec: 3, ask: "Add a line to the end of the log, keeping what is there.", code: "with open(\"log.txt\", \"{{1}}\", encoding=\"utf-8\") {{2}} f:\n    f.write(\"done\\n\")", blanks: ["a", "as"] },
   { type: "match", sec: 2, ask: "Match each mode to what it does", pairs: {"\"r\"": "reads, and fails if the file is missing", "\"w\"": "replaces whatever the file held", "\"a\"": "adds to the end", "\"x\"": "creates a file, and refuses if it exists"} }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_6_1.js';   // questions that change each time

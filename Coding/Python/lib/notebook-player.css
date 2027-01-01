@@ -118,6 +118,8 @@ a:hover { color: var(--green-dk); }
 .np-ol a:hover { color: var(--green-dk); background: var(--paper-2); }
 .np-ol a.on { border-left-color: var(--green); color: var(--green-dk); font-weight: 600; background: var(--sage-soft); }
 .np-ol a.done .n::after { content: " \2713"; color: var(--green); }
+.np-ol a.sub { padding-left: 41px; color: var(--ink-mute); }
+[data-step]::before { content: attr(data-step); }
 
 @media (max-width: 1099px) {
   .np-layout { grid-template-columns: minmax(0, 1fr); max-width: 1000px; }
@@ -303,6 +305,18 @@ textarea.np-ta { display: block; width: 100%; border: none; outline: none; resiz
 .np-clean .np-exp summary .np-lab { margin: 0; }
 .np-clean .np-exp summary strong { margin: 0; color: var(--green-dk); }
 .np-clean .np-exp summary:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+/* "Detail" notes: one quiet line under the code, opened by a tap */
+.np-clean .np-det { margin: 0; padding: 0; background: none; border: 0; border-radius: 0; }
+.np-clean .np-det > summary { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 4px; list-style: none; letter-spacing: 0; text-transform: none; font-weight: 700; color: var(--green-dk); }
+.np-clean .np-det > summary::-webkit-details-marker { display: none; }
+.np-clean .np-det > summary::before { content: "\25B8"; color: var(--green); transition: transform .15s; }
+.np-clean .np-det[open] > summary::before { transform: rotate(90deg); }
+.np-clean .np-det > summary:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.np-clean .np-det > ul { margin: 2px 0 10px; padding: 12px 18px 12px 34px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-md); }
+.np-clean .np-det:not([open]) > :not(summary) { display: none; }
+.np-clean .np-step { font-family: var(--f-display); font-size: 23px; font-weight: 600; line-height: 1.25; color: var(--ink); margin: 34px 0 12px; }
+.np-clean .np-unit + .np-step { margin-top: 0; }
+.np-clean .np-cell + .np-cell { margin-top: 18px; }
 .np-clean .np-exp:not([open]) pre { display: none; }  /* browsers keep the position of folded text: without this a highlight in it is drawn over the next section */
 .np-clean .np-exp pre { margin: 2px 0 8px; line-height: 1.5; background: var(--paper-2); color: var(--ink); border: 1px solid var(--line); }
 @media (max-width: 480px) { .np-clean .np-unit, .np-clean .np-cell + .np-unit { margin-top: 42px; } .np-clean .np-unit h2 { font-size: 27px; gap: 11px; } }

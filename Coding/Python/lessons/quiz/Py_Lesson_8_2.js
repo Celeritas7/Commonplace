@@ -9,3 +9,4 @@ window.CP_QUIZ_BANK = [
   { type: "fill", sec: 3, ask: "Keep the name, and start the followers at zero.", code: "class User:\n    def __init__({{1}}, name):\n        self.name = {{2}}\n        self.followers = 0", blanks: ["self", "name"] },
   { type: "match", sec: 2, ask: "Match each word to its meaning", pairs: {"class": "the plan", "instance": "one object made from it", "attribute": "a value kept on an object", "self": "the object being worked on"} }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_8_2.js';   // questions that change each time

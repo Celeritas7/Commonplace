@@ -9,3 +9,4 @@ window.CP_QUIZ_BANK = [
   { type: "fill", sec: 3, ask: "The last lines of a script that can also be imported.", code: "if __name__ == \"{{1}}\":\n    sys.{{2}}(main())", blanks: ["__main__", "exit"] },
   { type: "match", sec: 2, ask: "Match each module to its job", pairs: {"argparse": "reads and checks the options", "logging": "messages with a level", "sys": "the exit code and the raw command line"} }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_7_7.js';   // questions that change each time

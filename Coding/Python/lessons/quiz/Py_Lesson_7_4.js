@@ -9,3 +9,4 @@ window.CP_QUIZ_BANK = [
   { type: "fill", sec: 3, ask: "Group files by ending.", code: "groups = {{1}}(list)\nfor f in files:\n    groups[f.split(\".\")[-1]].{{2}}(f)", blanks: ["defaultdict", "append"] },
   { type: "match", sec: 2, ask: "Match the job to the container", pairs: {"how many of each": "Counter", "put things in groups": "defaultdict(list)", "keep the last ten": "deque(maxlen=10)"} }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_7_4.js';   // questions that change each time

@@ -9,3 +9,4 @@ window.CP_QUIZ_BANK = [
   { type: "fill", sec: 3, ask: "Is <code>y</code> practically zero?", code: "if math.{{1}}(y, 0, {{2}}=1e-9):\n    print(\"zero\")", blanks: ["isclose", "abs_tol"] },
   { type: "match", sec: 2, ask: "Match each one to where it sends a number", pairs: {"math.floor": "down", "math.ceil": "up", "int": "towards zero", "round": "to the nearest"} }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_7_2.js';   // questions that change each time

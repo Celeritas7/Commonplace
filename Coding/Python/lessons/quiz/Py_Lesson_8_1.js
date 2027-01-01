@@ -9,3 +9,4 @@ window.CP_QUIZ_BANK = [
   { type: "fill", sec: 3, ask: "Make a stock and take some out.", code: "bolts = {{1}}(\"bolts\", 40)\nbolts.{{2}}(15)\nprint(bolts.amount)   # 25", blanks: ["Stock", "take"] },
   { type: "match", sec: 2, ask: "Match each object to something it can do", pairs: {"a string": "upper()", "a list": "append(4)", "a path": "exists()", "a Counter": "most_common()"} }
 ];
+window.CP_QUIZ_BANK.vary = 'vary/Py_Lesson_8_1.js';   // questions that change each time
