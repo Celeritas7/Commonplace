@@ -232,7 +232,7 @@
     out += '<section class="sec"><h2>Questions and demos</h2><div class="folders two">' + fold +
       folder({ id: "p-d", name: "Things to play with", sub: "Drag, step and change the numbers", c: "var(--magenta)", ct: String(n), def: false, rows: d }) + "</div></section>";
     out += '<section class="sec"><h2>Write your own Python</h2><div class="card"><ul class="list">' + [
-      ["repl/index.html", "Python prompt", "Type a line, see the answer"],
+      ["repl/index.html?kernel=python", "Python prompt", "Type a line, see the answer"],
       ["lab/index.html", "JupyterLab", "All 18 notebooks, with files and tabs"],
       ["tree/index.html", "Files", "The notebooks and the data they use"]
     ].map(function (x) { return '<li class="row"><a class="main" href="' + x[0] + '"><span class="w">' + x[1] + '<span class="s">' + x[2] + "</span></span>" + GO + "</a></li>"; }).join("") + "</ul></div></section>";

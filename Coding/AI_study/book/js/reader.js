@@ -81,6 +81,8 @@
 
   /* ------------------------------------------------------------ chapter state */
   const app = document.getElementById("app");
+  /* some notebooks point at pictures that were never saved with them: leave those out */
+  app.addEventListener("error", (e) => { if (e.target.tagName === "IMG") e.target.hidden = true; }, true);
   const store = {
     key: "aistudy.reader." + file,
     load() { try { return JSON.parse(localStorage.getItem(this.key)) || {}; } catch (e) { return {}; } },

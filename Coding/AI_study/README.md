@@ -84,7 +84,7 @@ AI_study/
 │  ├─ css/
 │  │  ├─ home.css        the home page
 │  │  ├─ colors.css      THE palette, light and dark, for the home page and the reader
-│  │  └─ observatory-jupyter.css   dark theme for the raw JupyterLab/notebook views
+│  │  └─ observatory-jupyter.css   the section's colours on the JupyterLite pages, light and dark
 │  ├─ js/
 │  │  ├─ reader.js       renders a notebook into sections, runs cells, words the short errors
 │  │  ├─ py-worker.js    runs the chapter's Python (Pyodide) in a worker, so Stop can end it
@@ -120,6 +120,8 @@ AI_study/
 ## Entry points
 
 - `index.html` → `book/reader.html?nb=<file>` is the canonical way to read.
+- `book/js/jupyter.js` (in the `<head>` of each JupyterLite page, after `theme.js`) gives those pages the section's
+  light / dark setting and a strip with the way back. After a JupyterLite update, put its two lines back.
 - `notebooks/`, `lab/`, `tree/`, `repl/` are the raw JupyterLite apps — reachable from
   the home page's Practice tab when you want the full notebook UI.
 
