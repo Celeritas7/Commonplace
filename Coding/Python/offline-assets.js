@@ -1218,8 +1218,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "lib/py-worker.js",
-      "bytes": 5048,
-      "revision": "2af305552fd9feb20ed998622915f6c1f4ab983c8b54f4318bdcb1cc8e71ea01"
+      "bytes": 7249,
+      "revision": "5859b3da68415e5acccbed201aa626aaf4cbb72c16f14394e340079ee80acea8"
     },
     {
       "url": "lib/python-practice-data.js",
@@ -1293,8 +1293,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "libraries/pandas.html",
-      "bytes": 35998,
-      "revision": "c0e7fd7b71211621826bd4a62266a66b879242882f394d8b429c613990cdfc9b"
+      "bytes": 36505,
+      "revision": "3c064bb3de2c664e847fed0aa2fc8cdfabeb6d43ebc0474bedd212d627402201"
     },
     {
       "url": "libraries/pandas_practice.html",
@@ -1723,8 +1723,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "../../_lib/pyodide/pyodide-lock.json",
-      "bytes": 112972,
-      "revision": "71a49e3b7b13c1e4e6e055911adc8b597c7fab8e3d89d86f0c71112dfca5c4ce"
+      "bytes": 113552,
+      "revision": "f7bfe10c095b8418bbc1553d6f04dd999e4b5e9a8d0ba3f3c21ded818b2e4ef2"
     },
     {
       "url": "../../_lib/pyodide/pyodide.asm.js",
@@ -1794,6 +1794,11 @@ self.CP_OFFLINE_ASSETS = {
       "revision": "decbe5b1367b9890a30d8b1f0d5d5a062af628d3b3ccc59112cf3c53f7c6b84b"
     },
     {
+      "url": "../../_lib/pyodide/et_xmlfile-2.0.0-py3-none-any.whl",
+      "bytes": 18059,
+      "revision": "7a91720bc756843502c3b7504c77b8fe44217c85c537d85037f0f536151b2caa"
+    },
+    {
       "url": "../../_lib/pyodide/fonttools-4.51.0-py3-none-any.whl",
       "bytes": 4266602,
       "revision": "02bfb3707f47724672e28951be5a47e8669edc556bc79873cb1b96c8f83fc15b"
@@ -1839,6 +1844,11 @@ self.CP_OFFLINE_ASSETS = {
       "revision": "3c0afcaaabec774f5fa739b908ae08672eacf3c8fe265328da2d632a04ba3cd3"
     },
     {
+      "url": "../../_lib/pyodide/openpyxl-3.1.5-py2.py3-none-any.whl",
+      "bytes": 250910,
+      "revision": "5282c12b107bffeef825f4617dc029afaf41d0ea60823bbb665ef3079dc79de2"
+    },
+    {
       "url": "../../_lib/pyodide/packaging-23.2-py3-none-any.whl",
       "bytes": 194236,
       "revision": "3c30fe6689a35520f2040f4963eae8dbdf6aaa8e326674a13bca3f11514c674a"
@@ -1882,6 +1892,11 @@ self.CP_OFFLINE_ASSETS = {
       "url": "../../_lib/pyodide/six-1.16.0-py2.py3-none-any.whl",
       "bytes": 38737,
       "revision": "f359c3850331f250d1a5e394aae58193774c6358676340aba992718589b9dcf1"
+    },
+    {
+      "url": "../../_lib/pyodide/sqlite3-1.0.0.zip",
+      "bytes": 1454039,
+      "revision": "e05c4defc15eac256607c87c3533af267fc072f3a1749a4f6b8bfe074e1be7f6"
     },
     {
       "url": "../../_lib/pyodide/threadpoolctl-3.4.0-py3-none-any.whl",
