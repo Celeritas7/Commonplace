@@ -10,6 +10,8 @@
  *   so the bar must not add any text to the page. Colours come from lib/tokens.css.
  * · The host has the class "lr-ui": autoscroll.js looks for it and puts its Scroll and Pace buttons inside.
  *   They are never drawn there (the shadow root has no slot); the bar presses them.
+ * · A notebook with sections also gets "Index": the outline (#np-ol) in a sheet, so every section is one tap away
+ *   from anywhere in a long page. Wide screens show the outline beside the page instead.
  * · z-index 900: above the page, under the full-screen editors (1000) and every pop-up.
  */
 (function () {
@@ -46,19 +48,25 @@
       ".sheet{position:absolute;left:0;right:0;bottom:100%;background:var(--card);border-top:1px solid var(--line);padding:6px 14px;max-height:70vh;overflow:auto;box-shadow:0 -10px 26px -18px rgba(var(--shade-rgb),.5)}" +
       ".row{display:flex;align-items:center;width:100%;min-height:48px;padding:0 6px;font-size:14px;text-align:left}" +
       ".row+.row{border-top:1px solid var(--line-soft)}" +
+      ".ix .row{gap:12px;min-height:46px;font-family:'EB Garamond',Georgia,serif;font-size:18px;line-height:1.25}" +
+      ".ix .no{flex:none;width:22px;font:600 12px/1 'JetBrains Mono',monospace;color:var(--ink-mute)}.ix .tx{flex:1;min-width:0}.ix .ok{color:var(--green);font-size:14px}" +
+      ".ix .sub{min-height:44px;padding-left:40px;font-size:16px;color:var(--ink-soft);border-top:0}.ix .here{background:var(--sage-soft);color:var(--green-dk);font-weight:600}" +
+      ".ix h4{margin:0;padding:14px 6px 4px;font:700 12px/1.3 'JetBrains Mono',monospace;color:var(--ink-mute)}" +
       "@media (hover:hover){button:hover{background:var(--sage-soft)}}" +
       "@media (min-width:820px){.bar{padding:4px;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}.bar button{flex:none;width:68px}" +
-        ".sheet{left:auto;bottom:calc(100% + 8px);width:300px;border:1px solid var(--line);border-radius:14px}}" +
+        ".sheet{left:auto;bottom:calc(100% + 8px);width:300px;border:1px solid var(--line);border-radius:14px}.sheet.ix{width:400px;max-width:100%}}" +
+      "@media (min-width:1100px){[data-b=index]{display:none!important}}" +
       "</style>" +
       '<div class="sheet" role="group" aria-label="More" hidden>' + row("star", "") + row("all", "All saved pages and marks") + row("pace", "Reading pace") + row("ex", "Export progress") + row("im", "Import progress") + "</div>" +
-      '<div class="bar" role="toolbar" aria-label="Study tools">' + b("theme", "○", "Light") + b("saved", "⚑", "Saved") + b("quiz", "?", "Quiz") + b("scroll", "▶", "Scroll") + b("more", "⋯", "More") + "</div>";
+      '<div class="sheet ix" role="group" aria-label="Index" hidden></div>' +
+      '<div class="bar" role="toolbar" aria-label="Study tools">' + b("index", "≡", "Index") + b("theme", "○", "Light") + b("saved", "⚑", "Saved") + b("quiz", "?", "Quiz") + b("scroll", "▶", "Scroll") + b("more", "⋯", "More") + "</div>";
     document.body.appendChild(host);
     /* room under the last line, so the bar never covers the end of the page */
     var gap = document.createElement("div"); gap.id = "py-bar-gap"; gap.setAttribute("aria-hidden", "true"); document.body.appendChild(gap);
     root.classList.add("py-bar");
 
     var B = {}; sh.querySelectorAll("[data-b]").forEach(function (x) { B[x.dataset.b] = x; });
-    var sheet = sh.querySelector(".sheet"), R = {}; sheet.querySelectorAll("[data-a]").forEach(function (x) { R[x.dataset.a] = x; });
+    var sheet = sh.querySelector(".sheet"), index = sh.querySelector(".ix"), R = {}; sheet.querySelectorAll("[data-a]").forEach(function (x) { R[x.dataset.a] = x; });
     function label(x, g, l) { x.querySelector(".g").textContent = g; x.querySelector(".l").textContent = l; }
 
     /* the shared scripts' own buttons */
@@ -76,10 +84,11 @@
       var c = $("#cpx-rs .cpx-cnt"), n = c && +c.textContent || 0, st = T.star(), strip = $("#cpa-strip"), CT = window.CPTheme, th = CT ? CT.get() : "";
       var run = !!(strip && strip.classList.contains("show")), starred = !!(st && st.classList.contains("cpx-on"));
       var have = Object.keys(T).map(function (k) { return T[k]() ? 1 : 0; }).join("");
-      var now = [n, run, starred, have, th].join(); if (now === was) return; was = now;
+      var have0 = document.querySelectorAll("#np-ol a").length > 1;
+      var now = [n, run, starred, have, th, have0].join(); if (now === was) return; was = now;
       ["saved", "quiz", "scroll"].forEach(function (k) { B[k].hidden = !T[k](); });
       var rows = Object.keys(R).filter(function (k) { R[k].hidden = !T[k](); return !R[k].hidden; });
-      B.more.hidden = !rows.length; B.theme.hidden = !CT;
+      B.index.hidden = !have0; B.more.hidden = !rows.length; B.theme.hidden = !CT;
       label(B.theme, th === "dark" ? "●" : th === "system" ? "◐" : "○", th === "dark" ? "Dark" : th === "system" ? "Auto" : "Light");
       B.theme.setAttribute("aria-label", "Theme: " + B.theme.querySelector(".l").textContent);
       var badge = B.saved.querySelector(".n"); badge.hidden = !n; badge.textContent = n;
@@ -87,7 +96,7 @@
       R.star.textContent = starred ? "★ Remove this page from saved" : "☆ Save this page";
       B.scroll.classList.toggle("on", run); label(B.scroll, run ? "■" : "▶", run ? "Stop" : "Scroll");
     }
-    B.more.setAttribute("aria-expanded", "false");
+    B.more.setAttribute("aria-expanded", "false"); B.index.setAttribute("aria-expanded", "false");
 
     /* the scripts load after this one and at their own pace; class and child changes cover every state above */
     var queued = 0, seen = [];
@@ -103,7 +112,25 @@
     new MutationObserver(later).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
     sync(); watchParts();
 
-    function close(focus) { if (sheet.hidden) return; sheet.hidden = true; B.more.setAttribute("aria-expanded", "false"); if (focus) B.more.focus(); }
+    function shut(s, x, focus) { if (s.hidden) return; s.hidden = true; x.setAttribute("aria-expanded", "false"); if (focus) x.focus(); }
+    function close(focus) { shut(sheet, B.more, focus); shut(index, B.index, focus); }
+    /* the outline is read each time it opens: ticks and the current section change as you go */
+    function fillIndex() {
+      index.textContent = "";
+      document.querySelectorAll("#np-ol > li").forEach(function (li) {
+        var a = li.querySelector("a"), r;
+        if (!a) { r = document.createElement("h4"); r.textContent = li.textContent; index.appendChild(r); return; }
+        var no = a.querySelector(".n"), t = a.querySelector(".t"), sub = a.classList.contains("sub");
+        r = document.createElement("button"); r.type = "button"; r.className = "row" + (sub ? " sub" : "");
+        function part(c, s) { var x = document.createElement("span"); x.className = c; x.textContent = s; r.appendChild(x); return x; }
+        if (!sub) part("no", no ? no.textContent : "");
+        part("tx", t ? t.textContent : a.getAttribute("data-step") || (a.querySelector("[data-nbp]") || a).getAttribute("data-nbp") || a.textContent);
+        if (a.classList.contains("done")) { var k = part("ok", "✓"); k.title = "Run on this device"; }
+        if (a.classList.contains("on")) { r.classList.add("here"); r.setAttribute("aria-current", "true"); }
+        r.onclick = function () { close(); a.click(); };
+        index.appendChild(r);
+      });
+    }
 
     /* a press must not drop the selected text: Saved bookmarks it */
     host.addEventListener("mousedown", function (e) { e.preventDefault(); });
@@ -117,7 +144,11 @@
     B.saved.onclick = function () { close(); if (!menuWasOpen) setTimeout(press, 0, "saved"); };
     B.quiz.onclick = function () { close(); press("quiz"); };
     B.scroll.onclick = function () { close(); press("scroll"); };
-    B.more.onclick = function () { if (!sheet.hidden) return close(); sheet.hidden = false; B.more.setAttribute("aria-expanded", "true"); };
+    B.index.onclick = function () {
+      if (!index.hidden) return close(); close(); fillIndex(); index.hidden = false; B.index.setAttribute("aria-expanded", "true");
+      var h = index.querySelector(".here"); index.scrollTop = h ? Math.max(0, h.offsetTop - index.clientHeight / 3) : 0;
+    };
+    B.more.onclick = function () { if (!sheet.hidden) return close(); close(); sheet.hidden = false; B.more.setAttribute("aria-expanded", "true"); };
     sheet.addEventListener("click", function (e) {
       var x = e.target.closest("[data-a]"); if (!x) return;
       var a = x.dataset.a; if (a !== "star") close();

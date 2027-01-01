@@ -11,6 +11,8 @@
  *     crumb:  "for loops",             // header title
  *     unit:   "Section" | "Problem",   // optional; what the outline counts
  *     prereqs: true,                   // run earlier cells quietly first when you jump ahead
+ *     clean:  true,                    // the quiet look: no emojis, notes and example outputs folded
+ *     steps:  { 8: "Slicing" },        // small headings inside a long section, by code cell number
  *     lesson: ["../lessons/Py_Lesson_2_3.html", "Lesson 2.3"],   // optional link in the header
  *     autoload: true                   // start Python ~0.6s after load (default: true unless Save-Data)
  *   });
@@ -69,6 +71,7 @@
   /* cfg.clean: the quiet look. The text itself never changes (saved highlights are found by the page's exact text);
      it only marks what is there: "emoji + bold" lines become small labels, short lists under them a row, example outputs fold. */
   function tidy(d) {
+    d.querySelectorAll("details").forEach(function (x) { x.classList.add("np-det"); });
     d.querySelectorAll("p > .np-emo:first-child + strong").forEach(function (s) {
       var p = s.parentNode; if (p.firstChild !== s.previousElementSibling) return;
       if (s.textContent.length > 24) { p.classList.add("np-lead"); return; }   // the notebook's own title line
@@ -85,7 +88,7 @@
     });
   }
   // Wrap emoji in prose (not inside <pre>/<code>) so CSS can size and align them.
-  var EMO = /(?:\uD83C[\uDF00-\uDFFF]|\uD83D[\uDC00-\uDEFF]|\uD83E[\uDD00-\uDFFF]|[\u2600-\u27BF]|\u2B50|\u2B55)\uFE0F?/g;
+  var EMO = /(?:[0-9]\uFE0F?\u20E3|\uD83C[\uDF00-\uDFFF]|\uD83D[\uDC00-\uDEFF]|\uD83E[\uDD00-\uDFFF]|[\u2600-\u27BF]|\u2B50|\u2B55)\uFE0F?/g;
   function wrapEmoji(html) {
     var parts = html.split(/(<pre[\s\S]*?<\/pre>|<code[\s\S]*?<\/code>|<[^>]+>)/);
     for (var i = 0; i < parts.length; i += 2) parts[i] = parts[i].replace(EMO, '<span class="np-emo">$&</span>');
@@ -396,7 +399,7 @@
       host.addEventListener("toggle", function () { root.dispatchEvent(new Event("resize")); }, true);   // text below moved: redraw highlights
     }
     var editors = [], unitEls = [], cms = [];
-    var codeIdx = 0, unitByCell = {};
+    var codeIdx = 0, unitByCell = {}, STEPS = cfg.steps || {};
     A.units.forEach(function (u, k) { unitByCell[u.cell] = k; });
 
     var firstMd = -1;
@@ -413,6 +416,10 @@
         if (cfg.clean) tidy(d);
         host.appendChild(d);
         return;
+      }
+      var step = STEPS[codeIdx + 1];
+      if (step) {   // no text in the page: saved highlights are found by it, so CSS draws the words
+        var h = el("h3", "np-step"); h.id = "np-s" + (codeIdx + 1); h.setAttribute("data-step", step); h.setAttribute("aria-label", step); host.appendChild(h);
       }
       host.appendChild(buildCell(c.s, codeIdx++));
     });
@@ -845,16 +852,27 @@
       a.innerHTML = '<span class="n">' + String(num).padStart(2, "0") + '</span><span class="t">' + esc(u.label) + '</span>';
       a.onclick = function (e) { e.preventDefault(); goUnit(it.u); };
       li.appendChild(a); ol.appendChild(li); railLinks[it.u] = a;
+      u.codes.forEach(function (c) {
+        var step = STEPS[c + 1]; if (!step) return;
+        var sl = el("li"), sa = el("a", "sub"), to = "np-s" + (c + 1);
+        sa.href = "#" + to; sa.setAttribute("data-step", step); sa.setAttribute("aria-label", step);
+        sa.onclick = function (e) { e.preventDefault(); goTo(document.getElementById(to)); if (history.replaceState) history.replaceState(null, "", "#" + to); };
+        sl.appendChild(sa); ol.appendChild(sl);
+      });
       var o = el("option"); o.value = String(num); o.textContent = num + ". " + u.label;
       (og || sel).appendChild(o);
     });
     if (!A.units.length) { ol.appendChild(el("li", "grp", "No headings in this notebook")); }
     sel.onchange = function () { var v = +sel.value; if (v === 0) root.scrollTo({ top: 0 }); else goUnit(v - 1); };
 
+    /* the "Starting Python" strip can close just after a jump and move the page: land again, unless the reader has moved on */
+    var landed = null;
+    function goTo(t) { landed = t; root.scrollTo({ top: t.getBoundingClientRect().top + root.pageYOffset - headH() - 8 }); onScroll(); }
+    ["wheel", "touchmove", "keydown", "pointerdown"].forEach(function (ev) { root.addEventListener(ev, function () { landed = null; }, { passive: true, capture: true }); });
+    if (root.ResizeObserver) new root.ResizeObserver(function () { if (landed) goTo(landed); }).observe(bar);
     function goUnit(k) {
       var t = unitEls[k]; if (!t) return;
-      root.scrollTo({ top: t.getBoundingClientRect().top + root.pageYOffset - headH() - 8 });
-      onScroll();
+      goTo(t);
       store(LS("unit"), String(k + 1));
       if (history.replaceState) history.replaceState(null, "", "#np-u" + (k + 1));
     }
@@ -935,7 +953,9 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { refresh(); setHeadH(); });
     var want = /^#np-u(\d+)$/.exec(location.hash || "");
     var last = want ? +want[1] : (+store(LS("unit")) || 0);
-    if (last > 0 && unitEls[last - 1]) setTimeout(function () { goUnit(last - 1); restored = true; }, 80);
+    var step0 = /^#(np-s\d+)$/.exec(location.hash || ""); step0 = step0 && document.getElementById(step0[1]);
+    if (step0) setTimeout(function () { goTo(step0); restored = true; }, 80);
+    else if (last > 0 && unitEls[last - 1]) setTimeout(function () { goUnit(last - 1); restored = true; }, 80);
     else restored = true;
     if (AUTOLOAD) setTimeout(function () { loadPy().then(pump, noop); }, 600);
 

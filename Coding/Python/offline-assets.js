@@ -1158,13 +1158,13 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "lib/notebook-player.css",
-      "bytes": 28645,
-      "revision": "df49effa8ef3cf80041d88f6757cfe47b00bb0af374eacd538ea3ca3ab481dec"
+      "bytes": 29959,
+      "revision": "0f1e84371ddfdd31619d2261a89e401e05ddb7a01f57a2415d9f0abc4cabfb1b"
     },
     {
       "url": "lib/notebook-player.js",
-      "bytes": 59090,
-      "revision": "419f76a19d3798f02f49de1613832574dc31b9247c58736b8419d6184d6eb413"
+      "bytes": 60881,
+      "revision": "c5f3e082b7c3ba4615968a772c38fea160f807cfe57e28f5dab54df48be6ad1e"
     },
     {
       "url": "lib/offline-manager.js",
@@ -1178,8 +1178,8 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "lib/page-bar.js",
-      "bytes": 10481,
-      "revision": "1c2e1a199c235152186e69f3d96a4468944a7a470c38a741bdba93de923e7e48"
+      "bytes": 13306,
+      "revision": "8d95ccdfaa964864822dbe07590a8e7c061cbf76f84b08808f4f5ad710a5a61b"
     },
     {
       "url": "lib/practice-engine.js",
@@ -1283,18 +1283,18 @@ self.CP_OFFLINE_ASSETS = {
     },
     {
       "url": "libraries/matplotlib.html",
-      "bytes": 12594,
-      "revision": "6cafa56ca3cb3e74e6d360d141d2344192a3ac4f92fd7e0320ec8f1f2bb7f9e3"
+      "bytes": 12687,
+      "revision": "de611f212313ba8ea2365111f689346e60092f109d5b6e83fa1ab32cc4c2baa9"
     },
     {
       "url": "libraries/numpy.html",
-      "bytes": 30280,
-      "revision": "5c281b28a147ac511ee38b52dcd40700bba3c293dd14267e9bbf082719cfd378"
+      "bytes": 30608,
+      "revision": "9ec74bbc0de6b0560c0e08916df7754c295371ad2cdb4f9706829440c08ae53c"
     },
     {
       "url": "libraries/pandas.html",
-      "bytes": 35518,
-      "revision": "1a023ed9fe7b7b9aadebac372731c0cadd41d171b7c4ee6ac4bd6e0927faebbf"
+      "bytes": 35998,
+      "revision": "c0e7fd7b71211621826bd4a62266a66b879242882f394d8b429c613990cdfc9b"
     },
     {
       "url": "libraries/pandas_practice.html",
