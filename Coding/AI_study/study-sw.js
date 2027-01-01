@@ -42,6 +42,7 @@ var CORE = [
   "notes/_touch.css",
   "notes/_run.js",
   "notes/_end.js",
+  "notes/_map.js",
   "notes/_cards.js",
   "notes/_sections.js",
   "notes/_run-worker.js",
