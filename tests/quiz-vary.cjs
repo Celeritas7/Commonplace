@@ -28,6 +28,7 @@ const server = http.createServer((q, r) => { const f = path.join(ROOT, decodeURI
     const answer = async (right) => {
       const q = await p.evaluate(() => { const q = CPQuiz._debug.now(); return { type: q.type, vary: q._vary, v: q._v, answer: q.answer, blanks: q.blanks, pairs: q.pairs, lines: q.lines, code: q.codeText }; });
       kinds[q.type] = 1;
+      if (q.type === 'mcq') assert.equal((await card.locator('.cpq-hint').innerText()).trim(), 'Keys 1–' + await card.locator('.cpq-opt').count(), l);
       if (q.type === 'mcq') await card.locator(`[data-o="${right ? q.answer : (q.answer + 1) % 4}"]`).click();
       else if (q.type === 'fill') { const b = card.locator('.cpq-in'); for (let i = 0; i < q.blanks.length; i++) await b.nth(i).fill(right ? q.blanks[i].a : 'zzz'); await card.locator('[data-a=check]').click(); }
       else if (q.type === 'order') {

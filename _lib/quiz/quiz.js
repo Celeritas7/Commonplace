@@ -659,7 +659,7 @@
     if (q.type === 'fill') { var f = card.querySelector('.cpq-in'); if (f) f.focus(); }
     if (S.stress) startTimer(TIME[q.type] + (q.type === 'fill' ? 8 * Math.max(0, q.blanks.length - 1) : 0));
   }
-  function hintFor(q) { return q.type === 'mcq' ? 'Keys 1–4' : q.type === 'fill' ? (q.blanks.length > 1 ? 'Tab between blanks · ' : '') + 'Enter checks' : q.type === 'order' ? 'Tap the lines from first to last. Tap one again to take it back.' : 'Tap a term, then its meaning'; }
+  function hintFor(q) { return q.type === 'mcq' ? 'Keys 1–' + q.options.length : q.type === 'fill' ? (q.blanks.length > 1 ? 'Tab between blanks · ' : '') + 'Enter checks' : q.type === 'order' ? 'Tap the lines from first to last. Tap one again to take it back.' : 'Tap a term, then its meaning'; }
 
   function startTimer(sec) {
     var end = Date.now() + sec * 1000, bar = card.querySelector('#cpq-tm');
