@@ -180,7 +180,7 @@
   function book() { return '<a class="card link" href="notes/geron/index.html"><span class="x"><span class="t">Géron, Hands-On Machine Learning</span><span class="m">The book: chapter list, and a reader that keeps your highlights</span></span>' + GO + "</a>"; }
 
   /* ----------------------------------------------------------------- tabs */
-  var query = "";
+  var query = ""; try { query = sessionStorage.getItem("aistudy.find") || ""; } catch (e) {}   /* kept for the way back from a result */
   function chapters() {
     var cur = current();
     return '<div class="folders">' + GROUPS.map(function (g) {
@@ -193,15 +193,53 @@
     function has(s) { return s.toLowerCase().indexOf(q) >= 0; }
     cs = CH.filter(function (c) { return has(c.title) || has(c.tag) || has(c.concepts.join(" ")); });
     NOTES.forEach(function (g) { g.items.forEach(function (n) { if (has(n[2]) || has(n[3])) ns.push(n); }); });
-    if (!cs.length && !ns.length) return '<p class="card none">Nothing matches “' + esc(query.trim()) + "”. Try a shorter word.</p>";
-    return '<div class="card"><ul class="list">' + cs.map(function (c) { return chRow(c, null); }).join("") + ns.map(noteRow).join("") + "</ul></div>";
+    var inside = q.length > 1 && window.AI_SEARCH ? within(q) : [];
+    if (!cs.length && !ns.length && !inside.length) return '<p class="card none">' + (q.length > 1 && !window.AI_SEARCH && !noText ? "Searching…" : "Nothing matches “" + esc(query.trim()) + "”. Try a shorter word.") + "</p>";
+    return (cs.length + ns.length ? '<div class="card"><ul class="list">' + cs.map(function (c) { return chRow(c, null); }).join("") + ns.map(noteRow).join("") + "</ul></div>" : "") +
+      (inside.length ? '<h3 class="fh">Inside the chapters and notes <span class="dim">' + inside.length + '</span></h3><div class="card"><ul class="list">' + inside.slice(0, more).map(hitRow).join("") + "</ul></div>" +
+        (inside.length > more ? '<button type="button" class="btn fmore" data-more>Show ' + Math.min(20, inside.length - more) + " more</button>" : "") : "");
+  }
+
+  /* the text of every section: 0.2 MB, loaded when something is typed (book/build_search.py writes it) */
+  var noText = false, more = 12, asked = false;
+  function loadText() {
+    if (asked || window.AI_SEARCH) return; asked = true;
+    var s = document.createElement("script"); s.src = "book/data/search-data.js";
+    s.onload = function () { shelf(); }; s.onerror = function () { asked = false; noText = true; shelf(); };
+    document.head.appendChild(s);
+  }
+  function shelf() { var el = document.getElementById("shelf"); if (el) el.innerHTML = query.trim() ? results() : chapters(); }
+  /* sections that have every word; the phrase in the heading first, then all words there, then the phrase in the text */
+  function within(q) {
+    var F = window.AIFind, w = F.words(q), ph = w.join(" "), many = w.length > 1;
+    return AI_SEARCH.map(function (r, i) {
+      var c = byId(r[0]), n = c ? null : noteById(r[0]); if (!c && !n) return null;
+      r.h = r.h || F.norm(r[2]); r.t = r.t || F.norm(r[3]);
+      if (!w.every(function (x) { return F.has(r.h, x, many) || F.has(r.t, x, many); })) return null;
+      var inH = r.h.indexOf(ph) >= 0, at = r.t.split(ph).length - 1;
+      return { c: c, n: n, r: r, i: i, s: (inH ? 100 : w.every(function (x) { return F.has(r.h, x, many); }) ? 60 : 0) + (at ? 30 + Math.min(at, 10) : 0) };
+    }).filter(Boolean).sort(function (a, b) { return b.s - a.s || a.i - b.i; });
+  }
+  function noteById(id) { var hit = null; NOTES.forEach(function (g) { g.items.forEach(function (n) { if (n[0] === id) hit = n; }); }); return hit; }
+  function marked(t, q) {
+    var out = "", last = 0;
+    AIFind.places(t, q).forEach(function (p) { if (p[0] < last) return; out += esc(t.slice(last, p[0])) + "<mark>" + esc(t.slice(p[0], p[1])) + "</mark>"; last = p[1]; });
+    return out + esc(t.slice(last));
+  }
+  function hitRow(x) {
+    var q = query.trim(), t = x.r[3], p = AIFind.places(t, q)[0], a = p ? Math.max(0, p[0] - 45) : 0;
+    if (a) a = t.indexOf(" ", a) + 1; if (p && a > p[0]) a = p[0];
+    var b = Math.min(t.length, a + 130); if (b < t.length) b = Math.max(t.lastIndexOf(" ", b), p ? p[1] : 0);
+    var href = x.c ? url(x.c, x.r[1]) + "&q=" + encodeURIComponent(q) : "notes/" + x.n[1] + "#at-" + x.r[1] + "&q=" + encodeURIComponent(q);
+    return '<li class="row"><a class="main hit" href="' + esc(href) + '"><span class="w">' + marked(x.r[2], q) + '<span class="s">' + (x.c ? "Chapter: " + esc(x.c.title) : "Note: " + esc(x.n[2].replace(/^\d+ · /, ""))) +
+      '</span><span class="q">' + (a ? "… " : "") + marked(t.slice(a, b), q) + (b < t.length ? " …" : "") + "</span></span>" + GO + "</a></li>";
   }
   function learn() {
     var all = 0, rev = 0;
     NOTES.forEach(function (g) { g.items.forEach(function (n) { all++; if (reviewed(n[0])) rev++; }); });
     return today() +
       '<section class="sec"><h2>Chapters</h2><div class="find"><svg class="go" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.7" cy="8.7" r="5.2"/><path d="m12.7 12.7 4 4"/></svg>' +
-      '<input type="search" id="find" placeholder="Search chapters and notes" aria-label="Search chapters and notes" autocomplete="off" value="' + esc(query) + '"></div><div id="shelf" aria-live="polite">' + (query.trim() ? results() : chapters()) + "</div></section>" +
+      '<input type="search" id="find" placeholder="Search everything" aria-label="Search the chapters and notes" autocomplete="off" value="' + esc(query) + '"></div><div id="shelf" aria-live="polite">' + (query.trim() ? results() : chapters()) + "</div></section>" +
       '<section class="sec"><h2>Book and notes</h2><div class="pair">' + book() +
       '<a class="card link" href="#notes"><span class="x"><span class="t">Study notes</span><span class="m">Maths, machine learning and neural networks. ' + (rev ? rev + " of " + all + " reviewed" : all + " notes") + "</span></span>" + GO + "</a></div></section>";
   }
@@ -307,6 +345,7 @@
   root.addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
     if (b.dataset.mb) return bank.click(b);
+    if ("more" in b.dataset) { more += 20; return shelf(); }
     if (b.dataset.f) {
       var o = json(OPEN), on = b.getAttribute("aria-expanded") !== "true";
       o[b.dataset.f] = on ? 1 : 0; put(OPEN, o);
@@ -320,12 +359,14 @@
   });
   root.addEventListener("input", function (e) {
     if (e.target.id !== "find") return;
-    query = e.target.value;
-    document.getElementById("shelf").innerHTML = query.trim() ? results() : chapters();
+    query = e.target.value; more = 12; try { sessionStorage.setItem("aistudy.find", query); } catch (err) {}
+    if (query.trim().length > 1) loadText();
+    shelf();
   });
   window.addEventListener("hashchange", function () { draw(true); });
   window.addEventListener("pageshow", function (e) { if (e.persisted) { redraw(); readBook(redraw); } });   /* back from a chapter */
 
   draw();
+  if (query.trim().length > 1) loadText();
   readBook(redraw);
 })();
