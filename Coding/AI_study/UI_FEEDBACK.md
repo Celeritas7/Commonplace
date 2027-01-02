@@ -88,6 +88,8 @@ Items are ordered by how much they hurt studying, worst first.
 >   Still open: 17 pictures in chapters 01, 04, 06 and 07 (`book/img/`) are not in the repo; they are hidden.
 > - Phase 3: saved places, bookmarks, answers and search results must still lead to the right spot.
 >
+> - After phase 7: a **Study offline** page, as Python has, with the recorded voice as well.
+>
 > **Low priority, only when asked:** lessons (ch 14–19 of the book, the short chapters 01b, 03, 08, 15), written quiz
 > banks, review reminders, the same progress on every device (needs sign-in).
 

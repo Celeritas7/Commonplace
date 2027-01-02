@@ -30,6 +30,11 @@ Packages only this section uses go in `files/wheels/` instead; list them in `EXT
 
 After one visit the section also works when the server can't be reached (phone or iPad away
 from home): `study-sw.js`, registered by `book/js/sw-register.js`, keeps an offline copy.
+- **Study offline** (`book/offline.html`, the button at the top of the home page) saves everything at once: chapters and
+  notes (21 MB), Python (156 MB) and the recorded voice (about 100 MB). It reads what is saved from the cache, so a stopped
+  download goes on where it was. The file list is `book/data/offline-files.js`: after adding a page, notebook, data file or
+  package run `python Coding/AI_study/tools/build_offline.py` (`--check` only tests it). The voice is kept in its own cache
+  (`aivoice-v1`), and `listen.js` plays from it. Without the button:
 - **Saved on the first visit:** every page in the book and notes, plus the libraries they need.
 - **Saved when first opened:** each notebook chapter, Pyodide and each package wheel, and font files.
   So run one cell that imports pandas / scikit-learn / matplotlib while online, and those work offline after.
