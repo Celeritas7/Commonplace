@@ -162,6 +162,8 @@ AI_study/
 - **Revision maps** (`notes/_map.js`): the list is made from the same Mermaid text (`SRC`) as the drawing. Phones start
   with the list; the choice is kept under `aistudy.map.v1`. Don't name a Mermaid class `root`: Mermaid uses that name
   itself, and the class's colours then spread to every box.
+- **Long outputs** in the chapters show about 10 lines and a button (`preHTML` in `reader.js`). The rest stays in the page,
+  hidden, and opens when a saved highlight inside it is opened. Tables scroll sideways instead of breaking their rows.
 - **Mistake Bank** (`book/js/bank.js` keeps it under `aistudy.bank.v1`; `book/js/mistakes.js` draws the tab):
   questions missed in the chapters, exercises that failed their check (with your code) and cards marked "Didn't know"
   in the notes (`notes/_cards.js`). Each stays until it is answered right, in the bank or where it came from.

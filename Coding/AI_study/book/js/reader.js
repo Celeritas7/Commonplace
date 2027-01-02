@@ -596,14 +596,57 @@
   /* ------------------------------------------------------------------ output */
   /* matplotlib calls return objects; next to the picture itself that line is noise */
   const NOISE = /^\s*[(\[{]*\s*(<(matplotlib|seaborn|Axes|Figure)|Text\(|array\(\[*<|\[?<Axes)/;
+  /* A long output shows its first lines and a button. The rest stays in the page, hidden: saved highlights are found by
+     counting matches in the page's text, and extras.js asks for a hidden one to be opened ("cpx:reveal"). */
+  const FOLD_AT = 16, FOLD_TO = 10;
+  let foldN = 0;
+  function preHTML(t, cls, c, width, hidden) {
+    const lines = t.replace(/\n+$/, "").split("\n"), w = lines[0].length;
+    /* a table: every line as wide as the first. It scrolls sideways instead of breaking its rows */
+    const table = lines.length > 2 && w > 8 && lines.every((l) => l.length === w || /^\s*$|^\[\d+ rows/.test(l));
+    const cols = table ? Infinity : Math.max(20, Math.floor(width / 7.6));
+    const rows = (l) => Math.max(1, Math.ceil(l.length / cols));
+    const open = '<pre class="' + cls + (table ? " tbl" : "") + '"' + (hidden ? " hidden" : "") + (table ? ' tabindex="0"' : "") + ">";
+    const total = lines.reduce((n, l) => n + rows(l), 0);
+    if (hidden || total <= FOLD_AT) return open + esc(t) + "</pre>";
+    let cut = 0, used = 0;
+    for (const l of lines) {
+      const r = rows(l);
+      if (used + r > FOLD_TO) { if (!cut) cut = FOLD_TO * cols; break; }
+      used += r; cut += l.length + 1;
+    }
+    if (t[cut - 1] === "\n") cut--;
+    const id = "more-" + (++foldN), n = lines.length;
+    const all = n > FOLD_TO ? "Show all " + n.toLocaleString("en") + " lines" : "Show all";
+    return open + esc(t.slice(0, cut)) + '<span id="' + id + '"' + (c.unfolded ? "" : " hidden") + ">" + esc(t.slice(cut)) + "</span></pre>" +
+      '<button type="button" class="btn-more" aria-controls="' + id + '" aria-expanded="' + !!c.unfolded + '" data-all="' + all + '" data-t="' + (c.unfolded ? "Show less" : all) + '" aria-label="' + (c.unfolded ? "Show less" : all) + '"></button>';
+  }
+  function unfold(out, c, on) {
+    c.unfolded = on;
+    out.querySelectorAll(".btn-more").forEach((b) => {
+      const t = on ? "Show less" : b.dataset.all;
+      document.getElementById(b.getAttribute("aria-controls")).hidden = !on;
+      b.setAttribute("aria-expanded", on); b.setAttribute("aria-label", t); b.dataset.t = t;
+    });
+  }
+  app.addEventListener("click", (e) => {
+    const b = e.target.closest(".btn-more"); if (!b) return;
+    const out = b.closest(".out"), on = b.getAttribute("aria-expanded") !== "true", was = b.getBoundingClientRect().top;
+    unfold(out, cells[+out.id.slice(4)], on);
+    if (!on) window.scrollBy({ top: b.getBoundingClientRect().top - was, behavior: "instant" });   /* the button stays under the finger */
+  });
+  app.addEventListener("cpx:reveal", (e) => {
+    const out = e.target.closest(".out"); if (out) unfold(out, cells[+out.id.slice(4)], true);
+  });
   function paintOutInto(out, c) {
     if (!out) return;
     let h = "";
+    const box = out.closest(".plate-code") || app, width = (box.clientWidth || 340) - 38;
     if (c.live) {
       const l = c.live;
       if (l.stdout || l.result || l.err || l.stopped || (l.imgs || []).length) h += '<div class="olabel">output</div>';
-      if (l.stdout) h += "<pre>" + esc(l.stdout) + "</pre>";
-      if (l.result && !((l.imgs || []).length && NOISE.test(l.result))) h += '<pre class="res">' + esc(l.result) + "</pre>";
+      if (l.stdout) h += preHTML(l.stdout, "", c, width);
+      if (l.result && !((l.imgs || []).length && NOISE.test(l.result))) h += preHTML(l.result, "res", c, width);
       (l.imgs || []).forEach((b) => { h += '<img src="data:image/png;base64,' + b + '" alt="figure" />'; });
       if (l.stopped) h += '<div class="err is-stop"><b>Stopped.</b><p>Python starts fresh on the next run, so the cells above have to run again.</p>' + aboveBtn(c) + "</div>";
       if (l.err) h += errHTML(l.err, c);
@@ -611,14 +654,14 @@
       h += '<div class="olabel"><span class="saved">saved output</span>' + (c.noRun ? "" : " — run to refresh") + "</div>";
       const pic = c.outs.some((o) => o.data && o.data["image/png"]);
       c.outs.forEach((o) => {
-        if (o.output_type === "stream") h += "<pre>" + esc(join(o.text)) + "</pre>";
+        if (o.output_type === "stream") h += preHTML(join(o.text), "", c, width);
         else if (o.output_type === "error") h += '<pre class="err">' + esc((o.ename || "") + ": " + (o.evalue || "")) + "</pre>";
         else if (o.data) {
           if (o.data["image/png"]) h += '<img src="data:image/png;base64,' + join(o.data["image/png"]).replace(/\n/g, "") + '" alt="figure" />';
           else if (o.data["text/plain"]) {
             /* hidden, not left out: saved highlights are found by counting matches in the page's text */
             const t = join(o.data["text/plain"]);
-            h += '<pre class="res"' + (pic && NOISE.test(t) ? " hidden" : "") + ">" + esc(t) + "</pre>";
+            h += preHTML(t, "res", c, width, pic && NOISE.test(t));
           }
         }
       });
