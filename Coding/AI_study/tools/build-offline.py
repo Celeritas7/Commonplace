@@ -48,8 +48,10 @@ while pending:
                 and target.is_file() and target not in files:
             files.add(target)
             pending.append(target)
-# MathJax loads its extensions by name at run time, so take its whole folder.
-files.update(p for p in (repo / '_lib' / 'mathjax').rglob('*.js'))
+# MathJax loads its extensions and its fonts by name at run time, so take its whole folder.
+files.update(p for p in (repo / '_lib' / 'mathjax').rglob('*') if p.suffix in {'.js', '.woff'})
+# gate.js adds this one with a full address, which the search above leaves out.
+files.add(repo / '_lib' / 'study-sync.js')
 
 runtime = repo / '_lib' / 'pyodide'
 core = {'pyodide.js', 'pyodide.asm.js', 'pyodide.asm.wasm', 'python_stdlib.zip', 'pyodide-lock.json'}

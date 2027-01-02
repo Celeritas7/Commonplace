@@ -1,6 +1,6 @@
 # Machine Learning offline
 
-Open **Study offline** (the link at the foot of the Machine Learning home page, `book/offline.html`). It works the
+Open **Study offline** (the button at the top of the Machine Learning home page, `book/offline.html`). It works the
 same way as Python's Study offline page and has three downloads:
 
 | Download | What | Size |

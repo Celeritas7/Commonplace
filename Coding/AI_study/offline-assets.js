@@ -8,8 +8,8 @@ self.AI_OFFLINE_ASSETS = {
     },
     {
       "url": "book/css/home.css",
-      "bytes": 13752,
-      "revision": "a7a2df72fbff8e2a104e24f07aaf61ab2b9d6991daaf55f558fdaf79193833ca"
+      "bytes": 14238,
+      "revision": "de44167b9bdfe9e47389d6566a94c22bce34b2d3a370742e338790c5a4b34c11"
     },
     {
       "url": "book/css/observatory-jupyter.css",
@@ -63,8 +63,8 @@ self.AI_OFFLINE_ASSETS = {
     },
     {
       "url": "book/js/home.js",
-      "bytes": 28499,
-      "revision": "ceadba4bb2627e80c3618e44637aec61d6f606ea4e9d77accef53a45bdf70b34"
+      "bytes": 28651,
+      "revision": "3e0750356c33261864066d8048c9e9d8a86051dd7d0771180cc9961113c77a9c"
     },
     {
       "url": "book/js/jupyter.js",
@@ -128,8 +128,8 @@ self.AI_OFFLINE_ASSETS = {
     },
     {
       "url": "book/offline.html",
-      "bytes": 5043,
-      "revision": "00f596bb151dac384dffda3b703ad4d9b36b7b0d01d2db27d49fe823618686c3"
+      "bytes": 5042,
+      "revision": "e05b7da4681bbe2581533c97ef1184f77199cce2e643c72797389b738720dd93"
     },
     {
       "url": "book/reader.html",
@@ -887,6 +887,121 @@ self.AI_OFFLINE_ASSETS = {
       "revision": "fdaface3c13d4f2a9e3013bf986fca04d63175c69eec99b17705f006a6528dc7"
     },
     {
+      "url": "../../_lib/mathjax/output/chtml/fonts/woff-v2/MathJax_AMS-Regular.woff",
+      "bytes": 40808,
+      "revision": "3de784d07b9fa8f104c10928a878ee879cf3305cae5195cba663c9c2bb0195eb"
+    },
+    {
+      "url": "../../_lib/mathjax/output/chtml/fonts/woff-v2/MathJax_Calligraphic-Bold.woff",
+      "bytes": 9908,
+      "revision": "af04542b29eaac04550a140c5f1760a649783989426f2540855bf4157819367d"
+    },
+    {
+      "url": "../../_lib/mathjax/output/chtml/fonts/woff-v2/MathJax_Calligraphic-Regular.woff",
+      "bytes": 9600,
+      "revision": "26683bf201fb258a2237d9754616de9d4ecf4cc1cd39dd1902476df7d75f1d16"
+    },
+    {
+      "url": "../../_lib/mathjax/output/chtml/fonts/woff-v2/MathJax_Fraktur-Bold.woff",
+      "bytes": 22340,
+      "revision": "721921bab0d001ebff0206c24cb5de6ca136467bf1843a7aa32030ba061d1e92"
+    },
+    {
+      "url": "../../_lib/mathjax/output/chtml/fonts/woff-v2/MathJax_Fraktur-Regular.woff",
+      "bytes": 21480,
+      "revision": "870673df72e70f87c91a5a317d558c2c3b54392264ad79bbadc6d424ae8765fe"
+    },
+    {
+      "url": "../../_lib/mathjax/output/chtml/fonts/woff-v2/MathJax_Main-Bold.woff",
+      "bytes": 34464,
+      "revision": "88b98cad3688915e50da55553ff6ad185e0dce134b47f176e91b100f8a9b175c"
+    },
+    {
+      "url": "../../_lib/mathjax/output/chtml/fonts/woff-v2/MathJax_Main-Italic.woff",
+      "bytes": 20832,
+      "revision": "355254db9ca10a09a3b5f0929d74eb4670f44fbe864c07526a06213e0a0caf6c"
+    },
+    {
+      "url": "../../_lib/mathjax/output/chtml/fonts/woff-v2/MathJax_Main-Regular.woff",
+      "bytes": 34160,
+      "revision": "1cb1c39ea642f26a4dfed230b4aea1c3c218689421f6e9c0a7c1811693c4fa07"
+    },
+    {
+      "url": "../../_lib/mathjax/output/chtml/fonts/woff-v2/MathJax_Math-BoldItalic.woff",
+      "bytes": 19776,
+      "revision": "8ea8dbb1b02e6f730f55b4cb5d413b785b9f5c39807d0a0fa7da206a0824a457"
+    },
+    {
+      "url": "../../_lib/mathjax/output/chtml/fonts/woff-v2/MathJax_Math-Italic.woff",
+      "bytes": 19360,
+      "revision": "a009bea404f7a500ded48f8b9ad9cf16e12504b3195dd9e25975289b8256b0f0"
+    },
+    {
+      "url": "../../_lib/mathjax/output/chtml/fonts/woff-v2/MathJax_Math-Regular.woff",
+      "bytes": 19288,
+      "revision": "c01d3321e89b403c4b811aa153c4e618eda3421f92d8a072a02c8d190782a191"
+    },
+    {
+      "url": "../../_lib/mathjax/output/chtml/fonts/woff-v2/MathJax_SansSerif-Bold.woff",
+      "bytes": 15944,
+      "revision": "32792104b5ef69eded905b6d1598ed05d8087684d38e7a94d52e3c38ba16f47e"
+    },
+    {
+      "url": "../../_lib/mathjax/output/chtml/fonts/woff-v2/MathJax_SansSerif-Italic.woff",
+      "bytes": 14628,
+      "revision": "fc6ddf5df402b263cfb158aed8e89972542c34b719cd87b1db30461985f7bd5b"
+    },
+    {
+      "url": "../../_lib/mathjax/output/chtml/fonts/woff-v2/MathJax_SansSerif-Regular.woff",
+      "bytes": 12660,
+      "revision": "b418136e3b384baaadecb70bd3c48a8da9825210130b2897db808c44efc883cb"
+    },
+    {
+      "url": "../../_lib/mathjax/output/chtml/fonts/woff-v2/MathJax_Script-Regular.woff",
+      "bytes": 11852,
+      "revision": "af96f67d7accf5fd2a4a682d0b9f8b339f8ea6fe34c310c1694c8ba7f6ddc96f"
+    },
+    {
+      "url": "../../_lib/mathjax/output/chtml/fonts/woff-v2/MathJax_Size1-Regular.woff",
+      "bytes": 5792,
+      "revision": "c49810b53ecc0d87d8028762c518924197dd9d3f905b08f99ea241301085b9cb"
+    },
+    {
+      "url": "../../_lib/mathjax/output/chtml/fonts/woff-v2/MathJax_Size2-Regular.woff",
+      "bytes": 5464,
+      "revision": "30e889b58cbc51adfbb038ab1a96dc4025aa3542a3cff7712fc55ece510675e2"
+    },
+    {
+      "url": "../../_lib/mathjax/output/chtml/fonts/woff-v2/MathJax_Size3-Regular.woff",
+      "bytes": 3244,
+      "revision": "5cda41563a095bd70c78e2dda13d0f8cb922c71c90fffd0a0044c65173a66e83"
+    },
+    {
+      "url": "../../_lib/mathjax/output/chtml/fonts/woff-v2/MathJax_Size4-Regular.woff",
+      "bytes": 5148,
+      "revision": "3bc6ecaae7ecf6f8d7f8ea07bddbaca8601e2cb6e89d6aef58e78d9f6d8a398f"
+    },
+    {
+      "url": "../../_lib/mathjax/output/chtml/fonts/woff-v2/MathJax_Typewriter-Regular.woff",
+      "bytes": 17604,
+      "revision": "c56da8d69f1a0208b8e0703656c3264b6dd748bd452524c82b0385b60f6a68c1"
+    },
+    {
+      "url": "../../_lib/mathjax/output/chtml/fonts/woff-v2/MathJax_Vector-Bold.woff",
+      "bytes": 1116,
+      "revision": "36e0d72d8a7afc696a3e7a5c7369807634640de9b02257bca447bdf126221a27"
+    },
+    {
+      "url": "../../_lib/mathjax/output/chtml/fonts/woff-v2/MathJax_Vector-Regular.woff",
+      "bytes": 1136,
+      "revision": "72bc573386dd1d48c5bbd286302ca9e3400c5eb0f298e7cfbf945b9d08fc688f"
+    },
+    {
+      "url": "../../_lib/mathjax/output/chtml/fonts/woff-v2/MathJax_Zero.woff",
+      "bytes": 1368,
+      "revision": "481e39042508ae313a60618af1e37146ab93e9324c98e4c78b8f17fe55d41e0b"
+    },
+    {
       "url": "../../_lib/mathjax/tex-mml-chtml.js",
       "bytes": 1173007,
       "revision": "300480069078b5892d2363a2b65e2dfbbf30fe5c80f83edbfecf4610fd093862"
@@ -945,6 +1060,11 @@ self.AI_OFFLINE_ASSETS = {
       "url": "../../_lib/quiz/quiz.js",
       "bytes": 77428,
       "revision": "daed7d554eeaff6a9aa704cc7a131b846ef206b2c29cf0e95d6e0015fccdf8d5"
+    },
+    {
+      "url": "../../_lib/study-sync.js",
+      "bytes": 17837,
+      "revision": "37a02e091d6e3c1cb4ac29f75590fa89fb017d417efa1c0f5079786eaba0856a"
     },
     {
       "url": "../../_lib/supabase.js",
