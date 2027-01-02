@@ -6,7 +6,7 @@ Only that one file is written. `--check` writes nothing and fails if the file is
 
   window.AI_SEARCH = [[doc, place, heading, text], ...]
     doc    chapter id ("04") or the note's mark name ("geron-ch04"), as in data.js and home-data.js
-    place  chapter: section number (reader.html?sec=); note: number of the heading among its h1, h2, h3 (#at-)
+    place  chapter: section number (reader.html?sec=), or "c40" in a chapter cut into steps: the step starts at cell 40; note: number of the heading among its h1, h2, h3 (#at-)
 """
 import html, json, re, sys
 from html.parser import HTMLParser
@@ -24,27 +24,36 @@ def squeeze(t):
 
 def chapters():
     src = (HERE / "data" / "data.js").read_text(encoding="utf-8")
+    steps = (HERE / "data" / "steps.js").read_text(encoding="utf-8")
+    steps = json.loads(steps[steps.index("window.AI_STEPS =") + 17:].strip().rstrip(";"))
     for cid, title, file in re.findall(r'id:\s*"([^"]+)"[^{}]*?title:\s*"([^"]+)"[^{}]*?file:\s*"([^"]+\.ipynb)"', src) or \
             [(a, c, b) for a, b, c in re.findall(r'id:\s*"([^"]+)"[^{}]*?file:\s*"([^"]+\.ipynb)"[^{}]*?title:\s*"([^"]+)"', src)]:
         cells = json.loads((ROOT / "files" / file).read_text(encoding="utf-8"))["cells"]
-        secs = []
+        secs, num, cuts = [], 0, {x[0]: x[1:] for x in steps.get(cid, [])}
         for c in cells:                                                       # the same cut as init() in reader.js
             t = "".join(c["source"]).strip()
             if not t:
                 continue
-            if c["cell_type"] == "markdown" and re.match(r"#{1,2}[^#]", t):
-                head, _, t = t.partition("\n")
-                secs.append([re.sub(r"[*`]", "", re.sub(r"^#+\s*", "", head)), []])
+            num += 1
+            if num in cuts or c["cell_type"] == "markdown" and re.match(r"#{1,2}[^#]", t):
+                head, rest = "", t
+                if c["cell_type"] == "markdown" and t.startswith("#"):
+                    head, _, rest = t.partition("\n")
+                named = cuts.get(num) or [re.sub(r"[*`]", "", re.sub(r"^#+\s*", "", head))]
+                if cuts.get(num) and head:
+                    rest = head + "\n" + rest                                  # its own heading can still be found
+                t = rest
+                secs.append([named[0], [], "c%d" % num if cuts else len(secs)])
             if not secs:
-                secs.append([title, []])
+                secs.append([title, [], 0])
             if c["cell_type"] == "markdown":
                 t = re.sub(r"!\[[^\]]*\]\([^)]*\)|<[^>]+>", " ", t)
                 t = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", t)
                 t = html.unescape(re.sub(r"(?m)^\s*(#+|[*\-+]|>|\|?[\s|:-]+\|)\s*|[*`]", " ", t))
             secs[-1][1].append(t)
-        for i, (h, body) in enumerate(secs):
+        for h, body, place in secs:
             h = re.sub(r"<[^>]+>|!?\[([^\]]*)\]\([^)]*\)", r"\1", h).strip()
-            yield [cid, i, re.sub(r"^\d+(\.\d+)*\.?\s+", "", h) or title, squeeze(" ".join(body))]
+            yield [cid, place, re.sub(r"^\d+(\.\d+)*\.?\s+", "", h) or title, squeeze(" ".join(body))]
 
 
 class Note(HTMLParser):

@@ -21,7 +21,7 @@
   const SSTUDY = STUDY.sections || {};
   const LAB_SEC = STUDY.lab && STUDY.lab.section != null ? STUDY.lab.section : 1;
   const ACC = (window.AI_ACCENTS || {})[ch.id] || "#7c9bf0";
-  const ROMAN = ["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII","XIII","XIV"];
+  const ROMAN = ["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII","XIII","XIV","XV","XVI","XVII","XVIII","XIX","XX"];
 
   const DATA = window.AI_DATA || [], NO_RUN = (window.AI_NO_RUN || {})[ch.id] || [];
 
@@ -89,8 +89,15 @@
     save(s) { try { localStorage.setItem(this.key, JSON.stringify(s)); } catch (e) {} }
   };
   let saved = store.load();
-  let cells = [], sections = [], secOf = [], sec = Math.max(0, saved.sec || 0), cms = [], lab = null;
+  let cells = [], sections = [], topOf = [], partOf = [], secOf = [], sec = Math.max(0, saved.sec || 0), cms = [], lab = null;
   let recall = saved.recall || {};      /* sectionIndex -> picked option */
+
+  /* Two counts. A TOP section is a # or ## heading of the notebook: answers, exercises, margin notes and study-data.js use
+     its number (topOf[i]). A long one is cut into STEPS (data/steps.js); everything on the page, and the saved place, counts
+     steps (i, sec). partOf[i] is the step's number inside its top section. All steps of the open top section are in the page
+     and the other ones are hidden, so its text, and with it every saved highlight, is the same as without steps. */
+  const STEPS = (window.AI_STEPS || {})[ch.id] || null;
+  const isLast = (i) => topOf[i + 1] !== topOf[i], isCut = (i) => partOf[i] > 0 || !isLast(i);
 
   /* Saved highlights and bookmarks (extras.js) are found by counting matches in the page's text.
      So bar labels that repeat lesson words are drawn by CSS from data-t, never added as text. */
@@ -155,33 +162,53 @@
   }
 
   function init(nb) {
-    let s = -1, codeN = 0;
+    let s = -1, codeN = 0, num = 0;
+    const open = (t, name) => {
+      const top = Math.max(s, 0);
+      partOf.push(topOf.length && topOf[topOf.length - 1] === top ? partOf[partOf.length - 1] + 1 : 0); topOf.push(top);
+      sections.push(name || t.split("\n")[0].replace(/^#+\s*/, "").replace(/[*`]/g, ""));
+    };
     nb.cells.forEach((c) => {
       const t = src(c).trim(); if (!t) return;
-      if (c.cell_type === "markdown" && /^#{1,2}[^#]/.test(t)) {
-        s++; sections.push(t.split("\n")[0].replace(/^#+\s*/, "").replace(/[*`]/g, ""));
-      }
-      const cell = { type: c.cell_type, src: t, orig: t, sec: Math.max(s, 0), ran: false, outs: c.outputs || [], live: null };
+      num++;
+      const head = c.cell_type === "markdown" && /^#{1,2}[^#]/.test(t), cut = STEPS && STEPS.find((x) => x[0] === num);
+      if (head) s++;
+      if (head || cut) open(t, cut && cut[1]);
+      else if (!sections.length) open("", ch.title);
+      const cell = { type: c.cell_type, src: t, orig: t, sec: sections.length - 1, ran: false, outs: c.outputs || [], live: null };
       if (c.cell_type === "code") { cell.n = ++codeN; cell.noRun = NO_RUN.some((x) => cell.n >= x.from && cell.n <= x.to); }
       cells.push(cell);
     });
-    if (!sections.length) sections.push(ch.title);
+    if (!sections.length) open("", ch.title);
+    /* the questions and exercises of a section in steps are its last step */
+    for (let i = sections.length - 1; i >= 0; i--) {
+      const st = SSTUDY[topOf[i]];
+      if (!isLast(i) || !isCut(i) || !st || !(st.recall || st.exercise)) continue;
+      sections.splice(i + 1, 0, "Check yourself"); topOf.splice(i + 1, 0, topOf[i]); partOf.splice(i + 1, 0, partOf[i] + 1);
+      cells.forEach((c) => { if (c.sec > i) c.sec++; });
+    }
     if (window.AIQuiz) window.AIQuiz.chapter(ch, cells.filter((c) => c.type === "code").map((c) => c.src), SSTUDY);
     setTimeout(keepOffline, 2000);
     (saved.ran || []).forEach((i) => { if (cells[i]) cells[i].ran = true; });
     sections.forEach((_, i) => { secOf[i] = cells.map((c, j) => (c.sec === i ? j : -1)).filter((j) => j >= 0); });
-    if (want !== null && +want >= 0 && +want < sections.length) sec = Math.floor(+want);
+    /* places saved before there were steps count top sections */
+    if (saved.v !== 2) sec = saved.n && sec >= saved.n ? sections.length : Math.max(0, topOf.indexOf(sec));
     if (sec > sections.length) sec = 0;   /* sec === sections.length is the "finish the chapter" step */
 
     /* exercises become real cells at the end of their section */
     Object.keys(SSTUDY).forEach((k) => {
       /* exercise can be one object or a list of them */
-      const i = +k; if (!secOf[i]) return;
+      const i = topOf.lastIndexOf(+k); if (i < 0) return;
       [].concat(SSTUDY[k].exercise || []).forEach((ex, x) => {
-        cells.push({ type: "code", src: ex.code, orig: ex.code, sec: i, ran: false, outs: [], live: null, exercise: ex, exKey: ch.id + "|" + i + "." + x, n: ++codeN });
+        cells.push({ type: "code", src: ex.code, orig: ex.code, sec: i, ran: false, outs: [], live: null, exercise: ex, exKey: ch.id + "|" + k + "." + x, n: ++codeN });
         secOf[i].push(cells.length - 1);
       });
     });
+
+    /* &sec=3: top section 3. With &ex=, or as sec=q3: where its exercises and questions are. sec=c40: the step with cell 40 */
+    const w = /^([qc]?)(\d+)$/.exec(want || ""), at = !w ? -1 : w[1] === "c" ? (cells[w[2] - 1] || { sec: -1 }).sec
+      : w[1] === "q" || qs.get("ex") !== null ? topOf.lastIndexOf(+w[2]) : topOf.indexOf(+w[2]);
+    if (at >= 0) sec = at;
 
     buildHead();
     render();
@@ -208,7 +235,7 @@
 
   /* &ex=<n>: opened from the Mistake Bank. Put back the code that failed, and go to that exercise. */
   function fromBank() {
-    const n = qs.get("ex"), key = ch.id + "|" + sec + "." + n, j = n === null ? -1 : cells.findIndex((c) => c.exKey === key);
+    const n = qs.get("ex"), key = ch.id + "|" + topOf[sec] + "." + n, j = n === null ? -1 : cells.findIndex((c) => c.exKey === key);
     if (j < 0) return;
     const old = window.AIBank.load().x[key];
     if (old && old.src) { cells[j].src = old.src; if (cms[j]) cms[j].setValue(old.src); }
@@ -284,8 +311,9 @@
   function go(i) {
     if (i < 0 || i > sections.length) return;
     if (i !== sec) say("");
+    const same = drawn === "focus" + topOf[i];   /* the step is in the page already */
     sec = i; keepPlace(); quiz = null;
-    render();
+    if (same) { paintTop(); showStep(); } else render();
     const el = document.querySelector('[data-s="' + i + '"]');
     if (el) scrollToEl(el);
   }
@@ -295,6 +323,8 @@
 
   /* where you are, for the next visit and for the home page's "Continue" row */
   function keepPlace() {
+    saved.v = 2;
+    if (sec < sections.length && !secOf[sec].some((j) => cells[j].type === "code")) { saved.seen = saved.seen || []; if (saved.seen.indexOf(sec) < 0) saved.seen.push(sec); }
     saved.sec = sec; saved.n = sections.length; saved.name = label(sec); saved.at = Date.now();
     store.save(saved);
   }
@@ -350,11 +380,11 @@
 
   /* ------------------------------------------------------------ section list */
   const sheet = document.getElementById("secSheet");
-  /* finished = every question right; with no questions, every code cell run */
+  /* finished = every question right; with no questions, every code cell run; with only text, opened once */
   function secDone(i) {
-    if (rqs(i).length) return recallOk(i);
+    if (qsOf(i).length) return recallOk(i);
     const code = secOf[i].filter((j) => cells[j].type === "code" && !cells[j].exercise && !cells[j].noRun);
-    return code.length > 0 && code.every((j) => cells[j].ran);
+    return code.length ? code.every((j) => cells[j].ran) : isCut(i) && (saved.seen || []).indexOf(i) >= 0;
   }
   function openSheet() {
     const N = sections.length;
@@ -380,8 +410,29 @@
     sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.close(); });   /* tap outside */
   }
 
+  /* of the steps in the page, show only the open one. The editors and live results in it were drawn while hidden */
+  function showStep() {
+    document.querySelectorAll("#app .section").forEach((el) => { el.hidden = prefs.view === "focus" && +el.dataset.s !== sec; });
+    (secOf[sec] || []).forEach((j) => {
+      if (cms[j]) cms[j].refresh();
+      if (cells[j].live) paintOutInto(document.getElementById("out-" + j), cells[j]);
+    });
+  }
+  let drawn = "";   /* what is in the page: the view, and in focus view the top section */
   function render() {
     cms = [];
+    paintTop();
+    drawn = prefs.view + (prefs.view === "focus" ? topOf[sec] : "");
+
+    const all = sections.map((_, i) => i), list = prefs.view === "focus" ? all.filter((i) => sec < sections.length && topOf[i] === topOf[sec]) : all;
+    app.innerHTML = list.map(sectionHTML).join("") + (prefs.view === "page" || sec === sections.length ? finishHTML() : "");
+    list.forEach(wire);
+    wireCommon();
+    paintRuns();
+    if (STUDY.lab) mountLab();
+    if (list.length > 1) showStep();   /* hidden only now: results are measured while they are visible */
+  }
+  function paintTop() {
     paintBar();
     document.getElementById("prog").innerHTML = "<b>" + pct() + "%</b> of chapter";
     const sum = document.getElementById("chsum");
@@ -391,13 +442,6 @@
     /* the chapter intro belongs to the first section; later ones open on their own text */
     const head = document.getElementById("head"), hide = prefs.view === "focus" && sec > 0;
     if (head.hidden !== hide) { head.hidden = hide; mountMotif(); }
-
-    const list = prefs.view === "focus" ? (sec < sections.length ? [sec] : []) : sections.map((_, i) => i);
-    app.innerHTML = list.map(sectionHTML).join("") + (prefs.view === "page" || sec === sections.length ? finishHTML() : "");
-    list.forEach(wire);
-    wireCommon();
-    paintRuns();
-    if (STUDY.lab) mountLab();
   }
 
   /* ------------------------------------------------------- finish the chapter */
@@ -432,25 +476,29 @@
   }
 
   function sectionHTML(i) {
-    const st = SSTUDY[i] || {};
+    const top = topOf[i], st = SSTUDY[top] || {}, cut = isCut(i), last = isLast(i);   /* last: questions and aside go here */
+    const check = cut && last && sections[i] === "Check yourself";
     const body = secOf[i].map((j) => cellHTML(j, i)).join("");
-    const qs = rqs(i);
+    const qs = qsOf(i);
     const recallHTML = qs.length > 1
-      ? '<div class="rcheck"><div class="rchead">Check yourself · ' + qs.length + " questions</div>" + qs.map((r, k) => recallBlock(i, r, k)).join("") + "</div>"
-      : qs.length ? recallBlock(i, qs[0], 0) : "";
+      ? '<div class="rcheck"><div class="rchead">Check yourself · ' + qs.length + " questions</div>" + qs.map((r, k) => recallBlock(top, r, k)).join("") + "</div>"
+      : qs.length ? recallBlock(top, qs[0], 0) : "";
     const navHTML = prefs.view === "focus" ? focusNav(i) : "";
-    return '<section class="section" data-s="' + i + '">' +
+    const isLab = STUDY.lab && top === LAB_SEC && !partOf[i], num = "§ " + (ROMAN[i] || i + 1), count = (i + 1) + " / " + sections.length;
+    const kind = isLab ? "code · visual" : st.exercise && (!cut || last) ? (check ? "exercise" : "concept · exercise") : "concept";
+    /* in a section with steps these small labels are drawn by CSS: the page's text stays as it was */
+    const lab = (cls, t) => cut ? '<span class="' + cls + '" data-t="' + t + '"></span>' : '<span class="' + cls + '">' + t + "</span>";
+    return '<section class="section' + (cut ? " is-step" : "") + '" data-s="' + i + '">' +
       '<div class="secmain">' +
-        '<div class="sechead"><span class="secnum">§ ' + ROMAN[i] + "</span><span class=\"eyebrow\">" +
-          (STUDY.lab && i === LAB_SEC ? "code · visual" : st.exercise ? "concept · exercise" : "concept") + "</span>" +
-          (prefs.view === "focus" ? '<span class="eyebrow count">' + (i + 1) + " / " + sections.length + "</span>" : "") + "</div>" +
-        (STUDY.lab && i === LAB_SEC ? '<div class="labhost" id="labhost"></div>' : "") +
+        '<div class="sechead">' + lab("secnum", num) + lab("eyebrow", kind) + (prefs.view === "focus" ? lab("eyebrow count", count) : "") + "</div>" +
+        (cut && !/^#/.test((cells[secOf[i][0]] || {}).type === "markdown" ? cells[secOf[i][0]].src : "") ? '<h2 class="ckh" data-t="' + esc2(label(i)) + '" aria-label="' + esc2(label(i)) + '"></h2>' : "") +
+        (isLab ? '<div class="labhost" id="labhost"></div>' : "") +
         body + recallHTML + navHTML +
       "</div>" +
       '<aside class="margin">' +
-        (st.aside ? '<div class="aside"><span>⁂</span>' + esc(st.aside) + "</div>" : "") +
-        '<div class="notefield"><div class="notelab">margin · write here</div>' +
-        '<textarea data-note="' + i + '" placeholder="…"></textarea></div>' +
+        (st.aside && last ? '<div class="aside"><span>⁂</span>' + esc(st.aside) + "</div>" : "") +
+        '<div class="notefield">' + (last ? '<div class="notelab">margin · write here</div>' : '<div class="notelab" data-t="margin · write here"></div>') +
+        '<textarea data-note="' + top + (partOf[i] ? "." + partOf[i] : "") + '" aria-label="Your note" placeholder="…"></textarea></div>' +
       "</aside></section>";
   }
 
@@ -490,6 +538,10 @@
 
   function focusNav(i) {
     const p = sections[i - 1], n = sections[i + 1];
+    if (isCut(i)) {
+      const b = (to, t, off) => '<button class="navb" data-go="' + to + '"' + (off ? " disabled" : "") + ' data-t="' + esc2(t) + '" aria-label="' + esc2(t) + '"></button>';
+      return '<div class="focusnav is-cut">' + b(i - 1, p ? "‹ " + label(i - 1) : "‹ Start", i === 0) + b(i + 1, label(i + 1) + " ›") + "</div>";
+    }
     return '<div class="focusnav">' +
       '<button class="navb" data-go="' + (i - 1) + '"' + (i === 0 ? " disabled" : "") + ">‹ " + (p ? "§ " + ROMAN[i - 1] + " · " + esc(p) : "start") + "</button>" +
       '<span class="keys"><kbd>←</kbd><kbd>→</kbd></span>' +
@@ -576,12 +628,14 @@
   }
 
   /* ---------------------------------------------------------------- progress */
-  /* a section's recall may be one question or a list (a chapter check). Question k
+  /* rqs, rkey and the saved answers count top sections.
+     A section's recall may be one question or a list (a chapter check). Question k
      of section i is saved under "i" for k = 0 and "i.k" after that, so answers
      saved before lists existed still count. */
   function rqs(i) { const r = (SSTUDY[i] || {}).recall; return !r ? [] : Array.isArray(r) ? r : [r]; }
   function rkey(i, k) { return k ? i + "." + k : String(i); }
-  function recallOk(i) { const q = rqs(i); return q.length > 0 && q.every((r, k) => recall[rkey(i, k)] === r.answer); }
+  function qsOf(i) { return isLast(i) ? rqs(topOf[i]) : []; }   /* the questions shown in step i */
+  function recallOk(i) { const q = qsOf(i); return q.length > 0 && q.every((r, k) => recall[rkey(topOf[i], k)] === r.answer); }
   function recallCounts() {
     let total = 0, ok = 0;
     Object.keys(SSTUDY).forEach((i) => rqs(i).forEach((r, k) => { total++; if (recall[rkey(i, k)] === r.answer) ok++; }));
@@ -637,6 +691,8 @@
     if (!on) window.scrollBy({ top: b.getBoundingClientRect().top - was, behavior: "instant" });   /* the button stays under the finger */
   });
   app.addEventListener("cpx:reveal", (e) => {
+    const step = e.target.closest(".section[hidden]");   /* a saved highlight or bookmark in another step: open that step */
+    if (step) { sec = +step.dataset.s; keepPlace(); paintTop(); showStep(); }
     const out = e.target.closest(".out"); if (out) unfold(out, cells[+out.id.slice(4)], true);
   });
   function paintOutInto(out, c) {

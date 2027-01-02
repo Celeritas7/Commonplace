@@ -259,7 +259,7 @@
         if (!q.length) return "";
         tot += q.length; right += ok;
         var first = q.filter(function (x) { return x.st !== "right"; })[0];
-        return '<li class="row"><a class="main" href="' + url(c, (first || q[0]).sec) + '"><span class="n mono">' + c.id + '</span><span class="w">' + esc(c.title) + '</span><span class="st mono' + (ok === q.length ? " ok" : "") + '">' + ok + " of " + q.length + "</span></a></li>";
+        return '<li class="row"><a class="main" href="' + url(c, "q" + (first || q[0]).sec) + '"><span class="n mono">' + c.id + '</span><span class="w">' + esc(c.title) + '</span><span class="st mono' + (ok === q.length ? " ok" : "") + '">' + ok + " of " + q.length + "</span></a></li>";
       }).join("");
       fold = folder({ id: "p-q", name: "Questions by chapter", sub: "Opens at the first one you haven’t got right", c: "var(--cyan)", ct: right + "/" + tot, all: right === tot, def: false, rows: rows });
     }
