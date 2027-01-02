@@ -45,6 +45,14 @@
 
   /* ---- reviewed: one date, shared with the button at the top ---- */
   var top = document.getElementById("reviewBtn"), key = note && "reviewed-" + note[0], before = null;
+  /* the page's own script writes "Reviewed 2026-12-28" on the button: say how long ago instead, and keep the date as its title */
+  if (top && window.AIAgo) {
+    var say = function () {
+      var m = /^Reviewed (\d{4}-\d\d-\d\d)$/.exec(top.textContent);
+      if (m) { top.textContent = (matchMedia("(max-width: 359px)").matches ? "✓ " : "Reviewed ") + window.AIAgo(m[1]);   /* no room for the word on the narrowest phones */ top.title = "Reviewed on " + m[1]; } else if (top.textContent === "Mark reviewed") top.removeAttribute("title");
+    };
+    new MutationObserver(say).observe(top, { childList: true }); say();
+  }
   function today() { return new Date().toISOString().slice(0, 10); }   /* as the button at the top writes it */
   function nice(d) { var x = new Date(d + "T12:00:00"); return isNaN(x) ? d : x.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }); }
   function mark() {

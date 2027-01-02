@@ -41,3 +41,9 @@
     if (e.target.closest && e.target.closest("#themeBtn")) window.AITheme.set(dark() ? "light" : "dark");
   });
 })();
+/* "today", "3 weeks ago" for a saved review date (YYYY-MM-DD, written in UTC by the note pages): the Notes tab and the notes */
+window.AIAgo = function (d) {
+  var days = Math.round((Date.parse(new Date().toISOString().slice(0, 10)) - Date.parse(d)) / 864e5);
+  function ago(n, one) { return n + " " + one + (n === 1 ? "" : "s") + " ago"; }
+  return isNaN(days) ? String(d) : days <= 0 ? "today" : days === 1 ? "yesterday" : days < 14 ? ago(days, "day") : days < 60 ? ago(Math.floor(days / 7), "week") : days < 365 ? ago(Math.floor(days / 30), "month") : ago(Math.floor(days / 365), "year");
+};
