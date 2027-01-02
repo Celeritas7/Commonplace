@@ -36,6 +36,7 @@ var CORE = [
   "book/data/search-data.js",
   "book/js/mistakes.js",
   "book/js/bar.js",
+  "book/js/listen.js",
   "book/js/motifs.js",
   "book/js/lab.js",
   "book/js/reader.js",

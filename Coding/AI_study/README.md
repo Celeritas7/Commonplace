@@ -162,6 +162,9 @@ AI_study/
 - **Revision maps** (`notes/_map.js`): the list is made from the same Mermaid text (`SRC`) as the drawing. Phones start
   with the list; the choice is kept under `aistudy.map.v1`. Don't name a Mermaid class `root`: Mermaid uses that name
   itself, and the class's colours then spread to every box.
+- **Listen** (`book/js/listen.js`, loaded by `bar.js`) reads the open note or step with the device's own voice. It never changes
+  the page: sentences are Ranges, because saved highlights are found by counting the page's text. What it skips is the `SKIP`
+  list at the top of the file.
 - **Steps**: long chapters are cut into steps in `book/data/steps.js` (cell number and name). Answers, notes and exercises keep
   the numbers of the notebook's `#` and `##` headings, so `study-data.js` does not change when a cut moves. Run
   `book/build_search.py` after a change.
