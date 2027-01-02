@@ -149,7 +149,7 @@ AI_study/
   cells have no Run button and show their saved output.
 - The notebooks' code was updated where newer library versions broke it (`DataFrame.append`, `load_boston`, …), and
   the longest searches in chapters 9 and 12 were made shorter so that they finish in a browser.
-- **Bottom bar** (`book/js/bar.js`, on every chapter, note and hub page; not the PDF reader): Text, Saved, Quiz,
+- **Bottom bar** (`book/js/bar.js`, on every chapter, note and hub page, and the PDF reader): Text, Saved, Quiz,
   Scroll and More, in place of the site's floating buttons. Those buttons stay in the page, hidden, and the bar
   presses them, so `_lib/` and `extras.js` are unchanged. `data-text` on its `<script>` adds the Text button
   (size kept in `aistudy.text.v1`). It is drawn in a shadow root so saved highlights keep their place.

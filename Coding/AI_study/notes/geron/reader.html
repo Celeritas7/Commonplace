@@ -10,6 +10,7 @@
 <head>
 <script src="../../../../_lib/gate.js"></script>
 <script src="../../book/js/theme.js"></script>
+<script src="../../book/js/bar.js"></script>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Géron Reader</title>
@@ -132,6 +133,12 @@ dialog .quote{font-size:.85rem;color:var(--muted);border-left:3px solid var(--c)
   padding:.45rem .9rem;border-radius:8px;font-size:.85rem;opacity:0;transition:opacity .2s;pointer-events:none;z-index:40}
 #toast.show{opacity:1}
 .hide-sm{}
+/* room for the bar along the bottom (book/js/bar.js); wider screens have it in the corner */
+@media (max-width:1099px){
+  html.ai-bar :is(#viewer,#side,#welcome){bottom:calc(63px + env(safe-area-inset-bottom,0px))}
+  html.ai-bar #toast{bottom:calc(81px + env(safe-area-inset-bottom,0px))}
+}
+@media (hover:none){.where{display:none}}   /* a folder on the computer: no use on a phone */
 @media (max-width:760px){
   :root{--side:86vw}
   body:not(.noside) #viewer,body:not(.noside) #welcome{left:0}
@@ -211,7 +218,7 @@ dialog .quote{font-size:.85rem;color:var(--muted);border-left:3px solid var(--c)
   <div class="card" id="drop">
     <h1>Géron — Hands-On ML</h1>
     <p>Open your copy of <code>Hands-On_ML_Geron.pdf</code>. It is kept in this browser, so you only do this once. Nothing is uploaded.</p>
-    <p style="font-size:.85rem">Location: <code>D:\#########Database\#AI_and_Maths\2_Classical_ML\Reference\Books_Geron\</code></p>
+    <p class="where" style="font-size:.85rem">Location: <code>D:\#########Database\#AI_and_Maths\2_Classical_ML\Reference\Books_Geron\</code></p>
     <div class="row">
       <button class="btn on" id="openBtn">Open PDF…</button>
       <span class="empty" style="padding:.3rem 0" id="welcomeStat">or drop the file here</span>
