@@ -3,51 +3,63 @@
 <head>
 <script src="../../../_lib/gate.js"></script>
 <script src="js/theme.js"></script>
-<script src="js/bar.js" data-text></script>
-<script>window.CP_QUIZ_OFF = true;</script>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Study offline · Machine Learning</title>
-<link rel="stylesheet" href="../../../_lib/fonts/gf-1e9c8d7d.css">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Study offline · Machine Learning · Commonplace</title>
+<link href="../../../_lib/fonts/gf-1e9c8d7d.css" rel="stylesheet">
 <link rel="stylesheet" href="css/colors.css">
-<link rel="stylesheet" href="css/home.css">
 <style>
-main { max-width: 720px !important; padding-bottom: 40px !important; }
-h1 { font-size: 2.625rem; line-height: 1; margin: 6px 0 10px; }
-.lead { max-width: 34em; }
-.card { padding: 16px; margin-top: 16px; }
-.card h2 { font-size: 1.5rem; }
-.card p { margin-top: 4px; }
-.card .st { display: flex; justify-content: space-between; gap: 12px; margin-top: 12px; color: var(--ink-soft); }
-.card .st.ok { color: var(--done); }
-progress { display: block; width: 100%; height: 8px; margin: 8px 0 0; appearance: none; -webkit-appearance: none; border: 0; border-radius: 4px; overflow: hidden; background: var(--rule); }
-progress::-webkit-progress-bar { background: var(--rule); }
-progress::-webkit-progress-value { background: var(--cyan); }
-progress::-moz-progress-bar { background: var(--cyan); }
-.b { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin-top: 14px; padding: 9px 14px; border: 1px solid var(--cyan); border-radius: 10px; background: none; color: var(--cyan); font-weight: 600; cursor: pointer; }
-.b.main { background: var(--cyan); color: var(--on-acc); font-size: 1.1875rem; }
-.b:disabled { opacity: .5; cursor: default; }
-.err { color: var(--warm); overflow-wrap: anywhere; }
-ol { margin: 8px 0 0; padding-left: 1.3em; }
-li + li { margin-top: 4px; }
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:26px 18px 70px}
+a{color:var(--cyan)}
+h1{font:700 42px/1.1 "Cormorant Garamond",Georgia,serif;color:var(--ink-bright);margin:26px 0 12px}
+h2{font:700 25px/1.2 "Cormorant Garamond",Georgia,serif;color:var(--ink-bright);margin:0 0 10px}
+.intro{font-size:18px;max-width:620px;color:var(--ink-2)}
+.card{padding:22px;background:var(--panel);border:1px solid var(--rule);border-radius:14px;margin:18px 0}
+.tag{font:600 12px/1.4 "JetBrains Mono",ui-monospace,monospace;letter-spacing:1.5px;text-transform:uppercase;color:var(--ink-mute);margin:0 0 6px}
+.status{font-weight:600;min-height:26px;color:var(--ink-bright)}
+button{min-height:46px;padding:10px 18px;border-radius:9px;border:1px solid var(--cyan);background:var(--cyan);color:var(--on-acc);font:600 15px system-ui,sans-serif;cursor:pointer;margin:6px 8px 0 0}
+button.secondary{background:transparent;color:var(--cyan)}
+button:disabled{opacity:.55;cursor:wait}
+progress{width:100%;height:12px;accent-color:var(--cyan)}
+small{display:block;color:var(--ink-soft);margin-top:10px}
+.err{color:var(--warm);overflow-wrap:anywhere}
+#message{overflow-wrap:anywhere;color:var(--ink-2)}
+li{margin-bottom:8px}
+a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 </style>
 </head>
-<body>
-<main class="wrap">
-  <nav class="crumb mono" aria-label="Breadcrumb"><a href="../../index.html">Coding</a><span class="sep">/</span><a href="../index.html">Machine Learning</a></nav>
-  <h1>Study offline</h1>
-  <p class="lead">Save Machine Learning on this device. Then you can read, run code and listen without Wi-Fi.</p>
-  <button type="button" class="b main" id="all" disabled>Download everything</button>
-  <p id="msg" class="dim" role="status" aria-live="polite" style="margin-top:10px">Use Wi-Fi and keep this page open. If it stops, press the button again: it goes on from there.</p>
-  <div id="packs"></div>
-  <section class="card"><h2>On an iPad or iPhone</h2><ol>
-    <li>In Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>.</li>
-    <li>Open the new icon, sign in, and download from there. The icon and Safari keep separate copies.</li>
-  </ol><p class="dim" style="margin-top:10px">Each device needs its own download. Clearing the browser’s website data removes it. The JupyterLab and Files pages still need internet.</p></section>
+<body><main>
+<a href="../index.html">← Machine Learning</a>
+<p class="tag" style="margin-top:22px">Take it with you</p><h1>Study offline.</h1>
+<p class="intro">Save the chapters, the notes, Python and Ava's voice on this device. Once a download says <b>Ready offline</b>, it works with no Wi-Fi or mobile data.</p>
+
+<section class="card"><h2>Before you start</h2><ol>
+<li>Open Machine Learning the way you will use it later: the same browser, or the same Home Screen icon. Each keeps its own downloads.</li>
+<li>Sign in while connected, then download here. Keep this screen open until it says <b>Ready offline</b>.</li>
+<li>Turn Wi-Fi and mobile data off and try a chapter, a note and <b>Listen</b>.</li>
+</ol><small>Downloading on your phone does not prepare your iPad or computer. Each device needs its own download.</small></section>
+
+<p id="message" role="status" aria-live="polite"></p>
+<button id="check" class="secondary" type="button">Check downloads again</button>
+
+<section class="card"><p class="tag">Start here</p><h2>Chapters and notes</h2>
+<p>All 18 chapters with their data files, the study notes, the Géron reader, quizzes, and Python itself. Code that needs no library runs with this alone.</p>
+<p class="status" id="basic-status">Checking downloads…</p><progress id="basic-progress" value="0" max="1" aria-label="Chapters and notes download"></progress>
+<button id="basic-download" type="button" disabled>Download chapters and notes</button><small id="basic-size"></small><p id="basic-error" class="err" role="alert"></p></section>
+
+<section class="card"><p class="tag">Needed to run most code · use Wi-Fi</p><h2>Python libraries</h2>
+<p>NumPy, pandas, scikit-learn, matplotlib, SciPy and the rest that the chapters and notes use. If you already downloaded Python's <b>Data &amp; plotting libraries</b> in this browser, they count here too.</p>
+<p class="status" id="science-status">Checking downloads…</p><progress id="science-progress" value="0" max="1" aria-label="Python libraries download"></progress>
+<button id="science-download" type="button" disabled>Download libraries</button><small id="science-size"></small><p id="science-error" class="err" role="alert"></p></section>
+
+<section class="card"><p class="tag">Optional · use Wi-Fi</p><h2>Ava's recorded voice</h2>
+<p>The recorded clips that <b>Listen</b> plays on the recorded pages. Without them, Listen uses this device's own voice when you are offline.</p>
+<p class="status" id="voice-status">Checking downloads…</p><progress id="voice-progress" value="0" max="1" aria-label="Ava voice download"></progress>
+<button id="voice-download" type="button" disabled>Download Ava's voice</button><small id="voice-size"></small><p id="voice-error" class="err" role="alert"></p></section>
+
+<p><small>Not included: JupyterLab, the Python prompt and the Files view, which keep their own offline copy once opened. Cloud sync needs internet. Clearing this site's data removes downloads and study progress saved on this device, and the device may free storage by itself, so check here before you leave Wi-Fi.</small></p>
 </main>
-<script src="data/offline-files.js"></script>
-<script src="js/offline.js"></script>
-<script src="../../../_lib/progress-backup.js"></script>
 <script src="js/sw-register.js"></script>
-</body>
-</html>
+<script src="js/offline-manager.js?v=1"></script>
+</body></html>

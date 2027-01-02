@@ -119,16 +119,10 @@
   /* ---------- recorded clips (clips.json), fetched once per page ---------- */
   var CLIPS = window.AI_CLIPS_BASE || "https://ulgrfumbwjovbjzjiems.supabase.co/storage/v1/object/public/vocabulary-assets/commonplace/ai_study/";
   var PAGE = D.getElementById("app") ? "nb=" + (new URLSearchParams(location.search).get("nb") || "") : decodeURIComponent(location.pathname.split("/AI_study/")[1] || "");
-  var VOICE = "aivoice-v1", saved = {}, blobs = {};   /* saved: the clips on this device; blobs: the last few, ready to play */
   var rec = null, recDone = false, recP = null;   /* rec = { name, dir, set: {hash: 1}, bad: {hash: 1} } when this page is recorded */
   function loadClips() {
     if (recP) return recP;
-    /* the copy saved by the Study offline page (book/js/offline.js): used without internet, and when the network is slow */
-    var kept = !window.caches ? Promise.resolve(null) : caches.open(VOICE).then(function (c) {
-      return c.match(CLIPS + "clips.json").then(function (r) { return r ? Promise.all([r.json(), c.keys()]) : null; });
-    }).then(function (r) { if (!r) return null; r[1].forEach(function (q) { saved[q.url] = 1; }); return r[0]; }).catch(function () { return null; });
-    var net = !window.fetch || !window.Audio ? Promise.resolve(null) : fetch(CLIPS + "clips.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
-    var get = kept.then(function (k) { return k ? Promise.race([net, new Promise(function (r) { setTimeout(r, 1500, null); })]).then(function (n) { return n || k; }) : net; }).then(function (m) {
+    var get = !window.fetch || !window.Audio ? Promise.resolve(null) : fetch(CLIPS + "clips.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (m) {
       if (!m || !m.pages || !m.pages[PAGE] || !m.dir) return null;
       var set = {}; (m.clips || []).forEach(function (h) { set[h] = 1; });
       return (rec = { name: String(m.name || "Recorded voice"), dir: String(m.dir), set: set, bad: {} });
@@ -146,14 +140,6 @@
   var audio = window.Audio ? new Audio() : null, ahead = window.Audio ? new Audio() : null, onClip = false;
   if (audio) { audio.preload = ahead.preload = "auto"; }
   function clipUrl(h) { return CLIPS + encodeURIComponent(rec.dir) + "/" + h + ".mp3"; }
-  /* a saved clip, as a blob: an <audio> cannot read the cache itself (the clips are on another site) */
-  function fromSaved(h) {
-    if (blobs[h]) return Promise.resolve(blobs[h]);
-    return caches.open(VOICE).then(function (c) { return c.match(clipUrl(h)); }).then(function (r) { return r.blob(); }).then(function (b) {
-      var k = Object.keys(blobs); if (k.length > 5) k.slice(0, 3).forEach(function (x) { if (blobs[x] !== audio.src) { URL.revokeObjectURL(blobs[x]); delete blobs[x]; } });
-      return (blobs[h] = blobs[h] || URL.createObjectURL(b));
-    });
-  }
   function hush() { synth.cancel(); if (audio) audio.pause(); onClip = false; }
 
   /* ---------- voices ---------- */
@@ -265,11 +251,7 @@
   }
   function playClip(g, h) {
     onClip = true;
-    if (!saved[clipUrl(h)] || blobs[h]) { startClip(g, h, blobs[h] || clipUrl(h)); return; }
-    fromSaved(h).catch(function () { return clipUrl(h); }).then(function (u) { if (g === gen && playing) startClip(g, h, u); });
-  }
-  function startClip(g, h, url) {
-    audio.src = url;
+    audio.src = clipUrl(h);
     audio.playbackRate = audio.defaultPlaybackRate = rate;
     audio.onended = function () { if (g === gen && playing) speakAt(idx + 1); };
     audio.onerror = function () { if (g !== gen) return; rec.bad[h] = 1; speakAt(idx); };   /* this sentence in the device's voice */
@@ -279,7 +261,7 @@
       if (e && e.name === "NotAllowedError") { playing = false; onClip = false; paint(); return; }   /* needs a tap: play goes on */
       if (!e || e.name !== "AbortError") { rec.bad[h] = 1; speakAt(idx); }
     });
-    if (Q[idx + 1] && useRec(Q[idx + 1])) { var n = hashOf(Q[idx + 1]); if (saved[clipUrl(n)]) fromSaved(n).catch(function () {}); else ahead.src = clipUrl(n); }
+    if (Q[idx + 1] && useRec(Q[idx + 1])) ahead.src = clipUrl(hashOf(Q[idx + 1]));
   }
   function play(i) { playing = true; failed = 0; paint(); speakAt(i); }
   function startIndex() {   /* the first sentence on screen, so it starts where you are reading */

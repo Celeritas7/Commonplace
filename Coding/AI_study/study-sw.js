@@ -13,11 +13,16 @@
  *   · other sites (the Pyodide CDN for packages not in _lib/pyodide, PyPI for
  *     seaborn / imbalanced-learn) go straight to the network and are never stored here.
  *   · a page that was never opened shows a small "not saved yet" card offline.
+ *   · Study offline (book/offline.html) downloads everything at once: the pages, the Python runtime and
+ *     libraries, and the Ava recorded clips. Those downloads live in book/js/offline-worker.js, in their own
+ *     cache that survives updates of this file, and are served first when they match the current files.
+ *     The Ava clips are the one thing from another site that is ever answered from here, and only once saved.
  *
  * Cache names start with "aistudy-" and only those are ever deleted here.
  * Bump VERSION only when this file's logic changes: a new CORE entry is added without it, and a bump
  * deletes the saved Pyodide packages.
  */
+importScripts("offline-assets.js", "book/js/offline-worker.js");
 var VERSION = "aistudy-v4";
 var CORE = [
   "index.html",
@@ -37,13 +42,12 @@ var CORE = [
   "book/js/mistakes.js",
   "book/js/bar.js",
   "book/js/listen.js",
-  "book/offline.html",
-  "book/js/offline.js",
-  "book/data/offline-files.js",
   "book/js/motifs.js",
   "book/js/lab.js",
   "book/js/reader.js",
   "book/js/sw-register.js",
+  "book/offline.html",
+  "book/js/offline-manager.js",
   "book/js/theme.js",
   "notes/index.html",
   "notes/_touch.css",
@@ -135,36 +139,40 @@ var OFFLINE_CARD =
   'p{font-family:monospace;font-size:12px;letter-spacing:1.6px;text-transform:uppercase;color:#8a93a8}' +
   'h1{font-size:26px;font-weight:600;margin:6px 0 10px}em{color:#b6bdcc}a{color:#5fd0e6}</style>' +
   '<div><p>Commonplace · Classical ML</p><h1>This page isn\'t saved for offline yet</h1>' +
-  '<em>Open it once while online and it will be here next time.</em>' +
-  '<p style="margin-top:22px"><a href="javascript:history.back()">‹ Back</a></p></div>';
+  '<em>Open it once while online, or download everything from Study offline.</em>' +
+  '<p style="margin-top:22px"><a href="' + new URL("book/offline.html", self.location.href).href + '">Study offline</a>' +
+  ' · <a href="javascript:history.back()">‹ Back</a></p></div>';
 
 self.addEventListener("fetch", function (e) {
   var req = e.request;
   if (req.method !== "GET") return;
   var url;
   try { url = new URL(req.url); } catch (err) { return; }
-  if (url.origin !== self.location.origin) return;          /* CDNs: network only */
+  if (url.origin !== self.location.origin) {
+    /* Ava clips and their clips.json: saved copies when Study offline downloaded them. Other sites: network only. */
+    if (url.href.indexOf(CLIPS_BASE) === 0) e.respondWith(handleClipRequest(req));
+    return;
+  }
 
-  e.respondWith(
-    caches.open(VERSION).then(function (cache) {
-      return cache.match(req).then(function (hit) {
-        var live = fetch(req).then(function (res) {
-          if (res && res.ok && res.type === "basic") cache.put(req, res.clone());
-          return res;
-        }).catch(function () { return null; });
+  e.respondWith((async function () {
+    var saved = await savedPackResponse(req);
+    /* the Python runtime and libraries never change under the same name: no network request once saved */
+    if (saved && url.pathname.indexOf("/_lib/pyodide/") !== -1) return saved;
+    var cache = await caches.open(VERSION);
+    var hit = await cache.match(req);
+    var live = fetch(req).then(function (res) {
+      if (res && res.ok && res.type === "basic") cache.put(req, res.clone());
+      return res;
+    }).catch(function () { return null; });
 
-        if (hit) { e.waitUntil(live); return hit; }
-        return live.then(function (res) {
-          if (res) return res;
-          /* reader.html?nb=… : any saved copy of the page will do, the query picks the notebook */
-          return cache.match(req, { ignoreSearch: true }).then(function (any) {
-            if (any) return any;
-            if (req.mode === "navigate")
-              return new Response(OFFLINE_CARD, { headers: { "Content-Type": "text/html; charset=utf-8" } });
-            return new Response("", { status: 504, statusText: "Offline" });
-          });
-        });
-      });
-    })
-  );
+    if (saved || hit) { e.waitUntil(live); return saved || hit; }
+    var res = await live;
+    if (res) return res;
+    /* reader.html?nb=… : any saved copy of the page will do, the query picks the notebook */
+    var any = await cache.match(req, { ignoreSearch: true }) || await olderPackResponse(req);
+    if (any) return any;
+    if (req.mode === "navigate")
+      return new Response(OFFLINE_CARD, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+    return new Response("", { status: 504, statusText: "Offline" });
+  })());
 });
