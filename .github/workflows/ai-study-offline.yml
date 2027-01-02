@@ -1,0 +1,39 @@
+name: Machine Learning offline download
+
+# Fails when Coding/AI_study/offline-assets.js no longer matches the files it lists, or the download code breaks.
+# Fix: python3 Coding/AI_study/tools/build-offline.py, then commit offline-assets.js.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Coding/AI_study/**'
+      - '_lib/**'
+      - 'reading-sync.js'
+      - 'extras.js'
+      - '.github/workflows/ai-study-offline.yml'
+  pull_request:
+    paths:
+      - 'Coding/AI_study/**'
+      - '_lib/**'
+      - 'reading-sync.js'
+      - 'extras.js'
+      - '.github/workflows/ai-study-offline.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: The download list matches the files
+        run: python3 Coding/AI_study/tools/build-offline.py --check
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Download, offline pages, Ava clips and updates
+        run: node Coding/AI_study/tests/offline-worker.cjs
