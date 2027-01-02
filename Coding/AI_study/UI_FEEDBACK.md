@@ -77,7 +77,7 @@ Items are ordered by how much they hurt studying, worst first.
 > | 2 ✅ | **Better quizzes**: the whole chapter, no links, headings or printed results; the 99 recall questions are in | Chapters 01, 04, 05 and 07 started with 0–3 questions. Now every chapter gives 20 |
 > | 3 ✅ | **Every chapter in steps**, with a "Check yourself" step at the end | 13 of the 18 chapters were one long page, up to 46 phone screens. Steps are about 1 to 6 |
 > | 4 ✅ | **A shorter top on the notes**: one line with the way back | Path, tag and two buttons take about 230 px before the title |
-> | 5 | **Listen** in the notes and chapters, with the device's own voice; skips code and formulas | Python, SQL and Web Studio have it |
+> | 5 ✅ | **Listen** in the notes and chapters, with the device's own voice; skips code and formulas | Python, SQL and Web Studio have it |
 > | 6 | **Reviewed dates in the Notes tab** ("Reviewed 3 weeks ago") | Shows what is already saved; no schedule |
 > | 7 | **Last check** of every page against Python, on phone and iPad, in both looks | Catches what the phases left uneven |
 >

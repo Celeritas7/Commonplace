@@ -1,4 +1,4 @@
-/* bar.js — one labelled bar (Text, Saved, Quiz, Scroll, More) instead of the site's floating buttons.
+/* bar.js — one labelled bar (Text, Saved, Quiz, Listen, Scroll, More) instead of the site's floating buttons.
  *
  *   <script src="…/book/js/bar.js" data-text></script>   in <head>
  *
@@ -8,6 +8,7 @@
  *   not on the page (the quiz on a hub page) is not shown.
  * · data-text adds the Text button. Its sheet has the colours (book/js/theme.js) and the text size: it sets --ts on <html>, and the page's CSS multiplies its reading
  *   sizes by it. Kept in localStorage under "aistudy.text.v1", shared by chapters and notes.
+ * · In a note or a chapter it loads listen.js, which reads the page aloud, and shows its Listen button.
  * · Everything is drawn in a shadow root. Saved highlights are found again by counting matches in the
  *   page's text, so the bar must not add any text to the page.
  * · The host has the class "lr-ui": autoscroll.js looks for it and puts its Scroll and Pace buttons
@@ -17,6 +18,7 @@
   if (window.__aiBar) return; window.__aiBar = 1;
   var root = document.documentElement, KEY = "aistudy.text.v1";
   var SIZES = [0.9, 1, 1.1, 1.2, 1.35, 1.5], size = 1;
+  var LISTEN = document.currentScript && document.currentScript.src.replace(/bar\.js/, "listen.js");
   var HAS_TEXT = !!(document.currentScript && document.currentScript.hasAttribute("data-text"));
 
   /* text size first, before anything is drawn */
@@ -47,6 +49,7 @@
     saved: '<path d="M6.5 4h11v16L12 16l-5.5 4z"/>',
     quiz: '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.4 2.4 0 1 1 3.5 2.1c-.8.4-1.1.9-1.1 1.8"/><path d="M12 16.4v.1"/>',
     scroll: '<path d="M8 5.5v13l10.5-6.5z"/>',
+    listen: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.2 9.2a4 4 0 0 1 0 5.6M17.8 6.6a7.6 7.6 0 0 1 0 10.8"/>',
     stop: '<rect x="7" y="7" width="10" height="10" rx="1.5"/>',
     more: '<path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="3"/>'
   };
@@ -95,6 +98,7 @@
         '<button type="button" data-b="text" aria-expanded="false" hidden>' + svg("text") + "<span>Text</span></button>" +
         '<button type="button" data-b="saved" hidden>' + svg("saved") + '<span>Saved</span><span class="n" hidden></span></button>' +
         '<button type="button" data-b="quiz" hidden>' + svg("quiz") + "<span>Quiz</span></button>" +
+        '<button type="button" data-b="listen" hidden><span class="i">' + svg("listen") + '</span><span class="l">Listen</span></button>' +
         '<button type="button" data-b="scroll" hidden><span class="i">' + svg("scroll") + '</span><span class="l">Scroll</span></button>' +
         '<button type="button" data-b="more" aria-expanded="false">' + svg("more") + "<span>More</span></button></div>";
     document.body.appendChild(host);
@@ -170,7 +174,7 @@
     }
 
     /* a press must not drop the selected sentence: Saved bookmarks it */
-    host.addEventListener("mousedown", function (e) { e.preventDefault(); });
+    host.addEventListener("mousedown", function (e) { var t = e.composedPath()[0]; if (!/^(SELECT|OPTION)$/.test(t.tagName)) e.preventDefault(); });
     /* this tap also closes whatever the shared scripts have open, so press their button afterwards,
        and not at all when the tap was meant to close it */
     var wasOpen = {};
@@ -184,7 +188,19 @@
     B.more.onclick = function () { toggle(mSheet, B.more); };
     B.saved.onclick = function () { closeSheets(); var o = wasOpen.saved; wasOpen = {}; if (!o) setTimeout(press, 0, "saved"); };
     B.quiz.onclick = function () { closeSheets(); press("quiz"); };
-    B.scroll.onclick = function () { closeSheets(); press("scroll"); };
+    B.scroll.onclick = function () { closeSheets(); if (window.AIListen) window.AIListen.close(); press("scroll"); };
+    /* Listen: only where there is something to read, and only on a device that can speak */
+    if (LISTEN && window.speechSynthesis && (document.getElementById("app") || document.getElementById("reviewBtn"))) {
+      var sc = document.createElement("script"); sc.src = LISTEN;
+      sc.onload = function () {
+        if (!window.AIListen) return;
+        window.AIListen.mount(sh, function (on) {
+          B.listen.classList.toggle("on", on); B.listen.querySelector(".i").innerHTML = svg(on ? "stop" : "listen"); B.listen.querySelector(".l").textContent = on ? "Stop" : "Listen";
+        });
+        B.listen.hidden = false; B.listen.onclick = function () { closeSheets(); window.AIListen.toggle(); };
+      };
+      document.head.appendChild(sc);
+    }
     mSheet.addEventListener("click", function (e) {
       var b = e.target.closest("[data-a]"); if (!b) return;
       var a = b.dataset.a; press(a); sync();
