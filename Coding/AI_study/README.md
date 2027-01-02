@@ -165,6 +165,10 @@ AI_study/
 - **Listen** (`book/js/listen.js`, loaded by `bar.js`) reads the open note or step with the device's own voice. It never changes
   the page: sentences are Ranges, because saved highlights are found by counting the page's text. What it skips is the `SKIP`
   list at the top of the file.
+- **Recorded voice** for Listen, made as in the Python lessons. On the PC, from the Commonplace folder:
+  `python Coding/AI_study/tools/gen_audio.py vectors` (one page) or `--all` (every note and chapter); `--help` lists the
+  rest. After a note or chapter changes, run `node Coding/AI_study/tools/list_sentences.cjs` (needs Playwright), then
+  record that page again. Until then the changed sentences use the device's voice.
 - **Steps**: long chapters are cut into steps in `book/data/steps.js` (cell number and name). Answers, notes and exercises keep
   the numbers of the notebook's `#` and `##` headings, so `study-data.js` does not change when a cut moves. Run
   `book/build_search.py` after a change.

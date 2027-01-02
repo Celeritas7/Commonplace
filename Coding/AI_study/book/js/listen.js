@@ -1,4 +1,5 @@
-/* listen.js: reads the open note or chapter step aloud with the device's own voice (speechSynthesis): free, offline, no audio files.
+/* listen.js: reads the open note or chapter step aloud, with recorded clips where there are some and the device's own voice
+ * (speechSynthesis: free, offline) everywhere else.
  * Loaded by bar.js, which has the Listen button; the player is a strip above the bar, in the bar's shadow root.
  *
  * · The same player as in the Python, SQL and web lessons. Speed and voice are shared with them (lr:audio, on this device).
@@ -6,6 +7,9 @@
  *   sentences are Ranges, and the one being read is coloured with the CSS Custom Highlight API (an older browser shades its paragraph).
  * · It skips code, results, tables, controls, questions and cards. A formula is skipped too, but a short one inside a sentence
  *   (w, x₁, θ, n²) is spoken, otherwise "a weight w and a bias b" makes no sense.
+ * · Recorded voice, as in the Python lessons: tools/gen_audio.py (run on the PC) makes one MP3 per sentence, named
+ *   <fnv1a8(sentence)>.mp3, and lists the page in clips.json. A page that is not listed, a sentence with no clip (the text
+ *   changed since) and a clip that fails to load all use the device's voice.
  * · Going to another step, leaving the page or starting Scroll stops it. */
 (function () {
   "use strict";
@@ -112,6 +116,32 @@
       .replace(/\s+/g, " ").replace(/\s+([.,;:!?)])/g, "$1").replace(/\(\s+/g, "(").replace(/([,;:])(?:\s*,)+/g, "$1").trim();
   }
 
+  /* ---------- recorded clips (clips.json), fetched once per page ---------- */
+  var CLIPS = window.AI_CLIPS_BASE || "https://ulgrfumbwjovbjzjiems.supabase.co/storage/v1/object/public/vocabulary-assets/commonplace/ai_study/";
+  var PAGE = D.getElementById("app") ? "nb=" + (new URLSearchParams(location.search).get("nb") || "") : decodeURIComponent(location.pathname.split("/AI_study/")[1] || "");
+  var rec = null, recDone = false, recP = null;   /* rec = { name, dir, set: {hash: 1}, bad: {hash: 1} } when this page is recorded */
+  function loadClips() {
+    if (recP) return recP;
+    var get = !window.fetch || !window.Audio ? Promise.resolve(null) : fetch(CLIPS + "clips.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (m) {
+      if (!m || !m.pages || !m.pages[PAGE] || !m.dir) return null;
+      var set = {}; (m.clips || []).forEach(function (h) { set[h] = 1; });
+      return (rec = { name: String(m.name || "Recorded voice"), dir: String(m.dir), set: set, bad: {} });
+    }).catch(function () { return null; });
+    return (recP = Promise.race([get, new Promise(function (r) { setTimeout(r, 4000, null); })]).then(function () { recDone = true; }));
+  }
+  /* FNV-1a 32-bit over the UTF-8 of the NFC, whitespace-collapsed text, as in tools/gen_audio.py */
+  function fnv1a8(t) {
+    var b = unescape(encodeURIComponent((t.normalize ? t.normalize("NFC") : t).split(/\s+/).filter(Boolean).join(" "))), h = 0x811c9dc5;
+    for (var i = 0; i < b.length; i++) { h ^= b.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return ("0000000" + h.toString(16)).slice(-8);
+  }
+  function hashOf(u) { return u.hash || (u.hash = fnv1a8(spoken(u.text))); }
+  function useRec(u) { var h = rec && !readPref().device && hashOf(u); return !!(h && rec.set[h] && !rec.bad[h]); }
+  var audio = window.Audio ? new Audio() : null, ahead = window.Audio ? new Audio() : null, onClip = false;
+  if (audio) { audio.preload = ahead.preload = "auto"; }
+  function clipUrl(h) { return CLIPS + encodeURIComponent(rec.dir) + "/" + h + ".mp3"; }
+  function hush() { synth.cancel(); if (audio) audio.pause(); onClip = false; }
+
   /* ---------- voices ---------- */
   var voice = null;
   function english() { return synth.getVoices().filter(function (v) { return /^en([-_]|$)/i.test(v.lang); }); }
@@ -151,15 +181,19 @@
     playB = get("play"); rateB = get("rate"); sel = bar.querySelector("select"); countN = bar.querySelector(".c");
     playB.onclick = function () {
       if (!Q.length) return;
-      if (playing) { gen++; clearTimeout(startT); playing = false; paint(); synth.cancel(); } else play(ended || idx < 0 ? 0 : idx);
+      if (playing) { gen++; clearTimeout(startT); playing = false; paint(); hush(); } else play(ended || idx < 0 ? 0 : idx);
     };
     get("prev").onclick = function () { speakAt(idx - 1); };
     get("next").onclick = function () { speakAt(idx + 1); };
     get("close").onclick = close;
-    rateB.onclick = function () { rate = RATES[(RATES.indexOf(rate) + 1) % RATES.length]; keep("rate", rate); paint(); if (playing) speakAt(idx); };
-    sel.onchange = function () { var v = english()[+sel.value]; if (!v) return; keep("voice", v.name); voice = v; if (playing) speakAt(idx); };
+    rateB.onclick = function () { rate = RATES[(RATES.indexOf(rate) + 1) % RATES.length]; keep("rate", rate); paint(); if (onClip) audio.playbackRate = audio.defaultPlaybackRate = rate; else if (playing) speakAt(idx); };
+    sel.onchange = function () {
+      if (sel.value === "rec") keep("device", false);
+      else { var v = english()[+sel.value]; if (!v) return; keep("voice", v.name); voice = v; if (rec) keep("device", true); }
+      if (playing) speakAt(idx);
+    };
     if (synth.addEventListener) synth.addEventListener("voiceschanged", fillVoices);
-    paint();
+    paint(); loadClips();
     /* another step is opened, or the page is drawn again: what was being read is gone */
     var app = D.getElementById("app");
     if (app) new MutationObserver(function (r) { if (active && r.some(function (x) { return x.target === app || (x.type === "attributes" && x.target.classList.contains("section")); })) close(); })
@@ -167,8 +201,12 @@
   }
   function fillVoices() {
     var vs = english(); pickVoice(); sel.textContent = "";
-    (vs.length ? vs : [{ name: "No English voice" }]).forEach(function (v, i) { var o = D.createElement("option"); o.value = i; o.textContent = v.name; sel.appendChild(o); });
-    sel.disabled = !vs.length; if (voice) sel.value = String(vs.map(function (v) { return v.name; }).indexOf(voice.name));   /* by name: getVoices() may give new objects each time */
+    function option(value, name) { var o = D.createElement("option"); o.value = value; o.textContent = name; sel.appendChild(o); }
+    if (rec) option("rec", "★ " + rec.name);
+    vs.forEach(function (v, i) { option(i, v.name); });
+    if (!sel.options.length) option("", "No English voice");
+    sel.disabled = !rec && !vs.length; if (voice) sel.value = String(vs.map(function (v) { return v.name; }).indexOf(voice.name));   /* by name: getVoices() may give new objects each time */
+    if (rec && !readPref().device) sel.value = "rec";
   }
   function paint() {
     playB.innerHTML = svg(playing ? "pause" : "play"); playB.setAttribute("aria-label", playing ? "Pause" : "Play");
@@ -188,11 +226,12 @@
     }
   }
   function speakAt(i) {
-    clearTimeout(startT); var g = ++gen; synth.cancel();
+    clearTimeout(startT); var g = ++gen; hush();
     if (!Q.length || !Q[0].el.isConnected) { close(); return; }
     if (i >= Q.length) { playing = false; ended = true; paint(); countN.textContent = "end"; return; }
     ended = false; idx = Math.max(0, i); mark();
     if (!playing) return;
+    if (useRec(Q[idx])) { playClip(g, hashOf(Q[idx])); return; }
     /* Chrome drops a speak() made in the same tick as cancel(); a short gap avoids it */
     startT = setTimeout(function () {
       if (g !== gen) return;
@@ -210,6 +249,20 @@
       synth.resume(); synth.speak(u);
     }, 60);
   }
+  function playClip(g, h) {
+    onClip = true;
+    audio.src = clipUrl(h);
+    audio.playbackRate = audio.defaultPlaybackRate = rate;
+    audio.onended = function () { if (g === gen && playing) speakAt(idx + 1); };
+    audio.onerror = function () { if (g !== gen) return; rec.bad[h] = 1; speakAt(idx); };   /* this sentence in the device's voice */
+    var p = audio.play();
+    if (p && p.catch) p.catch(function (e) {
+      if (g !== gen) return;
+      if (e && e.name === "NotAllowedError") { playing = false; onClip = false; paint(); return; }   /* needs a tap: play goes on */
+      if (!e || e.name !== "AbortError") { rec.bad[h] = 1; speakAt(idx); }
+    });
+    if (Q[idx + 1] && useRec(Q[idx + 1])) ahead.src = clipUrl(hashOf(Q[idx + 1]));
+  }
   function play(i) { playing = true; failed = 0; paint(); speakAt(i); }
   function startIndex() {   /* the first sentence on screen, so it starts where you are reading */
     for (var i = 0; i < Q.length; i++) { var g = rangeOf(Q[i]), r = (g || Q[i].el).getBoundingClientRect(); if (r.height && r.top >= (scrollY < 40 ? 0 : 60)) return i; }
@@ -219,11 +272,15 @@
     if (active || !bar) return;
     var S = window.CPAutoScroll; if (S && S.state !== "off") S.stop("quiet");   /* both move the page: one at a time */
     Q = buildQueue(); fillVoices(); active = true; bar.hidden = false; root.classList.add("ai-listening"); if (changed) changed(true);
-    if (Q.length) play(startIndex()); else countN.textContent = "No text here";
+    if (!Q.length) { countN.textContent = "No text here"; return; }
+    if (recDone) { play(startIndex()); return; }
+    /* clips.json normally arrived with the page; if not, wait for it (at most 4 s) */
+    var mine = ++gen; countN.textContent = "…";
+    loadClips().then(function () { if (active && mine === gen) { fillVoices(); play(startIndex()); } });
   }
   function close() {
     if (!active) return;
-    gen++; clearTimeout(startT); playing = active = ended = false; synth.cancel();
+    gen++; clearTimeout(startT); playing = active = ended = false; hush();
     bar.hidden = true; root.classList.remove("ai-listening"); idx = -1; mark(); Q = []; paint(); if (changed) changed(false);
   }
   /* while listening, tap a sentence to read on from there */
@@ -238,5 +295,5 @@
   });
   addEventListener("pagehide", close);
   window.AIListen = { mount: mount, toggle: function () { if (active) close(); else open(); }, close: close, active: function () { return active; },
-    queue: function () { return buildQueue().map(function (u) { return spoken(u.text); }); } };
+    queue: function () { return buildQueue().map(function (u) { return spoken(u.text); }); }, recorded: function () { return rec ? rec.name : null; } };
 })();
