@@ -539,13 +539,13 @@
   function focusNav(i) {
     const p = sections[i - 1], n = sections[i + 1];
     if (isCut(i)) {
-      const b = (to, t, off) => '<button class="navb" data-go="' + to + '"' + (off ? " disabled" : "") + ' data-t="' + esc2(t) + '" aria-label="' + esc2(t) + '"></button>';
+      const b = (to, t, off) => '<button class="navb" data-k="' + (to > i ? "Next" : "Previous") + '" data-go="' + to + '"' + (off ? " disabled" : "") + ' data-t="' + esc2(t) + '" aria-label="' + esc2(t) + '"></button>';
       return '<div class="focusnav is-cut">' + b(i - 1, p ? "‹ " + label(i - 1) : "‹ Start", i === 0) + b(i + 1, label(i + 1) + " ›") + "</div>";
     }
     return '<div class="focusnav">' +
-      '<button class="navb" data-go="' + (i - 1) + '"' + (i === 0 ? " disabled" : "") + ">‹ " + (p ? "§ " + ROMAN[i - 1] + " · " + esc(p) : "start") + "</button>" +
+      '<button class="navb" data-k="Previous" data-go="' + (i - 1) + '"' + (i === 0 ? " disabled" : "") + ">‹ " + (p ? "§ " + ROMAN[i - 1] + " · " + esc(p) : "start") + "</button>" +
       '<span class="keys"><kbd>←</kbd><kbd>→</kbd></span>' +
-      '<button class="navb" data-go="' + (i + 1) + '">' + (n ? "§ " + ROMAN[i + 1] + " · " + esc(n) : "Finish the chapter") + " ›</button></div>";
+      '<button class="navb" data-k="Next" data-go="' + (i + 1) + '">' + (n ? "§ " + ROMAN[i + 1] + " · " + esc(n) : "Finish the chapter") + " ›</button></div>";
   }
 
   /* ------------------------------------------------------------------- wiring */

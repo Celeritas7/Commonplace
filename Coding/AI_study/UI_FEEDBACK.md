@@ -79,10 +79,13 @@ Items are ordered by how much they hurt studying, worst first.
 > | 4 ✅ | **A shorter top on the notes**: one line with the way back | Path, tag and two buttons take about 230 px before the title |
 > | 5 ✅ | **Listen** in the notes and chapters, with the device's own voice; skips code and formulas | Python, SQL and Web Studio have it |
 > | 6 ✅ | **Reviewed dates in the Notes tab** ("Reviewed 3 weeks ago") | Shows what is already saved; no schedule |
-> | 7 | **Last check** of every page against Python, on phone and iPad, in both looks | Catches what the phases left uneven |
+> | 7 ✅ | **Last check** of every page against Python, on phone and iPad, in both looks | Catches what the phases left uneven |
 >
 > - Phase 2 came before 3: the quiz saw only the open section, so steps would have emptied more quizzes. The shared quiz
 >   (`_lib/quiz`) did not have to change.
+> - Phase 7 checked 81 screens at 390 and 820 px, light and dark. Fixed: "‹ Notes" opens the Notes tab, the PDF reader has the
+>   bottom bar, Previous / Next stand out at the end of a step, no key hints on touch screens, long chapter names fit.
+>   Still open: 17 pictures in chapters 01, 04, 06 and 07 (`book/img/`) are not in the repo; they are hidden.
 > - Phase 3: saved places, bookmarks, answers and search results must still lead to the right spot.
 >
 > **Low priority, only when asked:** lessons (ch 14–19 of the book, the short chapters 01b, 03, 08, 15), written quiz
