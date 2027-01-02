@@ -74,15 +74,15 @@ Items are ordered by how much they hurt studying, worst first.
 > | Phase | What | Why |
 > |---|---|---|
 > | 1 ✅ | **Long outputs fold**; tables keep their columns | Chapter 09 was 144 phone screens, one output alone 77. Now 46 |
-> | 2 | **Better quizzes**: use the whole chapter, skip links, headings and printed results, include the 99 recall questions if they fit | Chapters 01, 04, 05 and 07 start with 0–3 questions; some questions are about the page's own links |
+> | 2 ✅ | **Better quizzes**: the whole chapter, no links, headings or printed results; the 99 recall questions are in | Chapters 01, 04, 05 and 07 started with 0–3 questions. Now every chapter gives 20 |
 > | 3 | **Every chapter in steps**: cut at `###` where a chapter has one section | 13 of the 18 chapters are one long page |
 > | 4 | **A shorter top on the notes**: one line with the way back | Path, tag and two buttons take about 230 px before the title |
 > | 5 | **Listen** in the notes and chapters, with the device's own voice; skips code and formulas | Python, SQL and Web Studio have it |
 > | 6 | **Reviewed dates in the Notes tab** ("Reviewed 3 weeks ago") | Shows what is already saved; no schedule |
 > | 7 | **Last check** of every page against Python, on phone and iPad, in both looks | Catches what the phases left uneven |
 >
-> - Phase 2 comes before 3: the quiz sees only the open section, so steps would empty more quizzes. It may need a change in
->   the shared quiz (`_lib/quiz`); ask first.
+> - Phase 2 came before 3: the quiz saw only the open section, so steps would have emptied more quizzes. The shared quiz
+>   (`_lib/quiz`) did not have to change.
 > - Phase 3: saved places, bookmarks, answers and search results must still lead to the right spot.
 >
 > **Low priority, only when asked:** lessons (ch 14–19 of the book, the short chapters 01b, 03, 08, 15), written quiz

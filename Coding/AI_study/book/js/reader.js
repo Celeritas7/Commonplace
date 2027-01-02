@@ -166,6 +166,7 @@
       cells.push(cell);
     });
     if (!sections.length) sections.push(ch.title);
+    if (window.AIQuiz) window.AIQuiz.chapter(ch, cells.filter((c) => c.type === "code").map((c) => c.src), SSTUDY);
     setTimeout(keepOffline, 2000);
     (saved.ran || []).forEach((i) => { if (cells[i]) cells[i].ran = true; });
     sections.forEach((_, i) => { secOf[i] = cells.map((c, j) => (c.sec === i ? j : -1)).filter((j) => j >= 0); });
