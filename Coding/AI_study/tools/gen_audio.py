@@ -29,6 +29,7 @@ import unicodedata
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
+from http.client import HTTPException
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -63,8 +64,9 @@ def http(url, method="GET", data=None, headers=None, tries=8):
                 time.sleep(wait)
                 continue
             raise
-        except urllib.error.URLError:
+        except (OSError, HTTPException) as e:   # no connection, or a reply cut off partway
             if n < tries - 1:
+                print(f"      (network: {type(e).__name__}, trying again)")
                 time.sleep(min(60, 5 * 2 ** n))
                 continue
             raise
@@ -188,6 +190,8 @@ def main():
                     print(f"  FAILED {e.code} {e.read()[:160]!r}: {s[:60]}")
                     if e.code in (401, 403):
                         sys.exit("Key refused. Check the key matches the region / the Supabase project, then run again.")
+                except (OSError, HTTPException) as e:   # still failing after the retries: leave it for the next run
+                    print(f"  FAILED {type(e).__name__}: {s[:60]}")
             missing = sum(1 for h, _ in rows if h not in have)
             if missing:
                 print(f"  {missing} clips missing - NOT switched on yet. Run again to finish it.")
