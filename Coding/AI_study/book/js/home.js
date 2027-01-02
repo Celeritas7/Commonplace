@@ -322,7 +322,7 @@
     var done = doneIn(CH);
     if (shown !== "tab") {
       root.innerHTML = '<header class="head"><canvas aria-hidden="true"></canvas><div class="wrap"><nav class="crumb mono" aria-label="Breadcrumb"><a href="../../index.html">Commonplace</a><span class="sep">/</span><a href="../index.html">Coding</a></nav><button type="button" id="themeBtn" aria-label="Switch light / dark theme" title="Light or dark"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true"><circle cx="8" cy="8" r="6.3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.7a6.3 6.3 0 0 1 0 12.6z" fill="currentColor"/></svg></button><h1>Machine Learning</h1><div class="meter" id="meter"></div></div></header>' +
-        '<main class="wrap"><nav class="tabs" aria-label="Sections">' + Object.keys(TABS).map(function (t) { return '<a href="#' + t + '" data-t="' + t + '">' + TABS[t][0] + (t === "mistakes" ? '<span class="c" hidden></span>' : "") + "</a>"; }).join("") + '</nav><div id="tab"></div><p class="foot">Read a little, then run it.</p></main>';
+        '<main class="wrap"><nav class="tabs" aria-label="Sections">' + Object.keys(TABS).map(function (t) { return '<a href="#' + t + '" data-t="' + t + '">' + TABS[t][0] + (t === "mistakes" ? '<span class="c" hidden></span>' : "") + "</a>"; }).join("") + '</nav><div id="tab"></div><p class="foot">Read a little, then run it. <a href="book/offline.html">Study offline</a></p></main>';
       picture({ type: "scatter", seed: 4, hero: true });
       if (moved) window.scrollTo(0, 0);
     }

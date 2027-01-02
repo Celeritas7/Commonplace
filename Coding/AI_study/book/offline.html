@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../../../_lib/gate.js"></script>
+<script src="js/theme.js"></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Study offline · Machine Learning · Commonplace</title>
+<link href="../../../_lib/fonts/gf-1e9c8d7d.css" rel="stylesheet">
+<link rel="stylesheet" href="css/colors.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:26px 18px 70px}
+a{color:var(--cyan)}
+h1{font:700 42px/1.1 "Cormorant Garamond",Georgia,serif;color:var(--ink-bright);margin:26px 0 12px}
+h2{font:700 25px/1.2 "Cormorant Garamond",Georgia,serif;color:var(--ink-bright);margin:0 0 10px}
+.intro{font-size:18px;max-width:620px;color:var(--ink-2)}
+.card{padding:22px;background:var(--panel);border:1px solid var(--rule);border-radius:14px;margin:18px 0}
+.tag{font:600 12px/1.4 "JetBrains Mono",ui-monospace,monospace;letter-spacing:1.5px;text-transform:uppercase;color:var(--ink-mute);margin:0 0 6px}
+.status{font-weight:600;min-height:26px;color:var(--ink-bright)}
+button{min-height:46px;padding:10px 18px;border-radius:9px;border:1px solid var(--cyan);background:var(--cyan);color:var(--on-acc);font:600 15px system-ui,sans-serif;cursor:pointer;margin:6px 8px 0 0}
+button.secondary{background:transparent;color:var(--cyan)}
+button:disabled{opacity:.55;cursor:wait}
+progress{width:100%;height:12px;accent-color:var(--cyan)}
+small{display:block;color:var(--ink-soft);margin-top:10px}
+.err{color:var(--coral);overflow-wrap:anywhere}
+#message{overflow-wrap:anywhere;color:var(--ink-2)}
+li{margin-bottom:8px}
+a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+</style>
+</head>
+<body><main>
+<a href="../index.html">← Machine Learning</a>
+<p class="tag" style="margin-top:22px">Take it with you</p><h1>Study offline.</h1>
+<p class="intro">Save the chapters, the notes, Python and Ava's voice on this device. Once a download says <b>Ready offline</b>, it works with no Wi-Fi or mobile data.</p>
+
+<section class="card"><h2>Before you start</h2><ol>
+<li>Open Machine Learning the way you will use it later: the same browser, or the same Home Screen icon. Each keeps its own downloads.</li>
+<li>Sign in while connected, then download here. Keep this screen open until it says <b>Ready offline</b>.</li>
+<li>Turn Wi-Fi and mobile data off and try a chapter, a note and <b>Listen</b>.</li>
+</ol><small>Downloading on your phone does not prepare your iPad or computer. Each device needs its own download.</small></section>
+
+<p id="message" role="status" aria-live="polite"></p>
+<button id="check" class="secondary" type="button">Check downloads again</button>
+
+<section class="card"><p class="tag">Start here</p><h2>Chapters and notes</h2>
+<p>All 18 chapters with their data files, the study notes, the Géron reader, quizzes, and Python itself. Code that needs no library runs with this alone.</p>
+<p class="status" id="basic-status">Checking downloads…</p><progress id="basic-progress" value="0" max="1" aria-label="Chapters and notes download"></progress>
+<button id="basic-download" type="button" disabled>Download chapters and notes</button><small id="basic-size"></small><p id="basic-error" class="err" role="alert"></p></section>
+
+<section class="card"><p class="tag">Needed to run most code · use Wi-Fi</p><h2>Python libraries</h2>
+<p>NumPy, pandas, scikit-learn, matplotlib, SciPy and the rest that the chapters and notes use. If you already downloaded Python's <b>Data &amp; plotting libraries</b> in this browser, they count here too.</p>
+<p class="status" id="science-status">Checking downloads…</p><progress id="science-progress" value="0" max="1" aria-label="Python libraries download"></progress>
+<button id="science-download" type="button" disabled>Download libraries</button><small id="science-size"></small><p id="science-error" class="err" role="alert"></p></section>
+
+<section class="card"><p class="tag">Optional · use Wi-Fi</p><h2>Ava's recorded voice</h2>
+<p>The recorded clips that <b>Listen</b> plays on the recorded pages. Without them, Listen uses this device's own voice when you are offline.</p>
+<p class="status" id="voice-status">Checking downloads…</p><progress id="voice-progress" value="0" max="1" aria-label="Ava voice download"></progress>
+<button id="voice-download" type="button" disabled>Download Ava's voice</button><small id="voice-size"></small><p id="voice-error" class="err" role="alert"></p></section>
+
+<p><small>Not included: JupyterLab, the Python prompt and the Files view, which keep their own offline copy once opened. Cloud sync needs internet. Clearing this site's data removes downloads and study progress saved on this device, and the device may free storage by itself, so check here before you leave Wi-Fi.</small></p>
+</main>
+<script src="js/sw-register.js"></script>
+<script src="js/offline-manager.js?v=1"></script>
+</body></html>
