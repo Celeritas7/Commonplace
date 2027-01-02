@@ -30,6 +30,8 @@ var CORE = [
   "book/js/home.js",
   "book/js/bank.js",
   "book/js/find.js",
+  "book/js/quiz.js",
+  "book/data/quiz-names.js",
   "book/data/search-data.js",
   "book/js/mistakes.js",
   "book/js/bar.js",

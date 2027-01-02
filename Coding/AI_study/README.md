@@ -164,6 +164,9 @@ AI_study/
   itself, and the class's colours then spread to every box.
 - **Long outputs** in the chapters show about 10 lines and a button (`preHTML` in `reader.js`). The rest stays in the page,
   hidden, and opens when a saved highlight inside it is opened. Tables scroll sideways instead of breaking their rows.
+- **Quiz button** (`book/js/quiz.js`) hands the shared quiz its questions: recall questions, note cards, map parts, and the
+  names used in the page's code. Meanings of names are in `book/data/quiz-names.js`, one line per name. A new chapter or note
+  needs the two script lines that the others have.
 - **Mistake Bank** (`book/js/bank.js` keeps it under `aistudy.bank.v1`; `book/js/mistakes.js` draws the tab):
   questions missed in the chapters, exercises that failed their check (with your code) and cards marked "Didn't know"
   in the notes (`notes/_cards.js`). Each stays until it is answered right, in the bank or where it came from.
