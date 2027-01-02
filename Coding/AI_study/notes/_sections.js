@@ -43,11 +43,11 @@
   function split(t) { var m = /^(\d+)\s*·\s*(.*)$/.exec(t); return m ? [m[1], m[2]] : ["", t]; }
 
   var CSS = [
-    ":host{position:fixed;z-index:9980;top:0;left:0;right:0;font-family:'EB Garamond',Georgia,serif;font-size-adjust:.47;color:var(--text)}*{box-sizing:border-box}[hidden]{display:none!important}",
+    ":host{position:fixed;z-index:9980;top:0;left:0;right:0;pointer-events:none;font-family:'EB Garamond',Georgia,serif;font-size-adjust:.47;color:var(--text)}*{box-sizing:border-box}[hidden]{display:none!important}",
     "button{font:inherit;font-size-adjust:inherit;color:inherit;background:none;border:0;margin:0;padding:0;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}",
     ":focus-visible{outline:2px solid var(--accent);outline-offset:-3px}",
     ".top{background:var(--surface);border-bottom:1px solid var(--border);padding-top:env(safe-area-inset-top,0px);transition:transform .2s,visibility .2s}",
-    ".top.off{transform:translateY(-100%);visibility:hidden}",
+    ".top,dialog{pointer-events:auto}.top.off{transform:translateY(-100%);visibility:hidden}",
     ".in{display:flex;align-items:center;max-width:820px;margin:0 auto;padding:0 1.15rem}",
     "#open{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:50px;font-size:17px;font-weight:500}",
     "#open .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",

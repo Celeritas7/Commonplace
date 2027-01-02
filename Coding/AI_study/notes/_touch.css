@@ -119,6 +119,23 @@ nav.trail [aria-current] { color: var(--text); font-weight: 600; }
 nav.trail .sep { opacity: .5; }
 @media (pointer: coarse) { nav.trail a { display: inline-flex; align-items: center; min-height: 44px; } }
 
+/*    on a phone or tablet the top of a note is one line: the way back, then the buttons. The rest of the path and the
+      tag are only hidden: the page's text stays the same, because saved highlights are found by counting it */
+@media screen and (max-width: 1023px) {
+  .wrap { position: relative; padding-top: max(.5rem, env(safe-area-inset-top)); }
+  .wrap > nav.trail { min-height: 44px; margin: 0 0 .35rem; font-size: 16px; }
+  .wrap > nav.trail > :not(a[href="../index.html"]) { display: none; }
+  .wrap > nav.trail > a[href="../index.html"] { display: inline-flex; align-items: center; min-height: 44px; padding-right: 14px; color: var(--text); }
+  .wrap > nav.trail > a[href="../index.html"]::before { content: ""; width: 9px; height: 9px; margin: 0 9px 0 4px; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(45deg); }
+  nav.trail + .topbar { margin-bottom: .3rem; }
+  nav.trail + .topbar > .chip, nav.trail + .topbar > .spacer { display: none; }
+  nav.trail + .top { margin: 0; }
+  nav.trail + .topbar > .tb-actions, nav.trail + .top > #themeBtn { position: absolute; top: max(.5rem, env(safe-area-inset-top)); right: 1.15rem; }
+  nav.trail + .topbar > .tb-actions { display: flex; gap: 8px; }
+  nav.trail + :is(.topbar, .top) #themeBtn { display: inline-flex; align-items: center; justify-content: center; gap: 0; width: 44px; padding: 0; font-size: 0; font-size-adjust: none; }
+  nav.trail + .topbar #reviewBtn { max-width: calc(100vw - 182px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
 /* 4. link to the other note for the same chapter (flowchart <-> full notes) */
 a.pair { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .6rem; min-height: 44px; margin: .2rem 0 1.2rem; padding: .55rem .9rem; border: 1px solid var(--border); border-radius: 10px; color: var(--muted); text-decoration: none; font-size: .92rem; }
 a.pair b { color: var(--text); font-weight: 600; }
