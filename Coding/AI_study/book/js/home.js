@@ -168,7 +168,7 @@
   }
   function noteRow(n) {
     var d = reviewed(n[0]), r = place(n[0]);
-    return '<li class="row"><a class="main" href="notes/' + n[1] + '"><span class="w">' + esc(n[2]) + '<span class="s">' + esc(n[3]) + "</span></span>" + (r ? '<span class="st mono on">' + r.p + "%</span>" : d ? '<span class="st mono ok">Reviewed</span>' : "") + "</a></li>";
+    return '<li class="row"><a class="main" href="notes/' + n[1] + '"><span class="w">' + esc(n[2]) + '<span class="s">' + esc(n[3]) + "</span>" + (d ? '<span class="s rev">✓ Reviewed ' + esc(window.AIAgo ? window.AIAgo(d) : d) + "</span>" : "") + "</span>" + (r ? '<span class="st mono on">' + r.p + "%</span>" : "") + "</a></li>";
   }
   function folder(o) {
     var open = isOpen(o.id, o.def);
